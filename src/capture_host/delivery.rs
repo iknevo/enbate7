@@ -178,6 +178,7 @@ pub(super) fn finish_captures(
                     .unwrap_or_else(|error| error.into_inner())
                     .clone();
                 let copied_only = !routing::offered();
+                #[cfg(target_os = "macos")]
                 let annotate_on =
                     jobs.is_some() || (copied_only && crate::app_settings::capture_on());
                 let routed = look.is_some() && jobs.is_some();

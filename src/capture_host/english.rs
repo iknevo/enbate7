@@ -14,16 +14,43 @@ const HEARD: &str = "heard.json";
 
 /// Writes the annotation at `bundle` in English, when dictations are too.
 pub(super) fn write(bundle: &Path) {
-    let profiles = crate::dictation::config::dictation_profiles();
-    if !crate::app_paths::is_oolha() || !profiles.rewrites_by_default() {
+    if !crate::app_paths::is_oolha() {
         return;
     }
+    let profiles = match profiles() {
+        Ok(profiles) if profiles.rewrites_by_default() => profiles,
+        Ok(_) => return,
+        Err(error) => {
+            tracing::warn!(
+                error = format!("{error:#}"),
+                "the annotation keeps its words as they were heard"
+            );
+            return;
+        }
+    };
     if let Err(error) = write_with(bundle, |parts| profiles.rewrite_parts(parts)) {
         tracing::warn!(
             error = format!("{error:#}"),
             "the annotation keeps its words as they were heard"
         );
     }
+}
+
+/// The same AI settings dictations use.
+#[cfg(target_os = "macos")]
+#[allow(clippy::unnecessary_wraps)]
+fn profiles() -> color_eyre::Result<crate::dictation::processor::Profiles> {
+    Ok(crate::dictation::config::dictation_profiles())
+}
+
+/// The same AI settings dictations use. The listener owns the live ones on
+/// Windows and Linux, so this reads the saved ones.
+#[cfg(not(target_os = "macos"))]
+fn profiles() -> color_eyre::Result<crate::dictation::processor::Profiles> {
+    let settings = crate::app_settings::AppSettings::load()?;
+    Ok(crate::dictation::processor::Profiles::from_settings(
+        &settings.dictation_processing,
+    ))
 }
 
 fn write_with(
