@@ -76,7 +76,7 @@ old() {
   "$oolha" status | grep -i capture | sed 's/^/    old shortcut held: /'
   xdotool keyup "$@"
   sleep 6
-  if [ "$(field)" = "$before" ]; then echo "    old shortcut typed nothing"; else echo "    OLD SHORTCUT TYPED"; fi
+  if [ "$(field)" = "$before" ]; then echo "    old shortcut typed nothing"; else after=$(field); echo "    OLD SHORTCUT TYPED: before [$before] after [$after]"; fi
 }
 
 echo "== start"

@@ -8,6 +8,8 @@ if [ "${GITHUB_ACTIONS:-}" != true ] || [ ! -e /.dockerenv ] || [ -e ~/.local/bi
 fi
 here=$(cd "$(dirname "$0")" && pwd) || exit 1
 out=$1
+# Mesa's device picker crashes on the pretend screens.
+export NODEVICE_SELECT=1
 export OUT="$out" LIBSEAT_BACKEND=seatd XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Hyprland
 [ -n "${OOLHA_DOWNLOADS:-}" ] || unset OOLHA_DOWNLOADS
 

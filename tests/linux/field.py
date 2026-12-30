@@ -1,5 +1,6 @@
 """A text field that keeps its text in the file it is given (dictate.sh)."""
 
+import os
 import sys
 import tkinter
 
@@ -10,8 +11,10 @@ text.pack()
 
 
 def save():
-    with open(sys.argv[1], "w") as file:
+    # Renamed into place, so a reader never finds it half written.
+    with open(sys.argv[1] + ".new", "w") as file:
         file.write(text.get("1.0", "end-1c"))
+    os.replace(sys.argv[1] + ".new", sys.argv[1])
     root.after(200, save)
 
 
