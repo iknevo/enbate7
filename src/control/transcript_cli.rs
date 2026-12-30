@@ -54,7 +54,7 @@ pub struct HistoryArgs {
     pub action: Option<HistoryAction>,
 }
 
-/// History changes, carried out by the running Hex (`crate::control`).
+/// History changes, carried out by the running Oolha (`crate::control`).
 #[derive(Subcommand, Debug)]
 pub enum HistoryAction {
     /// Delete every retained dictation.
@@ -165,7 +165,7 @@ pub enum MeetingsCommand {
     /// List, add, and remove meeting tags (Labs › Meeting tags).
     #[command(subcommand)]
     Tags(TagsCommand),
-    /// Start recording a meeting in the running Hex, visibly, as the menu
+    /// Start recording a meeting in the running Oolha, visibly, as the menu
     /// bar's Record Meeting does (needs meetings.enabled).
     Record {
         /// The meeting's title (default: the calendar event's, or a
@@ -211,7 +211,7 @@ pub enum MeetingsCommand {
     },
     /// Delete a finished meeting: move its exported Markdown and its recording
     /// folder to the Trash, as the Meetings pane's Delete does. Nothing is
-    /// removed outright, and Hex asks for no confirmation; ask the person
+    /// removed outright, and Oolha asks for no confirmation; ask the person
     /// first.
     Delete {
         /// The exact id `hex meetings list --json` prints.
@@ -244,7 +244,7 @@ pub enum MeetingsCommand {
         #[command(flatten)]
         output: crate::control::cli::Output,
     },
-    /// Import an audio file as a meeting in the running Hex, as Meetings ›
+    /// Import an audio file as a meeting in the running Oolha, as Meetings ›
     /// Import audio… does: transcribed, summarized, and exported (macOS;
     /// Labs › Import audio from the command line). Answers with the new
     /// meeting's id once the import is under way.
@@ -913,7 +913,7 @@ fn meetings_to(
             require_tags(tags)?;
             tags::run(&library, command, &mut out)
         }
-        // `main` sends these to the running Hex.
+        // `main` sends these to the running Oolha.
         MeetingsCommand::Record { .. }
         | MeetingsCommand::Stop { .. }
         | MeetingsCommand::Mute { .. }
@@ -922,7 +922,7 @@ fn meetings_to(
         | MeetingsCommand::Delete { .. }
         | MeetingsCommand::Retranscribe { .. }
         | MeetingsCommand::RestoreTranscript { .. }
-        | MeetingsCommand::Import { .. } => Err(eyre!("this command needs the running Hex")),
+        | MeetingsCommand::Import { .. } => Err(eyre!("this command needs the running Oolha")),
     }
 }
 

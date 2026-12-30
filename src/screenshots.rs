@@ -2,10 +2,10 @@
 //! CleanShot does, and the shot lands on the clipboard, in the folder, and
 //! in a thumbnail in the corner.
 //!
-//! The shortcut is taken in Hex's session tap ([`key`]), never by the
+//! The shortcut is taken in Oolha's session tap ([`key`]), never by the
 //! listener: a press opens a second capture picker, Escape closes it and
 //! Space switches it between an area and a window. What it picks is shot
-//! by ScreenCaptureKit at the display's own pixels, with Hex's overlays and
+//! by ScreenCaptureKit at the display's own pixels, with Oolha's overlays and
 //! the pointer left out, on its own thread.
 //!
 //! The record shortcut (⌘⇧5) opens the recording toolbar ([`toolbar`]):
@@ -129,7 +129,7 @@ pub(crate) fn install<S: 'static>(app: &mut rune::App<S>) {
         picked,
         PickerRole {
             kind: PickerKind::Screenshot,
-            name: "Hex screenshot picker",
+            name: "Oolha screenshot picker",
             screen_label: crate::desktop::i18n::tr("Full screen · Click to capture"),
             exclude_from_capture: !crate::capture_host::own_windows_recorded(),
             prewarm: crate::labs::capture(),
@@ -531,7 +531,7 @@ fn shift_ready() -> bool {
         && !crate::app_settings::shortcuts_suspended()
 }
 
-/// Modifier flags from Hex's session tap: arms or cancels the off-thread
+/// Modifier flags from Oolha's session tap: arms or cancels the off-thread
 /// Shift-to-Annotate hold timer while Labs › Capture is on.
 pub(crate) fn modifiers(flags: u64) {
     if !crate::labs::capture() {
@@ -1094,9 +1094,9 @@ pub(crate) fn key(key: Key) -> Take {
     take
 }
 
-/// Whether macOS's own screenshot shortcuts take one of Hex's now (area,
+/// Whether macOS's own screenshot shortcuts take one of Oolha's now (area,
 /// window, full screen, history, record, or text): they're matched in the
-/// window server before any app's tap, so Hex never sees the press. Read
+/// window server before any app's tap, so Oolha never sees the press. Read
 /// again at most every 2 s, since Settings draws it each frame.
 pub(crate) fn system_takes_shortcut() -> bool {
     use std::time::{Duration, Instant};

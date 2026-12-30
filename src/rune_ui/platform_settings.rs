@@ -29,7 +29,7 @@ use crate::desktop::onboarding::{PermissionAction, PermissionKind, PermissionWar
 use crate::labs::Feature;
 
 /// A permission's row key, its name as System Settings lists it, and what
-/// Hex cannot do without it.
+/// Oolha cannot do without it.
 fn permission_copy(
     kind: PermissionKind,
     accessibility_renamed: bool,
@@ -39,12 +39,12 @@ fn permission_copy(
         PermissionKind::Microphone => (
             "permission-microphone",
             tr("Microphone"),
-            tr("Hex cannot record dictation until microphone access is restored."),
+            tr("Oolha cannot record dictation until microphone access is restored."),
         ),
         PermissionKind::Accessibility => (
             "permission-accessibility",
             accessibility_name(accessibility_renamed, accessibility_drag),
-            tr("Hex cannot recognize the dictation shortcut or paste into other apps."),
+            tr("Oolha cannot recognize the dictation shortcut or paste into other apps."),
         ),
         PermissionKind::SystemAudio => (
             "permission-system-audio",
@@ -61,7 +61,7 @@ fn permission_copy(
 
 /// What System Settings calls the Accessibility list: macOS 27 renamed it to
 /// Device Control and Data Access, and 27.3 renamed it and stopped taking a
-/// dragged tile, so the newer name goes with the copy that adds Hex with +.
+/// dragged tile, so the newer name goes with the copy that adds Oolha with +.
 pub(super) fn accessibility_name(renamed: bool, drag_supported: bool) -> &'static str {
     if renamed && !drag_supported {
         tr("System & App Protection Override")
@@ -105,11 +105,11 @@ pub(super) fn permissions_section(ui: &Ui, p: Paint) -> Option<El> {
                     p,
                     key,
                     name,
-                    Some(tr("Turns on when Hex restarts")),
+                    Some(tr("Turns on when Oolha restarts")),
                     row_button(
                         p,
                         &format!("{key}-restart"),
-                        tr("Restart Hex"),
+                        tr("Restart Oolha"),
                         ButtonKind::Secondary,
                         |ui: &mut Ui, _| {
                             ui.ask(PlatformRequest::Permission(PermissionAction::Restart))
@@ -119,15 +119,15 @@ pub(super) fn permissions_section(ui: &Ui, p: Paint) -> Option<El> {
             }
             let stale =
                 warning.kind == PermissionKind::Accessibility && ui.platform.stale(warning.kind);
-            // macOS 27.3's post-event preflight reads stale until Hex restarts,
+            // macOS 27.3's post-event preflight reads stale until Oolha restarts,
             // so a TCC reset there would drop a grant that is already on: only
             // a restart can settle the row.
             let restart =
                 stale && ui.platform.accessibility_split && !ui.platform.accessibility_restart_done;
             let description = if restart {
-                tr("Turns on when Hex restarts")
+                tr("Turns on when Oolha restarts")
             } else if stale {
-                tr("An older Hex entry can keep this off")
+                tr("An older Oolha entry can keep this off")
             } else {
                 description
             };
@@ -196,9 +196,9 @@ fn paste_permission(ui: &Ui, p: Paint) -> Option<El> {
         .paste
         .filter(|paste| *paste != PasteAccess::Allowed)?;
     let description = if paste == PasteAccess::Declined {
-        tr("Without it, Hex copies your words and you press Ctrl+V.")
+        tr("Without it, Oolha copies your words and you press Ctrl+V.")
     } else {
-        tr("Hex only sends the paste keystroke. It never sees your screen.")
+        tr("Oolha only sends the paste keystroke. It never sees your screen.")
     };
     let control = permission_control(
         p,
@@ -221,7 +221,7 @@ fn paste_permission(ui: &Ui, p: Paint) -> Option<El> {
 }
 
 /// Records which untrusted permission rows are currently visible in the window
-/// so the macOS host clears retired Hex bundle IDs' stale TCC rows once in the
+/// so the macOS host clears retired Oolha bundle IDs' stale TCC rows once in the
 /// background when a row appears.
 pub(super) fn update_shown_permissions(ui: &mut Ui) {
     use crate::desktop::onboarding::PermissionState;
@@ -508,7 +508,7 @@ pub(super) fn meetings_settings(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<E
     let meetings = &ui.settings.meetings;
     let mut rows: Vec<CardRow> = vec![meetings_toggle(ui, p).into()];
     let mut recording = Vec::<CardRow>::new();
-    // Only macOS asks before Hex may hear the other participants.
+    // Only macOS asks before Oolha may hear the other participants.
     if meetings.enabled && ui.platform.caps.permissions {
         let permitted = ui.platform.system_audio;
         let stale = !permitted && ui.platform.stale(PermissionKind::SystemAudio);
@@ -520,7 +520,7 @@ pub(super) fn meetings_settings(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<E
             Some(if permitted {
                 tr("Captures the other participants' audio")
             } else if stale {
-                tr("An older Hex entry can keep this off")
+                tr("An older Oolha entry can keep this off")
             } else {
                 tr("Required to hear the other participants")
             }),
@@ -734,11 +734,11 @@ fn retention_row(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
         tr("Keep meetings"),
         match chosen {
             None => Some(tr(
-                "Moves new meetings in Hex to the Trash. Exported Markdown stays.",
+                "Moves new meetings in Oolha to the Trash. Exported Markdown stays.",
             )),
             Some(MeetingRetention::Forever) => None,
             Some(_) => Some(tr(
-                "Moves meetings in Hex to the Trash. Exported Markdown stays.",
+                "Moves meetings in Oolha to the Trash. Exported Markdown stays.",
             )),
         },
         control,
@@ -883,7 +883,7 @@ pub(super) fn summary_model_shown(ui: &Ui) -> bool {
 /// use, such as one typed with `hex settings`; `None` when it can.
 pub(super) fn summary_model_problem(saved: &str) -> Option<&'static str> {
     (!saved.trim().is_empty() && crate::meeting::generator::parse_model(saved).is_none()).then(|| {
-        tr("Write it as provider/model, such as openai/gpt-5.4-mini. Until then, Hex uses OpenCode's default model")
+        tr("Write it as provider/model, such as openai/gpt-5.4-mini. Until then, Oolha uses OpenCode's default model")
     })
 }
 
@@ -958,7 +958,7 @@ fn calendar_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>, rows: &mut Vec<El>) {
             &icons::CALENDAR,
             tr("Calendar access is off"),
             Some(tr(
-                "Allow Hex under Privacy & Security › Calendars to get meeting reminders",
+                "Allow Oolha under Privacy & Security › Calendars to get meeting reminders",
             )),
             row_button(
                 p,

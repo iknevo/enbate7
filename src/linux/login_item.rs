@@ -1,6 +1,6 @@
 //! Launch at login on Linux: the XDG autostart entry
-//! `~/.config/autostart/io.github.iknevo.oolha.desktop`, named for Hex's app id, the
-//! same managed file the installer writes. Hex only replaces or removes an entry that carries its
+//! `~/.config/autostart/io.github.iknevo.oolha.desktop`, named for Oolha's app id, the
+//! same managed file the installer writes. Oolha only replaces or removes an entry that carries its
 //! `X-Oolha-Managed=true` mark; the file on disk is the only state.
 
 use std::fs;
@@ -47,7 +47,7 @@ fn refresh_in(directory: &Path, launcher: &Path) -> Result<()> {
         && program(&current).is_none_or(|program| superseded(&program, launcher))
         && launcher.is_file()
     {
-        tracing::info!(entry = %entry.display(), "pointed Launch at login at this Hex");
+        tracing::info!(entry = %entry.display(), "pointed Launch at login at this Oolha");
         self::entry(launcher)
     } else {
         crate::linux::portal::with_icon(&current)
@@ -100,7 +100,7 @@ pub(crate) fn program(entry: &str) -> Option<PathBuf> {
     }
 }
 
-/// Whether the desktop starts Hex at login: its autostart entry, or a user
+/// Whether the desktop starts Oolha at login: its autostart entry, or a user
 /// target that wants `oolha.service`, as the Home Manager module's `autostart`
 /// or `systemctl --user enable oolha.service` sets up (#1164).
 pub fn is_enabled() -> Result<bool> {
@@ -115,22 +115,22 @@ pub fn is_enabled() -> Result<bool> {
     }
 }
 
-/// Writes or removes Hex's autostart entry: through the desktop's Background
-/// portal where it has one (#812), else Hex's own managed file.
+/// Writes or removes Oolha's autostart entry: through the desktop's Background
+/// portal where it has one (#812), else Oolha's own managed file.
 pub fn set_enabled(enabled: bool) -> Result<()> {
     let mut changed = CHANGES
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     *changed = true;
-    // systemd starts Hex at login; that unit is the user's (or Home
+    // systemd starts Oolha at login; that unit is the user's (or Home
     // Manager's) to enable, and an autostart entry beside it would only
-    // start Hex twice.
+    // start Oolha twice.
     if service_enabled() {
         if enabled {
             return Ok(());
         }
         bail!(
-            "Hex starts at login through its systemd user service (oolha.service); \
+            "Oolha starts at login through its systemd user service (oolha.service); \
              turn it off where it was enabled, such as programs.hex.autostart in \
              Home Manager or `systemctl --user disable oolha.service`"
         );
@@ -141,7 +141,7 @@ pub fn set_enabled(enabled: bool) -> Result<()> {
         && !ours(entry)
     {
         bail!(
-            "{} is not Hex's; edit or remove it yourself",
+            "{} is not Oolha's; edit or remove it yourself",
             path.display()
         );
     }
@@ -163,9 +163,9 @@ pub fn set_enabled(enabled: bool) -> Result<()> {
     }
 }
 
-/// Tells the desktop's Background portal, once at startup, that Hex runs in
+/// Tells the desktop's Background portal, once at startup, that Oolha runs in
 /// the background, keeping Launch at login as it is. Asked only while the
-/// autostart entry is absent or Hex's: any request rewrites or removes it.
+/// autostart entry is absent or Oolha's: any request rewrites or removes it.
 pub fn announce_background() {
     let changed = CHANGES
         .lock()
@@ -214,7 +214,7 @@ fn service_enabled_in(units: &Path) -> bool {
 static CHANGES: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
 
 /// The autostart entry's contents; a symlink or anything but a regular file
-/// reads as empty, which is never Hex's, so Hex leaves it alone.
+/// reads as empty, which is never Oolha's, so Oolha leaves it alone.
 fn read(path: &Path) -> Result<Option<String>> {
     match fs::symlink_metadata(path) {
         Ok(metadata) if !metadata.file_type().is_file() => return Ok(Some(String::new())),
@@ -231,8 +231,8 @@ fn read(path: &Path) -> Result<Option<String>> {
     }
 }
 
-/// Hex's own entry: its managed mark, or the Background portal's, which
-/// writes the entry under Hex's app id when Hex asks (#812).
+/// Oolha's own entry: its managed mark, or the Background portal's, which
+/// writes the entry under Oolha's app id when Oolha asks (#812).
 fn ours(entry: &str) -> bool {
     entry.lines().map(str::trim).any(|line| {
         line == MANAGED_MARK || line == format!("X-XDP-Autostart={}", crate::linux::portal::APP_ID)
@@ -242,7 +242,7 @@ fn ours(entry: &str) -> bool {
 /// The executable the entry starts: a managed install's `current/hex`,
 /// which outlives the version directory this process runs from.
 pub(crate) fn launcher() -> Result<PathBuf> {
-    let executable = std::env::current_exe().wrap_err("could not locate the Hex executable")?;
+    let executable = std::env::current_exe().wrap_err("could not locate the Oolha executable")?;
     // Linux names a running binary that was removed or replaced "… (deleted)".
     let executable = match executable
         .to_str()
@@ -266,7 +266,7 @@ pub(crate) fn launcher() -> Result<PathBuf> {
 /// A version manager's shim for `executable` (mise, asdf: `<root>/shims/hex`
 /// beside `<root>/installs/…/hex`), which outlives the version it runs: only
 /// one inside the home directory, the user's own and writable by no one else,
-/// that runs Hex from the home directory (a shim whose tool has no version set
+/// that runs Oolha from the home directory (a shim whose tool has no version set
 /// there fails).
 fn shim(executable: &Path) -> Option<PathBuf> {
     let home = dirs::home_dir()?;
@@ -320,7 +320,7 @@ fn trusted(shim: &Path) -> bool {
         })
 }
 
-/// Whether `shim --help`, run from `home`, says it's Hex (other tools are
+/// Whether `shim --help`, run from `home`, says it's Oolha (other tools are
 /// called `hex` too).
 fn runs_hex(shim: &Path, home: &Path) -> bool {
     use std::process::{Command, Stdio};
@@ -377,7 +377,7 @@ fn entry(executable: &Path) -> String {
     format!(
         "[Desktop Entry]\n\
          Type=Application\n\
-         Name=Hex\n\
+         Name=Oolha\n\
          Comment=Local voice dictation\n\
          Exec={} start\n\
          Icon={}\n\

@@ -1,7 +1,7 @@
 //! Deleting selected transcript lines from a finished meeting. One path for
 //! the Meetings pane on every OS: the final NDJSON and Markdown are rewritten
 //! atomically, rolling-draft entries that match a deleted key are dropped, and
-//! the user-facing Markdown copy is refreshed only while Hex still wrote it.
+//! the user-facing Markdown copy is refreshed only while Oolha still wrote it.
 //!
 //! A transcript edit clears what was generated *from* the old lines: the
 //! notes title and summary, the provisional title, and the chapters. Their
@@ -33,13 +33,13 @@ pub enum EditRefusal {
     Recording,
     /// It is still transcribing.
     Transcribing,
-    /// Hex is writing its notes.
+    /// Oolha is writing its notes.
     Notes,
-    /// It is waiting for the final transcript of a run Hex quit during.
+    /// It is waiting for the final transcript of a run Oolha quit during.
     FinalPending,
     /// Its final transcript is not published.
     NotFinished,
-    /// Another Hex holds its folder.
+    /// Another Oolha holds its folder.
     Busy,
     /// The request named no lines.
     NoLines,
@@ -55,7 +55,7 @@ impl EditRefusal {
             Self::Notes => "Wait for the notes to finish before deleting lines",
             Self::FinalPending => "Wait for its final transcript before deleting lines",
             Self::NotFinished => "Only a finished transcript can have lines deleted",
-            Self::Busy => "Hex is still working on this meeting",
+            Self::Busy => "Oolha is still working on this meeting",
             Self::NoLines => "Choose the lines to delete",
         }
     }

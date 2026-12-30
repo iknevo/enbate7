@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Generate Hex's static Custom API catalog snapshot from models.dev v2.
+"""Generate Oolha's static Custom API catalog snapshot from models.dev v2.
 
 Bundles a small pre-mapped audio-model catalog into src/models_dev/snapshot.json.gz
 (compact UTF-8 JSON, gzip level 9, mtime=0) so the picker opens instantly offline
-with deterministic goldens. No live network or hot-update runs in Hex itself.
+with deterministic goldens. No live network or hot-update runs in Oolha itself.
 
 Usage:
   scripts/update-models-dev.py                          # fetch live models.dev v2
@@ -27,7 +27,7 @@ CATALOG_URL = "https://models.dev/experimental/v2.0/api.json"
 USER_AGENT = "hex-models-dev-snapshot/1"
 DEFAULT_OUTPUT = Path(__file__).resolve().parent.parent / "src" / "models_dev" / "snapshot.json.gz"
 
-# OpenCode's own backends are served by Hex's Console/OpenCode backends, and the
+# OpenCode's own backends are served by Oolha's Console/OpenCode backends, and the
 # OAuth-plan providers need client-managed sign-in. Deepgram and AssemblyAI are
 # built-in providers in src/models_dev.rs (absent from models.dev).
 EXCLUDED_PROVIDERS = frozenset(
@@ -126,7 +126,7 @@ def extract_variants(model: dict, entry: dict, protocol: str) -> list:
 
 
 def filter_cost(cost):
-    """Project only the cost fields Hex's parse_cost reads (text/audio rates)."""
+    """Project only the cost fields Oolha's parse_cost reads (text/audio rates)."""
     if not isinstance(cost, dict):
         return None
     kept = {}

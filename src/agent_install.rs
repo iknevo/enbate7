@@ -1,4 +1,4 @@
-//! Hex's skills in coding agents' own folders, and hex on PATH for the agents
+//! Oolha's skills in coding agents' own folders, and hex on PATH for the agents
 //! that run it. Two skills ship: hex ([HEX_SKILL], the guide at
 //! anoma.ly/hex/skill.md, for General's Control with an agent card) and
 //! hex-annotate ([SKILL], for the Annotate pane's Agents section, Labs ›
@@ -22,7 +22,7 @@ pub(crate) use crate::control::cli::annotate_read::SKILL;
 /// installs it and one that reads the page get the same guide.
 pub(crate) const HEX_SKILL: &str = include_str!("../skills/hex/SKILL.md");
 
-/// A skill Hex ships: its folder under an agent's skills and its SKILL.md.
+/// A skill Oolha ships: its folder under an agent's skills and its SKILL.md.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 struct Skill {
     folder: &'static str,
@@ -72,14 +72,14 @@ impl Agent {
     }
 }
 
-/// Whether an agent's folder already holds this Hex's skill.
+/// Whether an agent's folder already holds this Oolha's skill.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum SkillState {
     /// No SKILL.md in the agent's folder.
     Missing,
-    /// The file is exactly the skill this Hex ships.
+    /// The file is exactly the skill this Oolha ships.
     Current,
-    /// The file is there but differs: an older Hex wrote it, or someone
+    /// The file is there but differs: an older Oolha wrote it, or someone
     /// edited it. Installing replaces it, unless it is a symlink.
     Outdated,
 }
@@ -269,7 +269,7 @@ fn is_symlink(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_symlink())
 }
 
-/// Writes this Hex's hex-annotate skill into the agent's folder, creating its
+/// Writes this Oolha's hex-annotate skill into the agent's folder, creating its
 /// directories, with a staging file renamed into place so a crash leaves the
 /// old file or the complete new one. Nothing else in the folder is touched. A
 /// symlinked skill or folder is left where it is.
@@ -284,7 +284,7 @@ pub(crate) fn install_hex(paths: &Paths, agent: Agent) -> Result<PathBuf, String
 }
 
 /// Writes the general hex skill for every agent found here that cannot read
-/// this Hex's copy yet, and says how each went. An agent that isn't
+/// this Oolha's copy yet, and says how each went. An agent that isn't
 /// installed, one whose skill is current, and one whose skill is managed
 /// through a symlink are skipped. Codex's shared copy serves Pi too, so it
 /// is written once.
@@ -314,9 +314,9 @@ fn install_of(paths: &Paths, agent: Agent, skill: Skill) -> Result<PathBuf, Stri
     Ok(path)
 }
 
-/// Putting Hex's hex on PATH for agents: /opt/homebrew/bin, /usr/local/bin,
-/// else ~/.local/bin. A hex that isn't Hex's own link is never replaced. A
-/// Hex.app does it by itself the first time it launches ([`auto_install`]).
+/// Putting Oolha's hex on PATH for agents: /opt/homebrew/bin, /usr/local/bin,
+/// else ~/.local/bin. A hex that isn't Oolha's own link is never replaced. A
+/// Oolha.app does it by itself the first time it launches ([`auto_install`]).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) mod cli {
     use std::ffi::OsString;
@@ -364,7 +364,7 @@ pub(crate) mod cli {
     pub(crate) enum State {
         NotInstalled,
         Installed,
-        /// A regular file, or a link to anything but Hex.
+        /// A regular file, or a link to anything but Oolha.
         OwnedByAnother,
     }
 
@@ -381,7 +381,7 @@ pub(crate) mod cli {
     /// Why an install didn't happen.
     #[derive(Clone, Debug, Eq, PartialEq)]
     pub(crate) enum LinkError {
-        /// macOS runs Hex from a temporary App Translocation folder; a link
+        /// macOS runs Oolha from a temporary App Translocation folder; a link
         /// to it would stop working when that folder goes.
         Translocation,
         Io(String),
@@ -389,7 +389,7 @@ pub(crate) mod cli {
 
     /// The link as this computer has it: an existing hex in any candidate
     /// folder wins, else the folder an install would use is named. A link
-    /// whose target is gone is Hex's own only when it names a Hex app; one
+    /// whose target is gone is Oolha's own only when it names an Oolha app; one
     /// to anything else stays another program's.
     pub(crate) fn status(env: &Environment) -> Status {
         for folder in env.candidates() {
@@ -405,7 +405,7 @@ pub(crate) mod cli {
     /// another program's hex is left alone, and the status returned says so.
     /// A system folder that exists but refuses the link (a root-owned
     /// /usr/local/bin) falls through to ~/.local/bin. A dangling link to a
-    /// Hex that was deleted is replaced; one to anything else is not.
+    /// Oolha that was deleted is replaced; one to anything else is not.
     pub(crate) fn install(env: &Environment) -> Result<Status, LinkError> {
         if env.exe.to_string_lossy().contains("/AppTranslocation/") {
             return Err(LinkError::Translocation);
@@ -468,7 +468,7 @@ pub(crate) mod cli {
                     } else if target.exists() {
                         State::Installed
                     } else {
-                        // A link to a Hex that is gone is ours to replace.
+                        // A link to an Oolha that is gone is ours to replace.
                         State::NotInstalled
                     }
                 }
@@ -496,8 +496,8 @@ pub(crate) mod cli {
         }
     }
 
-    /// This Hex's own executable, or any Hex.app's: a link to another build's
-    /// app still is Hex.
+    /// This Oolha's own executable, or any Oolha.app's: a link to another build's
+    /// app still is Oolha.
     fn is_hex(target: &Path, env: &Environment) -> bool {
         target == env.exe || is_bundle_hex(target)
     }
@@ -522,14 +522,14 @@ pub(crate) mod cli {
     /// What a launch's quiet link came to ([`auto_install`]).
     #[derive(Clone, Debug, Eq, PartialEq)]
     pub(crate) enum AutoLink {
-        /// Not a Hex.app's own executable: cargo run, a test, a bare binary.
+        /// Not an Oolha.app's own executable: cargo run, a test, a bare binary.
         NotAnApp,
         /// The app runs from App Translocation or a mounted disk image, which
         /// a link would outlive.
         Temporary,
         /// Another program's hex is on this computer; it is left alone.
         Foreign(PathBuf),
-        /// Hex's link was already there.
+        /// Oolha's link was already there.
         Present(PathBuf),
         /// An earlier launch linked hex and the link is gone since: someone
         /// removed it, so it stays removed.
@@ -538,19 +538,19 @@ pub(crate) mod cli {
         Failed(String),
     }
 
-    /// The file in Hex's data folder that says a launch linked hex once.
+    /// The file in Oolha's data folder that says a launch linked hex once.
     pub(crate) const LINKED_MARKER: &str = "cli-linked";
 
     /// Folders under the home where another program's hex may live without
     /// being on a Finder launch's short PATH.
     const USER_BIN_FOLDERS: [&str; 4] = [".cargo/bin", "bin", "go/bin", ".bun/bin"];
 
-    /// Links hex onto PATH for a Hex.app nobody has linked yet, without
+    /// Links hex onto PATH for an Oolha.app nobody has linked yet, without
     /// asking: what [`auto_install_for_app_bundle`] runs at launch. It links
-    /// only when `env.exe` is a Hex.app's own executable in a lasting place,
+    /// only when `env.exe` is an Oolha.app's own executable in a lasting place,
     /// no other program's hex is in any folder it can see (the three it
     /// links into, `$PATH`, and the home's usual bin folders), and there is
-    /// no link yet or only one to a Hex that is gone. `marker` remembers that
+    /// no link yet or only one to an Oolha that is gone. `marker` remembers that
     /// a launch linked hex, so a link someone removed since is not made
     /// again; Install in the window still makes it.
     pub(crate) fn auto_install(env: &Environment, marker: &Path) -> AutoLink {
@@ -587,7 +587,7 @@ pub(crate) mod cli {
     }
 
     /// Runs [`auto_install`] for this launch on a thread of its own, so the
-    /// window never waits on it, and logs what it did. Only a Hex.app's own
+    /// window never waits on it, and logs what it did. Only an Oolha.app's own
     /// executable gets as far as the thread: cargo run, tests, and headless
     /// renders stop at the first line. An Oolha.app and a launch with its
     /// own data folder (`HEX_APPLICATION_SUPPORT_DIR`: a benchmark, a
@@ -646,7 +646,7 @@ pub(crate) mod cli {
         exe.to_string_lossy().contains("/AppTranslocation/") || exe.starts_with("/Volumes")
     }
 
-    /// The first hex that isn't Hex's, in any folder a shell may find it.
+    /// The first hex that isn't Oolha's, in any folder a shell may find it.
     fn foreign_hex(env: &Environment) -> Option<PathBuf> {
         let listed = env
             .path
@@ -664,7 +664,7 @@ pub(crate) mod cli {
             .map(|found| found.path)
     }
 
-    /// Whether a folder Hex links into holds a link to a Hex that is gone.
+    /// Whether a folder Oolha links into holds a link to an Oolha that is gone.
     fn stale_link(env: &Environment) -> bool {
         env.candidates().iter().any(|folder| {
             std::fs::symlink_metadata(folder.join("hex")).is_ok()
@@ -687,7 +687,7 @@ pub(crate) mod cli {
     #[cfg(unix)]
     pub(super) fn link(env: &Environment, folder: &Path) -> std::io::Result<()> {
         let path = folder.join("hex");
-        // Only a dangling link to a Hex that is gone is ours to replace. A
+        // Only a dangling link to an Oolha that is gone is ours to replace. A
         // live link, a link to anything else, or a regular file is never
         // removed, even if a caller reaches this directly.
         match std::fs::symlink_metadata(&path) {
@@ -699,7 +699,7 @@ pub(crate) mod cli {
                     });
                 if !replaceable {
                     return Err(std::io::Error::other(format!(
-                        "{} is not a dangling Hex link",
+                        "{} is not a dangling Oolha link",
                         path.display()
                     )));
                 }
@@ -791,7 +791,7 @@ mod tests {
             home.join(".pi/agent/skills/hex-annotate/SKILL.md")
         );
 
-        // A skill Hex wrote reads current; an edited one reads outdated.
+        // A skill Oolha wrote reads current; an edited one reads outdated.
         install(&paths, Agent::ClaudeCode).unwrap();
         let installed = status(&paths);
         assert_eq!(installed[1].skill, SkillState::Current);
@@ -1153,7 +1153,7 @@ mod tests {
     }
 
     /// An agent runs what the skill shows, so every `hex vocabulary` line in
-    /// it is one this Hex's command line takes. The macOS command line is
+    /// it is one this Oolha's command line takes. The macOS command line is
     /// the one checked: Linux and Windows parse the same control commands
     /// under their own top-level parsers.
     #[cfg(target_os = "macos")]
@@ -1202,7 +1202,7 @@ mod tests {
             );
             std::fs::create_dir_all(&home).unwrap();
             // A real file, as the running app's executable is.
-            let exe = base.join("Applications/Hex.app/Contents/MacOS/hex");
+            let exe = base.join("Applications/Oolha.app/Contents/MacOS/hex");
             std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
             std::fs::write(&exe, "hex").unwrap();
             let env = Environment {
@@ -1269,7 +1269,7 @@ mod tests {
                 "another program"
             );
 
-            // A link to something that isn't Hex is foreign too.
+            // A link to something that isn't Oolha is foreign too.
             let (env, homebrew, _) = environment(&root, "link");
             let other = fake_hex(&root, "other-bin/hex");
             link_to(&other, &homebrew);
@@ -1282,7 +1282,7 @@ mod tests {
             let root = TempDir::new("no-clobber");
             let (env, homebrew, _) = environment(&root, "env");
 
-            // A live link to something that isn't Hex.
+            // A live link to something that isn't Oolha.
             let other = fake_hex(&root, "other-bin/hex");
             link_to(&other, &homebrew);
             assert!(link(&env, &homebrew).is_err());
@@ -1308,7 +1308,7 @@ mod tests {
         fn a_link_to_another_hex_build_is_hex_s_own() {
             let root = TempDir::new("other-build");
             let (env, homebrew, _) = environment(&root, "env");
-            let other = fake_hex(&root, "Hex 2.app/Contents/MacOS/hex");
+            let other = fake_hex(&root, "Oolha 2.app/Contents/MacOS/hex");
             link_to(&other, &homebrew);
             assert_eq!(status(&env).state, State::Installed);
             assert_eq!(install(&env).unwrap().state, State::Installed);
@@ -1353,7 +1353,7 @@ mod tests {
             let root = TempDir::new("translocation");
             let (mut env, homebrew, _) = environment(&root, "env");
             env.exe = PathBuf::from(
-                "/private/var/folders/x/AppTranslocation/ABC/d/Hex.app/Contents/MacOS/hex",
+                "/private/var/folders/x/AppTranslocation/ABC/d/Oolha.app/Contents/MacOS/hex",
             );
             std::fs::create_dir_all(&homebrew).unwrap();
             assert_eq!(install(&env), Err(LinkError::Translocation));
@@ -1399,8 +1399,8 @@ mod tests {
                 "/Users/you/code/hex/target/debug/deps/hex-0123456789abcdef",
                 "/usr/local/bin/hex",
                 "/opt/hex/Contents/MacOS/hex",
-                "/Applications/Hex.app/Contents/MacOS/hex-service",
-                "/Applications/Hex.app/Contents/Helpers/hex",
+                "/Applications/Oolha.app/Contents/MacOS/hex-service",
+                "/Applications/Oolha.app/Contents/Helpers/hex",
             ] {
                 env.exe = PathBuf::from(exe);
                 assert_eq!(
@@ -1439,7 +1439,7 @@ mod tests {
         fn a_launch_never_touches_another_program_s_hex() {
             let root = TempDir::new("auto-foreign");
 
-            // A regular file in a folder Hex links into.
+            // A regular file in a folder Oolha links into.
             let (env, homebrew, usr_local) = environment(&root, "file");
             std::fs::create_dir_all(&homebrew).unwrap();
             std::fs::create_dir_all(&usr_local).unwrap();
@@ -1458,7 +1458,7 @@ mod tests {
             );
             assert!(!marker(&env).exists());
 
-            // A live link to something that isn't Hex.
+            // A live link to something that isn't Oolha.
             let (env, homebrew, _) = environment(&root, "link");
             let other = fake_hex(&root, "other-bin/hex");
             link_to(&other, &homebrew);
@@ -1468,7 +1468,7 @@ mod tests {
             );
             assert_eq!(std::fs::read_link(homebrew.join("hex")).unwrap(), other);
 
-            // A dangling link to something that isn't Hex.
+            // A dangling link to something that isn't Oolha.
             let (env, homebrew, _) = environment(&root, "dangling");
             let gone = root.path().join("gone/hex");
             link_to(&gone, &homebrew);
@@ -1556,7 +1556,7 @@ mod tests {
         fn a_launch_keeps_a_link_to_another_hex_build() {
             let root = TempDir::new("auto-other-build");
             let (env, homebrew, _) = environment(&root, "env");
-            let other = fake_hex(&root, "Hex Dev.app/Contents/MacOS/hex");
+            let other = fake_hex(&root, "Oolha Dev.app/Contents/MacOS/hex");
             link_to(&other, &homebrew);
             assert_eq!(
                 auto_install(&env, &marker(&env)),
@@ -1571,8 +1571,8 @@ mod tests {
             let (mut env, homebrew, _) = environment(&root, "env");
             std::fs::create_dir_all(&homebrew).unwrap();
             for exe in [
-                "/private/var/folders/x/AppTranslocation/ABC/d/Hex.app/Contents/MacOS/hex",
-                "/Volumes/Hex/Hex.app/Contents/MacOS/hex",
+                "/private/var/folders/x/AppTranslocation/ABC/d/Oolha.app/Contents/MacOS/hex",
+                "/Volumes/Oolha/Oolha.app/Contents/MacOS/hex",
             ] {
                 env.exe = PathBuf::from(exe);
                 assert_eq!(
@@ -1620,7 +1620,7 @@ mod tests {
             let (mut env, _, _) = environment(&root, "env");
             let local = env.home.join(".local/bin");
             std::fs::create_dir_all(&local).unwrap();
-            let hex = fake_hex(&root, "Hex.app/Contents/MacOS/hex");
+            let hex = fake_hex(&root, "Oolha.app/Contents/MacOS/hex");
             link_to(&hex, &local);
             assert!(status(&env).off_path);
             env.path = Some(std::ffi::OsString::from(format!(

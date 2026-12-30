@@ -70,7 +70,7 @@ impl Recorder {
                 .is_some_and(|plan| plan.encoder != Encoder::System)
         {
             return Err(Error::ConfigureRecording(
-                "a movie Hex encodes holds video only".into(),
+                "a movie Oolha encodes holds video only".into(),
             ));
         }
         check_dir(&dir, names.all().chain([names.manifest_name()]))?;
@@ -554,7 +554,7 @@ struct NativeStream {
 /// What writes a source's movie.
 enum Output {
     System(SCRecordingOutput),
-    /// Hex's own writer, for [`Encoder::H264`] and [`Encoder::Hevc`].
+    /// Oolha's own writer, for [`Encoder::H264`] and [`Encoder::Hevc`].
     Writer(Arc<VideoWriter>),
 }
 

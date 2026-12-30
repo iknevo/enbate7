@@ -284,7 +284,7 @@ fn primary_subtag(tag: &str) -> Option<String> {
     (!subtag.is_empty()).then_some(subtag)
 }
 
-/// Translate one UI string, naming the app this build is. Returns the input
+/// Translate one UI string. Returns the input
 /// unchanged for English or for strings missing from the table, so dynamic
 /// values pass through safely.
 pub(crate) fn tr(english: &str) -> &str {
@@ -300,64 +300,8 @@ pub(crate) fn tr(english: &str) -> &str {
         "OpenCode model" => "AI model",
         // Oolha has no Labs to turn it on in.
         "Turn on Labs › Smaller model files to use it." => "Oolha can't use this kind of file.",
-        _ => in_oolhas_name(translated(english)),
+        _ => translated(english),
     }
-}
-
-/// Untranslated `text` naming this app: Hex's name, or Oolha's in Oolha.
-pub(crate) fn own_name(text: &str) -> &str {
-    if crate::app_paths::is_oolha() {
-        in_oolhas_name(text)
-    } else {
-        text
-    }
-}
-
-/// `text` with Hex's name replaced by Oolha's. Hex's strings stay as upstream
-/// wrote them, so its updates merge cleanly. Each changed string is kept for
-/// the life of the app; UI strings are a fixed set, and longer or dynamic text
-/// without the name is returned as is.
-fn in_oolhas_name(text: &str) -> &str {
-    static RENAMED: OnceLock<std::sync::Mutex<HashMap<String, &'static str>>> = OnceLock::new();
-    if !text.contains("Hex") {
-        return text;
-    }
-    let mut renamed = RENAMED
-        .get_or_init(Default::default)
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
-    if let Some(known) = renamed.get(text) {
-        return known;
-    }
-    let new = rename_hex(text);
-    if new == text {
-        return text;
-    }
-    let new: &'static str = Box::leak(new.into_boxed_str());
-    renamed.insert(text.to_owned(), new);
-    new
-}
-
-/// Replaces the word "Hex", leaving longer words and the audio device named
-/// "Hex Microphone", which macOS lists under that name.
-fn rename_hex(text: &str) -> String {
-    let mut out = String::with_capacity(text.len() + 8);
-    let mut rest = text;
-    while let Some(at) = rest.find("Hex") {
-        let (before, found) = rest.split_at(at);
-        let after = &found[3..];
-        let inside_word = before.ends_with(|c: char| c.is_ascii_alphanumeric())
-            || after.starts_with(|c: char| c.is_ascii_alphanumeric());
-        out.push_str(before);
-        out.push_str(if inside_word || after.starts_with(" Microphone") {
-            "Hex"
-        } else {
-            "Oolha"
-        });
-        rest = after;
-    }
-    out.push_str(rest);
-    out
 }
 
 fn translated(english: &str) -> &str {
@@ -538,27 +482,6 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
 mod tests {
     use super::all_translations;
     use super::primary_subtag;
-
-    #[test]
-    fn oolha_replaces_only_hexs_own_name() {
-        use super::{in_oolhas_name, rename_hex};
-        for (hex, oolha) in [
-            ("Quit Hex", "Quit Oolha"),
-            ("Hex is up to date", "Oolha is up to date"),
-            (
-                "Show only Hex's recording icon",
-                "Show only Oolha's recording icon",
-            ),
-            ("退出 Hex", "退出 Oolha"),
-            ("Hex.app", "Oolha.app"),
-            ("Hex Microphone", "Hex Microphone"),
-            ("Hexagon", "Hexagon"),
-            ("Paste last dictation", "Paste last dictation"),
-        ] {
-            assert_eq!(rename_hex(hex), oolha);
-            assert_eq!(in_oolhas_name(hex), oolha);
-        }
-    }
 
     #[test]
     fn system_language_tags_choose_their_interface_column() {

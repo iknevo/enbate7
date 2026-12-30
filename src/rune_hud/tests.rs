@@ -678,7 +678,7 @@ fn a_late_first_frame_keeps_its_backoff_and_its_hud() {
     assert!(!first_frame.start(start + FIRST_FRAME + Duration::from_secs(2), 1, true));
 }
 
-/// A blocked show only stops Hex from creating one; it never takes down a HUD a
+/// A blocked show only stops Oolha from creating one; it never takes down a HUD a
 /// late frame put up. A fresh start tears down whatever an older recording left,
 /// while building nothing (#2175).
 #[test]
@@ -945,7 +945,7 @@ fn a_hud_whose_surface_never_appears_backs_off_after_the_surface_budget() {
     );
 }
 
-/// `reshow_due` is the recording's own recovery: a HUD Rune declined or Hex hid
+/// `reshow_due` is the recording's own recovery: a HUD Rune declined or Oolha hid
 /// is asked for once, after its frames stop, and never again in that recording
 /// (#1793).
 #[test]
@@ -1047,7 +1047,7 @@ fn an_armed_timer_draws_for_meters_and_a_stopped_one_lets_a_meter_draw() {
 /// The timer arms from a start's own time, before any frame it draws, so the
 /// first frame after the show asks for the next one. It stops arming once no
 /// frame has drawn for `RESHOW_AFTER`: a show that fails draws nothing, and an
-/// always-asking timer would turn Rune's loop at 60 Hz with Hex idle. A hidden
+/// always-asking timer would turn Rune's loop at 60 Hz with Oolha idle. A hidden
 /// HUD arms nothing either.
 #[test]
 fn the_timer_arms_from_a_start_and_stops_when_frames_stop() {

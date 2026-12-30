@@ -1,5 +1,5 @@
 //! `hex model import|rename|repair|remove`: run in this process on every OS,
-//! against Hex's models folder and the import registry.
+//! against Oolha's models folder and the import registry.
 
 use std::sync::atomic::AtomicBool;
 
@@ -9,7 +9,7 @@ use crate::transcription::custom_models;
 use crate::transcription::models::{self, CustomModelId, TranscriptionModelId};
 
 /// `hex model import`: checks, copies, and records the file here, in this
-/// process; a running Hex lists it at once.
+/// process; a running Oolha lists it at once.
 pub(super) fn import(path: &std::path::Path, name: Option<&str>) -> color_eyre::Result<()> {
     let id = custom_models::import(path, name, &AtomicBool::new(false))?;
     let definition = custom_models::definition(id);
@@ -25,7 +25,7 @@ pub(super) fn rename(model: &str, name: &str) -> color_eyre::Result<()> {
     Ok(())
 }
 
-/// `hex model repair`: rehashes Hex's copy (or a found file).
+/// `hex model repair`: rehashes Oolha's copy (or a found file).
 pub(super) fn repair(model: &str) -> color_eyre::Result<()> {
     let id = imported(model)?;
     custom_models::repair(id, &AtomicBool::new(false))?;
@@ -40,7 +40,7 @@ fn imported(model: &str) -> color_eyre::Result<CustomModelId> {
         .ok_or_else(|| eyre!("no imported model is {model}; run `hex model list`"))
 }
 
-/// `hex model remove`: deletes a downloaded catalog model or Hex's copy of
+/// `hex model remove`: deletes a downloaded catalog model or Oolha's copy of
 /// an import, as the picker's Delete does (a found file is only forgotten).
 /// Refuses the selected model.
 pub(super) fn remove(model: &str) -> color_eyre::Result<()> {

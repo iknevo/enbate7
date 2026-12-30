@@ -1,12 +1,12 @@
 ---
 name: hex-annotate
-description: Read Hex Annotate screen captures, where someone recorded their screen while talking, clicking, and drawing red marks on it. Use whenever a message names or attaches a .hexannotation or legacy .scrawl bundle, a capture’s summary.md, contact-sheet.png, or frames/, when the user says "look at my capture" or refers to something they just recorded or drew, or when you need `hex annotate` to inspect a capture, list its marks, zoom into a moment, or pull frames. It also applies when a message starts with a `[hex-annotate …]` header, or the older `[scrawl …]` header from earlier versions.
+description: Read Oolha Annotate screen captures, where someone recorded their screen while talking, clicking, and drawing red marks on it. Use whenever a message names or attaches a .hexannotation or legacy .scrawl bundle, a capture’s summary.md, contact-sheet.png, or frames/, when the user says "look at my capture" or refers to something they just recorded or drew, or when you need `hex annotate` to inspect a capture, list its marks, zoom into a moment, or pull frames. It also applies when a message starts with a `[hex-annotate …]` header, or the older `[scrawl …]` header from earlier versions.
 license: MIT
 ---
 
-# Hex captures
+# Oolha captures
 
-Hex's Annotate records someone's screen, their voice, clicks, and red ink, and
+Oolha's Annotate records someone's screen, their voice, clicks, and red ink, and
 packs the result into a `.hexannotation` package (or an older `.scrawl` bundle). They sent it to show you a
 problem instead of describing it, so the capture is the bug report. Read it
 closely before you answer, and don't ask them to explain again what the capture
@@ -23,14 +23,14 @@ hex labs on annotate-agent-tools
 ```
 
 or in Settings › Labs, under Annotate ("Agent tools for captures"). It writes
-`settings.json`, so a running Hex takes it at once.
+`settings.json`, so a running Oolha takes it at once.
 
 ## Finding hex
 
 `command -v hex` finds it when it is on PATH. On macOS, if PATH has none, run
-`/Applications/Hex.app/Contents/MacOS/hex` (or the same path under
+`/Applications/Oolha.app/Contents/MacOS/hex` (or the same path under
 `~/Applications`), or symlink it into `~/.local/bin`. These four commands
-work with Hex closed: they read the bundle, decode its video, and write only
+work with Oolha closed: they read the bundle, decode its video, and write only
 into its `zoom/` folder.
 
 ## Read the bundle first
@@ -66,7 +66,7 @@ Answer with the moments named the way the summary names them, as in
 
 `inspect`, `zoom`, and `frames` take the bundle as their first argument: a
 bundle name (`1792933491953-….hexannotation` or `1792933491953.scrawl`, extension optional), a path, or `latest`
-(the default) for the newest capture in Hex's annotations folder. `skill` takes
+(the default) for the newest capture in Oolha's annotations folder. `skill` takes
 no argument.
 
 ```sh
@@ -79,7 +79,7 @@ hex annotate zoom <capture> --mark 2       # …or one mark, drawn whole
 hex annotate zoom <capture> --mark 1 --frame 4         # ✎① of keyframe #4
 hex annotate frames <capture> --from 0:04 --to 0:06 --fps 4
 hex annotate zoom <capture> --at 0:21 --json             # zoom or frames as JSON
-hex annotate skill                         # this guide, from the installed Hex
+hex annotate skill                         # this guide, from the installed Oolha
 ```
 
 ### inspect --marks
@@ -146,12 +146,12 @@ the range after clamping.
 
 `zoom` and `frames` write only into `<bundle>/zoom/`; repeating a command
 there replaces the frames it generated. Leave every other file and folder in
-the bundle alone: Hex and Scrawl manage them, and retention removes the video
+the bundle alone: Oolha and Scrawl manage them, and retention removes the video
 and audio after a while.
 
 ## Where captures go
 
-Hex routes a finished capture to an OpenCode session from what it can see, and
+Oolha routes a finished capture to an OpenCode session from what it can see, and
 `hex annotate route` explains that decision without sending anything:
 
 ```sh
@@ -172,7 +172,7 @@ was weighed and why.
   there.
 - A page can name its session with `<meta name="opencode-session"
   content="ses_…">` or a `.opencode-session` file in the folder it serves.
-- `portless` and Nexus put every app behind one proxy port; Hex reads their
+- `portless` and Nexus put every app behind one proxy port; Oolha reads their
   `routes.json` to find the app behind the page, and ignores a stale process.
 - If a capture went to the wrong session, run `hex annotate route latest`,
   fix the page marker or add an `Always…` rule, then record again. Routing

@@ -1,4 +1,4 @@
-//! The apps and websites Hex has seen a call in, newest first, for
+//! The apps and websites Oolha has seen a call in, newest first, for
 //! Meetings › Settings › Calls. The meeting watcher notes each call it
 //! detects; the window only reads. Kept in the data folder as
 //! `seen-calls.json`, owner-only and bounded, beside settings rather than in
@@ -32,7 +32,7 @@ pub struct SeenCall {
 }
 
 impl SeenCall {
-    /// The call's provider, or None when Hex can't name it.
+    /// The call's provider, or None when Oolha can't name it.
     pub fn from_candidate(candidate: &MeetingCandidate, now_ms: i64) -> Option<Self> {
         let provider = candidate.provider()?;
         Some(Self {

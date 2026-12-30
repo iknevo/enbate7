@@ -853,7 +853,7 @@ fn the_meeting_summary_model_is_picked_from_opencode_s_models() {
     rt.state.models.open_picker();
     rt.invalidate();
     settle(&mut rt);
-    // Hex's automatic choice, then the catalog in order.
+    // Oolha's automatic choice, then the catalog in order.
     tap(&mut rt, "model-picker-option-3");
     assert_eq!(
         rt.state.settings.meetings.opencode_model.as_deref(),
@@ -1267,18 +1267,18 @@ fn the_practice_game_follows_hex_s_own_dictation_on_every_os() {
         assert!(!holding(&rt));
         onboarding::input(&mut rt.state, Input::Dictation(Observation::Started));
         refresh(&mut rt);
-        assert!(holding(&rt), "{scene}: the shortcut held, as Hex records");
+        assert!(holding(&rt), "{scene}: the shortcut held, as Oolha records");
         onboarding::input(&mut rt.state, Input::Dictation(Observation::Transcribing));
         refresh(&mut rt);
         assert!(!holding(&rt), "{scene}: released");
     }
 }
 
-/// The practice waits for the listener: while it warms up, the page says Hex
+/// The practice waits for the listener: while it warms up, the page says Oolha
 /// is getting ready instead of inviting a hold that does nothing.
 #[test]
 fn the_practice_page_waits_for_the_listener() {
-    let warming = "Getting Hex ready to listen…";
+    let warming = "Getting Oolha ready to listen…";
     let warming_state = |rt: &mut Runtime<Ui>, warming: bool| {
         if let Some(view) = &mut rt.state.view {
             view.listener.warming = warming;
@@ -1800,7 +1800,7 @@ fn the_calls_sheet_saves_the_default_and_each_answer() {
     tap(&mut rt, "calls");
     assert!(rt.state.is_modal(Modal::Calls));
     // Seen calls newest first (Slack, Zoom, Google Meet, a website), then
-    // the saved answer Hex hasn't seen a call in.
+    // the saved answer Oolha hasn't seen a call in.
     pick(&mut rt, "call1-policy", 1);
     assert_eq!(policy(&rt, "us.zoom.xos"), MeetingPolicy::AlwaysRecord);
     pick(&mut rt, "call4-policy", 0);
@@ -1817,7 +1817,7 @@ fn the_calls_sheet_saves_the_default_and_each_answer() {
     assert!(!rt.state.is_modal(Modal::Calls));
 }
 
-/// Before Hex has seen a call, the sheet says where they'll come from.
+/// Before Oolha has seen a call, the sheet says where they'll come from.
 #[test]
 fn an_empty_calls_sheet_says_what_fills_it() {
     let rt = runtime("meetings-calls-empty", true, (980.0, 2400.0));
@@ -2394,7 +2394,7 @@ fn reveal_markdown_asks_for_the_exported_file_and_reveal_files_for_the_recording
         asked(&rt),
         [PlatformRequest::Meeting(MeetingRequest::Reveal(
             crate::meeting::RevealTarget::Markdown(
-                "~/Documents/Hex Meetings/Arcade launch plan.md".into()
+                "~/Documents/Oolha Meetings/Arcade launch plan.md".into()
             )
         ))]
     );
@@ -2499,7 +2499,7 @@ fn the_mac_first_run_asks_each_permission_then_practices() {
         rt.state.tour.as_ref().unwrap().flow.view().practice,
         Practice::Landed
     );
-    // Done leaves the game at any point; Start using Hex closes onboarding.
+    // Done leaves the game at any point; Start using Oolha closes onboarding.
     tap(&mut rt, "done");
     tap(&mut rt, "start-using-hex");
     assert!(rt.state.tour.is_none());
@@ -2536,7 +2536,7 @@ fn a_refused_microphone_points_to_system_settings() {
     assert!(
         shown
             .iter()
-            .any(|text| text == "Switch on Hex in System Settings")
+            .any(|text| text == "Switch on Oolha in System Settings")
     );
     tap(&mut rt, "mic-pill-allow");
     assert_eq!(
@@ -2552,7 +2552,7 @@ fn windows_onboarding_asks_only_for_the_microphone_switch() {
     let mut rt = runtime("windows-onboarding-microphone", true, PANE_SIZE);
     let shown = texts(&rt);
     assert!(
-        shown.iter().any(|text| text == "Let Hex hear you"),
+        shown.iter().any(|text| text == "Let Oolha hear you"),
         "{shown:?}"
     );
     assert!(rt.find("ax-row").is_none(), "no Accessibility on Windows");
@@ -2581,7 +2581,7 @@ fn stale_permissions_offer_fix_it_and_reset_entries_across_panes() {
     assert!(
         shown
             .iter()
-            .any(|text| text == "An older Hex entry can keep this off")
+            .any(|text| text == "An older Oolha entry can keep this off")
     );
     tap(&mut rt, "ax-pill-allow");
     assert_eq!(
@@ -2599,7 +2599,7 @@ fn stale_permissions_offer_fix_it_and_reset_entries_across_panes() {
     assert!(
         shown
             .iter()
-            .any(|text| text == "An older Hex entry can keep this off")
+            .any(|text| text == "An older Oolha entry can keep this off")
     );
     tap(&mut rt, "permission-accessibility-allow");
     assert_eq!(
@@ -2620,7 +2620,7 @@ fn stale_permissions_offer_fix_it_and_reset_entries_across_panes() {
     assert!(
         shown
             .iter()
-            .any(|text| text == "An older Hex entry can keep this off")
+            .any(|text| text == "An older Oolha entry can keep this off")
     );
     tap(&mut rt, "meeting-system-audio-allow");
     assert_eq!(
@@ -2641,11 +2641,11 @@ fn macos_27_3_stale_accessibility_restarts_once_then_resets() {
     rt.state.platform.accessibility_split = true;
     refresh(&mut rt);
     let shown = texts(&rt);
-    assert!(shown.iter().any(|text| text == "Restart Hex"));
+    assert!(shown.iter().any(|text| text == "Restart Oolha"));
     assert!(
         shown
             .iter()
-            .any(|text| text == "Turns on when Hex restarts")
+            .any(|text| text == "Turns on when Oolha restarts")
     );
     assert!(!shown.iter().any(|text| text == "Still grey? Fix it"));
     tap(&mut rt, "permission-accessibility-allow");
@@ -2662,7 +2662,7 @@ fn macos_27_3_stale_accessibility_restarts_once_then_resets() {
     refresh(&mut rt);
     let shown = texts(&rt);
     assert!(shown.iter().any(|text| text == "Still grey? Fix it"));
-    assert!(!shown.iter().any(|text| text == "Restart Hex"));
+    assert!(!shown.iter().any(|text| text == "Restart Oolha"));
     tap(&mut rt, "permission-accessibility-allow");
     assert_eq!(
         asked(&rt),
@@ -2672,11 +2672,11 @@ fn macos_27_3_stale_accessibility_restarts_once_then_resets() {
     );
 
     // The reset clears the one-restart marker (host) and the person tries
-    // again, still untrusted: Restart Hex is offered once more.
+    // again, still untrusted: Restart Oolha is offered once more.
     rt.state.platform.accessibility_restart_done = false;
     rt.state.platform.note_stale(PermissionKind::Accessibility);
     refresh(&mut rt);
-    assert!(texts(&rt).iter().any(|text| text == "Restart Hex"));
+    assert!(texts(&rt).iter().any(|text| text == "Restart Oolha"));
     assert!(!texts(&rt).iter().any(|text| text == "Still grey? Fix it"));
 }
 
@@ -3398,10 +3398,10 @@ fn signature_shows_its_line_on_its_card_while_on() {
 
     // A valid draft saves, and an empty one saves too (it appends nothing).
     rt.update(|ui, _| {
-        ui.lab_store.signature = rune::TextEdit::new("Dax, from Hex".to_string());
+        ui.lab_store.signature = rune::TextEdit::new("Dax, from Oolha".to_string());
     });
     rt.state.flush_drafts();
-    assert_eq!(rt.state.settings.labs.signature_text, "Dax, from Hex");
+    assert_eq!(rt.state.settings.labs.signature_text, "Dax, from Oolha");
     refresh(&mut rt);
     assert!(rt.find("signature-text-error").is_none());
     rt.update(|ui, _| ui.lab_store.signature = rune::TextEdit::new(String::new()));
@@ -3881,8 +3881,8 @@ fn a_chosen_screenshots_folder_is_saved_and_says_why_a_chooser_failed() {
         .label
         .unwrap_or_default();
     assert_eq!(
-        shown, "~/Pictures/Hex",
-        "the default folder is ~/Pictures/Hex, never Desktop"
+        shown, "~/Pictures/Oolha",
+        "the default folder is ~/Pictures/Oolha, never Desktop"
     );
     let open_node = crate::rune_ui::accessibility_tests::node(&rt, "open-screenshot-folder");
     assert_eq!(open_node["role"], "button");
@@ -3898,7 +3898,7 @@ fn a_chosen_screenshots_folder_is_saved_and_says_why_a_chooser_failed() {
     assert!(open_rect[0] + open_rect[2] <= card[0] + card[2]);
 
     let home = crate::app_paths::home_dir().expect("a home folder");
-    let picked = home.join("Pictures/Hex Shots");
+    let picked = home.join("Pictures/Oolha Shots");
     rt.update(|ui, _| {
         assert!(apply_chosen_folder(ui, Ok(Some(picked.clone()))));
     });
@@ -3906,7 +3906,7 @@ fn a_chosen_screenshots_folder_is_saved_and_says_why_a_chooser_failed() {
     assert_eq!(rt.state.settings.screenshots.folder, Some(picked.clone()));
     assert_eq!(
         element(&rt, "choose-screenshot-folder").label.as_deref(),
-        Some("~/Pictures/Hex Shots"),
+        Some("~/Pictures/Oolha Shots"),
         "the card shows the folder it saves to, home-shortened"
     );
     assert!(rt.find("screenshot-folder-error").is_none());
@@ -3930,12 +3930,12 @@ fn a_chosen_screenshots_folder_is_saved_and_says_why_a_chooser_failed() {
     assert!(rt.find("screenshot-save-error").is_some(), "{shown}");
     assert!(shown.contains("~/Old Shots"), "{shown}");
     assert!(
-        !shown.contains("~/Pictures/Hex Shots: "),
+        !shown.contains("~/Pictures/Oolha Shots: "),
         "the note names the folder that failed: {shown}"
     );
 
     // A pick that saves clears the note, and its own poll reports that.
-    let other = home.join("Pictures/Hex Shots 2");
+    let other = home.join("Pictures/Oolha Shots 2");
     rt.update(|ui, _| {
         assert!(apply_chosen_folder(ui, Ok(Some(other.clone()))));
     });
@@ -3973,7 +3973,7 @@ fn open_screenshots_folder_creates_missing_folder_and_reports_errors() {
         std::process::id()
     ));
     let _ = std::fs::remove_dir_all(&root);
-    let target = root.join("Pictures").join("Hex");
+    let target = root.join("Pictures").join("Oolha");
 
     // Stable keeps the folder controls on the Capture pane.
     let _stable = crate::dev_build::pretend_stable();
@@ -4002,7 +4002,7 @@ fn open_screenshots_folder_creates_missing_folder_and_reports_errors() {
     // A file blocking the path surfaces the error note on the card.
     let blocked = root.join("blocked");
     std::fs::write(&blocked, b"file").unwrap();
-    let impossible = blocked.join("Hex");
+    let impossible = blocked.join("Oolha");
     rt.update(|ui, _| {
         assert!(apply_chosen_folder(ui, Ok(Some(impossible))));
     });

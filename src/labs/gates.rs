@@ -38,7 +38,7 @@ pub fn meeting_api_status() -> bool {
     feature_on(Feature::MeetingApiStatus)
 }
 
-/// A meeting recording can mute Hex's microphone without stopping: its
+/// A meeting recording can mute Oolha's microphone without stopping: its
 /// packets stay the same length and go silent, so the call's audio keeps
 /// recording and no "You" line is produced (macOS; read as each microphone
 /// packet reaches the track, so turning the lab off restores audio at once,
@@ -55,7 +55,7 @@ pub fn meeting_pause() -> bool {
     feature_on(Feature::MeetingPause)
 }
 
-/// `hex meetings import` hands an audio file to the running Hex (macOS; read
+/// `hex meetings import` hands an audio file to the running Oolha (macOS; read
 /// when the command arrives).
 pub fn meeting_import_cli() -> bool {
     feature_on(Feature::MeetingImportCli)
@@ -115,7 +115,7 @@ pub fn speaker_voice_names() -> bool {
     feature_on(Feature::SpeakerVoiceNames)
 }
 
-/// Labs › Meeting radar: mute call playback to your ears while Hex keeps
+/// Labs › Meeting radar: mute call playback to your ears while Oolha keeps
 /// recording and transcribing, and show a quiet alert card on the recording
 /// pill when remote speakers mention watched names or topics (macOS developer
 /// builds; read at capture, the recording pill, and the watcher).
@@ -142,7 +142,7 @@ pub fn meet_app_speaker_names() -> bool {
 }
 
 /// Labs › Hide meeting timer in menu bar: while a meeting records on macOS,
-/// omit the elapsed-time text beside Hex's recording icon in the menu bar
+/// omit the elapsed-time text beside Oolha's recording icon in the menu bar
 /// (read on each status-item refresh, so toggling takes effect at once).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn hide_meeting_menu_bar_timer() -> bool {
@@ -527,7 +527,7 @@ pub fn liquid_glass_hud() -> bool {
     feature_on(Feature::LiquidGlassHud)
 }
 
-/// Labs › Classic indicator: the dictation HUD draws Hex's classic slim red
+/// Labs › Classic indicator: the dictation HUD draws Oolha's classic slim red
 /// recording bar and processing orb instead of Dot scope (every OS; read at
 /// HUD placement, hover-lock gating, event handling, and frame rendering).
 pub fn classic_indicator() -> bool {
@@ -600,7 +600,7 @@ pub fn airpods_direct_capture() -> bool {
 }
 
 /// Keep supported AirPods in 48 kHz stereo with faster microphone startup
-/// while Hex uses them to dictate on macOS 26 or later, instead of switching
+/// while Oolha uses them to dictate on macOS 26 or later, instead of switching
 /// to call-quality mono (macOS; read where the AirPods audio session opens
 /// and on each owner reconcile pass).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
@@ -680,7 +680,7 @@ pub fn speakers_only() -> bool {
     feature_on(Feature::SpeakersOnly)
 }
 
-/// The menu bar offers Pause Hex, and every capture shortcut is inert while
+/// The menu bar offers Pause Oolha, and every capture shortcut is inert while
 /// it is paused (macOS; read each time the status item refreshes, as each
 /// shortcut's suspension is read, and when settings change so turning the
 /// lab off resumes).
@@ -713,7 +713,7 @@ pub fn hide_unanswered_invites() -> bool {
     feature_on(Feature::HideUnansweredInvites)
 }
 
-/// Google Meet calls joined from Hex name the calendar's Google account
+/// Google Meet calls joined from Oolha name the calendar's Google account
 /// (macOS; read each time a call is opened).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn meet_calendar_account() -> bool {
@@ -721,7 +721,7 @@ pub fn meet_calendar_account() -> bool {
 }
 
 /// A physical Caps Lock press starts and stops dictation, and its light
-/// follows Hex's recording and processing (macOS; read by the listener on
+/// follows Oolha's recording and processing (macOS; read by the listener on
 /// every pass and by the event tap and HID tracker through their own flag).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn caps_lock_dictation() -> bool {

@@ -13,7 +13,7 @@ use crate::control::{CaptureAction, PrintReply, PrintedTranscript};
 use crate::rune_ui::screenshot_thumbnail::editor;
 use editor::Listen;
 
-/// Screenshot narration is local-only, so its words arrive from Hex's own
+/// Screenshot narration is local-only, so its words arrive from Oolha's own
 /// engine within this wait; a remote capture never reaches this path.
 const NARRATION_WAIT: Duration = Duration::from_secs(60);
 

@@ -2,7 +2,7 @@
 //! recording offer, "call ended" (`call_ended`), the ready transcript, and the recording
 //! capsule. Each is an
 //! interactive Rune overlay, which on macOS is a non-activating `NSPanel`:
-//! its buttons take clicks while the call app keeps focus and Hex never
+//! its buttons take clicks while the call app keeps focus and Oolha never
 //! activates. An offer that times out only closes; nothing starts or stops
 //! on a timeout, and the call is offered again once its app releases and
 //! retakes the microphone.
@@ -252,7 +252,7 @@ struct Capsule {
     /// back.
     keep_recording: Option<Arc<dyn Fn() + Send + Sync>>,
     /// The ready panel's title, and the open recording's foot, open their
-    /// meeting in Hex's Meetings pane.
+    /// meeting in Oolha's Meetings pane.
     open_meeting: Option<OpenMeeting>,
     resize: Option<Resize>,
     /// Windows: the size the recording window was last given, which follows
@@ -288,7 +288,7 @@ struct Capsule {
 }
 
 type Choose = Arc<dyn Fn(MeetingProviderChoice) + Send + Sync>;
-/// Opens a meeting, finished or still recording, by id, in Hex's window.
+/// Opens a meeting, finished or still recording, by id, in Oolha's window.
 type OpenMeeting = Arc<dyn Fn(String) + Send + Sync>;
 /// Sets the capsule window's size in points.
 type Resize = Arc<dyn Fn((f32, f32)) + Send + Sync>;
@@ -743,7 +743,7 @@ impl MeetingCapsules {
                     ..Default::default()
                 })
                 // Hidden meeting capsules hold no GPU surface, swapchain, or HWND
-                // at rest (same as every other Hex overlay).
+                // at rest (same as every other Oolha overlay).
                 .release_gpu_when_hidden();
             let spec = if recording {
                 spec.compositor(waveform::Ink::default())
@@ -808,14 +808,14 @@ impl MeetingCapsules {
         };
         let panel = overlay(
             app,
-            "Hex meeting",
+            "Oolha meeting",
             (MEETING_PANEL_WIDTH, MEETING_PANEL_HEIGHT),
             false,
         );
         let pill = Pill {
             handle: overlay(
                 app,
-                "Hex meeting recording",
+                "Oolha meeting recording",
                 recording_window_size(None, None),
                 true,
             ),
@@ -1301,7 +1301,7 @@ fn reminder(
         return (
             p.accent(),
             meeting.display_title(),
-            tr_fill("{} · Hex records automatically", &when),
+            tr_fill("{} · Oolha records automatically", &when),
             actions,
         );
     }
@@ -1832,7 +1832,7 @@ mod tests {
     #[test]
     fn an_always_record_reminder_says_so_and_never_offers_record() {
         let (mut rt, commands, _) = runtime(reminder(true, true), false, true, REMINDER);
-        assert!(texts(&rt).contains(&"Starts in 1 min · Hex records automatically".to_string()));
+        assert!(texts(&rt).contains(&"Starts in 1 min · Oolha records automatically".to_string()));
         assert!(rt.find("record").is_none());
         assert!(rt.find("join-record").is_none());
         tap(&mut rt, "join");
@@ -2285,7 +2285,7 @@ mod tests {
                 "system": {"file": "system.wav", "samples": 0, "dropped_packets": 0},
                 "microphone": {"file": "microphone.wav", "samples": 0, "dropped_packets": 0},
                 "error": null,
-                "export_path": "/Users/alex/Documents/Hex Meetings/Design sync.md"
+                "export_path": "/Users/alex/Documents/Oolha Meetings/Design sync.md"
             }))
             .unwrap(),
         ))
@@ -2538,7 +2538,7 @@ mod tests {
     fn the_agent_prompt_names_real_commands() {
         assert_eq!(
             agent_prompt("hex", "2026-11-10-1430", "Q4 launch sync", Some(258_000)),
-            "Use my Hex meeting \"Q4 launch sync\" as context. It is still recording.\n\n\
+            "Use my Oolha meeting \"Q4 launch sync\" as context. It is still recording.\n\n\
              Read the transcript so far:\n  hex meetings show 2026-11-10-1430 --md\n\n\
              Catch up on what was said since this prompt (the first turn may repeat):\n  \
              hex meetings show 2026-11-10-1430 --from 04:18 --md\n\n\
@@ -2547,7 +2547,7 @@ mod tests {
              hex meetings show 2026-11-10-1430 --from <mm:ss> --to <mm:ss> --md\n"
         );
         let finished = agent_prompt("hex", "m", "Design sync", None);
-        assert!(finished.starts_with("Use my Hex meeting \"Design sync\" as context.\n\n"));
+        assert!(finished.starts_with("Use my Oolha meeting \"Design sync\" as context.\n\n"));
         assert!(finished.contains("  hex meetings show m --md\n"));
         assert!(finished.contains("  hex meetings search --meeting m \"<words>\"\n"));
         assert!(!finished.contains("--from 0"));
@@ -2556,29 +2556,29 @@ mod tests {
     #[test]
     fn hex_commands_quote_paths_with_spaces() {
         assert_eq!(
-            shell_word("/Applications/Hex.app/Contents/MacOS/hex"),
-            "/Applications/Hex.app/Contents/MacOS/hex"
+            shell_word("/Applications/Oolha.app/Contents/MacOS/hex"),
+            "/Applications/Oolha.app/Contents/MacOS/hex"
         );
         assert_eq!(
-            shell_word("/Users/alex/Hex Builds/hex"),
-            "'/Users/alex/Hex Builds/hex'"
+            shell_word("/Users/alex/Oolha Builds/hex"),
+            "'/Users/alex/Oolha Builds/hex'"
         );
         assert_eq!(shell_word("it's"), r"'it'\''s'");
         assert_eq!(
-            command_for_path("/Users/alex/Hex Builds/hex", false),
-            "'/Users/alex/Hex Builds/hex'"
+            command_for_path("/Users/alex/Oolha Builds/hex", false),
+            "'/Users/alex/Oolha Builds/hex'"
         );
         assert_eq!(
             command_for_path(r"C:\Users\alex\AppData\Roaming\hex\hex.exe", true),
             r"C:\Users\alex\AppData\Roaming\hex\hex.exe"
         );
         assert_eq!(
-            command_for_path(r"C:\Program Files\Hex\hex.exe", true),
-            r"& 'C:\Program Files\Hex\hex.exe'"
+            command_for_path(r"C:\Program Files\Oolha\hex.exe", true),
+            r"& 'C:\Program Files\Oolha\hex.exe'"
         );
         assert_eq!(
-            command_for_path(r"C:\Users\O'Brien\Hex\hex.exe", true),
-            r"& 'C:\Users\O''Brien\Hex\hex.exe'"
+            command_for_path(r"C:\Users\O'Brien\Oolha\hex.exe", true),
+            r"& 'C:\Users\O''Brien\Oolha\hex.exe'"
         );
     }
 
@@ -2618,7 +2618,7 @@ mod tests {
 
         // Without the lab, Keep recording sends nothing.
         let (mut rt, commands, _) = runtime(call_ended(), false, true, CALL_ENDED);
-        assert!(texts(&rt).contains(&"Hex is still recording.".to_string()));
+        assert!(texts(&rt).contains(&"Oolha is still recording.".to_string()));
         let kept = Arc::new(AtomicU64::new(0));
         let counted = kept.clone();
         rt.state.keep_recording = Some(Arc::new(move || {

@@ -40,7 +40,7 @@ pub(crate) enum SwitchError {
     LabOff,
     /// No other model is saved yet.
     NoOther,
-    /// The saved other choice isn't a model Hex can switch to.
+    /// The saved other choice isn't a model Oolha can switch to.
     Invalid(String),
     /// The model that runs now can't run, so there is no way back.
     CurrentUnavailable(String),
@@ -108,7 +108,7 @@ pub(crate) struct Plan {
 }
 
 /// The swap `settings` describe, if pressing the shortcut would do one:
-/// the lab on, a saved other choice Hex can switch to, and something to
+/// the lab on, a saved other choice Oolha can switch to, and something to
 /// switch back to. `Ok(None)` is the choice already running: no reload and
 /// no save. Installation is the preparation's job: this only says what to
 /// prepare.

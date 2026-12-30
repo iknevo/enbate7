@@ -1,7 +1,7 @@
 //! The floating guide beside System Settings' Privacy & Security pane: it
 //! opens the pane for one permission, clears stale TCC
-//! rows in the background, and offers Hex as a drag tile (or, for a refused
-//! microphone, asks to switch Hex on), closing once it is granted.
+//! rows in the background, and offers Oolha as a drag tile (or, for a refused
+//! microphone, asks to switch Oolha on), closing once it is granted.
 
 use std::ffi::CStr;
 
@@ -60,7 +60,7 @@ pub(crate) fn active(kind: PermissionKind) -> bool {
     MainThreadMarker::new().is_some() && unsafe { hex_permission_guide_active(code(kind)) }
 }
 
-/// Dismisses the native guide for `kind` once Hex has what it asked for.
+/// Dismisses the native guide for `kind` once Oolha has what it asked for.
 /// Main thread only.
 pub(crate) fn close(kind: PermissionKind) {
     if MainThreadMarker::new().is_some() {
@@ -81,7 +81,7 @@ pub(crate) fn list_name(kind: PermissionKind) -> &'static str {
     name.to_str().unwrap_or("Accessibility")
 }
 
-/// Whether Hex's guide can offer a tile to drag into `kind`'s list.
+/// Whether Oolha's guide can offer a tile to drag into `kind`'s list.
 ///
 /// macOS 27.3's System & App Protection Override rejects dropped tiles: it
 /// asks for a click on the Privacy & Security notification instead, and apps
@@ -100,18 +100,18 @@ pub(crate) fn split_accessibility() -> bool {
 
 /// Whether macOS lets this process post key events: the privilege behind ⌘V,
 /// Return, and typed text. On macOS 27.3 it is granted through System & App
-/// Protection Override, apart from the Accessibility (AX) trust that lets Hex
+/// Protection Override, apart from the Accessibility (AX) trust that lets Oolha
 /// read the focused app. The answer keeps its launch-time value, so a grant
-/// made while Hex runs shows only after Hex restarts.
+/// made while Oolha runs shows only after Oolha restarts.
 pub(crate) fn post_event_access() -> bool {
     CGPreflightPostEventAccess()
 }
 
 /// Asks macOS to allow this process to post key events, and shows its request
-/// (on macOS 27.3 the Privacy & Security notification that adds Hex to System
+/// (on macOS 27.3 the Privacy & Security notification that adds Oolha to System
 /// & App Protection Override). Below 27.3 the Accessibility grant already
 /// covers posting, so nothing is asked. The answer is logged: a fresh grant
-/// can read as refused until Hex restarts, so no caller can act on it.
+/// can read as refused until Oolha restarts, so no caller can act on it.
 pub(crate) fn request_post_event_access() {
     if !split_accessibility() {
         return;
@@ -124,7 +124,7 @@ pub(crate) fn request_post_event_access() {
 }
 
 /// Whether System Settings has an open window, whether it is frontmost, and
-/// whether Hex is active. Main thread only.
+/// whether Oolha is active. Main thread only.
 pub(crate) fn settings_focus() -> SettingsFocus {
     if MainThreadMarker::new().is_none() {
         return SettingsFocus::default();
@@ -144,7 +144,7 @@ pub(crate) fn prompt_accessibility_trust() -> bool {
 }
 
 /// The running `.app` bundle's `CFBundleIdentifier`, or the build's default
-/// Hex identifier (`io.github.iknevo.oolha`) outside a bundle.
+/// Oolha identifier (`io.github.iknevo.oolha`) outside a bundle.
 pub(crate) fn running_bundle_id() -> String {
     let mut buf = [0u8; 256];
     let len = unsafe { hex_running_app_bundle_id(buf.as_mut_ptr(), buf.len()) };
@@ -232,7 +232,7 @@ mod tests {
     use super::*;
     use crate::capture_host::ScreenAccess;
 
-    /// A grant Hex can use now, or one it can use only after a restart, both
+    /// A grant Oolha can use now, or one it can use only after a restart, both
     /// answer the Screen Recording guide; only an Off read leaves it up.
     #[test]
     fn a_screen_recording_grant_in_either_form_dismisses_the_guide() {

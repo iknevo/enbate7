@@ -20,7 +20,7 @@ pub(crate) struct MuteGates {
 }
 
 impl MuteGates {
-    /// The gates as the running Hex reads them now.
+    /// The gates as the running Oolha reads them now.
     pub(crate) fn current() -> Self {
         Self {
             lab: crate::labs::meeting_microphone_mute(),

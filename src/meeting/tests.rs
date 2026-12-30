@@ -1272,7 +1272,7 @@ fn expiry_moves_only_the_recording_folder_never_the_exported_copies() {
         Ok(())
     })
     .unwrap();
-    // Even Hex's own unedited copies stay: they are the person's files.
+    // Even Oolha's own unedited copies stay: they are the person's files.
     assert_eq!(trashed, std::slice::from_ref(&directory));
     assert!(export.exists());
     assert!(notes.exists());

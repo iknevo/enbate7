@@ -10,7 +10,7 @@ use super::*;
 const SCREEN_MARGIN: (f32, f32) = (40.0, 64.0);
 
 /// Tolerance in logical pixels when deciding whether the user manually resized
-/// the window away from Hex's last automatic size.
+/// the window away from Oolha's last automatic size.
 const AUTO_SIZE_EPSILON: f32 = 8.0;
 
 /// Tracks the OS text-scale factor observed in [`view`] so a live window can
@@ -152,7 +152,7 @@ pub(super) fn viewport_size(cx: &Cx<Ui>) -> Option<[f32; 2]> {
 }
 
 /// Closing the window saves pending text edits and stops a shortcut
-/// recording, as leaving a pane does. Hex keeps running.
+/// recording, as leaving a pane does. Oolha keeps running.
 pub(super) fn on_visibility(ui: &mut Ui, visible: bool, tx: &mut Tx) {
     ui.on_screen = visible;
     if visible {

@@ -49,7 +49,7 @@ pub(super) struct Capabilities {
     /// The dictation shortcut can pass through to other apps (Windows).
     pub(super) share_shortcut: bool,
     /// Hex Microphone is a driver to install (macOS). Elsewhere with the
-    /// Voice Filter, Hex creates it while the filter is on (a PipeWire
+    /// Voice Filter, Oolha creates it while the filter is on (a PipeWire
     /// virtual source on Linux).
     pub(super) hex_microphone: bool,
     /// The window sees dictation events, so the tour can end with a
@@ -86,7 +86,7 @@ pub(super) struct Capabilities {
     /// Labs › AirPods direct microphone: direct Linux Bluetooth L2CAP/DoAP
     /// dictation capture without switching A2DP into hands-free call audio.
     pub(super) airpods_direct_capture: bool,
-    /// Hex links its own `hex` onto PATH: General's Control with an agent
+    /// Oolha links its own `hex` onto PATH: General's Control with an agent
     /// installs the link and its sheet has a Command-line tool row (macOS).
     pub(super) cli_link: bool,
     /// ScreenCaptureKit encoding, independent audio sources and movie delivery actions.
@@ -287,12 +287,12 @@ impl NotesAvailability {
 pub(super) struct ScrawlView {
     /// Screen Recording, which a capture needs to record the screen.
     pub(super) screen_recording: bool,
-    /// Screen Recording is on in System Settings, but this Hex can't use it
+    /// Screen Recording is on in System Settings, but this Oolha can't use it
     /// until it restarts.
     pub(super) screen_needs_restart: bool,
     /// Scrawl's own app runs, so it owns the capture shortcut.
     pub(super) scrawl_running: bool,
-    /// Use Hex for annotations was pressed and Scrawl has not quit yet.
+    /// Use Oolha for annotations was pressed and Scrawl has not quit yet.
     pub(super) quitting_scrawl: bool,
     /// A captures folder that could not be revealed or chosen.
     pub(super) folder_error: Option<String>,
@@ -318,7 +318,7 @@ pub(super) enum ScrawlRequest {
     /// Read Screen Recording and Scrawl's app again now (the pane opened
     /// or the window became key), not at the next once-a-second refresh.
     Refresh,
-    /// Use Hex for annotations: ask Scrawl's own app to quit. Nothing else
+    /// Use Oolha for annotations: ask Scrawl's own app to quit. Nothing else
     /// ever quits it.
     QuitScrawl,
     RevealFolder,
@@ -345,7 +345,7 @@ pub(super) struct PlatformState {
     /// so their row offers `"Still grey? Fix it"`.
     pub(super) permissions_stale: Vec<PermissionKind>,
     /// Untrusted permissions whose row is visible right now, so the native
-    /// host clears retired Hex bundle IDs' stale TCC rows once in the
+    /// host clears retired Oolha bundle IDs' stale TCC rows once in the
     /// background.
     pub(super) permissions_shown: Vec<PermissionKind>,
     /// Screen & System Audio Recording, for meetings.
@@ -364,9 +364,9 @@ pub(super) struct PlatformState {
     pub(super) meeting_folder_error: Option<String>,
     /// The Calendar card's access, calendars, and next meetings.
     pub(super) calendar: CalendarView,
-    /// The tour's relaunch failed; the person must reopen Hex.
+    /// The tour's relaunch failed; the person must reopen Oolha.
     pub(super) relaunch_failed: bool,
-    /// The desktop's paste permission where Hex pastes through the
+    /// The desktop's paste permission where Oolha pastes through the
     /// RemoteDesktop portal (GNOME and KDE on Wayland); `None` elsewhere.
     pub(super) paste: Option<super::paste_access::PasteAccess>,
     /// A Wayland desktop without data-control (GNOME): a paste can't put
@@ -394,13 +394,13 @@ pub(super) struct PlatformState {
     /// (`permission_guide::list_name`); the permission rows use that name.
     pub(super) accessibility_renamed: bool,
     /// Whether System Settings takes a tile dragged into the Accessibility
-    /// list (`permission_guide::drag_supported`); macOS 27.3 adds Hex with +
+    /// list (`permission_guide::drag_supported`); macOS 27.3 adds Oolha with +
     /// instead, so no copy asks for a drag there.
     pub(super) accessibility_drag_supported: bool,
     /// Whether macOS 27.3 split Accessibility from System & App Protection
     /// Override (`permission_guide::split_accessibility`). There posting key
     /// events is its own grant, and the post-event preflight can stay false
-    /// after a grant until Hex restarts, so a stale row offers a restart
+    /// after a grant until Oolha restarts, so a stale row offers a restart
     /// rather than a TCC reset that would drop the grant.
     pub(super) accessibility_split: bool,
     /// Whether that one restart was already used (`onboarding::
@@ -604,7 +604,7 @@ impl PlatformState {
         self.permissions_stale.retain(|entry| *entry != kind);
     }
 
-    /// Whether a stale row should offer Restart Hex rather than resetting TCC:
+    /// Whether a stale row should offer Restart Oolha rather than resetting TCC:
     /// macOS 27.3's post-event preflight keeps its launch-time answer, so a
     /// reset there would drop a grant that may already be on. One restart is
     /// offered per pending grant; a row stale after it takes the reset flow.
@@ -623,7 +623,7 @@ impl PlatformState {
         if permitted {
             PermissionControl::Allowed
         } else if self.stale(kind) && self.restart_on_stale(kind) {
-            // macOS 27.3: the post-event preflight reads stale until Hex
+            // macOS 27.3: the post-event preflight reads stale until Oolha
             // restarts, so resetting TCC would drop a grant that is already on.
             PermissionControl::Restart
         } else if self.stale(kind) {
@@ -687,7 +687,7 @@ pub(super) enum MeetingRequest {
         id: String,
         entries: Vec<crate::meeting::TranscriptEntryKey>,
     },
-    /// Leave Hex's microphone out of the recording under way, or put it back
+    /// Leave Oolha's microphone out of the recording under way, or put it back
     /// (macOS; Labs › Mute the microphone while recording).
     SetMicrophoneMuted(bool),
     /// Mute call playback to ears while recording continues, or restore it
@@ -725,7 +725,7 @@ pub(super) enum PlatformRequest {
     UninstallHexMicrophone,
     Meeting(MeetingRequest),
     Calendar(CalendarRequest),
-    /// Quit and reopen Hex so macOS applies new permissions.
+    /// Quit and reopen Oolha so macOS applies new permissions.
     Relaunch,
     /// Apply this tuning to the live Hex Microphone filter
     /// (`hex_microphone::update_tuned_config`). The pane has already saved
@@ -1067,7 +1067,7 @@ const DIFFERENCES: &[(&str, Difference)] = &[
     (
         "cli_link",
         Difference::OsPattern(
-            "hex stays inside Hex.app on macOS; the Linux and Windows installers put it on PATH",
+            "hex stays inside Oolha.app on macOS; the Linux and Windows installers put it on PATH",
         ),
     ),
 ];
@@ -1130,7 +1130,7 @@ impl Capabilities {
     }
 }
 
-/// What this OS's Hex can do, by capability name, for `hex status` and the
+/// What this OS's Oolha can do, by capability name, for `hex status` and the
 /// settings `hex settings` can change here.
 pub(crate) fn capabilities() -> std::collections::BTreeMap<String, bool> {
     Capabilities::current()
@@ -1140,7 +1140,7 @@ pub(crate) fn capabilities() -> std::collections::BTreeMap<String, bool> {
         .collect()
 }
 
-/// Whether this OS's Hex has the capability `name` ([`capabilities`]).
+/// Whether this OS's Oolha has the capability `name` ([`capabilities`]).
 pub(crate) fn capability(name: &str) -> bool {
     Capabilities::current()
         .fields()

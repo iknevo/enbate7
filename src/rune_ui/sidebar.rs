@@ -62,7 +62,7 @@ pub(super) enum Pane {
     General,
     /// Read-only reference for the current settings and platform.
     Shortcuts,
-    /// What Hex does to every dictation and in some apps, read-only: the
+    /// What Oolha does to every dictation and in some apps, read-only: the
     /// person's agent edits it.
     Output,
     /// The old per-app editor, in the sidebar while Labs › Modes editor is on
@@ -556,7 +556,7 @@ fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
         // Only a check the person asked for says how it went (#1120); the
         // hourly check alone shows nothing.
         Some(DesktopUpdateStatus::Current) if ui.update_asked => {
-            Some(status_line(tr("Hex is up to date"), c.text_muted))
+            Some(status_line(tr("Oolha is up to date"), c.text_muted))
         }
         Some(DesktopUpdateStatus::Failed) if ui.update_asked => {
             Some(status_line(tr("Couldn't check for updates"), c.text_muted))
@@ -650,9 +650,9 @@ fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
             .center_y()
             .child(version)
             .child(
-                line("quit", tr("Quit Hex"), c.text_muted)
+                line("quit", tr("Quit Oolha"), c.text_muted)
                     .role("button")
-                    .label(tr("Quit Hex"))
+                    .label(tr("Quit Oolha"))
                     .hover(c.hover)
                     .press(c.pressed)
                     .focusable(true)

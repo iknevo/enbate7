@@ -349,7 +349,7 @@ impl Feature {
         self.descriptor().added
     }
 
-    /// The OSes that have the feature, in the order Hex's website names
+    /// The OSes that have the feature, in the order Oolha's website names
     /// them. Linux's keyboard-language switching needs an X11 session.
     pub const fn oses(self) -> &'static [Os] {
         self.descriptor().oses

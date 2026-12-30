@@ -1,12 +1,12 @@
 //! How a desktop app process ends.
 //!
 //! `exit` (what `-[NSApplication terminate:]` and returning from `main` call)
-//! runs C++ static destructors and `atexit` handlers while threads Hex does
+//! runs C++ static destructors and `atexit` handlers while threads Oolha does
 //! not join are still running: CoreAudio's IO threads or ggml's residency-set
 //! keep-alive. Those destructors tear down native globals under them; ggml's
 //! Metal device list aborts in `ggml_metal_rsets_free` unless every Metal
-//! buffer was already freed. So Hex drains its own work first, then ends with
-//! `_exit`, which runs none of them. Nothing Hex keeps relies on them: the
+//! buffer was already freed. So Oolha drains its own work first, then ends with
+//! `_exit`, which runs none of them. Nothing Oolha keeps relies on them: the
 //! drain flushes the event log, and settings, history, and meetings are saved
 //! atomically when they change. A meeting recording at quit keeps its audio
 //! and finishes its transcript at the next launch.
@@ -143,11 +143,11 @@ fn finish_within(drain: &Drain, deadline: Duration, code: i32) -> ! {
                     std::thread::sleep(grace);
                 }
             }
-            tracing::warn!("Hex stopped before its workers finished");
+            tracing::warn!("Oolha stopped before its workers finished");
             end_process(code);
         });
     drain.run();
-    tracing::info!("Hex stopped");
+    tracing::info!("Oolha stopped");
     end_process(code)
 }
 
@@ -204,7 +204,7 @@ pub(crate) fn arm_deadline() {
     static ARMED: Once = Once::new();
     ARMED.call_once(|| {
         if let Err(error) = run_deadline(STOP_DEADLINE, false, pending_work, || end_process(0)) {
-            tracing::warn!(%error, "could not arm Hex's exit deadline");
+            tracing::warn!(%error, "could not arm Oolha's exit deadline");
         }
     });
 }
@@ -241,7 +241,7 @@ fn drain_linux() {
     begin_quitting();
     arm_deadline();
     LINUX_DRAIN.run();
-    tracing::info!("Hex stopped");
+    tracing::info!("Oolha stopped");
     let _ = std::io::stdout().flush();
     let _ = std::io::stderr().flush();
 }
@@ -268,7 +268,7 @@ pub(crate) fn arm_windows_deadline(code: i32) {
             || "the runtime, meetings, local API, or tray",
             move || end_process(code),
         ) {
-            tracing::warn!(%error, "could not arm Hex's exit deadline");
+            tracing::warn!(%error, "could not arm Oolha's exit deadline");
         }
     });
 }
@@ -302,7 +302,7 @@ fn run_deadline(
             }
             tracing::warn!(
                 pending = pending(),
-                "Hex's shutdown did not finish before its exit deadline"
+                "Oolha's shutdown did not finish before its exit deadline"
             );
             exit();
         })

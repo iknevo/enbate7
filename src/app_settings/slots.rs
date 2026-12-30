@@ -1,4 +1,4 @@
-//! The single descriptor table for Hex's shortcut slots (`HotkeySlot`) and
+//! The single descriptor table for Oolha's shortcut slots (`HotkeySlot`) and
 //! the shared platform/Labs acceptance rules every surface (the Settings
 //! recorder, `hex settings set`, and load-time repair) enforces.
 
@@ -529,7 +529,7 @@ pub fn check_shortcut_policy(
     {
         return Err(ShortcutRefusal::NeedsMicrophoneKeyLab);
     }
-    // macOS reads the microphone key at Hex's own session tap, before the
+    // macOS reads the microphone key at Oolha's own session tap, before the
     // annotated-session tap Screenshots' keys go through, so a shot never sees
     // it however the shortcuts are set.
     if cfg!(target_os = "macos")

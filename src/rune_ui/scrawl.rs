@@ -1,7 +1,7 @@
 //! The Annotate pane (macOS, Linux, and Windows): Scrawl's captures inside
 //! The shortcut and recording permissions, what happens after an annotation,
 //! optional agent setup, recording options, and a fold with the walkthrough.
-//! Scrawl keeps its own shortcut until "Use Hex for annotations" asks it to quit.
+//! Scrawl keeps its own shortcut until "Use Oolha for annotations" asks it to quit.
 
 #[cfg(not(target_os = "macos"))]
 pub(in crate::rune_ui) mod folder;
@@ -91,7 +91,7 @@ pub(in crate::rune_ui) fn toggle(ui: &mut Ui) {
 #[cfg(target_os = "macos")]
 fn transcriber_description(transcriber: CaptureTranscriber) -> &'static str {
     match transcriber {
-        CaptureTranscriber::Parakeet => tr("Uses Hex's dictation model"),
+        CaptureTranscriber::Parakeet => tr("Uses Oolha's dictation model"),
         CaptureTranscriber::Apple => tr("Apple's speech recognizer"),
     }
 }
@@ -127,7 +127,7 @@ fn retention_description(policy: Policy) -> Option<String> {
 /// draw. The Shortcut row above them shows its keys. `brief` keeps each
 /// step to what fits one line of the setup screen's narrow card.
 pub(in crate::rune_ui) fn how_it_works_steps(p: Paint, brief: bool, copied_only: bool) -> Vec<El> {
-    // Wayland tells Hex nothing of Shift outside its own windows.
+    // Wayland tells Oolha nothing of Shift outside its own windows.
     let draw_how = if cfg!(not(target_os = "linux")) && !brief {
         tr(
             "While it records, hold the shortcut and move the pointer. No click needed. Shift draws too.",
@@ -182,7 +182,7 @@ pub(in crate::rune_ui) fn scrawl_running(p: Paint, view: &ScrawlView) -> El {
     let description = if view.quitting_scrawl {
         tr("Waiting for Scrawl to quit…")
     } else {
-        tr("Hex leaves the Annotate shortcut to Scrawl until you switch")
+        tr("Oolha leaves the Annotate shortcut to Scrawl until you switch")
     };
     card(
         p,
@@ -195,7 +195,7 @@ pub(in crate::rune_ui) fn scrawl_running(p: Paint, view: &ScrawlView) -> El {
             row_button(
                 p,
                 "use-hex-for-captures",
-                tr("Use Hex for annotations"),
+                tr("Use Oolha for annotations"),
                 ButtonKind::Primary,
                 |ui: &mut Ui, _| scrawl_request(ui, ScrawlRequest::QuitScrawl),
             ),
@@ -217,11 +217,11 @@ pub(in crate::rune_ui) fn screen_recording_row(ui: &Ui, p: Paint, view: &ScrawlV
             p,
             "screen-recording",
             tr("Screen Recording"),
-            Some(tr("Turns on when Hex restarts")),
+            Some(tr("Turns on when Oolha restarts")),
             row_button(
                 p,
                 "screen-recording-restart",
-                tr("Restart Hex"),
+                tr("Restart Oolha"),
                 ButtonKind::Secondary,
                 |ui: &mut Ui, _| ui.ask(PlatformRequest::Permission(PermissionAction::Restart)),
             ),
@@ -236,9 +236,9 @@ pub(in crate::rune_ui) fn screen_recording_row(ui: &Ui, p: Paint, view: &ScrawlV
         "screen-recording",
         tr("Screen Recording"),
         Some(if stale {
-            tr("An older Hex entry can keep this off")
+            tr("An older Oolha entry can keep this off")
         } else {
-            tr("Hex can't see your screen yet")
+            tr("Oolha can't see your screen yet")
         }),
         permission_control(
             p,
@@ -348,14 +348,14 @@ pub(in crate::rune_ui) fn after_rows(
     rows
 }
 
-/// Lets screen recordings, captures included, show Hex's overlays.
+/// Lets screen recordings, captures included, show Oolha's overlays.
 #[cfg(target_os = "macos")]
 pub(in crate::rune_ui) fn recordings_row(ui: &Ui, p: Paint) -> El {
     icon_toggle_row(
         p,
         "capture-show-in-recordings",
         &rune_kit::glyphs::EYE,
-        tr("Show Hex in screen recordings"),
+        tr("Show Oolha in screen recordings"),
         tr("Include the capsule, ink, and HUD"),
         ui.settings.capture.show_overlays_in_recordings,
         |ui: &mut Ui| {
@@ -418,7 +418,7 @@ pub(in crate::rune_ui) struct Agents {
 
 impl Agents {
     /// Reads every agent's folder and the hex link, and checks each found
-    /// agent that cannot read this Hex's skill.
+    /// agent that cannot read this Oolha's skill.
     pub(super) fn refresh(&mut self) {
         self.paths = agent_install::Paths::current();
         self.read();
@@ -493,7 +493,7 @@ impl Agents {
         match agent_install::cli::install(&agent_install::cli::Environment::current()) {
             Ok(status) => self.cli = Some(status),
             Err(LinkError::Translocation) => {
-                self.cli_error = Some(tr("Move Hex to Applications first").to_string());
+                self.cli_error = Some(tr("Move Oolha to Applications first").to_string());
             }
             Err(LinkError::Io(error)) => self.cli_error = Some(error),
         }
@@ -545,13 +545,13 @@ impl Agents {
     }
 }
 
-/// One agent's row: its name, whether it is found and has this Hex's skill,
+/// One agent's row: its name, whether it is found and has this Oolha's skill,
 /// and a switch that checks it for Install. A not-found agent, and a skill
 /// someone else manages through a symlink, has no switch: it is read by
 /// content and never written here.
 fn agent_row(ui: &Ui, p: Paint, status: &AgentStatus) -> El {
     // A symlinked skill or folder is someone else's to update; the row says
-    // so rather than offering a state Hex can't change.
+    // so rather than offering a state Oolha can't change.
     let label = if status.linked {
         tr("Managed elsewhere")
     } else {

@@ -33,7 +33,7 @@ pub(crate) trait SetupHost: MenuHost + Sized {
     fn snapshot(&self) -> &HudSnapshot;
     fn setup(&self) -> &SetupState;
     fn setup_mut(&mut self) -> &mut SetupState;
-    /// Eligible capture windows in front-to-back order, excluding Hex.
+    /// Eligible capture windows in front-to-back order, excluding Oolha.
     fn windows(&self) -> &[HudWindow];
     fn dispatch(&mut self, action: HudAction, tx: &mut Tx);
     fn active_menu(&self) -> Option<&Menu>;

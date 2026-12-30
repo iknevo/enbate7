@@ -1,5 +1,5 @@
-//! `hex.com`, the console entry point of Hex on Windows. `hex.exe` is a GUI
-//! program so launching Hex opens no console window (#850), but shells don't
+//! `hex.com`, the console entry point of Oolha on Windows. `hex.exe` is a GUI
+//! program so launching Oolha opens no console window (#850), but shells don't
 //! wait for a GUI program or capture its output. A terminal resolves `hex` to
 //! `hex.com` first (PATHEXT lists .COM before .EXE), and this runs `hex.exe`
 //! with the same arguments, standard handles, and console, waits for it, and
@@ -33,7 +33,7 @@ fn main() {
     let hex = match std::env::current_exe().map(|path| locate(&path)) {
         Ok(Some(hex)) => hex,
         _ => {
-            eprintln!("hex: couldn't find hex.exe; reinstall Hex from anoma.ly/hex");
+            eprintln!("hex: couldn't find hex.exe; reinstall Oolha");
             std::process::exit(1);
         }
     };
@@ -59,9 +59,9 @@ fn main() {
 /// gives `hex.exe` inheritable copies of these standard handles as its own,
 /// but the originals (inheritable when a shell passed in a pipe) would reach
 /// `hex.exe` too, under values it never sees as standard handles, and from
-/// there the resident Hex that `hex start` and `hex restart` open: the
+/// there the resident Oolha that `hex start` and `hex restart` open: the
 /// caller's pipe would stay open, and the shell reading it waiting, for as
-/// long as Hex runs. So only the copies cross into `hex.exe`.
+/// long as Oolha runs. So only the copies cross into `hex.exe`.
 #[cfg(windows)]
 fn keep_standard_handles_to_hex_exe() {
     use windows_sys::Win32::Foundation::{
@@ -94,7 +94,7 @@ fn opens_app(arguments: &[std::ffi::OsString]) -> bool {
 
 #[cfg(not(windows))]
 fn main() {
-    eprintln!("hex-console is Hex's Windows console entry point");
+    eprintln!("hex-console is Oolha's Windows console entry point");
     std::process::exit(2);
 }
 

@@ -21,7 +21,7 @@ pub(crate) struct PasteTarget {
 unsafe impl Send for PasteTarget {}
 
 impl PasteTarget {
-    /// `None` for Hex itself or an app with no Accessibility element.
+    /// `None` for Oolha itself or an app with no Accessibility element.
     pub(crate) fn capture(pid: i32) -> Option<Self> {
         let application = foreign_application(pid)?;
         Some(Self {

@@ -125,7 +125,7 @@ impl Transcriber for ChosenTranscriber {
             crate::app_settings::CaptureTranscriber::Apple => {
                 AppleTranscriber::default().transcribe(audio)
             }
-            // Apple's SpeechAnalyzer is macOS's; elsewhere it is Hex's model.
+            // Apple's SpeechAnalyzer is macOS's; elsewhere it is Oolha's model.
             #[cfg(not(target_os = "macos"))]
             crate::app_settings::CaptureTranscriber::Apple => self.hex().transcribe(audio),
         }
@@ -505,7 +505,7 @@ fn transcribe_words(
 #[cfg(not(target_os = "macos"))]
 fn wait_for_dictation_idle() -> Result<()> {
     if !crate::transcription::engine::wait_for_dictation_transcription(WORD_DICTATION_WAIT) {
-        return Err(eyre!("Hex is quitting"));
+        return Err(eyre!("Oolha is quitting"));
     }
     Ok(())
 }

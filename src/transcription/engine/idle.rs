@@ -80,7 +80,7 @@ impl Worker {
     }
 
     /// Unloads a loaded GGUF model, freeing its memory, and keeps its
-    /// selection to reload. Apple Speech stays: it holds no model of Hex's.
+    /// selection to reload. Apple Speech stays: it holds no model of Oolha's.
     pub(super) fn park(&mut self) {
         let Some(parked) = self.slot.park() else {
             return;

@@ -356,13 +356,13 @@ pub(crate) struct HotkeyOptions {
     /// Annotate's one key, while Annotate is on: tap to start and stop,
     /// hold to draw.
     pub(crate) capture: Option<LinuxHotkey>,
-    /// Toggle mode's cancel shortcut, which Hex takes only while a
+    /// Toggle mode's cancel shortcut, which Oolha takes only while a
     /// recording runs; `None` in Hold mode without Labs › Cancel in any
     /// mode, which has no cancel.
     pub(crate) cancel: Option<LinuxHotkey>,
 }
 
-/// Whether Annotate draws now, so Escape is Hex's (it stops drawing).
+/// Whether Annotate draws now, so Escape is Oolha's (it stops drawing).
 fn annotate_drawing() -> bool {
     #[cfg(hex_capture)]
     return crate::capture_host::drawing();
@@ -378,7 +378,7 @@ pub(crate) struct HotkeyStatus {
     configurable: Arc<AtomicBool>,
     /// Settings asked for that dialog.
     configure: Arc<AtomicBool>,
-    /// The person disabled Hex: clear its shortcuts from the desktop's list
+    /// The person disabled Oolha: clear its shortcuts from the desktop's list
     /// when the listener stops.
     forget: Arc<AtomicBool>,
     keys: ShortcutKeys,
@@ -401,12 +401,12 @@ impl HotkeyStatus {
         self.configurable.load(Ordering::Acquire)
     }
 
-    /// Opens the desktop's dialog for Hex's shortcuts, when it has one.
+    /// Opens the desktop's dialog for Oolha's shortcuts, when it has one.
     pub(crate) fn configure(&self) {
         self.configure.store(true, Ordering::Release);
     }
 
-    /// Clears Hex's shortcuts from the desktop's list once the listener
+    /// Clears Oolha's shortcuts from the desktop's list once the listener
     /// stops, as Disable does; a restart for a settings change keeps them.
     pub(crate) fn forget_on_stop(&self) {
         self.forget.store(true, Ordering::Release);
@@ -421,15 +421,15 @@ impl HotkeyStatus {
 }
 
 /// How long after a Wayland shortcut's last event its modifiers may still be
-/// down. Hex cannot see them there, so this is the bounded estimate.
+/// down. Oolha cannot see them there, so this is the bounded estimate.
 const MODIFIER_GRACE: Duration = Duration::from_millis(250);
 /// The longest a press without its release holds a paste back, for desktops
 /// that drop the release.
 const HELD_LIMIT: Duration = Duration::from_secs(2);
 
-/// When the keys of a Hex shortcut may still be down. Some Wayland
+/// When the keys of an Oolha shortcut may still be down. Some Wayland
 /// compositors (Hyprland) add every held physical modifier to virtual
-/// keyboard input, turning a paste's Ctrl+V into Ctrl+Alt+V. Hex reads no
+/// keyboard input, turning a paste's Ctrl+V into Ctrl+Alt+V. Oolha reads no
 /// input devices, so the paste waits on the shortcut's own events: until a
 /// modifier shortcut's release (portal Deactivated) plus [`MODIFIER_GRACE`],
 /// and [`MODIFIER_GRACE`] after a `hex` command, whose keybinding is unknown.
@@ -483,7 +483,7 @@ impl ShortcutKeys {
             .held = 0;
     }
 
-    /// Whether a Hex shortcut is down now (pressed without its release), so
+    /// Whether an Oolha shortcut is down now (pressed without its release), so
     /// a newer capture owns the modifiers a paste sees held.
     pub(crate) fn any_held(&self) -> bool {
         self.0
@@ -515,7 +515,7 @@ impl ShortcutKeys {
 }
 
 /// Whether a portal trigger holds modifiers: the one the desktop granted,
-/// else the one Hex asked for.
+/// else the one Oolha asked for.
 fn trigger_has_modifiers(granted: Option<&str>, requested: &LinuxHotkey) -> bool {
     match granted.map(str::trim).filter(|trigger| !trigger.is_empty()) {
         Some(trigger) => crate::linux::portal::readable_trigger(trigger).contains('+'),
@@ -525,14 +525,14 @@ fn trigger_has_modifiers(granted: Option<&str>, requested: &LinuxHotkey) -> bool
 
 /// The portal id of a shortcut asking for `trigger`. A desktop keeps the
 /// trigger it stored for an id and ignores a later `preferred_trigger`
-/// (GNOME, KDE), so a shortcut changed in Hex gets a new id, which the
+/// (GNOME, KDE), so a shortcut changed in Oolha gets a new id, which the
 /// desktop binds to the new trigger (#575). An unchanged shortcut keeps its
 /// id, and with it any trigger the user assigned in the desktop.
 ///
 /// With `desktop_assigns` (Hyprland), the desktop ignores the trigger and
 /// the user binds the id by name in its config, so the id is the bare
-/// `base`: recording another key in Hex must not leave that bind pointing
-/// at a name Hex no longer listens to (#1376).
+/// `base`: recording another key in Oolha must not leave that bind pointing
+/// at a name Oolha no longer listens to (#1376).
 fn portal_shortcut_id(base: &str, trigger: &str, desktop_assigns: bool) -> String {
     if desktop_assigns {
         return base.to_string();
@@ -540,9 +540,9 @@ fn portal_shortcut_id(base: &str, trigger: &str, desktop_assigns: bool) -> Strin
     format!("{base}-{}", trigger.replace('+', "-"))
 }
 
-/// The name Hex 3.3 and earlier gave `shortcut` on Hyprland, the trigger in
+/// The name Oolha 3.3 and earlier gave `shortcut` on Hyprland, the trigger in
 /// the id (`dictation-ALT-space`), which configs written then still bind.
-/// Hex binds it beside the bare id so those binds keep working while the
+/// Oolha binds it beside the bare id so those binds keep working while the
 /// recorded key is the one they were written for. Only the shortcuts 3.3
 /// had get one.
 fn hyprland_legacy_id(shortcut: Shortcut, trigger: &str) -> Option<String> {
@@ -553,7 +553,7 @@ fn hyprland_legacy_id(shortcut: Shortcut, trigger: &str) -> Option<String> {
     .then(|| portal_shortcut_id(shortcut.portal_id().0, trigger, false))
 }
 
-/// The trigger the desktop granted a shortcut, by the id Hex bound it under.
+/// The trigger the desktop granted a shortcut, by the id Oolha bound it under.
 fn granted_trigger<'a>(
     granted: &'a std::collections::HashMap<String, Option<String>>,
     ids: &[Option<String>; Shortcut::ALL.len()],
@@ -565,7 +565,7 @@ fn granted_trigger<'a>(
         .and_then(Option::as_deref)
 }
 
-/// What the desktop granted, as Settings shows it: each shortcut Hex asked
+/// What the desktop granted, as Settings shows it: each shortcut Oolha asked
 /// for. With `desktop_assigns` (Hyprland), a shortcut without a trigger is
 /// unconfirmed rather than refused.
 fn project_grants(
@@ -595,7 +595,7 @@ enum Input {
     Released(Shortcut),
     /// Escape, which only stops Annotate's drawing (#786).
     Escape,
-    /// The cancel shortcut, pressed while Hex held it.
+    /// The cancel shortcut, pressed while Oolha held it.
     Cancel,
     /// The backend can no longer tell which keys are down.
     Lost,
@@ -675,7 +675,7 @@ impl ShortcutState {
         !matches!(self.key_hold, KeyHold::Up)
     }
 
-    /// Whether the cancel shortcut is Hex's now: in Toggle mode or with
+    /// Whether the cancel shortcut is Oolha's now: in Toggle mode or with
     /// Labs › Cancel in any mode, and only while something records, so the
     /// key stays with every app otherwise.
     fn wants_cancel(&self) -> bool {
@@ -1348,10 +1348,10 @@ impl Backend {
         if let Err(error) = portal.forget_old_kde_shortcuts(&keep) {
             tracing::warn!(
                 error = format!("{error:#}"),
-                "could not remove Hex's old shortcuts from KDE"
+                "could not remove Oolha's old shortcuts from KDE"
             );
         }
-        // GNOME asks for approval whenever Hex binds shortcuts it hasn't
+        // GNOME asks for approval whenever Oolha binds shortcuts it hasn't
         // approved, as after a shortcut change; dismissing that dialog fails
         // the bind (#723), and Enable binds again, so the dialog returns.
         let granted = match portal.bind(&shortcuts, &self.stop) {
@@ -1366,7 +1366,7 @@ impl Backend {
                 tracing::warn!(
                     error = format!("{error:#}"),
                     desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default(),
-                    "the shortcuts portal's backend could not bind Hex's shortcuts; dictation follows the hex commands, which reach the service listener (`hex start`) but not a foreground `hex dictate`"
+                    "the shortcuts portal's backend could not bind Oolha's shortcuts; dictation follows the hex commands, which reach the service listener (`hex start`) but not a foreground `hex dictate`"
                 );
                 drop(portal);
                 self.wait_for_portal(&mut dispatcher, false)?;
@@ -1374,7 +1374,7 @@ impl Backend {
             }
             Err(error) => {
                 return Err(error.wrap_err(
-                    "the desktop did not approve Hex's shortcuts; choose Enable to ask again",
+                    "the desktop did not approve Oolha's shortcuts; choose Enable to ask again",
                 ));
             }
         };
@@ -1396,13 +1396,13 @@ impl Backend {
                 None if shortcut.unconfirmed => {
                     tracing::info!(
                         name = %shortcut.name,
-                        "the desktop assigns this Hex shortcut's key itself; Hex cannot confirm it"
+                        "the desktop assigns this Oolha shortcut's key itself; Oolha cannot confirm it"
                     );
                 }
                 None => {
                     tracing::warn!(
                         name = %shortcut.name,
-                        "the desktop did not grant a Hex shortcut"
+                        "the desktop did not grant an Oolha shortcut"
                     );
                 }
                 Some(_) => {}
@@ -1452,7 +1452,7 @@ impl Backend {
                         dispatcher.keys.released_all();
                         dispatcher.input(Input::Lost);
                         let _ = dispatcher.flush();
-                        return Err(eyre!("the desktop closed Hex's shortcuts portal session"));
+                        return Err(eyre!("the desktop closed Oolha's shortcuts portal session"));
                     }
                 };
                 dispatcher.input(input);
@@ -1481,7 +1481,7 @@ impl Backend {
         {
             tracing::warn!(
                 error = format!("{error:#}"),
-                "could not clear Hex's shortcuts from the desktop"
+                "could not clear Oolha's shortcuts from the desktop"
             );
         }
         Ok(())
@@ -1818,7 +1818,7 @@ mod tests {
         assert_eq!(recording.events, [START, Finish]);
     }
 
-    /// #786: only the shortcuts Hex asked for show; a key the desktop still
+    /// #786: only the shortcuts Oolha asked for show; a key the desktop still
     /// keeps for the removed Cancel dictation stays out.
     #[test]
     fn only_requested_shortcuts_are_shown() {
@@ -2231,8 +2231,8 @@ mod tests {
         assert_eq!(granted_trigger(&granted, &ids, Shortcut::PasteLast), None);
     }
 
-    /// #1376: Hyprland binds Hex's shortcuts by name in its config and
-    /// ignores the trigger, so a key recorded in Hex keeps the same name.
+    /// #1376: Hyprland binds Oolha's shortcuts by name in its config and
+    /// ignores the trigger, so a key recorded in Oolha keeps the same name.
     #[test]
     fn a_desktop_that_assigns_keys_keeps_one_shortcut_id() {
         let id = |shortcut: Shortcut, trigger: &str| {
@@ -2250,7 +2250,7 @@ mod tests {
     }
 
     /// A config written for 3.3 binds `io.github.iknevo.oolha:dictation-ALT-space`;
-    /// Hex binds that name too, for the key it was written for.
+    /// Oolha binds that name too, for the key it was written for.
     #[test]
     fn hyprland_keeps_the_names_3_3_bound() {
         assert_eq!(
@@ -2768,7 +2768,7 @@ mod tests {
         assert_eq!(test.events, [START, Cancel, START, Cancel]);
     }
 
-    /// Hold mode has no cancel: the key is never Hex's, even while a
+    /// Hold mode has no cancel: the key is never Oolha's, even while a
     /// recording runs, and a press of it ends nothing.
     #[test]
     fn cancel_is_ignored_in_hold_mode() {
@@ -2790,7 +2790,7 @@ mod tests {
         assert!(test.events.iter().all(|event| *event != Cancel));
     }
 
-    /// While nothing records, Hex doesn't take the cancel key, so it stays
+    /// While nothing records, Oolha doesn't take the cancel key, so it stays
     /// with the app in front.
     #[test]
     fn cancel_is_not_taken_while_idle() {

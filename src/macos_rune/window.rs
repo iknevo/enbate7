@@ -80,7 +80,7 @@ pub(super) fn spawn_clipboard_copy(
 
 pub(super) fn bring_forward(window: &rune::AppHandle<Ui>) {
     // An open window always shows the Dock icon: hiding it
-    // would deactivate Hex and drop the window behind other apps.
+    // would deactivate Oolha and drop the window behind other apps.
     set_dock_icon_visible(true);
     if let Some(mtm) = MainThreadMarker::new() {
         let app = NSApplication::sharedApplication(mtm);

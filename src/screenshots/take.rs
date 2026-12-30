@@ -457,10 +457,10 @@ fn source_on(
     })
 }
 
-/// Hex's own overlays (every window of Hex's above the normal layer) and
+/// Oolha's own overlays (every window of Oolha's above the normal layer) and
 /// the picker, left out of the shot. Visible Capture History is a normal layer-0
 /// window, so it stays in; its exact window ID is also exempt in case it uses an
-/// auxiliary panel layer. Hex's settings window stays in. Silent dictation
+/// auxiliary panel layer. Oolha's settings window stays in. Silent dictation
 /// context ([`super::quiet`]) leaves them out too.
 pub(super) fn exclusions() -> capture_core::Exclusions {
     still_exclusions_for(
@@ -499,8 +499,8 @@ fn visible_capture_history_is_not_excluded_but_other_overlays_stay_out() {
     let raw = |id, pid, layer| RawWindow {
         id,
         pid,
-        owner: "Hex".into(),
-        title: "Hex screenshot history".into(),
+        owner: "Oolha".into(),
+        title: "Oolha screenshot history".into(),
         bounds: [0.0, 0.0, 1140.0, 760.0],
         layer,
         alpha: 1.0,
@@ -541,6 +541,6 @@ fn visible_capture_history_is_not_excluded_but_other_overlays_stay_out() {
     assert_eq!(
         layer_zero_history,
         vec![10, 11, 13, 20],
-        "other Hex overlays and the picker stay excluded"
+        "other Oolha overlays and the picker stay excluded"
     );
 }

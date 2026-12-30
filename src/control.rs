@@ -1,5 +1,5 @@
 //! `hex` control: the typed command/reply protocol an agent uses to drive the
-//! one running Hex, the settings registry behind `hex settings`, and the CLI
+//! one running Oolha, the settings registry behind `hex settings`, and the CLI
 //! client. Transports (the macOS local API's `POST /control`) only move
 //! [`ControlRequest`]s and [`ControlResponse`]s; the app's host carries out
 //! each command, and every rule shared between the window and the CLI lives
@@ -445,7 +445,7 @@ pub struct ScrawlCaptureOutcome {
     /// Spans of a written capture's audio that went missing.
     #[serde(default)]
     pub gaps: Option<usize>,
-    /// Where a written capture's audio stops (ms on its clock), when Hex had
+    /// Where a written capture's audio stops (ms on its clock), when Oolha had
     /// to stop keeping it; the rest is silence.
     #[serde(default)]
     pub audio_stopped_at_ms: Option<u64>,
@@ -469,7 +469,7 @@ pub struct ScrawlCaptureSummary {
     pub words: usize,
     /// The session it was sent to, if it was.
     pub sent_to: Option<ScrawlCaptureSession>,
-    /// OpenCode didn't take its send yet; Hex retries it.
+    /// OpenCode didn't take its send yet; Oolha retries it.
     #[serde(default)]
     pub queued: bool,
 }
@@ -490,7 +490,7 @@ pub struct ScrawlCaptureDetail {
     pub note: Option<String>,
     /// Why there is no transcript although there was audio.
     pub missing_transcript: Option<String>,
-    /// Where the capture's audio stops (ms on its clock), when Hex had to
+    /// Where the capture's audio stops (ms on its clock), when Oolha had to
     /// stop keeping it; the rest is silence.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub audio_stopped_at_ms: Option<u64>,
@@ -754,8 +754,8 @@ pub fn version_mismatch(version: u64) -> ControlError {
     ControlError::new(
         "version-mismatch",
         format!(
-            "this hex speaks control version {version}, but the running Hex speaks \
-             {CONTROL_VERSION}; use the hex inside the running app or restart Hex"
+            "this hex speaks control version {version}, but the running Oolha speaks \
+             {CONTROL_VERSION}; use the hex inside the running app or restart Oolha"
         ),
     )
 }
@@ -778,7 +778,7 @@ pub struct StatusReport {
     /// The Labs features turned on (`crate::labs`), by `hex labs` name.
     #[serde(default)]
     pub labs: Vec<String>,
-    /// What this OS's Hex can do, by capability name (`rune_ui::platform`).
+    /// What this OS's Oolha can do, by capability name (`rune_ui::platform`).
     /// A command for one it can't do answers `unsupported`.
     #[serde(default)]
     pub capabilities: std::collections::BTreeMap<String, bool>,
@@ -928,16 +928,16 @@ pub struct ModelReport {
     pub preparing: Option<String>,
     pub downloaded_bytes: u64,
     pub error: Option<String>,
-    /// The loaded model's device, when the running Hex has one to report.
+    /// The loaded model's device, when the running Oolha has one to report.
     #[serde(default)]
     pub backend: Option<crate::transcription::SpeechBackend>,
-    /// The model Hex runs in place of the saved one while that can't run.
+    /// The model Oolha runs in place of the saved one while that can't run.
     #[serde(default)]
     pub fallback: Option<FallbackReport>,
 }
 
 impl ModelReport {
-    /// The saved `selection`, and the fallback Hex runs while it can't run;
+    /// The saved `selection`, and the fallback Oolha runs while it can't run;
     /// no preparation.
     pub fn saved(selection: &crate::transcription::models::TranscriptionSelection) -> Self {
         use crate::transcription::{custom_models, models, readiness};
@@ -1009,28 +1009,28 @@ pub struct ModelInfo {
     /// Deprecated: whether the model reads the vocabulary as its prompt,
     /// which is what recognition hints became. Use `vocabulary`.
     pub supports_recognition_hints: bool,
-    /// Where the file is or comes from: `download` (Hex downloads it),
-    /// `hex` (Hex's own download), `imported` (Hex's copy of a file you
+    /// Where the file is or comes from: `download` (Oolha downloads it),
+    /// `hex` (Oolha's own download), `imported` (Oolha's copy of a file you
     /// added), or `found: owner/name@abcdef1` (another app's download in the
     /// Hugging Face cache, used where it is).
     #[serde(default)]
     pub source: String,
     /// Whether the model hears which language is spoken (it offers `auto`).
-    /// `null` for a found file Hex hasn't checked, or from an older Hex.
+    /// `null` for a found file Oolha hasn't checked, or from an older Oolha.
     #[serde(default)]
     pub supports_language_detection: Option<bool>,
     /// Whether the selected language reaches transcription. `false` for
     /// models that transcribe every language they know whatever is selected.
-    /// `null` for a found file Hex hasn't checked, or from an older Hex.
+    /// `null` for a found file Oolha hasn't checked, or from an older Oolha.
     #[serde(default)]
     pub accepts_language_hint: Option<bool>,
     /// How many seconds of speech one second of transcription covers
-    /// (`~33x` → 33). `null` where Hex has no figure (imports, found files).
+    /// (`~33x` → 33). `null` where Oolha has no figure (imports, found files).
     #[serde(default)]
     pub realtime: Option<f32>,
     /// The model file's architecture: `parakeet`, `whisper`, `qwen3_asr`,
     /// `cohere_asr`, `cohere_v2`, `gigaam`, `sensevoice`, `granite_speech5_ctc`,
-    /// or `voxtral`. `null` when Hex doesn't know it.
+    /// or `voxtral`. `null` when Oolha doesn't know it.
     #[serde(default)]
     pub architecture: Option<String>,
 }
@@ -1066,7 +1066,7 @@ pub fn model_infos(
             streams: false,
             vocabulary: readiness::vocabulary_use_label(vocabulary).into(),
             supports_recognition_hints: vocabulary == VocabularyUse::Prompt,
-            source: format!("found: {} (not tested by Hex)", model.source()),
+            source: format!("found: {} (not tested by Oolha)", model.source()),
             supports_language_detection: None,
             accepts_language_hint: None,
             realtime: None,
@@ -1304,7 +1304,7 @@ fn model_selection_where(
     let ultra = labs.parakeet_ultra;
     crate::transcription::models::validate_where(&selection, k_quants, ultra).map_err(|error| {
         let supported = if definition.languages.contains(&"*") {
-            "any language code Hex knows (en, de, fr, ja, …)".to_owned()
+            "any language code Oolha knows (en, de, fr, ja, …)".to_owned()
         } else {
             definition.languages.join(", ")
         };
@@ -1316,7 +1316,7 @@ fn model_selection_where(
     Ok(selection)
 }
 
-/// Refuses to stop Hex while it records, unless forced. `capture` is the
+/// Refuses to stop Oolha while it records, unless forced. `capture` is the
 /// listener's answer (idle when no listener runs or setup gates it); a
 /// listener that couldn't answer might be recording, so it refuses too.
 pub fn check_quit(
@@ -1329,7 +1329,7 @@ pub fn check_quit(
     }
     if meeting.state != "idle" {
         // A stop under way has nothing to stop, and a transcription has
-        // already begun: both finish before Hex can quit with them saved.
+        // already begun: both finish before Oolha can quit with them saved.
         let advice = if matches!(meeting.state.as_str(), "stopping" | "transcribing") {
             "wait for it to finish, or pass --force"
         } else {
@@ -1496,7 +1496,7 @@ mod tests {
         assert_eq!(whisper["architecture"], "whisper");
     }
 
-    /// The newer fields are optional, so a reply from an older Hex still reads.
+    /// The newer fields are optional, so a reply from an older Oolha still reads.
     #[test]
     fn a_model_listing_from_an_older_hex_reads_without_the_newer_fields() {
         let info: ModelInfo = serde_json::from_value(serde_json::json!({
@@ -2130,7 +2130,7 @@ mod tests {
                     id: "1.scrawl".into(),
                     sent_to: Some(ScrawlCaptureSession {
                         session: "ses_1".into(),
-                        title: "Hex".into(),
+                        title: "Oolha".into(),
                     }),
                     ..ScrawlCaptureSummary::default()
                 }],
@@ -2151,7 +2151,7 @@ mod tests {
             ControlReply::Transcript {
                 text: "Ship it.".into(),
             },
-            ControlReply::error("busy", "Hex is busy"),
+            ControlReply::error("busy", "Oolha is busy"),
         ] {
             let response = ControlResponse::from(reply);
             let json = serde_json::to_string(&response).unwrap();
@@ -2256,7 +2256,7 @@ mod tests {
         assert_eq!(remembered.language, "de");
         let french = pick("whisper_large_v3_turbo", Some("fr")).unwrap();
         assert_eq!(french.language, "fr");
-        // Whisper's wildcard takes any language Hex knows, not any string.
+        // Whisper's wildcard takes any language Oolha knows, not any string.
         for (model, language) in [("whisper_large_v3_turbo", "klingon"), ("parakeet_v2", "de")] {
             assert_eq!(
                 pick(model, Some(language)).unwrap_err().code,

@@ -1,17 +1,17 @@
-//! System default on Linux passes over a Bluetooth headset. Hex records
+//! System default on Linux passes over a Bluetooth headset. Oolha records
 //! through ALSA's default device, which PipeWire (or PulseAudio) routes to
 //! its default source and cannot name another one, so when that source is
-//! Bluetooth Hex moves its own capture streams to the built-in microphone,
+//! Bluetooth Oolha moves its own capture streams to the built-in microphone,
 //! else the first other hardware input, passing over any whose active port
 //! the sound server reports unplugged (an empty headset jack records only
 //! silence). A microphone picked in Settings is one of the sound server's
-//! sources, and Hex moves its streams to it the same way. The streams are
+//! sources, and Oolha moves its streams to it the same way. The streams are
 //! marked so WirePlumber never remembers the move for the next launch.
 //!
 //! Without an ALSA plugin for the sound server (`pipewire-alsa`), ALSA's
 //! default device is a sound card instead (the first one, unless ALSA's own
-//! configuration names another), so Hex's stream never reaches the sound
-//! server and none of this can move it (#3970). Hex notices when the sound
+//! configuration names another), so Oolha's stream never reaches the sound
+//! server and none of this can move it (#3970). Oolha notices when the sound
 //! server lists microphones but never its stream, and Settings says so.
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -19,8 +19,8 @@ use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 
-/// Properties every PipeWire ALSA stream Hex opens carries: no remembered
-/// target, so a move lasts only for that stream, and Hex's PID to find it.
+/// Properties every PipeWire ALSA stream Oolha opens carries: no remembered
+/// target, so a move lasts only for that stream, and Oolha's PID to find it.
 const STREAM_PROPERTIES: &str = "PIPEWIRE_ALSA";
 const PID_PROPERTY: &str = "hex.process.id";
 /// The PID every sound server stream carries, which streams through
@@ -31,7 +31,7 @@ const STREAM_DEADLINE: Duration = Duration::from_secs(2);
 const STREAM_POLL: Duration = Duration::from_millis(50);
 
 /// Marks the PipeWire ALSA streams this process opens. Called on the main
-/// thread before Hex starts any other thread.
+/// thread before Oolha starts any other thread.
 pub(crate) fn mark_streams() {
     if std::env::var_os(STREAM_PROPERTIES).is_some() {
         return;
@@ -44,7 +44,7 @@ pub(crate) fn mark_streams() {
 /// The stream properties: a stable `hex` application and node name (the
 /// ALSA plugin otherwise names it after the binary with spaces, which
 /// varies by packaging), so tools such as audio idle inhibitors can tell
-/// Hex's microphone stream apart and ignore it. `media.role` is deliberately
+/// Oolha's microphone stream apart and ignore it. `media.role` is deliberately
 /// left unset so WirePlumber's communication policy never forces an A2DP
 /// headset into hands-free mode on its own.
 fn stream_properties(pid: u32) -> String {
@@ -86,7 +86,7 @@ impl Source {
     }
 
     /// A hardware microphone: not a monitor, loopback, filter or virtual
-    /// device, which may record silence or Hex itself.
+    /// device, which may record silence or Oolha itself.
     fn is_hardware_input(&self) -> bool {
         self.property("device.api") == Some("alsa")
             && self.property("device.class") != Some("monitor")
@@ -122,7 +122,7 @@ pub(crate) struct StandIn {
     bluetooth_index: u32,
 }
 
-/// Whether the last capture stream Hex opened through ALSA's default device
+/// Whether the last capture stream Oolha opened through ALSA's default device
 /// never reached the sound server that lists the microphones.
 static DEFAULT_BYPASSES_SOUND_SERVER: AtomicBool = AtomicBool::new(false);
 
@@ -143,7 +143,7 @@ fn set_default_bypasses_sound_server(bypasses: bool) {
     if bypasses {
         tracing::warn!(
             "ALSA's default device skips the sound server (is pipewire-alsa installed?), \
-             so Hex records from another sound card"
+             so Oolha records from another sound card"
         );
     }
 }
@@ -226,7 +226,7 @@ fn pinned_in(selected: &str, sources: &[Source]) -> Option<PinnedSource> {
 /// they are on, waiting up to two seconds for a just-opened stream to appear
 /// when `wait_for_stream`, else looking once. Reports whether every one of
 /// them records from `pinned`: ALSA's default device is the only one that
-/// records through the sound server, so until then Hex records from another
+/// records through the sound server, so until then Oolha records from another
 /// source. Called from the open, which never runs on the capture callback.
 pub(crate) fn route_streams_to(pinned: &PinnedSource, wait_for_stream: bool) -> Routed {
     let pid = std::process::id();
@@ -264,7 +264,7 @@ pub(crate) fn route_streams_to(pinned: &PinnedSource, wait_for_stream: bool) -> 
                 };
             }
             // Only a sound server that answered, and listed no stream of
-            // Hex's even after the wait for a new one, shows the bypass.
+            // Oolha's even after the wait for a new one, shows the bypass.
             return match own {
                 Some(own) if own.is_empty() && wait_for_stream => {
                     set_default_bypasses_sound_server(true);
@@ -312,7 +312,7 @@ pub(crate) fn check_default_reaches_sound_server() {
 
 /// What to add to the error when ALSA's default device would not open.
 const DEFAULT_OPEN_FAILED_HINT: &str = "ALSA's default device does not reach the sound server; \
-     install pipewire-alsa, then restart Hex";
+     install pipewire-alsa, then restart Oolha";
 
 /// After ALSA's default device would not open, returns the error with a
 /// `pipewire-alsa` hint when the sound server lists microphones. Without

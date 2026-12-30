@@ -13,7 +13,7 @@
 //! bounds cover the whole screen even where clicks pass through. Blocking on
 //! those bounds would drop every click in the recording. A click is blocked
 //! only when the actual non-HUD window under the pointer is a real private
-//! Hex surface (Capture History or a pinned screenshot). Host wiring should
+//! Oolha surface (Capture History or a pinned screenshot). Host wiring should
 //! wrap this check with the HUD's real `OverlayInput::Regions` hit regions and
 //! focus state via [`HostChecks`].
 
@@ -41,7 +41,7 @@ pub(crate) struct KeyHostContext {
 pub(crate) trait HostChecks: Send + Sync {
     fn key_context(&self) -> KeyHostContext;
     /// Whether a global pointer at `(global_x, global_y)` lands on a HUD
-    /// control, a Hex overlay that owns the click, or a private Hex window.
+    /// control, an Oolha overlay that owns the click, or a private Oolha window.
     fn pointer_blocked(&self, global_x: f64, global_y: f64) -> bool;
 }
 
@@ -276,7 +276,7 @@ impl HostChecks for SystemHostChecks {
 /// Front-to-back "actual window under the pointer" check. Full-display HUD
 /// surfaces are private-excluded window IDs and are skipped because they pass
 /// pointer events through outside their real hit regions; the first remaining
-/// window under the point decides whether the click belongs to a private Hex
+/// window under the point decides whether the click belongs to a private Oolha
 /// surface.
 pub(crate) fn pointer_blocked_by_windows(
     windows: &[WindowHit],

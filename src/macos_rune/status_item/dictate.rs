@@ -39,7 +39,7 @@ pub(super) fn refresh() {
     });
 }
 
-/// Dimmed while the listener can't take a dictation (Hex waits for setup,
+/// Dimmed while the listener can't take a dictation (Oolha waits for setup,
 /// or the listener stopped), as `hex dictation` refuses then.
 pub(super) fn enabled() -> bool {
     crate::macos_rune::runtime()

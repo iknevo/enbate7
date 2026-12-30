@@ -22,7 +22,7 @@ use crate::transcription::models::TranscriptionSelection;
 /// How long `model use` waits to confirm, inside the transport's deadline.
 const CONFIRM_WAIT: Duration = Duration::from_secs(8);
 
-/// What the running Hex published last.
+/// What the running Oolha published last.
 pub(crate) struct HostState {
     pub(crate) settings: AppSettings,
     pub(crate) listener: DesktopListenerSnapshot,
@@ -75,7 +75,7 @@ pub(crate) trait Host {
     /// Launch at login, after setting it when `enabled` is given; `None`
     /// when this OS has no login item.
     fn launch_at_login(&self, enabled: Option<bool>) -> Option<Result<bool, String>>;
-    /// Quits Hex (and, for `restart`, reopens it) once this reply is out.
+    /// Quits Oolha (and, for `restart`, reopens it) once this reply is out.
     fn quit(&self, restart: bool) -> Result<(), ControlError>;
     fn shortcut_rules(&self) -> settings::ShortcutRules;
     /// Annotate's commands, where this OS has a capture engine.
@@ -110,7 +110,7 @@ pub(crate) fn serve(
             }
         });
     if let Err(error) = spawned {
-        tracing::warn!(%error, "`hex` control commands will not reach this Hex");
+        tracing::warn!(%error, "`hex` control commands will not reach this Oolha");
     }
 }
 
@@ -124,7 +124,7 @@ pub(crate) fn answer(host: &dyn Host, request: ControlRequest) -> ControlRespons
 }
 
 /// `hex model switch`: the same installed-only preparation as a picker
-/// choice, refused while Hex records. A failed preparation keeps the running
+/// choice, refused while Oolha records. A failed preparation keeps the running
 /// model and the saved selection.
 fn switch_model(host: &dyn Host) -> Result<ControlReply, ControlError> {
     use crate::transcription::other_model::{self, SwitchError};
@@ -133,7 +133,7 @@ fn switch_model(host: &dyn Host) -> Result<ControlReply, ControlError> {
     if capture.recording.is_some() || capture.pending_jobs > 0 {
         return Err(ControlError::new(
             "busy",
-            "Hex is dictating; try again once it finishes",
+            "Oolha is dictating; try again once it finishes",
         ));
     }
     let plan = match other_model::planned(&state.settings).map_err(|error| match error {
@@ -155,7 +155,7 @@ fn switch_model(host: &dyn Host) -> Result<ControlReply, ControlError> {
     })?;
     host.model_switch()?;
     Ok(ControlReply::done(format!(
-        "Switching to {} · {}; Hex keeps the current model if it fails",
+        "Switching to {} · {}; Oolha keeps the current model if it fails",
         crate::transcription::models::definition(plan.to.model).name,
         crate::transcription::models::language_name(&plan.to.language)
     )))
@@ -173,9 +173,9 @@ fn command(host: &dyn Host, command: ControlCommand) -> ControlReply {
                     .and_then(|()| host.quit(restart))
                     .map(|()| {
                         ControlReply::done(if restart {
-                            "Restarting Hex"
+                            "Restarting Oolha"
                         } else {
-                            "Quitting Hex"
+                            "Quitting Oolha"
                         })
                     }),
             )
@@ -300,8 +300,8 @@ fn command(host: &dyn Host, command: ControlCommand) -> ControlReply {
         }
         ControlCommand::OnboardingReset => host.onboarding_reset(),
         ControlCommand::HistoryClear => reply(clear_history(host)),
-        ControlCommand::CheckForUpdates => reply(host.state().and_then(|state| {
-            match state.update {
+        ControlCommand::CheckForUpdates => {
+            reply(host.state().and_then(|state| match state.update {
                 DesktopUpdateStatus::Managed => Err(ControlError::new(
                     "unsupported",
                     "updates are managed by your organization",
@@ -310,13 +310,13 @@ fn command(host: &dyn Host, command: ControlCommand) -> ControlReply {
                 | DesktopUpdateStatus::SourceBuild
                 | DesktopUpdateStatus::PackageManager => Err(ControlError::new(
                     "unavailable",
-                    "this Hex build doesn't update itself",
+                    "this Oolha build doesn't update itself",
                 )),
-                _ => host
-                    .check_for_updates()
-                    .map(|()| ControlReply::done("Checking for updates; Hex shows what it finds")),
-            }
-        })),
+                _ => host.check_for_updates().map(|()| {
+                    ControlReply::done("Checking for updates; Oolha shows what it finds")
+                }),
+            }))
+        }
         ControlCommand::LaunchAtLogin { enabled } => launch_at_login(host, enabled),
         ControlCommand::VocabularyList => reply(load().map(|settings| ControlReply::Vocabulary {
             entries: settings.vocabulary,
@@ -409,7 +409,7 @@ fn meeting(stop: bool, title: Option<String>, expected_id: Option<&str>) -> Cont
     ControlReply::done(if stop {
         "Asked the meeting to stop; `hex status` shows when it's transcribing"
     } else {
-        "Hex is starting the recording; `hex status` shows when it's recording"
+        "Oolha is starting the recording; `hex status` shows when it's recording"
     })
 }
 
@@ -508,7 +508,7 @@ fn use_model(
     host.choose_model(selection.clone())?;
     if !status.installed {
         return Ok(ControlReply::done(format!(
-            "Downloading {} ({}); Hex switches to it once it's ready. \
+            "Downloading {} ({}); Oolha switches to it once it's ready. \
              `hex status` shows progress, `hex model cancel` stops it",
             definition.name,
             definition.size_label()
@@ -574,7 +574,7 @@ fn wait_for_model(
         if preparing {
             continue;
         }
-        // Only a model Hex can actually run counts as switched: a saved
+        // Only a model Oolha can actually run counts as switched: a saved
         // file may still be waiting for its check.
         if ready() && matches(&state.settings) {
             return Ok(ControlReply::done(format!(
@@ -934,7 +934,7 @@ mod tests {
         }
     }
 
-    /// An import is a model Hex can run, so a test reaches a ready pair
+    /// An import is a model Oolha can run, so a test reaches a ready pair
     /// without downloading or loading anything.
     fn imported_model(
         directory: &std::path::Path,

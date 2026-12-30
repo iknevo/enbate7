@@ -314,7 +314,7 @@ pub fn listen(
         }
     }
     emit_state(&mut events, hotkeys.any_recording(), &input.device_name())?;
-    // Labs › Clean up what I say: the tagger's model loads as Hex starts,
+    // Labs › Clean up what I say: the tagger's model loads as Oolha starts,
     // so the first dictation after launch (even one held through the
     // start, which skips the press's own prepare) finds it warm.
     #[cfg(target_os = "macos")]
@@ -1162,7 +1162,7 @@ pub fn listen(
         let capture_escape = false;
         // A held Hold capture takes Escape once it is past the hold threshold;
         // Toggle's cancel key (and Caps Lock / extra rows' cancel keys) is
-        // Hex's only while its recording runs. A YOLO Return waiting out its
+        // Oolha's only while its recording runs. A YOLO Return waiting out its
         // window keeps the Escape meant to cancel it away from the app in
         // front, so that Escape never closes a modal or aborts a turn there.
         // During a programmatic capture the listener ignores every key, so the
@@ -1417,7 +1417,7 @@ fn fail_capture(
 enum CaptureEnd {
     /// The capture never became a dictation; no feedback tone.
     Discarded(Option<DiscardCause>),
-    /// The capture ended unfinished: the cancel shortcut, or Hex itself
+    /// The capture ended unfinished: the cancel shortcut, or Oolha itself
     /// when its shortcuts were suspended or the event tap was lost.
     Cancelled,
 }
@@ -1766,7 +1766,7 @@ mod tests {
         assert!(!hotkeys.extra[0].as_ref().unwrap().is_recording());
 
         // Hold dictation ignores Escape until the hold threshold makes the
-        // press Hex's (it may be Option-Escape); then Escape cancels it, and
+        // press Oolha's (it may be Option-Escape); then Escape cancels it, and
         // the tap keeps it from the app.
         assert_eq!(
             press(&mut hotkeys, OPTION_KEY_MASK, 600),

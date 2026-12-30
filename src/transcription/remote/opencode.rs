@@ -1,7 +1,7 @@
 //! Local OpenCode V2 catalog and stateless transcription client, plus the
 //! user-supplied remote OpenCode V2 client.
 //!
-//! Reuses Hex's existing loopback service discovery for the local backend.
+//! Reuses Oolha's existing loopback service discovery for the local backend.
 //! Remote servers use crate::net with Basic auth from remote-secrets.json.
 //! Catalog reads deserialize only allowlisted fields so provider secrets in
 //! overlays never enter memory or diagnostics.
@@ -318,7 +318,7 @@ fn parse_info_version(body: &[u8]) -> Result<Option<String>, String> {
         .and_then(clean_version))
 }
 
-/// Narrows provider and model JSON to the fields Hex can show, ignoring
+/// Narrows provider and model JSON to the fields Oolha can show, ignoring
 /// overlays, settings, headers, body, costs, and every other provider field.
 pub(crate) fn parse_catalog(
     providers_json: &[u8],
@@ -1005,7 +1005,7 @@ mod tests {
             Some("high"),
             b"RIFF",
             Some(&image),
-            Some("names: Hex"),
+            Some("names: Oolha"),
             &AtomicBool::new(false),
         )
         .unwrap();
@@ -1033,7 +1033,7 @@ mod tests {
         assert_eq!(body["audio"]["name"], "dictation.wav");
         assert_eq!(body["images"][0]["data"], base64(&image.bytes));
         assert_eq!(body["images"][0]["mime"], "image/jpeg");
-        assert_eq!(body["prompt"], "names: Hex");
+        assert_eq!(body["prompt"], "names: Oolha");
     }
 
     #[test]

@@ -85,7 +85,7 @@ fn keys() -> impl Iterator<Item = &'static Key> {
     KEYS.iter().chain(CAPTURE_KEYS).chain(SCREENSHOT_KEYS)
 }
 
-/// Settings `hex settings` never shows: Hex's own bookkeeping.
+/// Settings `hex settings` never shows: Oolha's own bookkeeping.
 #[cfg(test)]
 const INTERNAL: &[&str] = &[
     "migrations",
@@ -181,7 +181,7 @@ fn unknown(name: &str) -> ControlError {
     if name == "labs.settings_search" {
         return ControlError::new(
             "unknown-setting",
-            "Settings search no longer needs a lab. Use Cmd+K (Ctrl+K off macOS) in the Hex window.",
+            "Settings search no longer needs a lab. Use Cmd+K (Ctrl+K off macOS) in the Oolha window.",
         );
     }
     if name == "labs.transcript_edits" {
@@ -1200,7 +1200,7 @@ mod tests {
     }
 
     /// Fails when a persisted setting has no `hex settings` key: add one to
-    /// `KEYS` (or to `INTERNAL` if it is Hex's own bookkeeping, or to
+    /// `KEYS` (or to `INTERNAL` if it is Oolha's own bookkeeping, or to
     /// `OWN_COMMAND` if another `hex` command edits it).
     #[test]
     fn every_persisted_setting_has_a_cli_key() {
@@ -1884,12 +1884,12 @@ mod tests {
         let change = apply(
             &change.settings,
             "labs.signature_text",
-            "  Dax, from Hex ",
+            "  Dax, from Oolha ",
             &rules(),
         )
         .unwrap();
         assert_eq!(
-            change.settings.labs.signature_text, "Dax, from Hex",
+            change.settings.labs.signature_text, "Dax, from Oolha",
             "a saved signature is trimmed"
         );
         let error = apply(
@@ -1902,7 +1902,7 @@ mod tests {
         assert_eq!(error.code, "invalid-value");
         assert!(error.message.contains("one line"), "{}", error.message);
         assert_eq!(
-            change.settings.labs.signature_text, "Dax, from Hex",
+            change.settings.labs.signature_text, "Dax, from Oolha",
             "a refused draft leaves the saved signature"
         );
         let change = apply(&change.settings, "labs.signature_text", "", &rules()).unwrap();
@@ -2443,7 +2443,7 @@ mod tests {
             format_hotkey(&change.settings.dictation_hotkey),
             "option+mic"
         );
-        // Screenshots never take it: their keys are read after Hex's session
+        // Screenshots never take it: their keys are read after Oolha's session
         // tap has taken the press.
         for name in ["screenshots.hotkey", "screenshots.area_hotkey"] {
             let error = apply(&on, name, "microphone", &rules()).unwrap_err();

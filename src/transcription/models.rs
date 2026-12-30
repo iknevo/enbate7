@@ -274,7 +274,7 @@ pub(crate) fn choices_for_runtime(language: &str) -> Vec<ModelChoice> {
             (Qwen3Asr06B, Recommended),
             (WhisperLargeV3Turbo, Vocabulary),
         ],
-        // FLEURS Korean test: 4.33% CER, the KoASR card's own figure; Hex
+        // FLEURS Korean test: 4.33% CER, the KoASR card's own figure; Oolha
         // has not measured it or Qwen3-ASR in Korean (#4463).
         "ko" => &[
             (KoAsrNano450M, Recommended),
@@ -282,7 +282,7 @@ pub(crate) fn choices_for_runtime(language: &str) -> Vec<ModelChoice> {
         ],
         // FLEURS Japanese test: Granite Speech 5.0 tied Whisper turbo
         // (5.04% CER against 5.02%) at 2.4 times its speed, without
-        // vocabulary, so it stays unbadged (Hex's run).
+        // vocabulary, so it stays unbadged (Oolha's run).
         "ja" => &[(WhisperLargeV3Turbo, Recommended)],
         "el" => &[
             (CohereTranscribe2, Recommended),
@@ -303,16 +303,16 @@ pub(crate) fn choices_for_runtime(language: &str) -> Vec<ModelChoice> {
             (WhisperLargeV3Turbo, Vocabulary),
         ],
         // FLEURS Russian test: 5.37% WER against Parakeet v3's 6.52%, and
-        // Whisper turbo's 5.36% at a fifth of its speed (Hex's run).
+        // Whisper turbo's 5.36% at a fifth of its speed (Oolha's run).
         "ru" => &[(GigaAmV3, Recommended), (WhisperLargeV3Turbo, Vocabulary)],
         // FLEURS Norwegian test: 6.68% WER against Whisper turbo's 8.94%, at
-        // 0.89 times its speed and 60% of its download (Hex's run).
+        // 0.89 times its speed and 60% of its download (Oolha's run).
         "no" => &[
             (NbWhisperMedium, Recommended),
             (WhisperLargeV3Turbo, Vocabulary),
         ],
         // KBLab's model card figure for the default (standard) checkpoint on
-        // the FLEURS Swedish test at 6.6% WER (Hex hasn't measured any of the
+        // the FLEURS Swedish test at 6.6% WER (Oolha hasn't measured any of the
         // three in Swedish); Parakeet v3 is the faster, less accurate pick.
         "sv" => &[
             (KbWhisperMedium, Recommended),
@@ -383,13 +383,13 @@ const WHISPER_LANGUAGES: &[&str] = &[
     "ha", "ba", "jw", "su", "yue",
 ];
 
-/// Whether `language` is a code Hex knows: one Settings lists, or one of
+/// Whether `language` is a code Oolha knows: one Settings lists, or one of
 /// Whisper's, which only models that accept any language support.
 pub fn is_known_language(language: &str) -> bool {
     known_language(language).is_some()
 }
 
-/// `language` as Hex's own `'static` code, when Hex knows it.
+/// `language` as Oolha's own `'static` code, when Oolha knows it.
 pub(crate) fn known_language(language: &str) -> Option<&'static str> {
     LANGUAGES
         .iter()
@@ -503,7 +503,7 @@ pub fn is_in_place(model: &ModelDefinition) -> bool {
     !model.id.is_custom() && model_path(model).is_ok_and(|path| in_place(&path) && path.is_file())
 }
 
-/// Whether `path` is outside Hex's own models folder: a found file Hex
+/// Whether `path` is outside Oolha's own models folder: a found file Oolha
 /// reads in place and never writes, moves, or deletes.
 fn in_place(path: &Path) -> bool {
     models_dir().is_ok_and(|directory| !path.starts_with(directory))
@@ -544,7 +544,7 @@ pub fn verify_installed(model: &ModelDefinition, canceled: &AtomicBool) -> Resul
         return super::custom_models::verify(id, canceled);
     }
     let path = model_path(model)?;
-    // Receipts for found files live with Hex, never beside the file.
+    // Receipts for found files live with Oolha, never beside the file.
     if in_place(&path) {
         return super::found_models::adopt_catalog(model, &path, canceled);
     }
@@ -689,7 +689,7 @@ fn delete_set_aside_in(directory: &Path) {
 }
 
 /// Takes the models folder's download lock. While another process holds it
-/// (`hex model install` in a terminal, or another Hex), `waiting` hears every
+/// (`hex model install` in a terminal, or another Oolha), `waiting` hears every
 /// attempt, so a caller can report that process's progress.
 fn lock_downloads(directory: &Path, canceled: &AtomicBool, waiting: impl Fn()) -> Result<File> {
     let lock = File::create(directory.join(".download.lock"))?;
@@ -752,7 +752,7 @@ pub fn download_with_stage_progress(
     let ModelRuntime::Gguf(artifact) = &model.runtime else {
         bail!("{} is installed and managed by macOS", model.name);
     };
-    // An import has nothing to download: Hex checks its own copy. A catalog
+    // An import has nothing to download: Oolha checks its own copy. A catalog
     // model another app already downloaded is checked and used where it is.
     let path = if model.id.is_custom() || model_path(model).is_ok_and(|path| in_place(&path)) {
         ModelPreparationStage::Verifying.store(stage);
@@ -1470,7 +1470,7 @@ mod tests {
         assert_eq!(nb.local_name(), &*nb.filename);
     }
 
-    /// Every GGUF Hex downloads must carry its notice with the exact
+    /// Every GGUF Oolha downloads must carry its notice with the exact
     /// repository and pinned revision, so a catalog addition cannot ship
     /// undisclosed weights.
     #[test]
@@ -2096,7 +2096,7 @@ mod tests {
         set_test_models_dir(Some(directory.clone()));
         let path = directory.join("fixture.gguf");
         fs::write(&path, b"hello").unwrap();
-        // A file at the pinned size is installed, but not ready until Hex
+        // A file at the pinned size is installed, but not ready until Oolha
         // has checked it once and written the receipt.
         assert!(is_installed(&model, "en"));
         assert!(!is_verified(&model));

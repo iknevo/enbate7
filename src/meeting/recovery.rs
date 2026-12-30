@@ -1,4 +1,4 @@
-//! Meetings Hex left unfinished, and the launch recovery that finishes them.
+//! Meetings Oolha left unfinished, and the launch recovery that finishes them.
 //!
 //! A quit or crash can kill the recorder before it finalises its WAVs: their
 //! `data` chunk still says 0 bytes and the manifest still says Recording. The
@@ -37,7 +37,7 @@ const MAX_RECOVERY_ATTEMPTS: u32 = 2;
 /// before loading its own model, as a recording without one does.
 const ENGINE_GRACE: Duration = Duration::from_secs(30);
 
-/// Finishes, once per launch, the transcripts of meetings Hex quit while
+/// Finishes, once per launch, the transcripts of meetings Oolha quit while
 /// recording or that a crash left unfinished. It waits for the dictation
 /// engine so the work borrows its model rather than loading a second copy.
 pub(crate) struct PendingFinals {
@@ -73,7 +73,7 @@ impl PendingFinals {
             self.swept = true;
             super::sweep::remove_orphaned_imports();
         }
-        // A pass that stopped for a recording is offered again once Hex is
+        // A pass that stopped for a recording is offered again once Oolha is
         // idle, so a backlog never competes with live audio.
         if self.stopped.swap(false, Ordering::AcqRel) {
             self.checked = false;

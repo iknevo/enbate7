@@ -81,7 +81,7 @@ pub(super) fn scan_for_setup(ui: &mut Ui) {
 
 /// Whether this build can run `found`: a file naming a catalog model must
 /// name one the catalog offers here (Parakeet Ultra with its Labs switch off
-/// does not), while a file Hex hasn't tested has no catalog entry to check.
+/// does not), while a file Oolha hasn't tested has no catalog entry to check.
 fn usable(found: &Found) -> bool {
     found
         .catalog
@@ -184,7 +184,7 @@ pub(super) fn adopt(ui: &mut Ui, found: Found, onboarding: bool) {
 }
 
 /// Two found files for scenes: Parakeet v3's pinned file (an exact catalog
-/// match) and a Whisper Small Q8_0 Hex hasn't tested.
+/// match) and a Whisper Small Q8_0 Oolha hasn't tested.
 pub(super) fn fixture() -> Vec<Found> {
     let hub = std::path::Path::new("/home/you/.cache/huggingface/hub");
     vec![
@@ -283,7 +283,7 @@ pub(super) fn section(ui: &Ui, p: super::controls::Paint) -> Option<rune::El> {
                                     .color(p.text()),
                             )
                             .child(
-                                Badge::new(crate::desktop::i18n::tr("Not tested by Hex"))
+                                Badge::new(crate::desktop::i18n::tr("Not tested by Oolha"))
                                     .build(p.k),
                             ),
                     )

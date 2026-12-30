@@ -28,7 +28,7 @@ enum Mux {
   }
 
   /// Any decoded sample at or above this amplitude (about -76 dBFS) makes a track audible.
-  /// Matches Hex's previous 5/32768 computer-audio floor so quiet speech and quiet
+  /// Matches Oolha's previous 5/32768 computer-audio floor so quiet speech and quiet
   /// system audio are never falsely dropped.
   private static let silenceThreshold: Float = Float(5) / 32768.0
 

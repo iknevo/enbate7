@@ -319,7 +319,7 @@ impl DictationWorker {
         let (_, selection) = crate::app_settings::transcription_selection();
         // Labs › Free memory when idle parks a GGUF model at launch too:
         // the first dictation reloads it, so memory stays free until then.
-        // Apple Speech holds no model of Hex's and stays loaded.
+        // Apple Speech holds no model of Oolha's and stays loaded.
         let parked = crate::transcription::remote::RemoteCapture::active()
             || (crate::labs::unload_idle().is_some()
                 && validate(&selection).is_ok_and(|definition| definition.runtime.is_gguf()));
@@ -406,7 +406,7 @@ impl DictationWorker {
 
     /// Labs › Return to app (macOS): remembers the app in front as this
     /// capture starts, so its paste can bring it back. Read only while the
-    /// lab is on, and never Hex itself.
+    /// lab is on, and never Oolha itself.
     pub fn remember_return_to_app(&self) {
         let return_to = crate::paste::return_to_app::capture_start();
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
@@ -1762,7 +1762,7 @@ mod tests {
                     paste_audio: None,
                 })),
             },
-            &mut |_, _, _| Err(eyre!("clipboard changed while Hex was preserving it")),
+            &mut |_, _, _| Err(eyre!("clipboard changed while Oolha was preserving it")),
             &mut last_transcript,
             None,
             &mut PendingSend::default(),
@@ -1854,7 +1854,7 @@ mod tests {
     fn paste_last_reinserts_a_signed_dictation_standalone() {
         for (signed, expected) in [(true, "standalone"), (false, "continue")] {
             let mut last_transcript = Some(LastDictation::new(
-                "we ship friday\nSent from Hex".to_string(),
+                "we ship friday\nSent from Oolha".to_string(),
                 signed,
             ));
             let mut mode = None;
@@ -1864,7 +1864,7 @@ mod tests {
                     kind: PasteKind::LastTranscript,
                 },
                 &mut |text, paste_mode, _| {
-                    assert_eq!(text, "we ship friday\nSent from Hex");
+                    assert_eq!(text, "we ship friday\nSent from Oolha");
                     mode = Some(match paste_mode {
                         PasteMode::Standalone => "standalone",
                         PasteMode::Continue => "continue",

@@ -2,7 +2,7 @@
 //! (GNOME) gives Rune no surface for Annotate's capsule or ink, so a capture
 //! records but shows neither. With this explicit opt-in they open on
 //! XWayland as override-redirect windows that take the pointer and never
-//! keyboard focus, and only while this user's XWayland already runs: Hex
+//! keyboard focus, and only while this user's XWayland already runs: Oolha
 //! never starts it. The capsule, ink, and the picker's overlay share the
 //! meeting capsules' decision (`linux::meeting_capsules`).
 
@@ -12,7 +12,7 @@ pub(crate) fn on_xwayland() -> bool {
 }
 
 /// Whether the capsule's layer surface takes the keyboard while its Send to
-/// search types: Hex has no key tap on Wayland to feed it (#4339). Decided
+/// search types: Oolha has no key tap on Wayland to feed it (#4339). Decided
 /// when the overlay is made, as its key policy is. X11, and Wayland without
 /// layer-shell (where the capsule can only float on XWayland, and Rune never
 /// shows an overlay that may take keys there), keep it keyless.

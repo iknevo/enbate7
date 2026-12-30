@@ -1,6 +1,6 @@
-//! The Hex mark: a thin single-hexagon outline matching Round 3 of the icon
+//! The Oolha mark: a thin single-hexagon outline matching Round 3 of the icon
 //! (`t573`, Hairline), built from one swappable [`HexGlyphSpec`], and the
-//! full three-hexagon logo `"Hex is ready"` builds.
+//! full three-hexagon logo `"Oolha is ready"` builds.
 
 use rune::{El, LineCap, Shape, canvas};
 
@@ -151,7 +151,7 @@ pub(crate) fn hex_meter(p: Paint, key: &str, size: f32, progress: f32, closed: f
         .label(format!("{}%", (progress.clamp(0.0, 1.0) * 100.0).round()))
 }
 
-/// The app's own small mark, as its menu bar icon: Oolha's qaf, or Hex's
+/// The app's own small mark, as its menu bar icon: Oolha's qaf, or Oolha's
 /// closed hexagon.
 pub(crate) fn app_mark(p: Paint, key: &str, size: f32) -> El {
     if !crate::app_paths::is_oolha() {
@@ -163,7 +163,7 @@ pub(crate) fn app_mark(p: Paint, key: &str, size: f32) -> El {
         .label("Oolha")
 }
 
-/// When each of the logo's hexagons lands on `"Hex is ready"`, outside in,
+/// When each of the logo's hexagons lands on `"Oolha is ready"`, outside in,
 /// in seconds after the page appears; each sounds one rising note.
 pub(crate) const BUILD_AT: [f64; 3] = [0.0, 0.15, 0.30];
 /// When the last hexagon has settled.
@@ -225,7 +225,7 @@ fn rounded_hex(centre: Point, radius: f32, corner: f32) -> Vec<Point> {
     pts
 }
 
-/// The Hex logo for `"Hex is ready"`, built outside in `age` seconds after
+/// The Oolha logo for `"Oolha is ready"`, built outside in `age` seconds after
 /// the page appears: the outline, the middle line, then the filled centre,
 /// each springing in from just beyond its place. `handed`: the outline
 /// arrives from the download pill already drawn. Reduced Motion shows it
@@ -273,7 +273,7 @@ pub(crate) fn hex_logo(
         let core = rounded_hex(centre, INNER * half * scale, line * 0.75);
         shape = shape.fill(core, p.text().alpha(shown));
     }
-    canvas(shape).key(key).size(total, total).label("Hex")
+    canvas(shape).key(key).size(total, total).label("Oolha")
 }
 
 /// Oolha's progress ring: a circle from the top, clockwise, its first point
@@ -289,7 +289,7 @@ fn ring_poly(size: f32) -> Vec<Point> {
 }
 
 /// Oolha's mark, the qaf of `app/oolha/draw.swift`, built in three steps as
-/// Hex's logo is: its bowl, its loop, then its dots.
+/// Oolha's logo is: its bowl, its loop, then its dots.
 fn oolha_logo(size: f32, pad: f32, stage: impl Fn(usize) -> (f32, f32), ink: rune::Color) -> Shape {
     let at = |x: f32, y: f32, scale: f32| -> Point {
         let s = size / 100.0 * scale;

@@ -46,7 +46,7 @@ pub enum Audience {
     Dev,
 }
 
-/// An OS Hex runs on.
+/// An OS Oolha runs on.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Os {
     Macos,
@@ -460,7 +460,7 @@ pub fn active_names(settings: &AppSettings) -> Vec<String> {
         .collect()
 }
 
-/// Logs the switches to process.log; call once logging is up in a long-lived Hex.
+/// Logs the switches to process.log; call once logging is up in a long-lived Oolha.
 pub fn log_launch() {
     tracing::info!(
         live_text = live_text(),

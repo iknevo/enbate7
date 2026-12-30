@@ -39,6 +39,6 @@ while kill -0 "$pid" 2>/dev/null && [ "$waited" -lt 10 ]; do
   waited=$((waited + 1))
 done
 if kill -0 "$pid" 2>/dev/null; then
-  echo "Hex was still running 10 seconds after SIGINT; killed it." >&2
+  echo "Oolha was still running 10 seconds after SIGINT; killed it." >&2
 fi
 echo "Oolha ran for $seconds seconds from $bundle."

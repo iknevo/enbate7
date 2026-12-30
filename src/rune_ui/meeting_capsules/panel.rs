@@ -18,13 +18,13 @@ pub(super) use peek::LINK_FOOT;
 /// What a recording says beside its meter, in place of its title.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Notice {
-    /// Hex leaves both tracks out until Resume (Labs › Pause meeting
+    /// Oolha leaves both tracks out until Resume (Labs › Pause meeting
     /// recordings).
     Paused,
-    /// Hex leaves the microphone out of the recording (Labs › Mute the
+    /// Oolha leaves the microphone out of the recording (Labs › Mute the
     /// microphone while recording).
     Muted,
-    /// Call playback is muted to ears while Hex keeps recording (Labs ›
+    /// Call playback is muted to ears while Oolha keeps recording (Labs ›
     /// Meeting radar).
     CallAudioMuted,
     /// The microphone is digitally silent (#1518).
@@ -78,7 +78,7 @@ const CONFIRM_INSET: f32 = CAPSULE.button_inset;
 
 pub(super) fn recording_notice(shown: &Recording) -> Option<Notice> {
     // The microphone's own switch says more than the silence warning that
-    // would otherwise stand in its place while Hex leaves it out.
+    // would otherwise stand in its place while Oolha leaves it out.
     if crate::meeting::recording_paused() {
         Some(Notice::Paused)
     } else if crate::meeting::microphone_muted() {
@@ -1267,14 +1267,14 @@ pub(super) fn command_for_path(path: &str, windows: bool) -> String {
     }
 }
 
-/// This Hex's executable, to run its `hex meetings` commands.
+/// This Oolha's executable, to run its `hex meetings` commands.
 pub(super) fn hex_command() -> String {
     std::env::current_exe()
         .map(|path| command_for_path(&path.to_string_lossy(), cfg!(target_os = "windows")))
         .unwrap_or_else(|_| "hex".to_owned())
 }
 
-/// Tells a coding agent how to read meeting `id` with this Hex executable.
+/// Tells a coding agent how to read meeting `id` with this Oolha executable.
 pub(in crate::rune_ui) fn meeting_agent_prompt(
     id: &str,
     title: &str,
@@ -1294,14 +1294,14 @@ pub(super) fn agent_prompt(hex: &str, id: &str, title: &str, recording: Option<u
     );
     match recording {
         Some(reached_ms) => format!(
-            "Use my Hex meeting {title:?} as context. It is still recording.\n\n\
+            "Use my Oolha meeting {title:?} as context. It is still recording.\n\n\
              Read the transcript so far:\n  {hex} meetings show {id} --md\n\n\
              Catch up on what was said since this prompt (the first turn may repeat):\n  \
              {hex} meetings show {id} --from {} --md\n\n{search}",
             meeting::format_duration(reached_ms),
         ),
         None => format!(
-            "Use my Hex meeting {title:?} as context.\n\n\
+            "Use my Oolha meeting {title:?} as context.\n\n\
              Read its notes and transcript:\n  {hex} meetings show {id} --md\n\n{search}"
         ),
     }

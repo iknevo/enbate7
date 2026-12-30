@@ -110,7 +110,7 @@ impl DictationPostProcessing {
         }
     }
 
-    /// Settings saved before Oolha wrote English hold Hex's default, off.
+    /// Settings saved before Oolha wrote English hold Oolha's default, off.
     /// Untouched ones take Oolha's; anything the person changed stays.
     pub(super) fn adopt_oolha_english(&mut self) {
         if *self == Self::hex_off() {

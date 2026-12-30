@@ -260,7 +260,7 @@ mod tests {
             window(6, owner(400, "com.example.other"), 0),
         ];
 
-        // Window-only exclusions add the desktop icon and keep Hex's settings window.
+        // Window-only exclusions add the desktop icon and keep Oolha's settings window.
         let plan = plan_desktop_icon_filter(&apps, &windows, &exclusions(&[5], &[])).unwrap();
         assert_eq!(plan.windows, vec![1, 5]);
 

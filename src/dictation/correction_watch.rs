@@ -13,8 +13,8 @@ use crate::dictation::vocabulary::{self, VocabularyEntry};
 /// How often the watched field is read.
 #[cfg(target_os = "macos")]
 const POLL: std::time::Duration = std::time::Duration::from_millis(100);
-/// How long the app may take to show a paste Hex already posted: ⌘V is
-/// handled after Hex's paste returns, so the first read is retried this long.
+/// How long the app may take to show a paste Oolha already posted: ⌘V is
+/// handled after Oolha's paste returns, so the first read is retried this long.
 #[cfg(target_os = "macos")]
 const LANDING: std::time::Duration = std::time::Duration::from_secs(1);
 /// How long one watch follows its field. A correction usually lands within
@@ -237,7 +237,7 @@ fn follow(focus: crate::accessibility::PasteFocus, inserted: String, generation:
 }
 
 /// The field's text once the app has taken the paste: the app handles ⌘V
-/// after Hex's paste returns, so the first read is retried every [`POLL`]
+/// after Oolha's paste returns, so the first read is retried every [`POLL`]
 /// for up to [`LANDING`] until the field holds what was inserted. `None`
 /// when the lab turns off, a newer paste starts, the focus moves, the read
 /// outlives its generation, or the paste never lands: a paste no watch can

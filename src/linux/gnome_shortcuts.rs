@@ -1,6 +1,6 @@
-//! Hex's own GNOME custom keyboard shortcuts, for GNOME without a
+//! Oolha's own GNOME custom keyboard shortcuts, for GNOME without a
 //! GlobalShortcuts portal (GNOME 46 and older, #781): entries in GNOME
-//! Settings › Keyboard › Custom Shortcuts that run `hex` commands. Hex owns
+//! Settings › Keyboard › Custom Shortcuts that run `hex` commands. Oolha owns
 //! only the entries under its own paths (`…/custom-keybindings/hex-*/`) and
 //! leaves every other custom shortcut alone. GNOME runs a custom shortcut on
 //! the key press only, so dictation toggles there.
@@ -16,7 +16,7 @@ use crate::linux::gsettings::{
 const LIST_SCHEMA: &str = "org.gnome.settings-daemon.plugins.media-keys";
 const ENTRY_SCHEMA: &str = "org.gnome.settings-daemon.plugins.media-keys.custom-keybinding";
 const BASE: &str = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/";
-/// Every entry Hex may write, by path name.
+/// Every entry Oolha may write, by path name.
 const ENTRIES: [&str; 5] = [
     "hex-dictation",
     "hex-paste-last",
@@ -35,7 +35,7 @@ struct Entry {
     accelerator: String,
 }
 
-/// Whether Hex's entries should exist, or `None` while a starting listener
+/// Whether Oolha's entries should exist, or `None` while a starting listener
 /// hasn't said how it gets its shortcuts. They stand in for a missing
 /// shortcuts portal only: once the portal (or X11) binds the shortcuts, an
 /// entry on the same key would also run `hex dictation toggle` on every press
@@ -49,8 +49,8 @@ pub(crate) fn wanted(requested: bool, shortcuts: Option<DesktopShortcuts>) -> Op
     }
 }
 
-/// Writes Hex's entries for `settings`' shortcuts, starting `hex`, and
-/// removes Hex's entries it no longer has a shortcut for. An entry already
+/// Writes Oolha's entries for `settings`' shortcuts, starting `hex`, and
+/// removes Oolha's entries it no longer has a shortcut for. An entry already
 /// listed keeps its key, which the person may have changed in GNOME Settings.
 /// Only what differs is written: every write makes GNOME's shortcut daemon
 /// rebuild its keys, and a burst of them can leave it holding a stale key
@@ -72,7 +72,7 @@ pub(crate) fn install(settings: &AppSettings, hex: &std::path::Path) -> Result<(
     write_list(&listed, &kept)
 }
 
-/// Removes every entry Hex wrote.
+/// Removes every entry Oolha wrote.
 pub(crate) fn remove() -> Result<()> {
     write_list(&listed()?, &[])
 }
@@ -96,8 +96,8 @@ fn set_if_changed(path: &str, key: &str, value: &str) -> Result<()> {
     Ok(())
 }
 
-/// Lists Hex's entries `kept` (and every entry that isn't Hex's) in GNOME's
-/// custom shortcuts, and resets Hex's others. The list is written only when
+/// Lists Oolha's entries `kept` (and every entry that isn't Oolha's) in GNOME's
+/// custom shortcuts, and resets Oolha's others. The list is written only when
 /// it changes.
 fn write_list(listed: &[String], kept: &[&str]) -> Result<()> {
     let (reset, paths) = list_after(listed, kept);
@@ -117,8 +117,8 @@ fn write_list(listed: &[String], kept: &[&str]) -> Result<()> {
     Ok(())
 }
 
-/// For GNOME's custom shortcut list `listed`: Hex's listed entries to reset
-/// (those not `kept`), and the list with only Hex's `kept` entries. Entries
+/// For GNOME's custom shortcut list `listed`: Oolha's listed entries to reset
+/// (those not `kept`), and the list with only Oolha's `kept` entries. Entries
 /// keep their order, so an unchanged list comes back equal.
 fn list_after(listed: &[String], kept: &[&str]) -> (Vec<&'static str>, Vec<String>) {
     let ours = |path: &str| {
@@ -136,7 +136,7 @@ fn list_after(listed: &[String], kept: &[&str]) -> (Vec<&'static str>, Vec<Strin
                     reset.push(id);
                 }
             }
-            // Only Hex's own duplicates go; the person's entries stay as
+            // Only Oolha's own duplicates go; the person's entries stay as
             // they are.
             Some(_) if paths.contains(path) => {}
             _ => paths.push(path.clone()),
@@ -151,7 +151,7 @@ fn list_after(listed: &[String], kept: &[&str]) -> (Vec<&'static str>, Vec<Strin
     (reset, paths)
 }
 
-/// Hex's entries for the shortcuts `settings` records. A shortcut GNOME
+/// Oolha's entries for the shortcuts `settings` records. A shortcut GNOME
 /// can't bind (modifiers alone, a mouse button) gets none.
 fn entries(settings: &AppSettings) -> Vec<Entry> {
     let mut entries = Vec::new();
@@ -167,13 +167,13 @@ fn entries(settings: &AppSettings) -> Vec<Entry> {
     };
     add(
         "hex-dictation",
-        "Hex: dictation",
+        "Oolha: dictation",
         "dictation toggle",
         Some(&settings.dictation_hotkey),
     );
     add(
         "hex-paste-last",
-        "Hex: paste last dictation",
+        "Oolha: paste last dictation",
         "paste-last",
         settings.paste_last_hotkey.as_ref(),
     );
@@ -181,7 +181,7 @@ fn entries(settings: &AppSettings) -> Vec<Entry> {
     if settings.labs.typed_text {
         add(
             "hex-typed-text",
-            "Hex: transform typed text",
+            "Oolha: transform typed text",
             "typed-text",
             settings.active_typed_text_hotkey(),
         );
@@ -189,7 +189,7 @@ fn entries(settings: &AppSettings) -> Vec<Entry> {
     // Labs › Model switch shortcut: one key swaps the dictation model.
     add(
         "hex-model-switch",
-        "Hex: switch speech model",
+        "Oolha: switch speech model",
         "model switch",
         settings.active_model_switch_hotkey(),
     );
@@ -197,7 +197,7 @@ fn entries(settings: &AppSettings) -> Vec<Entry> {
     if settings.capture.enabled {
         add(
             "hex-annotate",
-            "Hex: annotate",
+            "Oolha: annotate",
             "annotate toggle",
             Some(&settings.capture.hotkey),
         );
@@ -290,7 +290,7 @@ mod tests {
     }
 
     /// #3681: a restart with the same shortcuts leaves GNOME's list as it
-    /// was, so nothing is written; only Hex's dropped entries are reset.
+    /// was, so nothing is written; only Oolha's dropped entries are reset.
     #[test]
     fn an_unchanged_list_is_left_alone() {
         let own = |name: &str| format!("{BASE}{name}/");
@@ -320,7 +320,7 @@ mod tests {
         assert_eq!(reset, ["hex-dictation", "hex-paste-last"]);
         assert_eq!(paths, [own("custom0"), own("custom1")]);
 
-        // A duplicate of Hex's goes; a duplicate of the person's stays.
+        // A duplicate of Oolha's goes; a duplicate of the person's stays.
         let doubled = [
             own("custom0"),
             own("hex-dictation"),

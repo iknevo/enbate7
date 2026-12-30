@@ -33,7 +33,7 @@ const EXTRA_ACTIONS: [&str; MAX_EXTRA_DICTATION_SHORTCUTS] = [
 ];
 
 pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
-    // Without a shortcuts portal, Hex registers no global keys at all: the
+    // Without a shortcuts portal, Oolha registers no global keys at all: the
     // desktop runs its `hex` commands. Local keys still work.
     if !ui.records_shortcuts() {
         return;
@@ -393,7 +393,7 @@ pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
 
 /// The Wayland shortcuts portal decides the trigger it actually gives a
 /// binding, which can differ from the saved key; elsewhere the saved binding
-/// is what Hex registers. A grant with no trigger and `unconfirmed` set
+/// is what Oolha registers. A grant with no trigger and `unconfirmed` set
 /// (Hyprland) still shows the saved key, as Settings does; an explicit
 /// refusal has no active key and must not fall back to it. An unbound
 /// optional action has no keys.
@@ -434,7 +434,7 @@ fn portal_trigger(ui: &Ui, name: &str) -> Option<Vec<String>> {
 /// The cancel key that takes effect now, if any. Toggle mode and Labs ›
 /// Cancel in any mode use the saved cancel shortcut. On macOS a held Hold
 /// capture also takes Escape once the hold threshold has made the press
-/// Hex's. The shortcuts portal never binds Escape, so Wayland has no cancel
+/// Oolha's. The shortcuts portal never binds Escape, so Wayland has no cancel
 /// key to show here.
 fn cancel_keys(ui: &Ui) -> Option<Vec<String>> {
     let settings = &ui.settings;

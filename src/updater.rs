@@ -1,4 +1,4 @@
-//! Hex's in-app updater on every OS, a client of the Anomaly release service
+//! Oolha's in-app updater on every OS, a client of the Anomaly release service
 //! (off in Oolha). One worker polls the channel's manifest
 //! 10 seconds after launch, then hourly or on "Check for updates", decides with the
 //! protocol's client rules, and for a direct install downloads the target,
@@ -7,7 +7,7 @@
 //! release replaces it, and Restart to update checks once more before it
 //! switches over. Versions are display text and never compared: whenever the
 //! channel's current release is not the running build (its target SHA-256,
-//! else its exact version), Hex takes it, and switching channels does so
+//! else its exact version), Oolha takes it, and switching channels does so
 //! after the user confirms. Package-managed installs only learn the command to run;
 //! source builds, test builds, and installs whose administrator set
 //! `DisableUpdates` never check. Manifests are not signed: HTTPS, the
@@ -65,14 +65,14 @@ const RESTART_MANIFEST_TIMEOUT: Duration = Duration::from_secs(15);
 /// How this install receives updates, which decides what the updater does.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Method {
-    /// Our installer's receipt (or, on macOS, a writable `Hex.app`): Hex
+    /// Our installer's receipt (or, on macOS, a writable `Oolha.app`): Oolha
     /// downloads and stages updates itself on this channel.
     Direct { channel: String },
-    /// A direct install Hex cannot replace (macOS: a read-only or translocated
+    /// A direct install Oolha cannot replace (macOS: a read-only or translocated
     /// location); updates link to the download.
     DownloadOnly,
     /// A package manager (`aur`, `deb-x64`, `rpm-arm64`, `nix`, `brew`, …) updates
-    /// it; Hex shows its command once it serves a newer version.
+    /// it; Oolha shows its command once it serves a newer version.
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     Package(&'static str),
     /// Built from a checkout, which updates it.
@@ -236,7 +236,7 @@ impl Core {
             {
                 DesktopUpdateStatus::ReadyToRestart
             }
-            // A package manager updates Hex: its own checks only look for
+            // A package manager updates Oolha: its own checks only look for
             // the manager's command, so they show nothing of their own.
             Phase::Checking { .. } | Phase::Idle | Phase::Error if packaged => {
                 DesktopUpdateStatus::PackageManager
@@ -387,7 +387,7 @@ impl Core {
     }
 
     /// Switches to the newest staged update once Restart to update's final
-    /// check has run, whatever its result. True when Hex now quits. A meeting
+    /// check has run, whatever its result. True when Oolha now quits. A meeting
     /// that started recording since the click keeps the update staged and the
     /// restart waiting, and a quit that began during the check never swaps: the
     /// drain installs the update itself.
@@ -464,7 +464,7 @@ struct Shared {
     worker_running: AtomicBool,
     worker_done: Mutex<bool>,
     worker_done_signal: Condvar,
-    /// A package manager installed Hex, so "up to date" is its to say.
+    /// A package manager installed Oolha, so "up to date" is its to say.
     packaged: bool,
     /// Why this install can't update itself (Windows), shown with Download
     /// update.
@@ -523,7 +523,7 @@ impl Updater {
             Some(DesktopUpdateStatus::Managed)
         // An `HEX_X86_BASELINE=ivybridge` source build targets an older processor
         // than every published artifact, so it never takes one: installing it
-        // would leave a Hex that can't start. A source build never checks,
+        // would leave an Oolha that can't start. A source build never checks,
         // downloads, or installs, and its footer says so.
         } else if method == Method::Source || cfg!(hex_x86_ivybridge) {
             Some(DesktopUpdateStatus::SourceBuild)
@@ -649,7 +649,7 @@ impl Updater {
 
     /// Carries out an update control: check now, open the download, or
     /// restart into the staged update. A restart finishes on the worker;
-    /// [`Self::take_restart`] says when Hex must quit.
+    /// [`Self::take_restart`] says when Oolha must quit.
     pub fn act(&self, action: &DesktopAction) -> Result<()> {
         match action {
             DesktopAction::CheckForUpdates => self.check_now(),
@@ -675,7 +675,7 @@ impl Updater {
     }
 
     /// The outcome of Restart to update, once: `Ok` when the update starts
-    /// as soon as Hex quits, which the caller must now do.
+    /// as soon as Oolha quits, which the caller must now do.
     pub fn take_restart(&self) -> Option<Result<()>> {
         lock(&self.shared.core).take_restart()
     }
@@ -702,7 +702,7 @@ impl Updater {
             _ => return,
         };
         if let Err(error) = crate::desktop::opencode_catalog::open_url(&url) {
-            tracing::warn!(%error, "could not open the Hex download");
+            tracing::warn!(%error, "could not open the Oolha download");
         }
     }
 
@@ -715,7 +715,7 @@ impl Updater {
 }
 
 /// `HEX_DISABLE_UPDATES=1` turns this launch's updater off, as a test build
-/// has it: no checks, no network, nothing offered. For copies of Hex that
+/// has it: no checks, no network, nothing offered. For copies of Oolha that
 /// must stay quiet, such as benchmarks (docs/perf.md).
 fn updates_off_by_env() -> bool {
     std::env::var_os("HEX_DISABLE_UPDATES").is_some_and(|value| value == "1")
@@ -962,7 +962,7 @@ fn check(
             .and_then(|console| platform::stage(&file, console.as_deref(), &version));
             #[cfg(not(target_os = "windows"))]
             let staged = platform::stage(&file, &version);
-            let staged = staged.wrap_err_with(|| format!("could not stage Hex {version}"))?;
+            let staged = staged.wrap_err_with(|| format!("could not stage Oolha {version}"))?;
             // A quit installs the staged update itself (`install_on_quit`)
             // under the same lock, so a release that lands afterwards is
             // discarded instead of replacing the installed one.
@@ -1563,7 +1563,7 @@ mod tests {
             core.restart = Restart::Requested;
             assert!(
                 core.finish_restart(Phase::Staged, None, false),
-                "the quit already installed the update; Hex still quits"
+                "the quit already installed the update; Oolha still quits"
             );
             assert!(matches!(core.restart, Restart::Done(Ok(()))));
             assert!(matches!(core.phase, Phase::Applied));
@@ -1671,7 +1671,7 @@ mod tests {
 
     #[test]
     fn a_release_that_finishes_staging_after_a_quit_installed_one_is_discarded() {
-        // Hex is still running: the release becomes the staged update.
+        // Oolha is still running: the release becomes the staged update.
         for phase in [
             Phase::Staged,
             Phase::Checking {

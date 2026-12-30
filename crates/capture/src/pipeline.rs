@@ -168,7 +168,7 @@ pub struct SourceExtras {
     pub agent_context: Option<bool>,
     /// Why there is no picture of the screen (`ScreenRecording::no_screen`).
     pub no_screen: Option<String>,
-    /// Where the capture's audio stops on the bundle's clock (ms), when Hex had to stop
+    /// Where the capture's audio stops on the bundle's clock (ms), when Oolha had to stop
     /// keeping it (a streamed capture's disk guard, or a failed write).
     pub audio_stopped_at_ms: Option<u64>,
     /// Decodes the chosen keyframes again at full quality, for sources that select on small

@@ -1,9 +1,9 @@
-//! Hex's app icon on Linux: `io.github.iknevo.oolha` in the hicolor theme, the name its
+//! Oolha's app icon on Linux: `io.github.iknevo.oolha` in the hicolor theme, the name its
 //! desktop entries and window app id use. Packages install it under
 //! `/usr/share/icons`; a direct or source install and a downloaded executable
-//! have no package, so Hex writes the same PNGs into the user's icon theme at
+//! have no package, so Oolha writes the same PNGs into the user's icon theme at
 //! startup (#652). Each PNG carries an `X-Oolha-Managed=true` text chunk, so
-//! Hex replaces, and the installer removes, only icons Hex wrote: a user's own
+//! Oolha replaces, and the installer removes, only icons Oolha wrote: a user's own
 //! `io.github.iknevo.oolha.png` or a symlink stays.
 //!
 //! [`install_tray_symbolic`] writes the tray's own `io.github.iknevo.oolha-symbolic.svg`
@@ -47,7 +47,7 @@ const ICONS: [(&str, &[u8]); 8] = [
     icon!("512"),
 ];
 
-/// Writes Hex's icon into the user's hicolor theme, unless a package
+/// Writes Oolha's icon into the user's hicolor theme, unless a package
 /// already installs it; rewrites only icons that differ.
 pub(crate) fn install() -> Result<()> {
     let Some(home) = dirs::data_dir() else {
@@ -104,7 +104,7 @@ fn install_in(data: &Path) -> Result<()> {
 }
 
 /// Writes the tray's symbolic icon into the user's hicolor theme, also when a
-/// package installs Hex's PNGs, and rewrites only one Hex wrote. Its default
+/// package installs Oolha's PNGs, and rewrites only one Oolha wrote. Its default
 /// color follows the desktop's color-scheme guess so a host that does not
 /// recolor it shows the same mark the pixmap has. Reports whether the icon is
 /// in place, including a file a user put at that name, and whether this call
@@ -260,7 +260,7 @@ mod tests {
         std::fs::create_dir_all(linked.parent().unwrap()).unwrap();
         std::fs::write(&own, b"mine").unwrap();
         std::os::unix::fs::symlink(&own, &linked).unwrap();
-        // An older icon Hex wrote is replaced.
+        // An older icon Oolha wrote is replaced.
         let older = data.join("icons/hicolor/32x32/apps/io.github.iknevo.oolha.png");
         std::fs::create_dir_all(older.parent().unwrap()).unwrap();
         std::fs::write(&older, b"old X-Oolha-Managed=true").unwrap();

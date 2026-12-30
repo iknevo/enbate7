@@ -1,4 +1,4 @@
-//! Hex's window on every OS, on Rune.
+//! Oolha's window on every OS, on Rune.
 //!
 //! The window talks to a host in the same process: on Linux the dictation
 //! host beside it (`linux_host`); on Windows and macOS the runtime thread
@@ -160,7 +160,7 @@ const WINDOW_TICK: Duration = Duration::from_millis(250);
 /// active capture, model preparation, pending drafts, or live-polling pane).
 const IDLE_WINDOW_TICK: Duration = Duration::from_secs(2);
 
-/// Runs the Linux window's app on the main thread until Hex quits: the
+/// Runs the Linux window's app on the main thread until Oolha quits: the
 /// window side of `linux_app`'s seam. It starts without a window; each
 /// `Activate` opens or focuses it with the launcher's activation token, and
 /// closing it keeps the app, its state, and the host running.
@@ -173,7 +173,7 @@ pub(crate) fn run_app(
 ) -> Result<(), String> {
     use crate::linux::service::{Activation, Control};
     // `linux::app::run` registers `rune::fast_exit` so normal quits sync
-    // Wayland surfaces, run Hex's drain (meetings, listener, socket, local API,
+    // Wayland surfaces, run Oolha's drain (meetings, listener, socket, local API,
     // history), and end via `_exit(0)` without running Vulkan/C++ destructors.
     rune::set_app_id(crate::linux::portal::APP_ID);
     let mut app = self::app(Some(host.clone()))
@@ -247,8 +247,8 @@ pub(crate) fn run_app(
         })
         .expect("could not start the window request thread");
     // Rune r399 prints a startup error and exits the process from `run` on
-    // native targets. Hex's window is optional (no display, no GPU), so take
-    // the error and let `run_window` report it and keep Hex running (#979).
+    // native targets. Oolha's window is optional (no display, no GPU), so take
+    // the error and let `run_window` report it and keep Oolha running (#979).
     let result = app.try_run();
     if result.is_ok() {
         // Quitting is marked before `linux::app::run` drains meetings and workers.
@@ -282,16 +282,16 @@ fn managed_note() -> &'static str {
     tr("Managed by your organization")
 }
 
-/// A `hex://` link the system opened with Hex; anything else is ignored.
+/// A `hex://` link the system opened with Oolha; anything else is ignored.
 #[cfg(target_os = "macos")]
 fn on_open_url(ui: &mut Ui, link: &str, tx: &mut Tx) {
     let Some(target) = deep_link::parse(link, deep_link::scheme()) else {
-        tracing::warn!("ignored a link opened with Hex");
+        tracing::warn!("ignored a link opened with Oolha");
         return;
     };
     match target {
         Ok(target) => deep_link::open(ui, target, tx),
-        Err(why) => tracing::warn!(%why, "ignored a link opened with Hex"),
+        Err(why) => tracing::warn!(%why, "ignored a link opened with Oolha"),
     }
     crate::macos_rune::bring_window_forward();
 }
@@ -441,7 +441,7 @@ pub(crate) fn update_check_asked(ui: &mut Ui) {
 }
 
 /// `hex app -- --snap out.png --scene …`: a headless render of a fixture
-/// scene, or `live` for the running Hex's `hex status`.
+/// scene, or `live` for the running Oolha's `hex status`.
 #[cfg(target_os = "linux")]
 pub(crate) fn render() {
     rune::run_with(spec(), WindowCompositor::default());
@@ -465,12 +465,7 @@ pub(crate) fn fixed_window() -> rune::WindowOptions {
 
 fn spec() -> AppSpec<Ui> {
     AppSpec {
-        title: if crate::app_paths::is_oolha() {
-            "Oolha"
-        } else {
-            "Hex"
-        }
-        .into(),
+        title: "Oolha".into(),
         size: WINDOW_SIZE,
         min_size: Some(MIN_WINDOW_SIZE),
         init: Ui::fixture_base,
@@ -508,7 +503,7 @@ struct ServiceView {
     transcription: DesktopTranscriptionSnapshot,
     update_status: DesktopUpdateStatus,
     update_notes: Option<crate::desktop::host::UpdateNotes>,
-    /// Why this Hex can't update itself, beside Download update (Windows).
+    /// Why this Oolha can't update itself, beside Download update (Windows).
     update_blocked: Option<&'static str>,
     /// The service is recording or saving a shortcut.
     editing: bool,
@@ -611,7 +606,7 @@ pub(crate) struct Ui {
     found: found::FoundState,
     explainer: explainer::Explainer,
     sound_sets: sound_sets::SoundSets,
-    /// Meetings › Settings' Calls sheet and the calls Hex has seen.
+    /// Meetings › Settings' Calls sheet and the calls Oolha has seen.
     calls: calls::Calls,
     /// Meetings › Computer audio's app and output lists (Labs).
     meeting_audio: meetings::audio_source::Listing,
@@ -630,7 +625,7 @@ pub(crate) struct Ui {
     hud_copied: bool,
     /// HUD Lab saved Dot scope's tuning, until the next change.
     hud_saved: bool,
-    /// Settings saves and Quit Hex a fixture recorded.
+    /// Settings saves and Quit Oolha a fixture recorded.
     saved: usize,
     quit_requested: bool,
     /// The person asked for an update check (the footer or the menu bar),
@@ -1275,7 +1270,7 @@ fn on_key(ui: &mut Ui, event: &rune::KeyEvent, tx: &mut Tx) -> bool {
     if find_popover::open_key(ui, event, tx) || shortcuts::on_key(ui, event, tx) {
         return true;
     }
-    // Ctrl+Q quits Hex on Linux, as Quit Hex in the sidebar does (#808).
+    // Ctrl+Q quits Oolha on Linux, as Quit Oolha in the sidebar does (#808).
     // macOS's menu bar owns ⌘Q; Windows quits from its tray.
     #[cfg(target_os = "linux")]
     if event.key == rune::Key::Command('q') && !event.mods.shift && !event.mods.alt {
@@ -1675,7 +1670,7 @@ fn window_focused(ui: &mut Ui, focused: bool, tx: &mut Tx) {
         }
     }
     // Screen Recording is often switched on in System Settings, so the
-    // Annotate pane reads it again as soon as Hex comes back.
+    // Annotate pane reads it again as soon as Oolha comes back.
     #[cfg(hex_capture)]
     if focused && matches!(ui.pane, Pane::Annotate | Pane::Capture) && ui.platform.scrawl.is_some()
     {

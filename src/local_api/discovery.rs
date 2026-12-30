@@ -59,11 +59,11 @@ pub fn call_developer(
     let (status, body) = post_json("/dev/control", &body, DEVELOPER_CONTROL_TIMEOUT, 64 * 1024)?;
     if status != 200 {
         bail!(
-            "Hex developer control failed: {}",
+            "Oolha developer control failed: {}",
             error_code(status, &body)
         );
     }
-    serde_json::from_slice(&body).wrap_err("Hex developer response is invalid")
+    serde_json::from_slice(&body).wrap_err("Oolha developer response is invalid")
 }
 
 /// Sends one `hex` control request to the running app.
@@ -84,17 +84,17 @@ pub fn call_control(
         let code = error_code(status, &body);
         bail!(match code.as_str() {
             "control-unavailable" => {
-                "the running Hex doesn't accept control commands; update Hex".to_string()
+                "the running Oolha doesn't accept control commands; update Oolha".to_string()
             }
-            "control-busy" => "Hex is busy with other control commands; try again".into(),
-            "control-timeout" => "Hex didn't answer in time; check `hex status`".into(),
+            "control-busy" => "Oolha is busy with other control commands; try again".into(),
+            "control-timeout" => "Oolha didn't answer in time; check `hex status`".into(),
             "invalid-control-command" => {
-                "the running Hex doesn't know this command; update Hex".into()
+                "the running Oolha doesn't know this command; update Oolha".into()
             }
-            _ => format!("Hex refused the request ({code})"),
+            _ => format!("Oolha refused the request ({code})"),
         });
     }
-    serde_json::from_slice(&body).wrap_err("Hex sent an invalid control reply")
+    serde_json::from_slice(&body).wrap_err("Oolha sent an invalid control reply")
 }
 
 /// The running app's process id, if its local API is live.
@@ -134,7 +134,7 @@ fn post(
     )
 }
 
-/// Where one local API answers, and the token it takes: the running Hex's,
+/// Where one local API answers, and the token it takes: the running Oolha's,
 /// or an embedded service's a client started.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct Endpoint {
@@ -142,19 +142,19 @@ pub(crate) struct Endpoint {
     token: String,
 }
 
-/// What the discovery file says about a running Hex.
+/// What the discovery file says about a running Oolha.
 #[derive(Debug, Eq, PartialEq)]
 pub(crate) enum Discovered {
-    /// A Hex answers with an API this build speaks.
+    /// An Oolha answers with an API this build speaks.
     Live(Endpoint),
-    /// No Hex runs: no discovery file, or one a stopped Hex left behind.
+    /// No Oolha runs: no discovery file, or one a stopped Oolha left behind.
     Absent,
 }
 
-/// The running Hex's endpoint, or [`Discovered::Absent`] when none runs. A
-/// live Hex this build can't talk to (another API version, a malformed
+/// The running Oolha's endpoint, or [`Discovered::Absent`] when none runs. A
+/// live Oolha this build can't talk to (another API version, a malformed
 /// token) or a discovery file that can't be read is an error, so a client
-/// never starts a second service beside a Hex that is running.
+/// never starts a second service beside an Oolha that is running.
 pub(crate) fn discover() -> Result<Discovered> {
     select_endpoint(read_discovery()?)
 }
@@ -194,10 +194,10 @@ impl std::fmt::Display for CompatibilityError {
         match self {
             Self::Version(version) => write!(
                 f,
-                "the running Hex speaks local API version {version}, not {API_VERSION}; update Hex or quit it"
+                "the running Oolha speaks local API version {version}, not {API_VERSION}; update Oolha or quit it"
             ),
             Self::Token => {
-                f.write_str("the running Hex's local API token is malformed; restart Hex")
+                f.write_str("the running Oolha's local API token is malformed; restart Oolha")
             }
         }
     }
@@ -221,7 +221,7 @@ fn discover_at(path: &Path, live: impl FnOnce(&DiscoveryDocument) -> bool) -> Re
         }
     };
     let document: DiscoveryDocument =
-        serde_json::from_slice(&bytes).wrap_err("Hex's local API discovery file is invalid")?;
+        serde_json::from_slice(&bytes).wrap_err("Oolha's local API discovery file is invalid")?;
     Ok(classify(&document, live(&document)))
 }
 
@@ -261,7 +261,7 @@ fn select_endpoint(discovery: Discovery) -> Result<Discovered> {
 fn control_endpoint(discovery: Discovery) -> Result<Endpoint> {
     match select_endpoint(discovery)? {
         Discovered::Live(endpoint) => Ok(endpoint),
-        Discovered::Absent => bail!("Hex is not running"),
+        Discovered::Absent => bail!("Oolha is not running"),
     }
 }
 
@@ -353,7 +353,7 @@ impl Endpoint {
         use std::io::BufRead as _;
 
         let mut stream = TcpStream::connect_timeout(&self.address, CONNECTION_TIMEOUT)
-            .wrap_err("could not connect to Hex's local API")?;
+            .wrap_err("could not connect to Oolha's local API")?;
         stream.set_read_timeout(Some(idle))?;
         stream.set_write_timeout(Some(CONNECTION_TIMEOUT))?;
         write!(
@@ -371,21 +371,21 @@ impl Endpoint {
                 .take(max_event as u64 + 1)
                 .read_until(b'\n', line)?;
             if line.len() > max_event {
-                bail!("Hex sent an event that is too large");
+                bail!("Oolha sent an event that is too large");
             }
             Ok::<_, color_eyre::Report>(read)
         };
         if next_line(&mut reader, &mut line)? == 0 {
-            bail!("Hex didn't answer");
+            bail!("Oolha didn't answer");
         }
         let status = std::str::from_utf8(&line)
             .ok()
             .and_then(|line| line.split_ascii_whitespace().nth(1))
             .and_then(|status| status.parse::<u16>().ok())
-            .ok_or_else(|| eyre!("Hex's response has no HTTP status"))?;
+            .ok_or_else(|| eyre!("Oolha's response has no HTTP status"))?;
         loop {
             if next_line(&mut reader, &mut line)? == 0 {
-                bail!("Hex's response is malformed");
+                bail!("Oolha's response is malformed");
             }
             if line == b"\r\n" || line == b"\n" {
                 break;
@@ -396,7 +396,7 @@ impl Endpoint {
             reader
                 .take(max_event as u64 + 1)
                 .read_to_end(&mut body)
-                .wrap_err("Hex didn't finish answering")?;
+                .wrap_err("Oolha didn't finish answering")?;
             body.truncate(max_event);
             return Ok((status, body));
         }
@@ -405,7 +405,7 @@ impl Endpoint {
                 continue;
             };
             let value = serde_json::from_slice::<serde_json::Value>(data.trim_ascii())
-                .wrap_err("Hex sent an unreadable event")?;
+                .wrap_err("Oolha sent an unreadable event")?;
             if event(&value) {
                 break;
             }
@@ -424,7 +424,7 @@ fn send(
     max_response: usize,
 ) -> Result<(u16, Vec<u8>)> {
     let mut stream = TcpStream::connect_timeout(&address, CONNECTION_TIMEOUT)
-        .wrap_err("could not connect to Hex's local API")?;
+        .wrap_err("could not connect to Oolha's local API")?;
     stream.set_read_timeout(read_timeout)?;
     stream.set_write_timeout(Some(CONNECTION_TIMEOUT))?;
     write!(
@@ -432,7 +432,7 @@ fn send(
         "POST {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer {token}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
         body.len(),
     )?;
-    // Hex answers before reading a body it rejects (an unknown model, a full
+    // Oolha answers before reading a body it rejects (an unknown model, a full
     // queue); keep that answer when the connection then resets.
     let upload = stream.write_all(body).and_then(|()| stream.flush());
     let mut response = Vec::new();
@@ -440,15 +440,15 @@ fn send(
         .take(max_response as u64 + 1)
         .read_to_end(&mut response);
     if response.is_empty() {
-        read.wrap_err("Hex didn't answer")?;
-        upload.wrap_err("Hex didn't take the upload")?;
-        bail!("Hex didn't answer");
+        read.wrap_err("Oolha didn't answer")?;
+        upload.wrap_err("Oolha didn't take the upload")?;
+        bail!("Oolha didn't answer");
     }
     if response.len() > max_response {
-        bail!("Hex's response is too large");
+        bail!("Oolha's response is too large");
     }
     let Some(header_end) = response.windows(4).position(|window| window == b"\r\n\r\n") else {
-        bail!("Hex's response is malformed");
+        bail!("Oolha's response is malformed");
     };
     let headers = std::str::from_utf8(&response[..header_end])?;
     let status = headers
@@ -456,7 +456,7 @@ fn send(
         .next()
         .and_then(|line| line.split_ascii_whitespace().nth(1))
         .and_then(|status| status.parse::<u16>().ok())
-        .ok_or_else(|| eyre!("Hex's response has no HTTP status"))?;
+        .ok_or_else(|| eyre!("Oolha's response has no HTTP status"))?;
     Ok((status, response.split_off(header_end + 4)))
 }
 
@@ -483,10 +483,10 @@ pub(super) fn generate_token() -> Result<String> {
 ///
 /// `holds_instance_lock` is whether the caller holds the local API's
 /// instance lock, which sits beside the discovery file. While it is held no
-/// other Hex can publish here, so a file found there is one a Hex that
+/// other Oolha can publish here, so a file found there is one an Oolha that
 /// stopped uncleanly left behind and is simply replaced. It is not probed:
 /// after a reboot its pid and port can both belong to unrelated programs,
-/// and the probe then read as a running Hex and stopped every launch (#2887).
+/// and the probe then read as a running Oolha and stopped every launch (#2887).
 pub(super) fn prepare_discovery_path(path: &Path, holds_instance_lock: bool) -> Result<()> {
     let Some(parent) = path.parent() else {
         bail!("local API discovery path has no parent");
@@ -544,7 +544,7 @@ pub(super) fn write_discovery(path: &Path, document: &DiscoveryDocument) -> Resu
     }
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
-    // The token lets any reader drive Hex, so only the owner may read it. On
+    // The token lets any reader drive Oolha, so only the owner may read it. On
     // Windows the file inherits the per-user Application Support folder's
     // ACL (the user, SYSTEM and Administrators).
     #[cfg(unix)]
@@ -605,7 +605,7 @@ pub(super) fn process_is_alive(pid: u32) -> bool {
     }
 }
 
-/// A running Hex that `hex restart` waits on before it starts the successor.
+/// A running Oolha that `hex restart` waits on before it starts the successor.
 ///
 /// The local API removes its discovery file at the start of its shutdown and
 /// the process lives on after that. What that process holds goes at different
@@ -614,7 +614,7 @@ pub(super) fn process_is_alive(pid: u32) -> bool {
 /// the file, when the host's server drops. Waiting for the process covers
 /// both, which is why the local API isn't the signal.
 ///
-/// On Windows the handle is opened while that Hex still runs, so the wait can
+/// On Windows the handle is opened while that Oolha still runs, so the wait can
 /// only be about that process: looking the pid up again after the wait could
 /// find whatever reused it (the updater's lesson, #513).
 #[cfg(not(target_os = "macos"))]
@@ -701,10 +701,10 @@ impl Drop for ExitWatch {
     }
 }
 
-/// The running Hex, watched from now on, or `None` when none answers or its
+/// The running Oolha, watched from now on, or `None` when none answers or its
 /// process can't be opened for waiting. The pid comes from the discovery
 /// file, which `running_pid` has just checked is alive and answering, so the
-/// watch is taken while that Hex still runs.
+/// watch is taken while that Oolha still runs.
 #[cfg(not(target_os = "macos"))]
 pub fn watch_running() -> Option<ExitWatch> {
     ExitWatch::new(running_pid()?)
@@ -730,7 +730,7 @@ mod tests {
         }
     }
 
-    /// A discovery file left by a Hex that stopped uncleanly, whose pid and
+    /// A discovery file left by an Oolha that stopped uncleanly, whose pid and
     /// port now belong to something else that is alive and listening: here,
     /// this test process and a listener of its own (#2887).
     #[test]
@@ -779,7 +779,7 @@ mod tests {
             Discovery::Compatible { pid: 42, .. }
         ));
         let other = super::select_endpoint(classify(&document("1", TOKEN), true)).unwrap_err();
-        assert!(format!("{other}").contains("update Hex"), "{other}");
+        assert!(format!("{other}").contains("update Oolha"), "{other}");
         assert!(
             super::select_endpoint(classify(&document(super::API_VERSION, "hex_x"), true)).is_err()
         );
@@ -837,7 +837,7 @@ mod tests {
                 assert_eq!(control.unwrap(), endpoint);
             } else {
                 assert_eq!(embedded.unwrap(), Discovered::Absent);
-                assert_eq!(control.unwrap_err().to_string(), "Hex is not running");
+                assert_eq!(control.unwrap_err().to_string(), "Oolha is not running");
             }
         }
         std::fs::write(&path, b"not json").unwrap();
@@ -927,7 +927,7 @@ mod tests {
         assert_eq!(kinds, ["downloading", "ok"]);
     }
 
-    /// Hex answers before reading a body it rejects and closes; the answer
+    /// Oolha answers before reading a body it rejects and closes; the answer
     /// must survive a body too large for the socket buffers.
     #[test]
     fn a_refusal_survives_a_large_upload() {
@@ -1009,8 +1009,8 @@ mod exit_watch_tests {
             .unwrap()
     }
 
-    /// `hex restart` takes the watch while the old Hex runs and needs it to
-    /// report that Hex's exit; a process still running must not read as gone.
+    /// `hex restart` takes the watch while the old Oolha runs and needs it to
+    /// report that Oolha's exit; a process still running must not read as gone.
     #[test]
     fn waiting_for_a_process_reports_whether_it_exited() {
         assert!(ExitWatch::new(0).is_none(), "pid 0 is not a process");

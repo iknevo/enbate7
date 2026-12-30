@@ -10,7 +10,7 @@ export XDG_DATA_HOME="$fixture/data" XDG_STATE_HOME="$fixture/state" XDG_CACHE_H
 export HEX_DISABLE_UPDATES=1 SCRAWL_NO_OPENCODE=1 SCRAWL_CONFIG="$fixture/no-config.json"
 export SCRAWL_HELPER="$fixture/no-helper" SCRAWL_UI_HELPER="$fixture/no-ui-helper"
 if [[ "${1:-}" == --editor-media ]]; then
-    # Hex's bundled AVFoundation decoder, resolved relative to our test
+    # Oolha's bundled AVFoundation decoder, resolved relative to our test
     # executable. helper::path neither searches PATH nor opens another app.
     unset SCRAWL_HELPER
     pkgid=$(cargo pkgid)

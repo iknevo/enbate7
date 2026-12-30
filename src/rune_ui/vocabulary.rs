@@ -913,7 +913,7 @@ pub(super) fn modal(ui: &Ui, p: Paint) -> [El; 2] {
             text(if notes {
                 "Words you fixed in History. With a note, a word changes only where the sentence fits it."
             } else {
-                tr("Names and words Hex should spell right. Phrases match only when said in full.")
+                tr("Names and words Oolha should spell right. Phrases match only when said in full.")
             })
             .key("description")
             .font(p.description())
@@ -969,7 +969,7 @@ pub(super) fn fixture(ui: &mut Ui, filled: bool) {
         for (term, sounds_like) in [
             ("Claude", "clawed"),
             ("OpenCode", "open code"),
-            ("Hex", ""),
+            ("Oolha", ""),
             ("Rune", ""),
             ("cappuccino", "capuchin, cap a chino"),
             ("Scrawl", ""),

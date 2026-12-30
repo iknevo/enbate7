@@ -1,4 +1,4 @@
-//! Shared typography, motion transitions, and the `"Hex is ready"` finale.
+//! Shared typography, motion transitions, and the `"Oolha is ready"` finale.
 
 use rune::{El, Spring, SpringPair, TextStyle, Transition, col, el, row, text};
 use rune_kit::{Button, ButtonVariant};
@@ -144,7 +144,7 @@ pub(crate) fn keys(p: Paint, key: &str, caps: &[String], down: bool) -> El {
     )
 }
 
-/// Where Hex lives once onboarding closes, under `"Hex is ready"`.
+/// Where Oolha lives once onboarding closes, under `"Oolha is ready"`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Home {
     MenuBar,
@@ -165,20 +165,20 @@ impl Home {
     /// the computer's elsewhere.
     pub(super) fn ask_question(self) -> &'static str {
         match self {
-            Self::MenuBar => tr("Open Hex when your Mac starts?"),
-            Self::Tray | Self::Launcher => tr("Open Hex when your computer starts?"),
+            Self::MenuBar => tr("Open Oolha when your Mac starts?"),
+            Self::Tray | Self::Launcher => tr("Open Oolha when your computer starts?"),
         }
     }
 
     /// The ask once the login item is on.
     pub(super) fn ask_started(self) -> &'static str {
         match self {
-            Self::MenuBar => tr("Hex opens when your Mac starts."),
-            Self::Tray | Self::Launcher => tr("Hex opens when your computer starts."),
+            Self::MenuBar => tr("Oolha opens when your Mac starts."),
+            Self::Tray | Self::Launcher => tr("Oolha opens when your computer starts."),
         }
     }
 
-    /// The ask's line under the button: tiny, and asleep where Hex lives.
+    /// The ask's line under the button: tiny, and asleep where Oolha lives.
     pub(super) fn ask_nap(self, toggle: bool) -> &'static str {
         match (self, toggle) {
             (Self::MenuBar, true) => {
@@ -220,9 +220,9 @@ impl Home {
     }
 }
 
-/// Final `"Hex is ready"` landing: the Hex logo builds outside in (its
+/// Final `"Oolha is ready"` landing: the Oolha logo builds outside in (its
 /// outline arriving from the top pill when `matched`), followed by
-/// staggered copy and where Hex lives. `age`: seconds since the page
+/// staggered copy and where Oolha lives. `age`: seconds since the page
 /// appeared; `toggle`: the shortcut taps to start rather than holds.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn ready(
@@ -252,7 +252,7 @@ pub(crate) fn ready(
                     .gap(10.0)
                     .items_center()
                     .child(
-                        text(tr("Hex is ready"))
+                        text(tr("Oolha is ready"))
                             .key("title")
                             .font(title_font(p))
                             .color(p.text()),
@@ -300,7 +300,7 @@ pub(crate) fn around_keys(sentence: &str, tray: El, words: impl Fn(&str) -> El) 
         .collect()
 }
 
-/// Quiet capsule previewing the single-hexagon icon where Hex lives: the
+/// Quiet capsule previewing the single-hexagon icon where Oolha lives: the
 /// macOS menu bar, the Windows tray, or the Linux app launcher.
 fn menubar_hint(p: Paint, home: Home) -> El {
     let k = p.k;

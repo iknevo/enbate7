@@ -1,6 +1,6 @@
 //! `hex annotate inspect|zoom|frames`: reading a capture bundle for a coding
-//! agent, in the CLI process rather than the running Hex. These only read
-//! files and decode the bundle's video, so they work with Hex closed and on
+//! agent, in the CLI process rather than the running Oolha. These only read
+//! files and decode the bundle's video, so they work with Oolha closed and on
 //! every OS; Labs › Agent tools for captures gates them.
 
 use scrawl_capture::model::parse_clock_ms;

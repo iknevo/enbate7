@@ -440,7 +440,7 @@ fn settle(rt: &mut Runtime<CapsuleState>) {
 }
 
 /// Clicks the middle of the live element keyed `key` as a Mac delivers it:
-/// the pointer gets there, Hex's session tap hears the press first and
+/// the pointer gets there, Oolha's session tap hears the press first and
 /// tells the capsule it may be a click away (`CapsuleKey::Press`), and only
 /// then does the overlay get the press and the release.
 fn click_on(rt: &mut Runtime<CapsuleState>, key: &str, nth: usize) {
@@ -489,7 +489,7 @@ fn point_at(rt: &mut Runtime<CapsuleState>, key: &str) {
     settle(rt);
 }
 
-/// `input` from Hex's tap, as a key reaches the live capsule.
+/// `input` from Oolha's tap, as a key reaches the live capsule.
 fn tap(rt: &mut Runtime<CapsuleState>, input: Input) {
     rt.update(move |s, tx| {
         s.inbox.push(input);

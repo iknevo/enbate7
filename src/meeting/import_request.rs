@@ -19,7 +19,7 @@ pub struct ImportRequest {
     /// print it before the decode finishes; `None` makes one at import time.
     pub id: Option<String>,
     /// Names the meeting instead of the file's name, as a title typed in
-    /// Hex would (notes never rename it).
+    /// Oolha would (notes never rename it).
     pub title: Option<String>,
     /// Where the meeting sits in the list; `None` is the moment of import.
     /// Retention still counts from the import, so an old recording never

@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 /// What `macos::stage` names an unpacked update's folder with, beside the
 /// installed bundle. Only this exact prefix is ever removed.
-pub const PREFIX: &str = ".Hex-update-";
+pub const PREFIX: &str = ".Oolha-update-";
 
 /// An unpacked update this process could not remove.
 ///
@@ -86,9 +86,9 @@ mod tests {
         path
     }
 
-    /// A stand-in for the installed `Hex.app` in `root`.
+    /// A stand-in for the installed `Oolha.app` in `root`.
     fn bundle(root: &Path) -> PathBuf {
-        let bundle = root.join("Hex.app");
+        let bundle = root.join("Oolha.app");
         fs::create_dir_all(bundle.join("Contents/MacOS")).unwrap();
         fs::write(bundle.join("Contents/MacOS/hex"), "running").unwrap();
         bundle
@@ -97,8 +97,8 @@ mod tests {
     /// A stand-in for `stage`'s `.<name>-update-<version>` folder.
     fn staged(root: &Path, version: &str) -> PathBuf {
         let staged = root.join(format!("{PREFIX}{version}"));
-        fs::create_dir_all(staged.join("Hex.app/Contents")).unwrap();
-        fs::write(staged.join("Hex.app/Contents/version"), version).unwrap();
+        fs::create_dir_all(staged.join("Oolha.app/Contents")).unwrap();
+        fs::write(staged.join("Oolha.app/Contents/version"), version).unwrap();
         staged
     }
 
@@ -135,7 +135,7 @@ mod tests {
         let bundle = bundle(&root);
         let replaced = staged(&root, "0.0.0-dev-1014");
         let staging = staged(&root, "0.0.0-dev-1017");
-        fs::write(replaced.join("Hex.app/Contents/marker"), "replaced").unwrap();
+        fs::write(replaced.join("Oolha.app/Contents/marker"), "replaced").unwrap();
 
         let failures = remove_beside(&bundle, Some(&staging));
 
@@ -190,7 +190,7 @@ mod tests {
     fn a_bundle_running_from_a_staging_folder_keeps_that_folder() {
         let root = temporary("inside");
         let staging = staged(&root, "0.0.0-dev-1046");
-        let bundle = staging.join("Hex.app");
+        let bundle = staging.join("Oolha.app");
 
         let failures = remove_beside(&bundle, None);
 
@@ -206,14 +206,14 @@ mod tests {
         let root = temporary("symlink");
         let bundle = bundle(&root);
         let precious = root.join("precious");
-        fs::create_dir_all(precious.join("Hex.app")).unwrap();
+        fs::create_dir_all(precious.join("Oolha.app")).unwrap();
         std::os::unix::fs::symlink(&precious, root.join(format!("{PREFIX}1.0.0"))).unwrap();
 
         let failures = remove_beside(&bundle, None);
 
         assert!(failures.is_empty());
         assert!(
-            precious.join("Hex.app").exists(),
+            precious.join("Oolha.app").exists(),
             "nothing behind it is touched"
         );
         assert!(

@@ -15,7 +15,7 @@ pub const MAX_TAGS: usize = 20;
 /// A tag longer than this many characters is cut.
 const MAX_TAG_CHARS: usize = 64;
 
-/// One tag as Hex keeps it: whitespace collapsed to single spaces, control
+/// One tag as Oolha keeps it: whitespace collapsed to single spaces, control
 /// characters dropped, and at most [`MAX_TAG_CHARS`] characters. `None` when
 /// nothing is left.
 pub fn normalize_tag(raw: &str) -> Option<String> {
@@ -228,7 +228,7 @@ mod tests {
         );
     }
 
-    /// A finished meeting with a Hex-written export, in its own folder.
+    /// A finished meeting with an Oolha-written export, in its own folder.
     fn meeting(name: &str) -> (std::path::PathBuf, std::path::PathBuf, std::path::PathBuf) {
         let id = format!("tags-{name}-{}", std::process::id());
         let base = std::env::temp_dir().join(format!("hex-{id}"));

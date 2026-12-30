@@ -8,10 +8,10 @@ use anyhow::Result;
 use crate::audio::RecordedAudio;
 use crate::model::{Keyframe, RgbaFrame, TranscriptData, TranscriptSegment, WordTiming};
 
-/// Keep the previous English default; Hex, not Scrawl, validates model/language support.
+/// Keep the previous English default; Oolha, not Scrawl, validates model/language support.
 pub const DEFAULT_LANGUAGE: &str = "en";
 
-/// Accept language-code syntax without maintaining another list of Hex's languages.
+/// Accept language-code syntax without maintaining another list of Oolha's languages.
 /// Blank resets to English; disallow query delimiters before constructing the API URL.
 pub fn language_code(value: &str) -> Option<String> {
     let value = value.trim();

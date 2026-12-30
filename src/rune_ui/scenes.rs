@@ -25,7 +25,7 @@ pub(super) const SCENES: &[Scene] = &[
     // (`--snap`): waits for its first snapshot instead of drawing
     // "Connecting…" at virtual time zero.
     ("live", |ui| {
-        // Reads the saved settings and the running Hex; writes neither.
+        // Reads the saved settings and the running Oolha; writes neither.
         let settings = AppSettings::read().unwrap_or_default();
         crate::desktop::i18n::apply(settings.ui_language.as_deref());
         *ui = Ui::with(settings, Service::Fixture(Vec::new()));
@@ -475,9 +475,9 @@ pub(super) const SCENES: &[Scene] = &[
             },
         );
     }),
-    // The first run on Linux (Windows is the same window): setting up Hex
+    // The first run on Linux (Windows is the same window): setting up Oolha
     // with nothing found, the model step with models found here, the demo,
-    // waiting for the model, the practice game, and Hex is ready.
+    // waiting for the model, the practice game, and Oolha is ready.
     ("onboarding", |ui| {
         first_run(ui, FirstRun::Fresh, Page::Download)
     }),
@@ -898,7 +898,7 @@ pub(super) const SCENES: &[Scene] = &[
         calls_fixture(ui, false);
     }),
     // The Calls sheet: Ask each time for every call, Slack huddles
-    // recording automatically, a website not offered, and the calls Hex
+    // recording automatically, a website not offered, and the calls Oolha
     // has seen, newest first.
     ("meetings-calls", |ui| {
         *ui = mac_fixture();
@@ -906,7 +906,7 @@ pub(super) const SCENES: &[Scene] = &[
         ui.pane = Pane::Meetings;
         calls_fixture(ui, true);
     }),
-    // Before Hex has seen a call or saved an answer.
+    // Before Oolha has seen a call or saved an answer.
     ("meetings-calls-empty", |ui| {
         *ui = mac_fixture();
         ui.meetings.view = meetings::View::Settings;
@@ -1299,7 +1299,7 @@ pub(super) const SCENES: &[Scene] = &[
         ui.modes.picker_target = modes::PickerTarget::YoloMode;
         ui.modes.application_picker_open = true;
     }),
-    // Labs › Transcribe dropped audio: a file Hex reads held over the window,
+    // Labs › Transcribe dropped audio: a file Oolha reads held over the window,
     // and one file at 42% with two behind it.
     ("drop-hover", |ui| {
         *ui = portal_fixture();
@@ -1389,8 +1389,8 @@ pub(super) const SCENES: &[Scene] = &[
             key: None,
         };
     }),
-    // The first run on macOS: setting up Hex, each permission state, the
-    // practice game, and Hex is ready.
+    // The first run on macOS: setting up Oolha, each permission state, the
+    // practice game, and Oolha is ready.
     ("mac-onboarding", |ui| {
         mac_first_run(ui, onboarding::MacStep::Setup, Page::Download)
     }),
@@ -1539,9 +1539,9 @@ fn recording_fixture(ui: &mut Ui, caps: platform::Capabilities) {
     ui.settings.screenshots.record_hotkey = None;
     ui.settings.screenshots.folder = Some(
         if caps.os == platform::Os::Windows {
-            r"C:\Videos\Hex"
+            r"C:\Videos\Oolha"
         } else {
-            "/home/demo/Videos/Hex"
+            "/home/demo/Videos/Oolha"
         }
         .into(),
     );

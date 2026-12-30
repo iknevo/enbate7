@@ -421,7 +421,7 @@ pub(super) fn end_stroke() {
 }
 
 /// Paste Last's picker open over the capture: its clicks, scrolls, and keys
-/// are Hex's, so they choose a row and never mark the recording, or ink it
+/// are Oolha's, so they choose a row and never mark the recording, or ink it
 /// while drawing (macOS, the only picker).
 #[derive(Default)]
 pub(super) struct Picker(#[cfg(target_os = "macos")] crate::paste::browse::Over);

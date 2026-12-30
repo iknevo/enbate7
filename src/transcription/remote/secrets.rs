@@ -243,7 +243,7 @@ fn tighten_private(path: &Path) -> Result<(), String> {
 
 #[cfg(not(unix))]
 fn tighten_private(_path: &Path) -> Result<(), String> {
-    // Windows inherits the per-user Application Support ACL, as Hex's other
+    // Windows inherits the per-user Application Support ACL, as Oolha's other
     // private stores do.
     Ok(())
 }

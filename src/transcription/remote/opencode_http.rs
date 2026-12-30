@@ -2,7 +2,7 @@
 //!
 //! Remote OpenCode URLs are explicit user choices; only http and https are
 //! accepted. Loopback hosts bypass the system proxy and refuse anything that
-//! resolves off this computer, while other hosts use Hex's normal net client.
+//! resolves off this computer, while other hosts use Oolha's normal net client.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;

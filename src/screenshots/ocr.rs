@@ -825,7 +825,7 @@ pub(crate) fn recover_if_pending() -> bool {
 }
 
 /// Invalidates an active request and discards any recovery text, such as when
-/// the Screenshots Lab is turned off or Hex quits.
+/// the Screenshots Lab is turned off or Oolha quits.
 pub(crate) fn cancel_pending() {
     RUNTIME.cancel();
 }

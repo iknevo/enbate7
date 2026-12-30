@@ -78,7 +78,7 @@ pub(crate) fn open(dialog: Dialog, wake: impl Fn() + Send + 'static) -> Pending 
 
 /// [`open`] for a save dialog asked from an overlay, such as Labs ›
 /// Screenshots' editor. On macOS this stays a free-standing `NSSavePanel`
-/// above every overlay (`ABOVE_OVERLAYS`) with Hex activated so the editor
+/// above every overlay (`ABOVE_OVERLAYS`) with Oolha activated so the editor
 /// stays visible behind the sheet (Rune's standalone overlay save dialog
 /// renders at standard panel level unless the overlay suspends itself).
 /// Off the main thread, for other targets, and elsewhere it is [`open`].

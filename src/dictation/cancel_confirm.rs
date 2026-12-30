@@ -7,7 +7,7 @@
 //!
 //! Each OS's shortcut machine owns one [`CancelConfirm`]: it says when a
 //! capture starts and ends, and asks [`CancelConfirm::press`] before it acts
-//! on the cancel shortcut. Hex's own cancels (lost input, a suspended tap,
+//! on the cancel shortcut. Oolha's own cancels (lost input, a suspended tap,
 //! `hex dictation cancel`) never ask.
 
 use std::time::{Duration, Instant};

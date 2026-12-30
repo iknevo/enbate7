@@ -626,7 +626,7 @@ pub fn frontmost_bundle_id() -> Option<String> {
 
 /// The frontmost application's names, as [`application_names`] reads them,
 /// without reading a page or a window title: what a dictation mode's
-/// application matches (Labs › Switch model with app). `None` when Hex itself
+/// application matches (Labs › Switch model with app). `None` when Oolha itself
 /// owns the frontmost application, since its own window names no mode, or
 /// when macOS reports none.
 #[cfg(target_os = "macos")]

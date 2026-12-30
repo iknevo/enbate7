@@ -8,7 +8,7 @@
 //! and records silence while that source isn't present. An app's captures are
 //! added and removed in place as its streams start and stop, so one that
 //! opens another stream mid-call is heard without a gap; a changed choice
-//! reopens the source. Each runs as a child process so Hex links no PipeWire
+//! reopens the source. Each runs as a child process so Oolha links no PipeWire
 //! library and a desktop without PipeWire fails only this source. A capture
 //! that ends while its target is still listed starts again, so a Bluetooth
 //! card switching from A2DP to HFP does not silence that output for the rest
@@ -47,7 +47,7 @@ const ROUTE_CHECK: Duration = Duration::from_secs(2);
 const SILENT_PACKET: usize = SAMPLE_RATE as usize / 10;
 /// The PipeWire node every system audio monitor presents.
 const NODE_NAME: &str = "hex-meeting-system-audio";
-const NODE_DESCRIPTION: &str = "Hex meeting system audio";
+const NODE_DESCRIPTION: &str = "Oolha meeting system audio";
 
 /// Fails until `pw-record`, which hears the other participants, is installed.
 pub(super) fn ensure_system_audio() -> Result<()> {
@@ -55,13 +55,13 @@ pub(super) fn ensure_system_audio() -> Result<()> {
         Ok(())
     } else {
         Err(eyre!(
-            "Install PipeWire's pw-record (the pipewire-audio package) so Hex can hear the other participants, then try again"
+            "Install PipeWire's pw-record (the pipewire-audio package) so Oolha can hear the other participants, then try again"
         ))
     }
 }
 
 /// Ends `command`'s process with the thread that starts it, so a helper
-/// never outlives a Hex that stopped without dropping it.
+/// never outlives an Oolha that stopped without dropping it.
 fn tied_to_thread(command: &mut Command) -> &mut Command {
     // SAFETY: `prctl` is async-signal-safe and touches only the child.
     unsafe {
@@ -301,7 +301,7 @@ enum MonitorEvent {
 }
 
 /// The outputs to start again: a capture that ended and is due, whose target
-/// is still in the listed plan. A listing Hex could not read (`None`) keeps
+/// is still in the listed plan. A listing Oolha could not read (`None`) keeps
 /// every such output; the untargeted fallback never restarts here, since the
 /// source reopens for it instead.
 fn restart_due(outputs: &[Output], listed: Option<&[Target]>, now: Instant) -> Vec<usize> {
@@ -951,7 +951,7 @@ mod tests {
         assert_eq!(
             properties(None, 0),
             "{ stream.capture.sink = true node.name = hex-meeting-system-audio \
-             node.description = \"Hex meeting system audio\" }"
+             node.description = \"Oolha meeting system audio\" }"
         );
         // A targeted capture names its own node, never falls back to the
         // default output, and folds those flags into the property string.
@@ -959,7 +959,7 @@ mod tests {
         assert_eq!(
             properties(Some(&sink), 2),
             "{ stream.capture.sink = true node.name = hex-meeting-system-audio-2 \
-             node.description = \"Hex meeting system audio\" \
+             node.description = \"Oolha meeting system audio\" \
              node.dont-fallback = true node.dont-reconnect = true \
              target.object = \"bluez_output.AA_BB_CC_DD_EE_FF.1\" }"
         );
@@ -969,7 +969,7 @@ mod tests {
         assert_eq!(
             properties(Some(&node), 3),
             "{ node.name = hex-meeting-system-audio-3 \
-             node.description = \"Hex meeting system audio\" \
+             node.description = \"Oolha meeting system audio\" \
              node.dont-fallback = true node.dont-reconnect = true \
              target.object = \"118\" }"
         );
@@ -1003,7 +1003,7 @@ mod tests {
         assert!(!stall.stalled(false, later + STALL_TIMEOUT));
     }
 
-    /// A PipeWire graph Hex could not read is not an app that stopped
+    /// A PipeWire graph Oolha could not read is not an app that stopped
     /// playing: the source keeps the captures it has instead of stopping
     /// them all.
     #[test]
@@ -1189,7 +1189,7 @@ mod tests {
         ];
         let listed = targets(&["speakers", "dock"]);
         assert_eq!(restart_due(&outputs, Some(&listed), due), [0]);
-        // A listing Hex could not read keeps every output that is due by now;
+        // A listing Oolha could not read keeps every output that is due by now;
         // the fallback still never restarts.
         let later = due + RETRY_INITIAL;
         assert_eq!(restart_due(&outputs, None, later), [0, 1, 2]);

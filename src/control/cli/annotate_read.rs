@@ -1,6 +1,6 @@
 //! `hex annotate inspect|zoom|frames|skill`: reading a capture bundle for a
 //! coding agent. These run in this process on every OS — they only read files
-//! and decode the bundle's video — instead of over the running Hex's control
+//! and decode the bundle's video — instead of over the running Oolha's control
 //! socket, and Labs › Agent tools for captures gates them.
 
 use clap::Args;
@@ -89,7 +89,7 @@ pub(super) fn frames(args: Frames) -> u8 {
     print_text(require_lab().and_then(|()| frames_capture(&args)))
 }
 
-/// `hex annotate skill`: the guide this Hex ships (`skills/hex-annotate`).
+/// `hex annotate skill`: the guide this Oolha ships (`skills/hex-annotate`).
 pub(super) fn skill() -> u8 {
     print_text(require_lab().map(|()| SKILL.to_owned()))
 }

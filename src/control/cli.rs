@@ -1,10 +1,10 @@
-//! The `hex` control client: parses a command, sends it to the running Hex,
+//! The `hex` control client: parses a command, sends it to the running Oolha,
 //! and prints the answer for a person or, with `--json`, the versioned reply.
 //!
 //! Exit codes: 0 when the command ran (or there was nothing to change), 1
-//! when Hex refused or failed it, 2 for usage errors (clap), 3 when Hex
+//! when Oolha refused or failed it, 2 for usage errors (clap), 3 when Oolha
 //! isn't running, and 4 when `dictation stop --print` or `hex transcribe`
-//! heard no speech. Nothing here launches Hex except `start` and `restart`.
+//! heard no speech. Nothing here launches Oolha except `start` and `restart`.
 
 use std::io::Write;
 pub(crate) mod annotate_read;
@@ -39,7 +39,7 @@ pub struct Output {
 /// The control commands at the top of `hex`.
 #[derive(Subcommand, Debug)]
 pub enum ControlCli {
-    /// Show what the running Hex is doing.
+    /// Show what the running Oolha is doing.
     ///
     /// Recording, meeting, model, features, permissions, window, version,
     /// pid, and memory footprint.
@@ -47,12 +47,12 @@ pub enum ControlCli {
         #[command(flatten)]
         output: Output,
     },
-    /// Open Hex if it isn't running, and wait until it answers.
+    /// Open Oolha if it isn't running, and wait until it answers.
     Start {
         #[command(flatten)]
         output: Output,
     },
-    /// Quit Hex.
+    /// Quit Oolha.
     ///
     /// Refused while a meeting or dictation is in progress unless --force.
     Quit {
@@ -62,7 +62,7 @@ pub enum ControlCli {
         #[command(flatten)]
         output: Output,
     },
-    /// Quit and reopen Hex (or open it if it isn't running).
+    /// Quit and reopen Oolha (or open it if it isn't running).
     Restart {
         /// Restart even while recording; the recording is lost.
         #[arg(long)]
@@ -112,7 +112,7 @@ pub enum ControlCli {
     /// the text.
     ///
     /// Reads WAV, M4A/MP4/MOV (AAC, ALAC), CAF, AIFF, MP3, FLAC, Ogg and
-    /// WebM (Vorbis, Opus). Works with Hex stopped. Nothing is pasted, saved
+    /// WebM (Vorbis, Opus). Works with Oolha stopped. Nothing is pasted, saved
     /// to History, or processed.
     Transcribe {
         /// The recording to transcribe.
@@ -146,7 +146,7 @@ pub enum ControlCli {
         #[command(subcommand)]
         command: ModelCommand,
     },
-    /// Open the Hex window at a pane, or close it.
+    /// Open the Oolha window at a pane, or close it.
     Window {
         #[command(subcommand)]
         command: WindowCommand,
@@ -156,7 +156,7 @@ pub enum ControlCli {
         #[command(subcommand)]
         command: OnboardingCommand,
     },
-    /// Check for a Hex update now; Hex shows what it finds.
+    /// Check for an Oolha update now; Oolha shows what it finds.
     CheckForUpdates {
         #[command(flatten)]
         output: Output,
@@ -174,11 +174,11 @@ pub enum ControlCli {
         command: VocabularyCommand,
     },
     /// Read retained dictation history without starting the app, or clear
-    /// it in the running Hex (`hex history clear --yes`).
+    /// it in the running Oolha (`hex history clear --yes`).
     #[command(args_conflicts_with_subcommands = true)]
     History(crate::control::transcript_cli::HistoryArgs),
     /// Read and search recorded meetings without starting the app; record
-    /// and stop them in the running Hex.
+    /// and stop them in the running Oolha.
     Meetings {
         #[command(subcommand)]
         command: crate::control::transcript_cli::MeetingsCommand,
@@ -207,7 +207,7 @@ pub enum ControlCli {
         args: Vec<String>,
     },
     /// Annotate: record your screen with drawing and narration in the
-    /// running Hex, then list and send what you recorded (`hex capture`
+    /// running Oolha, then list and send what you recorded (`hex capture`
     /// still works).
     #[command(name = "annotate", alias = "capture")]
     Annotate {
@@ -221,7 +221,7 @@ pub enum ControlCli {
         #[arg(value_enum)]
         shell: clap_complete::Shell,
     },
-    /// Print Hex's recent log lines; works without Hex running.
+    /// Print Oolha's recent log lines; works without Oolha running.
     Logs {
         /// Read process.log (Rust and native diagnostics) instead of the
         /// live.ndjson event log.
@@ -240,7 +240,7 @@ pub enum ControlCli {
 pub enum CommandsCommand {
     /// Create ~/.config/hex with a starter config, or refresh its typings.
     Init,
-    /// Load ~/.config/hex's config as Hex would and report what it registers
+    /// Load ~/.config/hex's config as Oolha would and report what it registers
     /// or why it fails.
     Check,
 }
@@ -273,7 +273,7 @@ pub enum SettingsCommand {
     ///
     /// Values are JSON (`true`, `0.4`, `"option+space"`, `null` for none);
     /// `transcription.model` and `transcription.language` select a model
-    /// without downloading it. With Hex stopped, writes settings.json
+    /// without downloading it. With Oolha stopped, writes settings.json
     /// directly.
     Apply {
         /// A JSON file, or `-` for standard input.
@@ -303,7 +303,7 @@ pub enum ModelCommand {
         output: Output,
     },
     /// Download a model, then switch to it. Without a model, the selected
-    /// one. On Linux and Windows it downloads here when Hex isn't running.
+    /// one. On Linux and Windows it downloads here when Oolha isn't running.
     Install {
         model: Option<String>,
         #[arg(long)]
@@ -329,7 +329,7 @@ pub enum ModelCommand {
         #[arg(long)]
         language: Option<String>,
     },
-    /// The transcribe.cpp compute devices Hex can use. Linux and Windows.
+    /// The transcribe.cpp compute devices Oolha can use. Linux and Windows.
     Devices,
     /// Load and prewarm an installed model here. Linux and Windows.
     Check {
@@ -345,7 +345,7 @@ pub enum ModelCommand {
         #[arg(long)]
         language: Option<String>,
     },
-    /// Copy a GGUF speech model into Hex after checking its header,
+    /// Copy a GGUF speech model into Oolha after checking its header,
     /// and print its id. The original is left as it is.
     Import {
         path: std::path::PathBuf,
@@ -355,10 +355,10 @@ pub enum ModelCommand {
     },
     /// Rename an imported or found model.
     Rename { model: String, name: String },
-    /// Check Hex's copy of an import (or a found file) again; a copy whose contents
+    /// Check Oolha's copy of an import (or a found file) again; a copy whose contents
     /// still match is ready again.
     Repair { model: String },
-    /// Delete a downloaded model or Hex's copy of an import, or forget a found
+    /// Delete a downloaded model or Oolha's copy of an import, or forget a found
     /// file (it stays); never the selected model.
     Remove { model: String },
 }
@@ -385,7 +385,7 @@ pub enum WindowCommand {
         #[command(flatten)]
         output: Output,
     },
-    /// Close the window. Hex keeps running in the menu bar.
+    /// Close the window. Oolha keeps running in the menu bar.
     Hide {
         #[command(flatten)]
         output: Output,
@@ -444,8 +444,8 @@ pub fn run(command: ControlCli, top_level: impl FnOnce() -> clap::Command) -> u8
                 }
                 return launch::start(output);
             }
-            // Hex's instance outlives its local API, so take a handle on the
-            // process to wait for before Hex gets the quit.
+            // Oolha's instance outlives its local API, so take a handle on the
+            // process to wait for before Oolha gets the quit.
             #[cfg(not(target_os = "macos"))]
             let restarting = crate::local_api::watch_running();
             #[cfg(target_os = "linux")]
@@ -578,7 +578,7 @@ pub fn run(command: ControlCli, top_level: impl FnOnce() -> clap::Command) -> u8
     }
 }
 
-/// `hex model install`: the running Hex downloads in the background;
+/// `hex model install`: the running Oolha downloads in the background;
 /// without one, Linux and Windows download here and macOS through an
 /// embedded service it starts, then the model is selected.
 fn install_model(model: Option<String>, language: Option<String>, output: Output) -> u8 {
@@ -601,8 +601,8 @@ fn install_model(model: Option<String>, language: Option<String>, output: Output
         ) {
             return fail(&format!("{error:#}"));
         }
-        // macOS runs models only in a Hex process, so an embedded service
-        // downloads it, as `hex transcribe` does with Hex stopped.
+        // macOS runs models only in an Oolha process, so an embedded service
+        // downloads it, as `hex transcribe` does with Oolha stopped.
         #[cfg(target_os = "macos")]
         {
             embedded::exit_on_interrupt();
@@ -619,10 +619,10 @@ fn install_model(model: Option<String>, language: Option<String>, output: Output
     send(ControlCommand::ModelInstall { model, language }, output)
 }
 
-/// `model install` with no Hex running: make the switch the app would have
-/// made. A Hex that started while the model downloaded takes the choice;
+/// `model install` with no Oolha running: make the switch the app would have
+/// made. An Oolha that started while the model downloaded takes the choice;
 /// otherwise it is saved under the service lock `settings apply` uses, so a
-/// starting Hex is never written behind. An unchanged selection needs neither.
+/// starting Oolha is never written behind. An unchanged selection needs neither.
 fn select_installed(
     selection: &crate::transcription::models::TranscriptionSelection,
     output: Output,
@@ -652,19 +652,19 @@ fn select_installed(
         Handoff::Done(code) => code,
         #[cfg(target_os = "linux")]
         Handoff::OlderHex => fail(&format!(
-            "the model is installed, but an older Hex is still running; \
+            "the model is installed, but an older Oolha is still running; \
              run `hex restart`, then `hex model use {}`",
             selection.model.as_str()
         )),
         Handoff::Deadline => fail(&format!(
-            "the model is installed, but Hex is starting and holds its settings; \
+            "the model is installed, but Oolha is starting and holds its settings; \
              run `hex model use {}` once it answers",
             selection.model.as_str()
         )),
     }
 }
 
-/// Hands a downloaded model to a Hex that started while it downloaded.
+/// Hands a downloaded model to an Oolha that started while it downloaded.
 fn select_in_running_hex(
     selection: &crate::transcription::models::TranscriptionSelection,
     output: Output,
@@ -765,7 +765,7 @@ fn offline_model(command: ModelCommand) -> u8 {
             );
             Ok(())
         }
-        _ => unreachable!("Hex carries out the other model commands"),
+        _ => unreachable!("Oolha carries out the other model commands"),
     })())
 }
 
@@ -781,7 +781,7 @@ fn offline_model(_: ModelCommand) -> u8 {
     )
 }
 
-/// The exit code of a command that runs here rather than in Hex.
+/// The exit code of a command that runs here rather than in Oolha.
 fn report(result: color_eyre::Result<()>) -> u8 {
     match result {
         Ok(()) => 0,
@@ -789,7 +789,7 @@ fn report(result: color_eyre::Result<()>) -> u8 {
     }
 }
 
-/// `hex meetings`: record, stop, and copy in the running Hex; the rest
+/// `hex meetings`: record, stop, and copy in the running Oolha; the rest
 /// read the meetings folder here.
 fn meetings(command: crate::control::transcript_cli::MeetingsCommand) -> u8 {
     use crate::control::transcript_cli::MeetingsCommand;
@@ -969,16 +969,16 @@ pub enum CaptureCommand {
     Skill,
 }
 
-/// Runs `hex capture`: on macOS through the running Hex; on Linux the
+/// Runs `hex capture`: on macOS through the running Oolha; on Linux the
 /// folder reads (`list`, `show`, `route`, `send`) run here, and the
-/// recording commands go to the running Hex's listener; on Windows every
-/// command goes to the running Hex. The agent reads (`inspect`, `zoom`,
+/// recording commands go to the running Oolha's listener; on Windows every
+/// command goes to the running Oolha. The agent reads (`inspect`, `zoom`,
 /// `frames`, and `skill`) run here, in the CLI process, on every OS. A build
 /// without the capture engine answers `unsupported`.
 pub fn capture(command: CaptureCommand) -> u8 {
     use crate::control::{ControlCommand as C, ScrawlCaptureAction as A};
     // The reads run here, on every OS: they only touch bundle files and the
-    // video decoder, so Hex needn't be running.
+    // video decoder, so Oolha needn't be running.
     let (command, output) = match command {
         CaptureCommand::Inspect(args) => return annotate_read::inspect(args),
         CaptureCommand::Zoom(args) => return annotate_read::zoom(args),
@@ -1058,7 +1058,7 @@ pub fn capture(command: CaptureCommand) -> u8 {
         let reply = match command {
             C::ScrawlCaptureList { limit } => crate::capture_host::list_captures(limit),
             C::ScrawlCaptureShow { capture } => crate::capture_host::show_capture(&capture),
-            // The running Hex's router sends, so its Undo can take it back.
+            // The running Oolha's router sends, so its Undo can take it back.
             C::ScrawlCaptureSend {
                 capture,
                 to,
@@ -1075,7 +1075,7 @@ pub fn capture(command: CaptureCommand) -> u8 {
     }
 }
 
-/// `hex annotate route --url`: the dry run runs here, on every OS, and never needs Hex
+/// `hex annotate route --url`: the dry run runs here, on every OS, and never needs Oolha
 /// running or a capture.
 fn explain_route_url(url: &str, output: Output) -> u8 {
     match crate::capture_host::routing::explain_url(url) {
@@ -1113,21 +1113,21 @@ pub fn settings(command: SettingsCommand) -> u8 {
     }
 }
 
-/// How handing settings to a running Hex went, or why it couldn't wait.
+/// How handing settings to a running Oolha went, or why it couldn't wait.
 enum Handoff {
-    /// The running Hex took the work, or the lock was free and the work was
+    /// The running Oolha took the work, or the lock was free and the work was
     /// written here; holds that command's exit code.
     Done(u8),
-    /// On Linux, a Hex too old for `hex` commands answers on its socket.
+    /// On Linux, an Oolha too old for `hex` commands answers on its socket.
     #[cfg(target_os = "linux")]
     OlderHex,
-    /// A Hex held the settings lock and didn't answer before the deadline.
+    /// An Oolha held the settings lock and didn't answer before the deadline.
     Deadline,
 }
 
-/// `settings apply`'s wait, shared with `model install`: a Hex that holds the
+/// `settings apply`'s wait, shared with `model install`: an Oolha that holds the
 /// service lock may have read settings.json already, so hand the work to the
-/// Hex that answers (`send`), or write it here while the lock is held
+/// Oolha that answers (`send`), or write it here while the lock is held
 /// (`write`). Only a lock that never answers gives up.
 fn hand_off(send: impl FnOnce() -> u8, write: impl FnOnce() -> u8) -> Handoff {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(35);
@@ -1135,7 +1135,7 @@ fn hand_off(send: impl FnOnce() -> u8, write: impl FnOnce() -> u8) -> Handoff {
         if running() {
             return Handoff::Done(send());
         }
-        // A Hex that holds the service lock may have read settings.json
+        // An Oolha that holds the service lock may have read settings.json
         // already; wait for it to answer instead of writing behind it.
         #[cfg(target_os = "linux")]
         let lock = crate::desktop::instance::acquire("service");
@@ -1152,8 +1152,8 @@ fn hand_off(send: impl FnOnce() -> u8, write: impl FnOnce() -> u8) -> Handoff {
     }
 }
 
-/// `hex settings apply`: the running Hex saves and adopts the settings, so
-/// it never overwrites them from memory; with no Hex running they are
+/// `hex settings apply`: the running Oolha saves and adopts the settings, so
+/// it never overwrites them from memory; with no Oolha running they are
 /// written to settings.json here.
 fn apply_settings(file: &std::path::Path, output: Output) -> u8 {
     use std::io::Read;
@@ -1189,7 +1189,7 @@ fn apply_settings(file: &std::path::Path, output: Output) -> u8 {
         Handoff::Deadline => print(
             ControlReply::error(
                 "busy",
-                "Hex is starting but didn't answer; run `hex settings apply` again",
+                "Oolha is starting but didn't answer; run `hex settings apply` again",
             ),
             output,
         ),
@@ -1217,7 +1217,7 @@ fn apply_offline(values: &serde_json::Map<String, serde_json::Value>) -> Control
     result.unwrap_or_else(ControlReply::from)
 }
 
-/// `hex history clear`; the confirmation is asked here, before Hex is.
+/// `hex history clear`; the confirmation is asked here, before Oolha is.
 pub fn clear_history(confirm: bool, output: Output) -> u8 {
     if !confirm {
         return print(
@@ -1238,14 +1238,14 @@ pub fn send(command: ControlCommand, output: Output) -> u8 {
     }
 }
 
-/// Every OS reaches the running Hex through its local API's owner-only
+/// Every OS reaches the running Oolha through its local API's owner-only
 /// discovery file and bearer-authenticated `POST /control`.
 fn running() -> bool {
     crate::local_api::running_pid().is_some()
 }
 
-/// `hex settings set key value` in the running Hex, which saves and applies
-/// it; `None` when no Hex runs.
+/// `hex settings set key value` in the running Oolha, which saves and applies
+/// it; `None` when no Oolha runs.
 pub(crate) fn set_in_running_hex(key: &str, value: &str) -> Option<ControlReply> {
     running().then(|| {
         call(ControlRequest::new(ControlCommand::SettingsSet {
@@ -1265,10 +1265,10 @@ fn call(request: ControlRequest) -> Result<ControlResponse, ControlReply> {
 }
 
 pub(crate) fn not_running() -> ControlReply {
-    ControlReply::error("not-running", "Hex is not running; run `hex start`")
+    ControlReply::error("not-running", "Oolha is not running; run `hex start`")
 }
 
-/// Why no Hex answered `/control`: on Linux an older Hex an update left
+/// Why no Oolha answered `/control`: on Linux an older Oolha an update left
 /// running answers only on its socket (#915).
 fn absent() -> ControlReply {
     #[cfg(target_os = "linux")]
@@ -1278,17 +1278,17 @@ fn absent() -> ControlReply {
     not_running()
 }
 
-/// An older Hex that predates `hex` commands over the local API.
+/// An older Oolha that predates `hex` commands over the local API.
 #[cfg(target_os = "linux")]
 fn older_hex() -> ControlReply {
     ControlReply::error(
         "outdated",
-        "an older Hex is still running (Hex was updated) and doesn't take `hex` commands; run `hex restart`",
+        "an older Oolha is still running (Oolha was updated) and doesn't take `hex` commands; run `hex restart`",
     )
 }
 
-/// `hex restart` with an older Hex running: restarts its systemd unit into
-/// the installed build, then waits until the new Hex answers.
+/// `hex restart` with an older Oolha running: restarts its systemd unit into
+/// the installed build, then waits until the new Oolha answers.
 #[cfg(target_os = "linux")]
 fn restart_older_hex() -> ControlReply {
     use std::time::{Duration, Instant};
@@ -1296,7 +1296,7 @@ fn restart_older_hex() -> ControlReply {
     if !crate::linux::service::supervised() {
         return ControlReply::error(
             "failed",
-            "an older Hex is running outside its systemd unit; quit it from its window or tray, then run `hex start`",
+            "an older Oolha is running outside its systemd unit; quit it from its window or tray, then run `hex start`",
         );
     }
     if let Err(error) = crate::linux::service::restart() {
@@ -1305,11 +1305,11 @@ fn restart_older_hex() -> ControlReply {
     let started = Instant::now();
     while started.elapsed() < Duration::from_secs(20) {
         if running() {
-            return ControlReply::done("Restarted Hex");
+            return ControlReply::done("Restarted Oolha");
         }
         std::thread::sleep(Duration::from_millis(200));
     }
-    ControlReply::done("Restarted Hex; it isn't answering yet (it may be loading its model)")
+    ControlReply::done("Restarted Oolha; it isn't answering yet (it may be loading its model)")
 }
 
 fn logs(process: bool, lines: usize, follow: bool) -> u8 {
@@ -1491,7 +1491,7 @@ mod tests {
         report.meeting.elapsed_seconds = Some(3723);
         report.features.meetings = true;
         let text = human_status(&report);
-        assert!(text.starts_with("Hex 2.3.1 (pid 42, 412 MB)\n"));
+        assert!(text.starts_with("Oolha 2.3.1 (pid 42, 412 MB)\n"));
         assert!(text.contains("Meeting      recording “Design sync” for 1:02:03\n"));
         assert!(text.ends_with("Labs         none\n"));
         report.labs = vec!["live-text".into(), "meeting-shortcut".into()];

@@ -1,4 +1,4 @@
-//! The Agent setup sheet: the Command-line tool where Hex links it, each
+//! The Agent setup sheet: the Command-line tool where Oolha links it, each
 //! agent's skill, and `hex mcp` for apps without a shell. Every row leads
 //! with its mark in a tile, so the sheet reads down one icon column, and
 //! no state makes a row taller: a path trims, it never wraps, so the sheet
@@ -62,7 +62,7 @@ pub(super) const fn mark(agent: Agent) -> &'static Icon {
 }
 
 /// The sheet: what it is for and what is left to do, then the Command-line
-/// tool where Hex links it, each agent's skill, and the MCP command.
+/// tool where Oolha links it, each agent's skill, and the MCP command.
 pub(in crate::rune_ui) fn modal(ui: &Ui, p: Paint) -> [El; 2] {
     let state = &ui.agent_card;
     let mut body = Vec::new();
@@ -86,7 +86,7 @@ pub(in crate::rune_ui) fn modal(ui: &Ui, p: Paint) -> [El; 2] {
         col()
             .key("agent-skills")
             .gap(METRICS.label_gap)
-            .child(p.section_label(tr("Hex skill")).mx(METRICS.row_px))
+            .child(p.section_label(tr("Oolha skill")).mx(METRICS.row_px))
             .child(card(p, "card", skills)),
     );
     body.push(card(p, "agent-mcp-card", vec![mcp_row(state, p)]));
@@ -327,8 +327,8 @@ fn cli_rows(state: &AgentCard, p: Paint, status: &cli::Status) -> Vec<El> {
     rows
 }
 
-/// One agent's row: its mark, its name, and whether it reads this Hex's
-/// skill, with Install or Update where Hex can write it. An agent that
+/// One agent's row: its mark, its name, and whether it reads this Oolha's
+/// skill, with Install or Update where Oolha can write it. An agent that
 /// isn't installed and a skill someone manages through a symlink have no
 /// button.
 fn agent_row(state: &AgentCard, p: Paint, agent: Agent) -> El {

@@ -18,10 +18,10 @@ pub const fn is_oolha() -> bool {
     !cfg!(test)
 }
 
-/// The name menus show, so a test build running beside Hex reads as itself.
+/// The name menus show, so a test build running beside Oolha reads as itself.
 #[cfg(target_os = "macos")]
 pub fn app_name() -> &'static str {
-    if is_oolha() { "Oolha" } else { "Hex" }
+    "Oolha"
 }
 
 pub fn support_dir() -> Result<PathBuf> {
@@ -49,7 +49,7 @@ pub fn models_dir() -> Result<PathBuf> {
     machine_local(&MODELS, "models")
 }
 
-/// Where Hex Annotate writes new `.hexannotation` packages by default:
+/// Where Oolha Annotate writes new `.hexannotation` packages by default:
 /// `<support>/annotations`, except on Windows without an explicit
 /// `HEX_APPLICATION_SUPPORT_DIR`, where `%LOCALAPPDATA%\hex\annotations` keeps
 /// large screen-recording media out of Roaming Profiles.
@@ -64,7 +64,7 @@ pub fn annotations_dir() -> Result<PathBuf> {
 /// `name` in the support folder, except on Windows, where logs and models
 /// belong to this computer: `%LOCALAPPDATA%\hex`, not the Roaming
 /// `%APPDATA%\hex`, which managed networks copy to a server at every sign-in.
-/// An older Hex's Roaming copy moves over once. While it can't (a running Hex
+/// An older Oolha's Roaming copy moves over once. While it can't (a running Oolha
 /// holds its files), the Roaming copy keeps being used, so nothing downloads
 /// again.
 fn machine_local(cell: &std::sync::OnceLock<PathBuf>, name: &str) -> Result<PathBuf> {
@@ -107,7 +107,7 @@ fn move_once(roaming: &Path, local: &Path) -> PathBuf {
 }
 
 /// Creates `directory` readable only by this user, and tightens it if an
-/// older Hex left it open. Tightening is best-effort: a folder Hex can't
+/// older Oolha left it open. Tightening is best-effort: a folder Oolha can't
 /// chmod (another owner, a mount that refuses it) is logged, never fatal.
 /// Windows folders already inherit the per-user `%APPDATA%` permissions.
 pub fn create_private_dir(directory: &Path) -> std::io::Result<()> {
@@ -118,7 +118,7 @@ pub fn create_private_dir(directory: &Path) -> std::io::Result<()> {
 }
 
 /// Opens `path` to append, readable only by this user, tightening a file an
-/// older Hex created open (best-effort, as `create_private_dir`).
+/// older Oolha created open (best-effort, as `create_private_dir`).
 pub fn open_private_append(path: &Path) -> std::io::Result<fs::File> {
     let mut options = OpenOptions::new();
     options.create(true).append(true);
@@ -209,9 +209,9 @@ fn user_config_dir() -> Result<PathBuf> {
 }
 
 /// The home folder. On Windows `USERPROFILE` names it, as `HOME` does
-/// elsewhere, so a copy of Hex launched with another profile folder (an
+/// elsewhere, so a copy of Oolha launched with another profile folder (an
 /// isolated benchmark) reads that folder's config; `dirs::home_dir` asks the
-/// shell for the signed-in user's own folder instead. Every path Hex derives
+/// shell for the signed-in user's own folder instead. Every path Oolha derives
 /// from the user's folders goes through these, as Annotate's engine does
 /// (`scrawl_router::user_dirs`).
 pub fn home_dir() -> Option<PathBuf> {
@@ -243,14 +243,14 @@ pub fn pictures_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("Pictures"))
 }
 
-/// Where Labs › Screenshots saves by default: `<Pictures>/Hex`
-/// (`~/Pictures/Hex` on macOS).
+/// Where Labs › Screenshots saves by default: `<Pictures>/Oolha`
+/// (`~/Pictures/Oolha` on macOS).
 pub fn screenshots_dir() -> PathBuf {
-    pictures_dir().join("Hex")
+    pictures_dir().join("Oolha")
 }
 
 /// The Windows profile `USERPROFILE` names, when it is not the signed-in
-/// user's own: a copy of Hex launched with another profile folder (an
+/// user's own: a copy of Oolha launched with another profile folder (an
 /// isolated benchmark) keeps that profile's folders in use.
 #[cfg(windows)]
 fn redirected_profile() -> Option<PathBuf> {
@@ -375,8 +375,8 @@ mod tests {
     #[test]
     fn default_screenshots_folder_lives_under_pictures_hex() {
         let dir = screenshots_dir();
-        assert_eq!(dir, pictures_dir().join("Hex"));
-        assert_eq!(dir.file_name().and_then(|n| n.to_str()), Some("Hex"));
+        assert_eq!(dir, pictures_dir().join("Oolha"));
+        assert_eq!(dir.file_name().and_then(|n| n.to_str()), Some("Oolha"));
         assert_ne!(
             dir.file_name().and_then(|n| n.to_str()),
             Some("Desktop"),

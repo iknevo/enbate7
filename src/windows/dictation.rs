@@ -406,11 +406,11 @@ pub fn run(
         timestamp_ms: now_ms(),
     })?;
     emit_state(&mut events, VoiceState::Listening, &device_label)?;
-    // Labs › Clean up what I say v2: warm the ONNX model as Hex starts so the
+    // Labs › Clean up what I say v2: warm the ONNX model as Oolha starts so the
     // first dictation finds it loaded.
     crate::dictation::cleanup::prepare();
     println!(
-        "Hex is ready on {}. Hold {} to dictate, release to paste; Ctrl-C stops.",
+        "Oolha is ready on {}. Hold {} to dictate, release to paste; Ctrl-C stops.",
         device_label, hotkey_label
     );
 

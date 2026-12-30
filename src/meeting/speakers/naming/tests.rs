@@ -286,7 +286,7 @@ fn nothing_is_named_with_the_lab_off_or_without_evidence() {
     let mut known = Speakers::default();
 
     // The lab on, and a meeting with no evidence: an imported file, a call
-    // in an app Hex cannot read, a meeting from before the lab.
+    // in an app Oolha cannot read, a meeting from before the lab.
     let (named, summary) = named(&folder, entries.clone(), &mut known, true);
     assert_eq!((named.entries, summary), (entries.clone(), None));
     assert!(named.speakers.is_empty() && known.is_empty());

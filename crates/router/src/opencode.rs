@@ -1016,7 +1016,7 @@ pub fn send_bundle(bundle_dir: &Path, session: &str) -> Result<Posted> {
             "uri": file_uri(&directory.join(&bundle.contact_sheet)),
             "name": bundle.contact_sheet,
             "mime": bundle.contact_sheet_mime(),
-            "description": "Hex contact sheet: the capture's keyframes in order",
+            "description": "Oolha contact sheet: the capture's keyframes in order",
         })]
     } else {
         inline_contact_sheet(&directory, &bundle)
@@ -1150,7 +1150,7 @@ fn inline_contact_sheet(directory: &Path, bundle: &ScrawlBundle) -> Vec<serde_js
         "uri": format!("data:{mime};base64,{encoded}"),
         "name": name,
         "mime": mime,
-        "description": "Hex contact sheet: the capture's keyframes in order",
+        "description": "Oolha contact sheet: the capture's keyframes in order",
     })]
 }
 

@@ -183,13 +183,13 @@ impl WindowsHotkey {
     }
 
     /// The chord holds Alt or Windows, whose release Chrome reads as a menu
-    /// tap once Hex swallows the chord's key, so that release is masked.
+    /// tap once Oolha swallows the chord's key, so that release is masked.
     fn holds_menu_modifier(&self) -> bool {
         self.alt.is_some() || self.windows.is_some()
     }
 }
 
-/// `dwExtraInfo` on every event Hex injects, so its own hook skips them: a
+/// `dwExtraInfo` on every event Oolha injects, so its own hook skips them: a
 /// paste's Ctrl must never press a Ctrl-alone shortcut.
 pub(crate) const HEX_INJECTED: usize = 0x4845_5821;
 
@@ -285,7 +285,7 @@ struct CallbackState {
     /// Labs › Model switch shortcut, while the lab is on and it is bound.
     model_switch: Option<WindowsHotkey>,
     model_switch_vk: Option<u32>,
-    /// The model switch key went down while Hex held it; its release is ours.
+    /// The model switch key went down while Oolha held it; its release is ours.
     model_switch_down: bool,
     /// Labs › Meeting shortcut, while Meetings and the lab are on and bound.
     meeting: Option<WindowsHotkey>,
@@ -299,10 +299,10 @@ struct CallbackState {
     annotate_trigger_down: bool,
     /// Escape went down to stop Annotate's drawing; its release is ours too.
     drawing_escape_down: bool,
-    /// Toggle mode's cancel shortcut, Hex's only while a recording runs.
+    /// Toggle mode's cancel shortcut, Oolha's only while a recording runs.
     cancel: Option<WindowsHotkey>,
     cancel_vk: Option<u32>,
-    /// The cancel key went down while Hex held it; its release is ours too.
+    /// The cancel key went down while Oolha held it; its release is ours too.
     cancel_down: bool,
     /// When the capture started, and a cancel press waiting for its second.
     cancel_confirm: crate::dictation::cancel_confirm::CancelConfirm,
@@ -755,7 +755,7 @@ unsafe extern "system" fn keyboard_hook(code: i32, wparam: WPARAM, lparam: LPARA
     } else {
         event.time
     };
-    // The capture capsule's keys, once no shortcut of Hex's claimed them (#2113).
+    // The capture capsule's keys, once no shortcut of Oolha's claimed them (#2113).
     let handled = capsule::settle(
         process_button(vk, left_control, is_down, time, key_down),
         event.vkCode,
@@ -1042,7 +1042,7 @@ fn process_button(
                 return Handled::own(Disposition::Suppress);
             }
             // Toggle's cancel key discards the recording, and Labs › Cancel
-            // in any mode takes it in every trigger mode. Hex takes it only
+            // in any mode takes it in every trigger mode. Oolha takes it only
             // while a capture records, and keeps its repeats and release, so
             // the app in front never acts on it. A held capture matches it by
             // its key alone, as the trigger's modifiers are still down.
@@ -1122,7 +1122,7 @@ fn process_button(
                             .as_ref()
                             .is_some_and(|binding| state.holds(binding))))
             {
-                // Labs › Model switch shortcut: its key is Hex's whatever
+                // Labs › Model switch shortcut: its key is Oolha's whatever
                 // records, so a modifier it shares with a modifier-only
                 // dictation never reaches the app as a chord. The swap itself
                 // waits until no capture records.
@@ -1186,7 +1186,7 @@ fn process_button(
                             send_event(state, action, time);
                         }
                     }
-                    // The key is Hex's own only once the shortcut fired: Labs
+                    // The key is Oolha's own only once the shortcut fired: Labs
                     // › Share shortcut lets it reach the app, and a bare press
                     // of it without the shortcut's modifiers is the user
                     // typing, which ends a paste continuation.
@@ -1231,7 +1231,7 @@ fn process_button(
                     && state.mask_release
                     && matches!(vk as u16, VK_LMENU | VK_RMENU | VK_MENU | VK_LWIN | VK_RWIN)
                 {
-                    // Only a swallowed key or a modifier-only shortcut Hex
+                    // Only a swallowed key or a modifier-only shortcut Oolha
                     // kept arms the mask; Labs › Share shortcut leaves the
                     // latter unarmed, so Alt alone still reaches the app.
                     state.mask_release = false;
@@ -1427,7 +1427,7 @@ mod tests {
     #[test]
     fn a_shared_shortcut_trigger_does_not_end_a_paste_continuation() {
         // Labs › Share shortcut lets the dictation trigger's key reach the
-        // app, and its press is Hex's own key, not typing between dictations.
+        // app, and its press is Oolha's own key, not typing between dictations.
         assert!(Handled::PASS.ends_continuation(true, false, 0));
         assert!(!Handled::own(Disposition::Pass).ends_continuation(true, false, 0));
         // A swallowed trigger never reaches the app, so it ends nothing either.
@@ -1435,7 +1435,7 @@ mod tests {
         // A modifier-only trigger's press is part of the shortcut's chord.
         let control = u32::from(VK_LCONTROL);
         assert!(!Handled::PASS.ends_continuation(true, ModifierState::is_modifier(control), 0));
-        // Hex's own synthetic paste or chord carries its marker.
+        // Oolha's own synthetic paste or chord carries its marker.
         assert!(!Handled::PASS.ends_continuation(true, false, HEX_INJECTED));
     }
 
@@ -1537,7 +1537,7 @@ mod tests {
         let ctrl_held = |key: u16| key == VK_LCONTROL;
 
         // Labs › Share shortcut: Ctrl+Space reaches the app in front, and
-        // since Hex's shortcut fired, its press is Hex's key, not typing.
+        // since Oolha's shortcut fired, its press is Oolha's key, not typing.
         let events = callback_state(ctrl_space(), true);
         let handled = process_button(space, LeftControl::Other, true, 1_000, ctrl_held);
         assert_eq!(handled.disposition, Disposition::Pass);
@@ -2371,7 +2371,7 @@ mod tests {
         assert!(state.is_idle());
     }
 
-    /// Toggle's cancel key is Hex's only while a toggled capture records:
+    /// Toggle's cancel key is Oolha's only while a toggled capture records:
     /// held or locked, never idle, and never in Hold mode.
     #[test]
     fn cancel_is_wanted_only_while_a_toggled_capture_records() {
@@ -2457,7 +2457,7 @@ mod tests {
     }
     /// Labs › Model switch shortcut shares a modifier with a modifier-only
     /// dictation (Right Alt holds the capture, Alt+M switches). Pressed while
-    /// that capture records, the switch key is Hex's own and must neither
+    /// that capture records, the switch key is Oolha's own and must neither
     /// reach the app nor end the capture; the modifier's release still
     /// finishes it.
     #[test]

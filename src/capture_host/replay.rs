@@ -3,7 +3,7 @@
 //! While `labs.annotate_replay` and `capture.enabled` are both on (and
 //! `SCClipBufferingOutput` exists on the running macOS), a single background
 //! `capture-replay` worker keeps one `SCStream` + `SCClipBufferingOutput`
-//! open on the focused/main display with Hex's own overlays excluded. While
+//! open on the focused/main display with Oolha's own overlays excluded. While
 //! the Lab is off, no worker thread, `SCStream`, or display listener exists.
 //!
 //! `hex capture replay` exports the last 15 s into `<bundle>/recording.mp4`
@@ -424,7 +424,7 @@ impl Controller {
             let duration_secs = requested_replay_duration_secs()
                 .map_err(|msg| ControlReply::error("invalid-argument", msg))?;
             let Some(jobs) = finisher else {
-                return Err(ControlReply::error("busy", "Hex is stopping"));
+                return Err(ControlReply::error("busy", "Oolha is stopping"));
             };
             if self.worker.is_none()
                 && let Err(err) = self.start_worker_now()
@@ -781,7 +781,7 @@ fn check_screen_permission() -> Option<ControlReply> {
         super::screen_access::ScreenAccess::Allowed => None,
         super::screen_access::ScreenAccess::NeedsRestart => Some(ControlReply::error(
             "permission",
-            "Screen Recording turns on after Hex restarts",
+            "Screen Recording turns on after Oolha restarts",
         )),
         super::screen_access::ScreenAccess::Off => {
             super::permissions::report_capture(
@@ -790,7 +790,7 @@ fn check_screen_permission() -> Option<ControlReply> {
             );
             Some(ControlReply::error(
                 "permission",
-                "Screen Recording is off for Hex",
+                "Screen Recording is off for Oolha",
             ))
         }
     }

@@ -760,7 +760,7 @@ impl HotkeyBinding {
 
     /// Option-Shift-S, Scrawl's capture shortcut; F9 on Linux. Annotate's
     /// one key is held to draw while the other hand moves the mouse, so on
-    /// Linux it's a single key one hand holds easily: F9 is free in Hex's
+    /// Linux it's a single key one hand holds easily: F9 is free in Oolha's
     /// defaults (Alt+Space, Ctrl+Alt+V) and in the common desktops', where
     /// F10 opens GTK's menu bar, F11 is full screen and F12 is often a
     /// dropdown terminal.
@@ -1385,7 +1385,7 @@ pub struct RuntimeHotkeys {
     /// trigger.
     pub extra_dictation_modes: [ExtraDictationMode; MAX_EXTRA_DICTATION_SHORTCUTS],
     /// Toggle mode's cancel shortcut. Not among [`RuntimeHotkeys::all`]:
-    /// Hex takes it only while a toggled recording runs, and with
+    /// Oolha takes it only while a toggled recording runs, and with
     /// [`Self::cancel_any_mode`] while any recording runs.
     pub cancel: Option<RuntimeHotkey>,
     /// Whether that cancel shortcut applies in every trigger mode (Labs ›
@@ -1397,7 +1397,7 @@ impl RuntimeHotkeys {
     /// The shortcuts [`Self::all`] lists by name, before the extra rows.
     const NAMED: usize = 10;
 
-    /// Every shortcut Hex matches, for suppression and chord evidence.
+    /// Every shortcut Oolha matches, for suppression and chord evidence.
     pub fn all(self) -> [Option<RuntimeHotkey>; Self::NAMED + MAX_EXTRA_DICTATION_SHORTCUTS] {
         let named: [_; Self::NAMED] = [
             Some(self.dictation),

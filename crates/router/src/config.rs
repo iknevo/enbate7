@@ -59,7 +59,7 @@ pub struct RouterConfig {
     /// Weigh the evidence of a capture (`Policy::Weigh`) rather than follow a dev site's port
     /// alone (`Policy::Ladder`). On by default: the ladder drops `LastPick`, terminal, and
     /// window-title clues, so the `Labs › Suggest the last session` and `Repeat the last send`
-    /// switches did nothing. Hex still never auto-sends a weighed clue (its auto-send clamp),
+    /// switches did nothing. Oolha still never auto-sends a weighed clue (its auto-send clamp),
     /// so this only improves what the capsule suggests.
     pub smart_routing: bool,
     /// The `jevRouting` experiment: ask Jev (with `smart_routing`).
@@ -503,7 +503,7 @@ pub struct RouterDirs {
     pub outbox: Option<PathBuf>,
     /// Sends that can be undone (`<delivery_id>.json`, 0600, kept 7 days).
     pub deliveries: Option<PathBuf>,
-    /// Private retry receipts for Hex annotation packages (`<hash>.json`, 0600).
+    /// Private retry receipts for Oolha annotation packages (`<hash>.json`, 0600).
     pub retries: Option<PathBuf>,
     /// Picks counted toward a rule offer (a file, 0600).
     pub learned: Option<PathBuf>,

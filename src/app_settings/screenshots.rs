@@ -90,8 +90,8 @@ pub struct ScreenshotSettings {
     /// Control-Option-Command-6 by default on macOS, unbound otherwise. `None`
     /// turns it off.
     pub history_hotkey: Option<HotkeyBinding>,
-    /// Where screenshots are saved; `None` is `<Pictures>/Hex`
-    /// (`~/Pictures/Hex` on macOS).
+    /// Where screenshots are saved; `None` is `<Pictures>/Oolha`
+    /// (`~/Pictures/Oolha` on macOS).
     pub folder: Option<PathBuf>,
     /// What a still screenshot is saved as: PNG by default.
     pub format: ScreenshotFormat,
@@ -661,7 +661,7 @@ pub const SCREENSHOT_FRAME_RATES: [u32; 2] = [30, 60];
 
 impl ScreenshotSettings {
     /// The folder screenshots go to: the chosen folder, else
-    /// `<Pictures>/Hex` (`~/Pictures/Hex` on macOS).
+    /// `<Pictures>/Oolha` (`~/Pictures/Oolha` on macOS).
     pub fn folder(&self) -> PathBuf {
         self.folder
             .clone()
@@ -1458,7 +1458,7 @@ mod tests {
         assert_eq!(default_folder, crate::app_paths::screenshots_dir());
         assert_eq!(
             default_folder.file_name().and_then(|n| n.to_str()),
-            Some("Hex")
+            Some("Oolha")
         );
         assert_eq!(
             default_folder

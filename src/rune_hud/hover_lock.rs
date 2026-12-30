@@ -68,7 +68,7 @@ static SUBMIT_ICON: Icon = Icon {
 /// transcribing, hidden, or when Labs › Liquid Glass HUD is off). While
 /// recording with the lab on, `OverlayInput::Regions` stays armed with zero
 /// `.hit()` regions while unhovered (100% click-through), avoiding Rune's
-/// dedicated 120 Hz region-polling timer and eliminating Hex's duplicate
+/// dedicated 120 Hz region-polling timer and eliminating Oolha's duplicate
 /// `NSEvent::mouseLocation()` hover polling while Rune's shared mouse-move
 /// monitors (and visible event-loop turns) drive `El::on_hover_change`.
 pub(super) struct HoverState {

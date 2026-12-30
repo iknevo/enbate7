@@ -21,7 +21,7 @@ const SCREEN_CAST: &str = "org.freedesktop.portal.ScreenCast";
 const REQUEST: &str = "org.freedesktop.portal.Request";
 const SESSION: &str = "org.freedesktop.portal.Session";
 const CALL_TIMEOUT: Duration = Duration::from_secs(5);
-/// Hex's app id, named by the desktop entry the host installs (`io.github.iknevo.oolha.desktop`).
+/// Oolha's app id, named by the desktop entry the host installs (`io.github.iknevo.oolha.desktop`).
 const APP_ID: &str = "io.github.iknevo.oolha";
 /// How long the desktop's picker may wait for a choice. Portals differ in
 /// which call shows it (xdg-desktop-portal-hyprland picks during
@@ -92,7 +92,7 @@ impl Portal {
             .member("Response")
             .build()?;
         let responses = MessageStream::for_match_rule(rule, &connection, None).await?;
-        // A host app has no app id of its own; registering one (Hex's
+        // A host app has no app id of its own; registering one (Oolha's
         // desktop entry) is what lets the portal keep its screen choice.
         // Older portals lack the registry, and then ask every time.
         let _ = tokio::time::timeout(
@@ -108,7 +108,7 @@ impl Portal {
         .await;
         let sender = connection
             .unique_name()
-            .ok_or_else(|| anyhow!("the session bus gave Hex no name"))?
+            .ok_or_else(|| anyhow!("the session bus gave Oolha no name"))?
             .trim_start_matches(':')
             .replace('.', "_");
         Ok(Self {

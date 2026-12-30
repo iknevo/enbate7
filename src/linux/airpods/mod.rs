@@ -496,7 +496,7 @@ mod tests {
             "default_source_hint must not be invoked when gated off or explicitly matched"
         );
 
-        // Hex virtual microphone is never hijacked via `device_override`, and skips `selected_device`.
+        // Oolha virtual microphone is never hijacked via `device_override`, and skips `selected_device`.
         assert_eq!(
             resolve_airpods_choice(
                 true,

@@ -1,4 +1,4 @@
-//! The Console /api/v1/models catalog, narrowed to audio models Hex can
+//! The Console /api/v1/models catalog, narrowed to audio models Oolha can
 //! serve through Chat Completions or OpenAI-compatible audio transcriptions,
 //! with each chat model's declared reasoning efforts.
 

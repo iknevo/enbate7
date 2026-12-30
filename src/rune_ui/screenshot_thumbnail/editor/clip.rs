@@ -706,7 +706,7 @@ impl Shrink {
 }
 
 /// Exercises the editor's media reader without opening a window. Requires
-/// the helper built *by this Hex checkout*, not the standalone app's.
+/// the helper built *by this Oolha checkout*, not the standalone app's.
 #[cfg(all(test, target_os = "macos"))]
 #[test]
 #[ignore = "run with bash scripts/test-annotation-files.sh --editor-media"]

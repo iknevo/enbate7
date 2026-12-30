@@ -121,7 +121,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            actions_in(&rows, "In Hex"),
+            actions_in(&rows, "In Oolha"),
             vec![
                 "Find a setting",
                 "Focus search",
@@ -129,8 +129,8 @@ mod tests {
                 "Open Settings",
                 "Close the window",
                 "Minimize",
-                "Hide Hex",
-                "Quit Hex",
+                "Hide Oolha",
+                "Quit Oolha",
             ]
         );
         let lists = actions_in(&rows, "Lists and dialogs");
@@ -165,8 +165,8 @@ mod tests {
             keys::parts(&["⌘", "W"])
         );
         assert_eq!(entry(&rows, "Minimize").keys, keys::parts(&["⌘", "M"]));
-        assert_eq!(entry(&rows, "Hide Hex").keys, keys::parts(&["⌘", "H"]));
-        assert_eq!(entry(&rows, "Quit Hex").keys, keys::parts(&["⌘", "Q"]));
+        assert_eq!(entry(&rows, "Hide Oolha").keys, keys::parts(&["⌘", "H"]));
+        assert_eq!(entry(&rows, "Quit Oolha").keys, keys::parts(&["⌘", "Q"]));
 
         ui.platform.caps = crate::rune_ui::platform::Capabilities::LINUX;
         let rows = catalogue(&ui);
@@ -174,8 +174,13 @@ mod tests {
             entry(&rows, "Find a setting").keys,
             keys::parts(&["Ctrl", "K"])
         );
-        assert_eq!(entry(&rows, "Quit Hex").keys, keys::parts(&["Ctrl", "Q"]));
-        for hidden in ["Open Settings", "Close the window", "Minimize", "Hide Hex"] {
+        assert_eq!(entry(&rows, "Quit Oolha").keys, keys::parts(&["Ctrl", "Q"]));
+        for hidden in [
+            "Open Settings",
+            "Close the window",
+            "Minimize",
+            "Hide Oolha",
+        ] {
             assert!(
                 rows.iter().all(|entry| entry.action != hidden),
                 "{hidden} should be hidden on Linux"
@@ -193,8 +198,8 @@ mod tests {
             "Open Settings",
             "Close the window",
             "Minimize",
-            "Hide Hex",
-            "Quit Hex",
+            "Hide Oolha",
+            "Quit Oolha",
         ] {
             assert!(
                 rows.iter().all(|entry| entry.action != hidden),
@@ -430,7 +435,7 @@ mod tests {
                 "Screenshot editor",
                 "Paste Last picker",
                 "Sending an annotation",
-                "In Hex",
+                "In Oolha",
                 "Lists and dialogs",
                 "Recording a shortcut",
             ]

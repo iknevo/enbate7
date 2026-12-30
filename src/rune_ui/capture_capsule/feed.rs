@@ -26,7 +26,7 @@ pub(crate) struct Follow {
     /// to save it, not to start it.
     began: bool,
     /// The settled capture the previous snapshot held: `None` before the
-    /// first snapshot, so an outcome from before Hex started moves nothing.
+    /// first snapshot, so an outcome from before Oolha started moves nothing.
     last_seen: Option<Option<PathBuf>>,
     /// The captures the previous snapshot held recording or finishing: a
     /// failure among them is a background capture's, never a start's.
@@ -52,7 +52,7 @@ impl Follow {
     /// shortcut started it on the pointer's display; its first click,
     /// scroll, or stroke folds them. A start that failed before any
     /// snapshot showed it recording still shows its failure. A capture it
-    /// never showed otherwise (one that settled before Hex started, or one a
+    /// never showed otherwise (one that settled before Oolha started, or one a
     /// chip discarded) moves nothing.
     pub(crate) fn next(&mut self, snapshot: &CaptureSnapshot) -> Vec<Input> {
         let mut inputs = Vec::new();
@@ -427,7 +427,7 @@ pub(crate) struct CaptureOverlays {
 impl CaptureOverlays {
     /// Adds the three overlays, hidden, and starts following captures. They
     /// make their GPU surfaces only to show, and on macOS and Windows their
-    /// windows too, so a Hex that never annotates holds none: idle
+    /// windows too, so an Oolha that never annotates holds none: idle
     /// screen-sized panels emptied macOS 27's Mission Control Space
     /// thumbnails (#1315).
     pub(crate) fn install(app: &mut rune::App<crate::rune_ui::Ui>) -> Self {
@@ -614,7 +614,7 @@ fn first_frame(images: &rune::ImageCache, bundle: &std::path::Path) -> Option<ru
 /// recording, the picker starts what it picked, and Record (or the
 /// shortcut) without a pick records the display under the pointer. Runs on the
 /// main thread, so it only queues the commands.
-/// Starts a live Hex Annotate capture on an explicit target (e.g. from the
+/// Starts a live Oolha Annotate capture on an explicit target (e.g. from the
 /// screenshot editor's Annotate button).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn start_target(target: CaptureTarget) {
@@ -703,7 +703,7 @@ pub(crate) fn act(action: Action) {
     }
 }
 
-/// Whether this Hex can't record the screen now, read afresh.
+/// Whether this Oolha can't record the screen now, read afresh.
 fn screen_off() -> bool {
     crate::capture_host::permission_state(CaptureNeed::ScreenRecording, true).is_some()
 }
@@ -714,7 +714,7 @@ fn show_helper(capsule: &CaptureCapsule, need: CaptureNeed, asked_by: AskedBy) {
     watch_grant(capsule.clone(), need);
 }
 
-/// The pointer. Wayland tells Hex nothing of it: the portal picks the
+/// The pointer. Wayland tells Oolha nothing of it: the portal picks the
 /// screen.
 #[cfg(target_os = "linux")]
 fn pointer() -> [f64; 2] {

@@ -74,7 +74,7 @@ pub enum StatusItemAction {
     /// leaves or returns.
     ToggleMeetingMicrophoneMute,
     CopyLastMeetingTranscript,
-    /// Pause Hex, or Resume Hex while shortcuts are suspended (Labs › Pause
+    /// Pause Oolha, or Resume Oolha while shortcuts are suspended (Labs › Pause
     /// from menu bar).
     TogglePause,
     /// Start or stop an annotation (Annotate on and Scrawl.app not owning it).
@@ -84,7 +84,7 @@ pub enum StatusItemAction {
     /// The recording row: the Meetings pane.
     OpenMeetings,
     /// Recent captures strip: open Screenshot History overlay (when private
-    /// history is enabled) or Hex's History pane.
+    /// history is enabled) or Oolha's History pane.
     ViewCaptureHistory,
     /// The update item: check, download, or restart into an update.
     Update,
@@ -339,7 +339,7 @@ objc2::define_class!(
             let _ = self.ivars().actions.try_send(StatusItemAction::StopMeeting);
         }
 
-        /// Labs › Mute the microphone while recording: Hex's microphone leaves
+        /// Labs › Mute the microphone while recording: Oolha's microphone leaves
         /// the recording while the call's audio keeps it.
         #[unsafe(method(muteMeeting:))]
         fn mute_meeting(&self, _sender: &AnyObject) {
@@ -766,7 +766,7 @@ pub fn install() -> Result<Receiver<StatusItemAction>> {
         MainThreadMarker::new().ok_or_else(|| eyre!("status item requires the main thread"))?;
     let (actions, receiver) = sync_channel(8);
     let target = StatusItemTarget::new(actions, mtm);
-    let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str("Hex"));
+    let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str("Oolha"));
     let meeting_sections_menu =
         NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str("Copy Section"));
     let recent_menu = NSMenu::initWithTitle(
@@ -967,7 +967,7 @@ pub fn install() -> Result<Receiver<StatusItemAction>> {
 fn status_bar_icon(png: &[u8], accessibility_description: &str) -> Result<Retained<NSImage>> {
     let data = NSData::with_bytes(png);
     let image = NSImage::initWithData(NSImage::alloc(), &data)
-        .ok_or_else(|| eyre!("could not decode Hex status item icon"))?;
+        .ok_or_else(|| eyre!("could not decode Oolha status item icon"))?;
     image.setSize(NSSize::new(STATUS_ICON_POINTS, STATUS_ICON_POINTS));
     image.setTemplate(true);
     image.setAccessibilityDescription(Some(&NSString::from_str(accessibility_description)));
@@ -1025,13 +1025,13 @@ fn icon_shown(hide: bool, meeting_active: bool) -> bool {
     !hide || meeting_active
 }
 
-/// Labs › Pause from menu bar's row: Pause Hex while shortcuts run, Resume
-/// Hex while they are paused or a resume waits for a neutral keyboard.
+/// Labs › Pause from menu bar's row: Pause Oolha while shortcuts run, Resume
+/// Oolha while they are paused or a resume waits for a neutral keyboard.
 fn pause_title(suspended: bool) -> String {
     if suspended {
-        tr("Resume Hex").into()
+        tr("Resume Oolha").into()
     } else {
-        tr("Pause Hex").into()
+        tr("Pause Oolha").into()
     }
 }
 
@@ -1162,7 +1162,7 @@ pub fn clip_recording() -> bool {
     capture_menu::active_clip_elapsed().is_some()
 }
 
-/// Refreshes the Capture section, active screen-recording rows, red Hex logo
+/// Refreshes the Capture section, active screen-recording rows, red Oolha logo
 /// tint + timer, and recent captures when settings or clip state change.
 pub fn update_capture_menu(settings: &AppSettings) {
     let Some(mtm) = MainThreadMarker::new() else {
@@ -1246,10 +1246,10 @@ fn sync_status_button(
     }
 }
 
-/// Shows Pause Hex while Labs › Pause from menu bar is on, reads Resume Hex
+/// Shows Pause Oolha while Labs › Pause from menu bar is on, reads Resume Oolha
 /// while shortcuts are suspended, and resumes at once if the lab turned off
 /// under a pause. The title follows the pause state itself, so it reads
-/// Resume Hex while a resume waits for a neutral keyboard too.
+/// Resume Oolha while a resume waits for a neutral keyboard too.
 pub fn update_pause() {
     let on = crate::labs::pause_menu();
     if !on && crate::shortcut_pause::suspended() {
@@ -1581,7 +1581,7 @@ mod tests {
                 "Record Meeting".into(),
                 "—".into(),
                 "Start Dictation".into(),
-                "Pause Hex".into(),
+                "Pause Oolha".into(),
                 "Annotate".into(),
                 "Paste Last".into(),
                 "Copy Last Dictation Audio".into(),
@@ -1728,10 +1728,10 @@ mod tests {
     #[test]
     fn the_pause_row_reads_pause_or_resume() {
         // Suspended covers a pause and the resume that waits for a neutral
-        // keyboard, so the row never says Pause Hex while keys are inert.
-        assert_eq!(pause_title(false), "Pause Hex");
-        assert_eq!(pause_title(true), "Resume Hex");
-        assert_eq!(Row::PauseHex.title().as_deref(), Some("Pause Hex"));
+        // keyboard, so the row never says Pause Oolha while keys are inert.
+        assert_eq!(pause_title(false), "Pause Oolha");
+        assert_eq!(pause_title(true), "Resume Oolha");
+        assert_eq!(Row::PauseHex.title().as_deref(), Some("Pause Oolha"));
         assert!(Row::PauseHex.action().is_some());
         assert!(Row::PauseHex.starts_hidden());
     }
@@ -1793,8 +1793,8 @@ mod tests {
     #[test]
     fn status_bar_icons_load_as_18pt_retina_templates() {
         for (png, description) in [
-            (IDLE_ICON_PNG, "Hex"),
-            (RECORDING_ICON_PNG, "Hex is recording a meeting"),
+            (IDLE_ICON_PNG, "Oolha"),
+            (RECORDING_ICON_PNG, "Oolha is recording a meeting"),
             (OOLHA_IDLE_ICON_PNG, "Oolha"),
             (OOLHA_RECORDING_ICON_PNG, "Oolha is recording a meeting"),
         ] {

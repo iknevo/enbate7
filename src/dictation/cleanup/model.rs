@@ -89,8 +89,8 @@ fn remove_dir(path: &Path) -> Result<()> {
     }
 }
 
-/// Downloads the archive into `partial` over Hex's own HTTPS, resuming what
-/// an earlier try left there and cancelling cleanly if Hex is quitting.
+/// Downloads the archive into `partial` over Oolha's own HTTPS, resuming what
+/// an earlier try left there and cancelling cleanly if Oolha is quitting.
 #[cfg(not(test))]
 pub(super) fn fetch(artifact: &Artifact, partial: &Path) -> Result<()> {
     use crate::desktop::process_exit::quitting;

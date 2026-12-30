@@ -137,7 +137,7 @@ fn active_filter(ui: &Ui) -> Filter {
 }
 
 /// Merge on manifest identity without promoting an unmarked copy to a
-/// pasteable receipt. On macOS, a library annotation and a ready Hex receipt
+/// pasteable receipt. On macOS, a library annotation and a ready Oolha receipt
 /// for the same manifest produce one row with the completion timestamp.
 #[cfg(target_os = "macos")]
 type Receipts = BTreeMap<PathBuf, Receipt>;

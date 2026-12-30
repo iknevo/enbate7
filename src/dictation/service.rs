@@ -69,7 +69,7 @@ pub struct ProgrammaticDictationResult {
     pub duration_ms: u64,
 }
 
-/// The backend a capture resolved when it started. Local is Hex's own speech
+/// The backend a capture resolved when it started. Local is Oolha's own speech
 /// model; Console, Custom, Opencode, and OpencodeRemote are the four remote
 /// backends. Deliberately independent of the platform's pinned capture type,
 /// so the API reply and SDK can name it without one.

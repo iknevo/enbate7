@@ -72,10 +72,10 @@ pub(crate) enum ControllerCommand {
         id: String,
         entries: Vec<meeting::TranscriptEntryKey>,
     },
-    /// Leave Hex's microphone out of the recording under way, or put it
+    /// Leave Oolha's microphone out of the recording under way, or put it
     /// back (Labs › Mute the microphone while recording, macOS).
     SetMicrophoneMuted(bool),
-    /// Silence call playback to ears while Hex keeps recording and
+    /// Silence call playback to ears while Oolha keeps recording and
     /// transcribing, or restore it (Labs › Meeting radar, macOS).
     SetPlaybackMuted(bool),
     /// Pause the recording under way, leaving both tracks out until Resume,
@@ -490,7 +490,7 @@ pub(crate) fn controller_loop(
     Ok(())
 }
 
-/// How often meetings past their retention move to the Trash while Hex runs.
+/// How often meetings past their retention move to the Trash while Oolha runs.
 const EXPIRY_INTERVAL: Duration = Duration::from_secs(60 * 60);
 
 /// Moves meetings past their retention to the Trash: at launch, then
@@ -843,7 +843,7 @@ impl Reminders {
         let reminders = settings.reminders_active();
         // A connected calendar titles and fills detected or manual calls
         // even with reminders off; nothing reads while it is not connected,
-        // so Hex never asks for access for this.
+        // so Oolha never asks for access for this.
         let matching = settings.connected;
         let reads = ReadSources::new(reminders, menu, matching);
         if !enabled || !(reminders || menu || matching) {
@@ -929,7 +929,7 @@ impl Reminders {
     }
 
     /// The scheduler pass over the meetings last read. A reminder waits
-    /// while Hex records; it shows after, if still due.
+    /// while Oolha records; it shows after, if still due.
     fn step(&mut self, recording: bool, now_ms: i64, lead_ms: i64) -> Option<ReminderUpdate> {
         if recording {
             return None;

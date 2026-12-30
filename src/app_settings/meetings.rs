@@ -102,7 +102,7 @@ pub struct MeetingSettings {
     /// Split a meeting's text into chapters while it records; on by
     /// default.
     pub live_chapters: bool,
-    /// A recording Hex started on its own stops once its call app has left
+    /// A recording Oolha started on its own stops once its call app has left
     /// the microphone and gone quiet for 30 s (macOS).
     pub stop_when_call_ends: bool,
     /// How finished meetings are written to `output_folder`.
@@ -241,7 +241,7 @@ impl MeetingRetention {
 #[serde(default)]
 pub struct CalendarSettings {
     /// Set once the user clicks Connect calendar and macOS grants access;
-    /// Hex never asks for calendar access before that.
+    /// Oolha never asks for calendar access before that.
     pub connected: bool,
     /// Calendars left out of reminders, by EventKit identifier. Every
     /// calendar is included by default, so new ones are too.
@@ -291,7 +291,7 @@ impl CalendarSettings {
     }
 }
 
-/// The common call services Hex names, by provider key (the app's
+/// The common call services Oolha names, by provider key (the app's
 /// canonical bundle ID, or the website host for browser services) and
 /// English name.
 pub const KNOWN_MEETING_PROVIDERS: [(&str, &str); 8] = [
@@ -305,7 +305,7 @@ pub const KNOWN_MEETING_PROVIDERS: [(&str, &str); 8] = [
     ("com.hnc.Discord", "Discord"),
 ];
 
-/// The other call services Hex names and offers, by the same provider keys.
+/// The other call services Oolha names and offers, by the same provider keys.
 pub const MORE_MEETING_PROVIDERS: [(&str, &str); 41] = [
     ("org.whispersystems.signal-desktop", "Signal"),
     ("ru.keepcoder.Telegram", "Telegram"),
@@ -350,7 +350,7 @@ pub const MORE_MEETING_PROVIDERS: [(&str, &str); 41] = [
     ("app.karat.io", "Karat"),
 ];
 
-/// What Hex does when it detects a call from a provider. Shown as Ask each
+/// What Oolha does when it detects a call from a provider. Shown as Ask each
 /// time, Always record, and Don't offer; the stored names predate
 /// those and stay so older builds can read the file.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]

@@ -1,5 +1,5 @@
 //! Annotate's captures (annotations and replays) for the Captures pane: the
-//! Hex and legacy packages from the last 30 days, read in place.
+//! Oolha and legacy packages from the last 30 days, read in place.
 //! Nothing is copied or indexed; the
 //! bundles are the record. A scan runs on a thread of its own, at most every
 //! few seconds while the pane asks, and reads again only the bundles whose

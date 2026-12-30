@@ -1,7 +1,7 @@
 //! Where a written capture goes among OpenCode sessions: Scrawl's router
-//! (`crates/router`) run in Hex's process with `capture.routing` and
+//! (`crates/router`) run in Oolha's process with `capture.routing` and
 //! Scrawl's own router folders, so `scrawl router undo`, Scrawl's rule
-//! offers, and its evals see Hex's sends as Scrawl's.
+//! offers, and its evals see Oolha's sends as Scrawl's.
 //!
 //! The collector starts a [`Look`] at the tab, terminal, and sessions the
 //! moment a capture stops, beside its writing. Once it is written, the
@@ -194,7 +194,7 @@ pub enum RouteDelivery {
 // ---------------------------------------------------------------------------
 // The router.
 
-/// The router with Hex's `capture.routing` and private annotation-router folder.
+/// The router with Oolha's `capture.routing` and private annotation-router folder.
 /// Never reads `~/.config/scrawl/config.json`.
 pub fn router() -> Router {
     let settings = crate::app_settings::capture_settings();
@@ -234,7 +234,7 @@ pub fn router() -> Router {
 }
 
 /// `hex annotate route --url`: what routing sees for a page, without a capture. Runs here
-/// so saved `routing.sites` rules and the `~/.portless` route table are read as Hex reads
+/// so saved `routing.sites` rules and the `~/.portless` route table are read as Oolha reads
 /// them.
 pub fn explain_url(url: &str) -> anyhow::Result<routing::UrlExplanation> {
     router().run(|| routing::explain_url(url))
@@ -1909,8 +1909,8 @@ mod tests {
         assert_eq!(unreachable_why(spent), "didn't answer in time");
         let down = "couldn't list sessions: Could not reach server at http://127.0.0.1:4096";
         assert_eq!(unreachable_why(down), "it isn't running");
-        // A service that wants a password Hex doesn't have (#1131: OpenCode
-        // in WSL, Hex on Windows) says so rather than a bare status.
+        // A service that wants a password Oolha doesn't have (#1131: OpenCode
+        // in WSL, Oolha on Windows) says so rather than a bare status.
         assert_eq!(
             unreachable_why("couldn't list sessions: 401 Unauthorized"),
             AUTH_REFUSED
@@ -3308,7 +3308,7 @@ mod tests {
             }
         }
 
-        /// With smart routing, a capture of an app (Hex's own Settings among them) suggests the
+        /// With smart routing, a capture of an app (Oolha's own Settings among them) suggests the
         /// open session whose checkout is named like the app, and sends nothing until it's
         /// picked, however confident sends may be. The port ladder doesn't read the app.
         #[test]

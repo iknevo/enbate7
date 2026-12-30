@@ -602,10 +602,10 @@ pub(super) fn error_notes(p: Paint, error: &str) -> [El; 2] {
     [
         note(
             "error-title",
-            tr("Hex could not apply this change."),
+            tr("Oolha could not apply this change."),
             p.danger(),
         ),
-        note("error", crate::desktop::i18n::own_name(error), p.muted()),
+        note("error", error, p.muted()),
     ]
 }
 
@@ -619,7 +619,7 @@ pub(super) fn listener_card(ui: &Ui, p: Paint) -> (String, El) {
         None => tr("Connecting…").to_string(),
     };
     // The key the desktop granted, which it may have changed in its own
-    // settings (#723), else the one Hex records.
+    // settings (#723), else the one Oolha records.
     let shortcut = match portal_grant(ui, ShortcutTarget::Dictation) {
         Some(DesktopGrantedShortcut {
             trigger: Some(trigger),
@@ -637,7 +637,7 @@ pub(super) fn listener_card(ui: &Ui, p: Paint) -> (String, El) {
     let no_model = !remote && super::general::missing_model(ui).is_some();
     let hint = match (running, ui.settings.shortcut_mode) {
         _ if remote_hint.is_some() => remote_hint.unwrap_or_default(),
-        _ if no_model => tr("Hex can't dictate until a speech model is installed").to_string(),
+        _ if no_model => tr("Oolha can't dictate until a speech model is installed").to_string(),
         _ if !ui.records_shortcuts() => {
             tr("Ready anywhere · Use your desktop's shortcuts to dictate").to_string()
         }
@@ -646,7 +646,7 @@ pub(super) fn listener_card(ui: &Ui, p: Paint) -> (String, El) {
             &shortcut,
         ),
         (true, ShortcutMode::Hold) => tr_fill("Ready anywhere · Hold {} to dictate", &shortcut),
-        (false, _) => tr_fill("Enable Hex to dictate into any app with {}", &shortcut),
+        (false, _) => tr_fill("Enable Oolha to dictate into any app with {}", &shortcut),
     };
     let search = format!("{status} {hint} {} {}", tr("Enable"), tr("Disable"));
     let failure = ui
@@ -798,7 +798,7 @@ pub(super) fn desktop_commands(ui: &Ui, p: Paint) -> El {
             p,
             "raw-dictation",
             tr("Dictate without processing"),
-            tr("Paste your words as Hex heard them, skipping every step"),
+            tr("Paste your words as Oolha heard them, skipping every step"),
             &["hex dictation toggle --raw"],
         ),
     ];
@@ -824,7 +824,7 @@ pub(super) fn desktop_commands(ui: &Ui, p: Paint) -> El {
             &["hex annotate toggle"],
         ));
     }
-    // GNOME without a shortcuts portal (GNOME 46 and older, #781): Hex writes
+    // GNOME without a shortcuts portal (GNOME 46 and older, #781): Oolha writes
     // the commands into GNOME's own custom shortcuts.
     if on_gnome() {
         rows.insert(1, gnome_shortcuts_row(ui, p));
@@ -832,12 +832,12 @@ pub(super) fn desktop_commands(ui: &Ui, p: Paint) -> El {
     section(p, "desktop-shortcuts", tr("Desktop shortcuts"), rows)
 }
 
-/// Adds or removes Hex's GNOME custom keyboard shortcuts.
+/// Adds or removes Oolha's GNOME custom keyboard shortcuts.
 fn gnome_shortcuts_row(ui: &Ui, p: Paint) -> El {
     let on = ui.settings.gnome_keyboard_shortcuts;
     let description = if on {
         tr(
-            "Added to GNOME Settings › Keyboard › Custom Shortcuts while Hex is enabled. GNOME runs them on the key press, so your dictation shortcut toggles dictation. Change the keys there.",
+            "Added to GNOME Settings › Keyboard › Custom Shortcuts while Oolha is enabled. GNOME runs them on the key press, so your dictation shortcut toggles dictation. Change the keys there.",
         )
     } else {
         tr(

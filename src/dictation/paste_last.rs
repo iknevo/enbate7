@@ -73,9 +73,9 @@ mod tests {
 
     #[test]
     fn a_signed_dictation_reinserts_standalone() {
-        let last = LastDictation::new("we ship friday\nSent from Hex".to_owned(), true);
+        let last = LastDictation::new("we ship friday\nSent from Oolha".to_owned(), true);
         assert!(last.standalone());
-        assert_eq!(last.text(), "we ship friday\nSent from Hex");
+        assert_eq!(last.text(), "we ship friday\nSent from Oolha");
     }
 
     #[test]
@@ -88,7 +88,7 @@ mod tests {
     #[test]
     fn a_replaced_entry_reinserts_its_new_text() {
         let last =
-            LastDictation::new("we ship friday\nSent from Hex".to_owned(), true).kept_as(Some(7));
+            LastDictation::new("we ship friday\nSent from Oolha".to_owned(), true).kept_as(Some(7));
         let replaced = last.following(Some("we ship Thursday"));
         assert_eq!(replaced.text(), "we ship Thursday");
         assert!(!replaced.standalone());

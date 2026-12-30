@@ -1,4 +1,4 @@
-//! Oolha's own screens, pressed as a person would. Hex's window tests run
+//! Oolha's own screens, pressed as a person would. Oolha's window tests run
 //! only on Linux, against its pictures; these run on every system.
 
 use super::*;
@@ -215,7 +215,10 @@ fn oolha_turns_english_off_and_changes_its_model_in_output() {
     assert!(rt.find("check-for-ai").is_some());
 
     let rt = runtime("output");
-    assert!(rt.find("write-in-english").is_none(), "Hex keeps its pane");
+    assert!(
+        rt.find("write-in-english").is_none(),
+        "Oolha keeps its pane"
+    );
 }
 
 /// An annotation's words are fixed the way a dictation's are.

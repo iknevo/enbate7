@@ -1,5 +1,5 @@
 //! Deleting a meeting: the Meetings pane's Delete, and `hex meetings delete`
-//! through the running Hex's control host. One path, so both move the same
+//! through the running Oolha's control host. One path, so both move the same
 //! files to the Trash and refuse for the same reasons.
 
 use std::path::Path;
@@ -20,11 +20,11 @@ pub enum DeleteRefusal {
     Recording,
     /// It is still transcribing.
     Transcribing,
-    /// Hex is writing its notes.
+    /// Oolha is writing its notes.
     Notes,
-    /// It is waiting for the final transcript of a run Hex quit during.
+    /// It is waiting for the final transcript of a run Oolha quit during.
     FinalPending,
-    /// Another Hex holds its folder.
+    /// Another Oolha holds its folder.
     Busy,
 }
 
@@ -49,7 +49,7 @@ impl DeleteRefusal {
             Self::Transcribing => "Wait for the transcript to finish before deleting it",
             Self::Notes => "Wait for the notes to finish before deleting",
             Self::FinalPending => "Wait for its final transcript before deleting it",
-            Self::Busy => "Hex is still working on this meeting",
+            Self::Busy => "Oolha is still working on this meeting",
         }
     }
 }

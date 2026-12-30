@@ -168,8 +168,8 @@ fn decode(file: File) -> Option<(Image, [u32; 2])> {
 }
 
 // Native sharing flags alone don't exclude windows from ScreenCaptureKit.
-// The still filter already excludes Hex's nonzero layers. Recording filters
-// can also include these IDs when other Hex overlays are explicitly visible.
+// The still filter already excludes Oolha's nonzero layers. Recording filters
+// can also include these IDs when other Oolha overlays are explicitly visible.
 static WINDOWS: Mutex<Vec<u32>> = Mutex::new(Vec::new());
 
 pub(crate) fn excluded_windows() -> Vec<u32> {
@@ -355,7 +355,7 @@ fn build(image: Image, [w, h]: [u32; 2], history: Option<HistoryPin>) -> (Overla
     );
     let mut window = WindowId::default();
     let spec = OverlaySpec::new(
-        "Hex screenshot pin",
+        "Oolha screenshot pin",
         (frame[2] as f32, frame[3] as f32),
         view,
     )

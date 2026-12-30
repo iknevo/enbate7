@@ -262,7 +262,7 @@ hex app
 - The same `App::on_window` hook drops the raw keyboard input winit's event
   loop registers (`windows/raw_input.rs`): Oolha reads no device events, and
   raw keyboard input plus Oolha's own `WH_KEYBOARD_LL` hook made Windows stop
-  calling every app's low-level keyboard hook while a Oolha window was in
+  calling every app's low-level keyboard hook while an Oolha window was in
   front, so NVDA's Insert and Caps Lock commands did nothing there (#3348).
 - The listener's watchdog (`windows/input/watchdog.rs`) re-arms the
   keyboard and mouse hooks when the session's input stops reaching them.

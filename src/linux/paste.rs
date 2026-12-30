@@ -43,7 +43,7 @@ const PORTAL_CLIPBOARD_SETTLE: Duration = Duration::from_millis(150);
 /// the paster's lifetime instead, since it notifies on every session start
 /// (#2508).
 const PORTAL_IDLE: Duration = Duration::from_secs(15);
-/// How long an X11 paste waits for modifiers no Hex shortcut holds.
+/// How long an X11 paste waits for modifiers no Oolha shortcut holds.
 const MODIFIER_WAIT_LIMIT: Duration = Duration::from_secs(2);
 
 pub(crate) struct LinuxPaster {
@@ -301,8 +301,8 @@ const WL_COPY_MISSING: &str =
     "wl-copy is not installed. Install the wl-clipboard package, then try again.";
 
 /// What a Wayland session warns with when only `wtype` could paste and it is
-/// missing: Hex copies each transcript and the person presses Ctrl+V.
-const WTYPE_MISSING: &str = "wtype is not installed, so Hex copies your words and you press Ctrl+V. Install the wtype package to paste automatically.";
+/// missing: Oolha copies each transcript and the person presses Ctrl+V.
+const WTYPE_MISSING: &str = "wtype is not installed, so Oolha copies your words and you press Ctrl+V. Install the wtype package to paste automatically.";
 
 /// What Settings and `hex status` warn with while this Wayland session can't
 /// copy or paste at all, or can't paste on its own.
@@ -515,7 +515,7 @@ impl LinuxPaster {
 
     /// Starts a job that owns the clipboard until it restores: cancels any
     /// pending paste restore, adopts the clipboard that paste replaced when
-    /// there is one, or snapshots the clipboard now. `None` when Hex cannot
+    /// there is one, or snapshots the clipboard now. `None` when Oolha cannot
     /// read it; the job still runs, and its result stays on the clipboard.
     pub(crate) fn begin_clipboard_job(&mut self) -> Result<Option<Snapshot>> {
         self.settle.wait();
@@ -954,7 +954,7 @@ fn chord_keys(chord: Chord, with_shift: bool) -> Vec<String> {
     keys
 }
 
-/// Waits until the X server reports no held modifiers. While one of Hex's
+/// Waits until the X server reports no held modifiers. While one of Oolha's
 /// shortcuts is down, a newer capture owns them, so its predecessor stays
 /// queued for as long as it is held. Otherwise the wait ends after `limit`
 /// and the paste goes ahead: XWayland's modifier state goes stale while a
@@ -977,7 +977,7 @@ fn wait_for_modifiers(
         if began.elapsed() >= limit && !shortcut_held() {
             tracing::warn!(
                 waited_ms = began.elapsed().as_millis() as u64,
-                "modifiers still read as held with no Hex shortcut down; pasting anyway"
+                "modifiers still read as held with no Oolha shortcut down; pasting anyway"
             );
             return Ok(());
         }

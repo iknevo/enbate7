@@ -26,12 +26,12 @@ pub enum LabsCommand {
     On { feature: String },
     /// Turn a Labs feature off.
     Off { feature: String },
-    /// Print the link that opens Hex's Labs page at a feature's row (macOS).
+    /// Print the link that opens Oolha's Labs page at a feature's row (macOS).
     #[cfg(target_os = "macos")]
     Link { feature: String },
 }
 
-/// `hex labs`: edits `settings.json`; a running Hex applies most changes
+/// `hex labs`: edits `settings.json`; a running Oolha applies most changes
 /// when it next starts.
 pub fn run(command: Option<&LabsCommand>) -> Result<()> {
     #[cfg(target_os = "macos")]
@@ -45,7 +45,7 @@ pub fn run(command: Option<&LabsCommand>) -> Result<()> {
         );
         return Ok(());
     }
-    // Listing, or handing the change to a running Hex, never writes the file.
+    // Listing, or handing the change to a running Oolha, never writes the file.
     let settings = AppSettings::read()?;
     let (name, on) = match command {
         None | Some(LabsCommand::List) => {
@@ -77,7 +77,7 @@ pub fn run(command: Option<&LabsCommand>) -> Result<()> {
         return Err(eyre!(why));
     }
     let state = if on { "on" } else { "off" };
-    // A running Hex saves and applies it at once, as its Labs row would.
+    // A running Oolha saves and applies it at once, as its Labs row would.
     if let Some(reply) = crate::control::cli::set_in_running_hex(
         feature.settings_key(),
         if on { "true" } else { "false" },
@@ -118,7 +118,7 @@ fn announce_note(feature: Feature, on: bool) {
 }
 
 /// Why Labs › Live typing can't work here, on this Wayland compositor: it
-/// offers no input method Hex can use (GNOME). `None` when it can work, off
+/// offers no input method Oolha can use (GNOME). `None` when it can work, off
 /// Wayland, and on every other OS.
 #[cfg(target_os = "linux")]
 fn live_typing_note() -> Option<&'static str> {
@@ -164,7 +164,7 @@ const GRADUATED: [(&str, &str); 47] = [
     ),
     (
         "more-call-apps",
-        "more-call-apps graduated: Hex always offers to record calls in every call app and website it knows now",
+        "more-call-apps graduated: Oolha always offers to record calls in every call app and website it knows now",
     ),
     (
         "meeting-notes-vocabulary",
@@ -232,7 +232,7 @@ const GRADUATED: [(&str, &str); 47] = [
     ),
     (
         "quit-closes-window",
-        "quit-closes-window was removed: ⌘Q quits Hex",
+        "quit-closes-window was removed: ⌘Q quits Oolha",
     ),
     (
         "api-browser-access",
@@ -336,7 +336,7 @@ pub(super) fn resolve(name: &str, reaches: impl Fn(Feature) -> bool + Copy) -> R
         .filter(|feature| feature.on_this_os() && reaches(*feature))
         .ok_or_else(|| {
             eyre!(
-                "unknown Labs feature {name:?}; this Hex has: {}",
+                "unknown Labs feature {name:?}; this Oolha has: {}",
                 Feature::available_where(reaches)
                     .map(Feature::name)
                     .collect::<Vec<_>>()

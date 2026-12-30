@@ -75,7 +75,7 @@ impl AppWindows {
         self
     }
 
-    /// The app's windows now. Nothing at all while Hex may not use
+    /// The app's windows now. Nothing at all while Oolha may not use
     /// Accessibility or the app is not running.
     pub(crate) fn snapshot(&mut self) -> Snapshot {
         if !live::trusted() {

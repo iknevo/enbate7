@@ -1,4 +1,4 @@
-//! The one Linux Hex process: the dictation host (listener, shortcut
+//! The one Linux Oolha process: the dictation host (listener, shortcut
 //! registration, model preparation, updates, History writes, paste), the
 //! single-instance socket, and the window and HUD, opened on demand and
 //! closed without stopping anything.
@@ -145,9 +145,9 @@ struct LinuxDesktopHost {
     status: ListenerStatus,
     error: Option<String>,
     dismissed_failure_at: Option<u64>,
-    /// What Hex's GNOME custom shortcuts were last written for (#781).
+    /// What Oolha's GNOME custom shortcuts were last written for (#781).
     gnome_shortcuts: Option<String>,
-    /// Hex is quitting, so its GNOME shortcuts stay put (#3681).
+    /// Oolha is quitting, so its GNOME shortcuts stay put (#3681).
     quitting: bool,
     settings_error: Option<String>,
     settings: AppSettings,
@@ -227,7 +227,7 @@ struct Shared {
     /// Whether the window shows, as its app reports it.
     window_visible: Mutex<Option<WindowVisible>>,
     /// Why the window's app stopped, once it panicked (#979): the window
-    /// and overlays are gone until Hex restarts.
+    /// and overlays are gone until Oolha restarts.
     window_failure: Mutex<Option<String>>,
     shutdown: &'static AtomicBool,
 }
@@ -252,7 +252,7 @@ impl HostHandle {
         }))
     }
 
-    /// The window's "Quit Hex": drains accepted work, then exits.
+    /// The window's "Quit Oolha": drains accepted work, then exits.
     pub(crate) fn quit(&self) {
         self.0.shutdown.store(true, Ordering::Release);
         self.notify();
@@ -451,13 +451,13 @@ pub(crate) fn run(
 ) -> Result<()> {
     let mut server = linux_service::Server::bind()?;
     if let Err(error) = crate::linux::icons::install() {
-        tracing::warn!(%error, "could not install Hex's icon");
+        tracing::warn!(%error, "could not install Oolha's icon");
     }
     if let Err(error) = crate::linux::portal::tidy_desktop_entries() {
         tracing::warn!(%error, "could not tidy the desktop entry");
     }
     if let Err(error) = crate::linux::login_item::tidy() {
-        tracing::warn!(%error, "could not tidy Hex's autostart entry");
+        tracing::warn!(%error, "could not tidy Oolha's autostart entry");
     }
     // Off the main thread: the portal may take a moment to answer.
     let _ = std::thread::Builder::new()
@@ -514,7 +514,7 @@ pub(crate) fn run(
     let tray =
         crate::linux::tray::start(host.clone(), published.clone(), control.clone(), shutdown);
     linux_service::notify("READY=1");
-    tracing::info!(pid = std::process::id(), "Hex instance ready");
+    tracing::info!(pid = std::process::id(), "Oolha instance ready");
 
     let worker = {
         let host = host.clone();
@@ -552,8 +552,8 @@ fn publish_if_changed<T: PartialEq>(slot: &Mutex<Option<T>>, value: T) -> bool {
 }
 
 /// The one seam between the process and its window, on the main thread
-/// until Hex quits. `first` opens the window at once. A missing display or
-/// GPU fails the window, never Hex.
+/// until Oolha quits. `first` opens the window at once. A missing display or
+/// GPU fails the window, never Oolha.
 fn run_window(
     host: &HostHandle,
     requests: Receiver<Control>,
@@ -569,14 +569,14 @@ fn run_window(
         Err(panic) => panic_reason(panic.as_ref()),
     };
     // A broken display connection means the session ended. Systemd stops a
-    // supervised Hex; any other quits as `hex quit` does, since it can no
+    // supervised Oolha; any other quits as `hex quit` does, since it can no
     // longer paste and would keep the next session's launch out (#3336).
     if display_connection_lost(&failed) && !linux_service::supervised() {
-        tracing::warn!(%failed, "the desktop session ended; Hex quits");
+        tracing::warn!(%failed, "the desktop session ended; Oolha quits");
         host.quit();
         return;
     }
-    tracing::error!(%failed, "the Hex window failed; Hex keeps running without it");
+    tracing::error!(%failed, "the Oolha window failed; Oolha keeps running without it");
     // `hex window show` and `hex status` say so instead of reporting
     // a window that can no longer open (#979).
     host.window_failed(failed);
@@ -606,7 +606,7 @@ fn panic_reason(panic: &(dyn std::any::Any + Send)) -> String {
 fn window_failure_message(reason: &str) -> String {
     let reason = reason.lines().next().unwrap_or(reason);
     format!(
-        "The Hex window and recording HUD stopped ({reason}). Dictation still works; restart Hex to try again."
+        "The Oolha window and recording HUD stopped ({reason}). Dictation still works; restart Oolha to try again."
     )
 }
 
@@ -722,9 +722,9 @@ impl LinuxDesktopHost {
         self.refresh_personal_commands();
     }
 
-    /// Adopts `settings.json` when something other than Hex changed it, so
+    /// Adopts `settings.json` when something other than Oolha changed it, so
     /// its modes reach the listener and the window's next save keeps the
-    /// edit. Hex's own saves read back equal and change nothing.
+    /// edit. Oolha's own saves read back equal and change nothing.
     fn reload_changed_settings(&mut self) {
         if cfg!(test) || self.shortcut_edit.is_some() {
             return;
@@ -747,7 +747,7 @@ impl LinuxDesktopHost {
             Ok((settings, None)) => {
                 // Only the adopted snapshot gains permission to save.
                 if settings != self.settings {
-                    tracing::info!("settings.json changed outside Hex; applying it");
+                    tracing::info!("settings.json changed outside Oolha; applying it");
                 }
                 self.adopt_settings(settings);
             }
@@ -836,8 +836,8 @@ impl LinuxDesktopHost {
         self.status = ListenerStatus::Enabling;
     }
 
-    /// Enable and Disable also decide whether Hex listens at its next launch,
-    /// so a disabled Hex stays disabled after a restart (#575).
+    /// Enable and Disable also decide whether Oolha listens at its next launch,
+    /// so a disabled Oolha stays disabled after a restart (#575).
     fn remember_listening(&mut self, enabled: bool) {
         if self.settings.enable_on_launch == enabled {
             return;
@@ -850,10 +850,10 @@ impl LinuxDesktopHost {
         }
     }
 
-    /// Keeps Hex's GNOME custom shortcuts (#781) in step: written while Hex
-    /// listens with them on, for its current shortcuts; removed when Hex is
+    /// Keeps Oolha's GNOME custom shortcuts (#781) in step: written while Oolha
+    /// listens with them on, for its current shortcuts; removed when Oolha is
     /// disabled or they're turned off. Quitting leaves them in place: they
-    /// only run `hex` commands, which do nothing while Hex isn't running.
+    /// only run `hex` commands, which do nothing while Oolha isn't running.
     fn sync_gnome_shortcuts(&mut self) {
         if self.quitting || !self.settings_valid || !crate::linux::portal::gnome() {
             return;
@@ -867,7 +867,7 @@ impl LinuxDesktopHost {
         if self.gnome_shortcuts.as_deref() == Some(key.as_str()) {
             return;
         }
-        // Nothing to remove that this Hex wrote or was asked to keep.
+        // Nothing to remove that this Oolha wrote or was asked to keep.
         if !wanted && self.gnome_shortcuts.is_none() && !self.settings.gnome_keyboard_shortcuts {
             self.gnome_shortcuts = Some(key);
             return;
@@ -879,7 +879,7 @@ impl LinuxDesktopHost {
             crate::linux::gnome_shortcuts::remove()
         };
         match result {
-            Ok(()) => tracing::info!(written = wanted, "updated Hex's GNOME keyboard shortcuts"),
+            Ok(()) => tracing::info!(written = wanted, "updated Oolha's GNOME keyboard shortcuts"),
             Err(error) => {
                 self.error = Some(format!(
                     "Could not update GNOME keyboard shortcuts: {error:#}"
@@ -915,7 +915,7 @@ impl LinuxDesktopHost {
             self.swap_model();
         }
         self.switch_with_keyboard();
-        // Restart to update asks systemd to restart Hex after the updater's
+        // Restart to update asks systemd to restart Oolha after the updater's
         // final check; only a failure needs showing, and a restart that never
         // happened must not reopen the window on the next launch.
         if let Some(Err(error)) = self.updater.take_restart() {
@@ -923,7 +923,7 @@ impl LinuxDesktopHost {
                 let _ = std::fs::remove_file(marker);
             }
             if !DesktopAction::RestartIntoUpdate.is_meeting_hold(&error) {
-                self.error = Some(format!("Could not restart Hex: {error:#}"));
+                self.error = Some(format!("Could not restart Oolha: {error:#}"));
             }
         }
         // Settings may set up the transformations workspace at any time.
@@ -952,7 +952,7 @@ impl LinuxDesktopHost {
                 match result {
                     Ok(prepared) => {
                         let selection = prepared.selection.clone();
-                        // Only a preparation that changes what Hex runs
+                        // Only a preparation that changes what Oolha runs
                         // replaces the saved choice: a check of that same
                         // model, or of a lost import's fallback, leaves the
                         // saved selection alone.
@@ -1127,7 +1127,7 @@ impl LinuxDesktopHost {
             return;
         }
         // A valid file clears the parse error even when it loads the settings
-        // already running (a fixed file equal to what Hex had in memory).
+        // already running (a fixed file equal to what Oolha had in memory).
         self.settings_error = None;
         if self.settings_valid && settings == self.settings {
             self.settings.source = settings.source;
@@ -1448,7 +1448,7 @@ impl LinuxDesktopHost {
                     if action.is_meeting_hold(&error) {
                         return Ok(());
                     }
-                    self.error = Some(format!("Could not restart Hex: {error:#}"));
+                    self.error = Some(format!("Could not restart Oolha: {error:#}"));
                     return Err(error);
                 }
                 // Only an accepted restart relaunches with the window open;
@@ -1564,7 +1564,7 @@ mod tests {
         assert!(display_connection_lost(
             "run: the display connection failed: Broken pipe (os error 32)"
         ));
-        // A protocol error is Hex's window misbehaving; dictation keeps going.
+        // A protocol error is Oolha's window misbehaving; dictation keeps going.
         assert!(!display_connection_lost(
             "run: the display connection failed: Protocol error 2 on object wl_surface@7"
         ));
@@ -1687,7 +1687,7 @@ mod tests {
             crate::app_settings::LaunchLoad {
                 settings: host_for_edit(false).settings.clone(),
                 note: Some(crate::app_settings::LaunchNote::Unparseable(
-                    "Hex couldn't read settings.json and started with defaults.".into(),
+                    "Oolha couldn't read settings.json and started with defaults.".into(),
                 )),
             },
         );

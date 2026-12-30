@@ -134,7 +134,7 @@ impl AppSettings {
                         Some(LaunchNote::Unparseable(reason.launch_note()))
                     }
                     Some(LoadIssue::Unreadable) => Some(LaunchNote::Failed(
-                        "Hex couldn't read settings.json and started with defaults. Your file wasn't changed; restart Hex once it can be read.".into(),
+                        "Oolha couldn't read settings.json and started with defaults. Your file wasn't changed; restart Oolha once it can be read.".into(),
                     )),
                     None => None,
                 };
@@ -145,7 +145,7 @@ impl AppSettings {
                 LaunchLoad {
                     settings: Self::default(),
                     note: Some(LaunchNote::Failed(format!(
-                        "Hex couldn't read its settings and started with defaults. ({error:#})"
+                        "Oolha couldn't read its settings and started with defaults. ({error:#})"
                     ))),
                 }
             }
@@ -423,7 +423,7 @@ impl AppSettings {
         // They may be stale defaults, so a fixed file must be loaded instead.
         if self.source.revision != 0 && !self.source.writable {
             return Err(eyre!(
-                "settings.json couldn't be read when Hex loaded it. Restart Hex to load the fixed file. Nothing was saved."
+                "settings.json couldn't be read when Oolha loaded it. Restart Oolha to load the fixed file. Nothing was saved."
             ));
         }
         match &original {
@@ -598,13 +598,13 @@ pub(crate) enum LoadIssue {
 }
 
 impl LoadIssue {
-    /// What a running Hex says when a saved edit can't be adopted.
+    /// What a running Oolha says when a saved edit can't be adopted.
     #[cfg(target_os = "linux")]
     pub(crate) fn reload_error(&self) -> String {
         match self {
             Self::Unparseable(reason) => reason.reload_error(),
             Self::Unreadable => {
-                "Hex couldn't read settings.json; keeping the settings it already has.".into()
+                "Oolha couldn't read settings.json; keeping the settings it already has.".into()
             }
         }
     }
@@ -636,7 +636,7 @@ impl Unparseable {
 
     fn launch_note(&self) -> String {
         format!(
-            "Hex couldn't read settings.json and started with defaults. Your file wasn't changed; fix or remove it, then restart Hex. ({})",
+            "Oolha couldn't read settings.json and started with defaults. Your file wasn't changed; fix or remove it, then restart Oolha. ({})",
             self.reason()
         )
     }
@@ -644,16 +644,16 @@ impl Unparseable {
     /// The error a save returns; nothing is written.
     fn save_error(&self) -> String {
         format!(
-            "settings.json {}. Fix or remove it, then restart Hex. Nothing was saved.",
+            "settings.json {}. Fix or remove it, then restart Oolha. Nothing was saved.",
             self.sentence()
         )
     }
 
-    /// What a running Hex says when a saved edit isn't a JSON object.
+    /// What a running Oolha says when a saved edit isn't a JSON object.
     #[cfg(target_os = "linux")]
     fn reload_error(&self) -> String {
         format!(
-            "settings.json {}. Fix or remove it, then restart Hex.",
+            "settings.json {}. Fix or remove it, then restart Oolha.",
             self.sentence()
         )
     }

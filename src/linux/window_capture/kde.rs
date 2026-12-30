@@ -5,9 +5,9 @@
 //! writes one raw QImage to a caller-supplied pipe. No portal, picker, flash,
 //! file, clipboard, or log is involved.
 //!
-//! KWin 6.7 and older require Hex's desktop entry to declare
+//! KWin 6.7 and older require Oolha's desktop entry to declare
 //! X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2. Without it the
-//! call fails with NoAuthorized, mapped to PermissionDenied; Hex does not
+//! call fails with NoAuthorized, mapped to PermissionDenied; Oolha does not
 //! bypass the check. KWin 6.8 removed that check upstream. Older releases
 //! return Format_ARGB32_Premultiplied; 6.8 returns
 //! Format_RGBA8888_Premultiplied. Both are decoded explicitly.

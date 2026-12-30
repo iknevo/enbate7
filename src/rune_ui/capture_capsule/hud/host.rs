@@ -76,7 +76,7 @@ pub(crate) struct Host {
     busy: Option<HudSnapshot>,
 }
 
-/// Register once in Hex's Rune builder. The caller owns the existing
+/// Register once in Oolha's Rune builder. The caller owns the existing
 /// Screenshots gate. Installing does not allocate a native window or GPU
 /// surface. The first setup publication creates it before Start is possible.
 /// `register(Some(id))` acknowledges private exclusion synchronously;
@@ -90,7 +90,7 @@ pub(crate) fn install<S: 'static>(
     let registration = Arc::new(Registration::new(register));
     let created = registration.clone();
     let (out, receiver) = sync_channel(QUEUE);
-    let spec = OverlaySpec::new("Hex recording controls", (1440.0, 900.0), view)
+    let spec = OverlaySpec::new("Oolha recording controls", (1440.0, 900.0), view)
         .options(options())
         .macos_level(LEVEL)
         .release_gpu_when_hidden()

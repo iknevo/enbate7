@@ -1,5 +1,5 @@
 //! `hex meetings import` (Labs › Import audio from the command line): what
-//! the running Hex checks before an import reaches the recorder, so a
+//! the running Oolha checks before an import reaches the recorder, so a
 //! refused command answers with an exit code instead of opening the
 //! Meetings window with an error.
 
@@ -21,7 +21,7 @@ pub(crate) struct ImportGates {
 }
 
 impl ImportGates {
-    /// The gates as the running Hex reads them now.
+    /// The gates as the running Oolha reads them now.
     pub(crate) fn current() -> Self {
         Self {
             lab: crate::labs::meeting_import_cli(),
@@ -41,7 +41,7 @@ fn selected_model_installed() -> Result<(), String> {
         Ok(())
     } else {
         Err(format!(
-            "{} is not installed; install it in Hex or with `hex model install`",
+            "{} is not installed; install it in Oolha or with `hex model install`",
             model.name
         ))
     }

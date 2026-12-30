@@ -350,11 +350,11 @@ fn someone_the_app_comes_to_show_differently_is_written_again_under_their_key() 
         // Sam's tile is drawn before the app has his name.
         call(&[kit, tile(PRIYA, "Priya"), tile(SAM, "")]),
         call(&[kit, tile(PRIYA, "Priya"), tile(SAM, "Sam Ortiz")]),
-        // Priya renames herself, to a name Hex cleans...
+        // Priya renames herself, to a name Oolha cleans...
         call(&[kit, tile(PRIYA, "**Priya Nair**"), tile(SAM, "Sam Ortiz")]),
         // ...and the same name drawn another way is no change at all.
         call(&[kit, tile(PRIYA, " Priya  Nair "), tile(SAM, "Sam Ortiz")]),
-        // A name Hex cannot use is no name.
+        // A name Oolha cannot use is no name.
         call(&[kit, tile(PRIYA, "You"), tile(SAM, "Sam Ortiz")]),
         // The app works out late which tile is the user's.
         call(&[kit, tile(PRIYA, "You"), tile(SAM, "Sam Ortiz").local()]),

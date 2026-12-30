@@ -10,10 +10,10 @@ use rune::Tx;
 use super::labs::LabsLink;
 use super::{Pane, Ui};
 
-/// Longer links are ignored: they come from outside Hex.
+/// Longer links are ignored: they come from outside Oolha.
 const MAX_LINK: usize = 2048;
 
-/// The scheme this build registers: a test build's never opens the real Hex.
+/// The scheme this build registers: a test build's never opens the real Oolha.
 pub(crate) fn scheme() -> &'static str {
     if crate::app_paths::is_oolha() {
         "oolha"
@@ -146,7 +146,7 @@ pub(crate) fn open(ui: &mut Ui, target: Target, tx: &mut Tx) {
                     ui.select_pane(pane, tx);
                 }
                 _ => {
-                    tracing::warn!(pane = %name, "a settings link named no pane this Hex shows");
+                    tracing::warn!(pane = %name, "a settings link named no pane this Oolha shows");
                     super::show(ui, super::Destination::Settings, tx);
                 }
             }

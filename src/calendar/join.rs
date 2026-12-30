@@ -1,4 +1,4 @@
-//! The link Hex opens to join a calendar meeting's call. With Labs › Join
+//! The link Oolha opens to join a calendar meeting's call. With Labs › Join
 //! Meet with calendar account on, a Google Meet link names the event
 //! calendar's Google account as `authuser`, so a browser signed in to
 //! several accounts opens the call in that one. Google doesn't document an

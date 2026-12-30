@@ -79,7 +79,7 @@ impl Mode {
     pub(crate) fn chips(phone: bool) -> impl Iterator<Item = Mode> {
         [Mode::Area, Mode::Window, Mode::Screen]
             .into_iter()
-            // Wayland gives Hex no pointer to aim an area with yet.
+            // Wayland gives Oolha no pointer to aim an area with yet.
             .filter(|mode| cfg!(not(target_os = "linux")) || *mode != Mode::Area)
             .chain(phone.then_some(Mode::Iphone))
     }
@@ -197,7 +197,7 @@ pub(crate) enum Delivered {
     },
 }
 
-/// How a send the capsule asked to take back ended (Hex's router undo).
+/// How a send the capsule asked to take back ended (Oolha's router undo).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Undone {
     /// Taken back before the session saw it, or reverted.
@@ -223,7 +223,7 @@ pub(crate) enum Grant {
     Off,
     /// Allow was pressed: System Settings and its guide are open.
     Asked,
-    /// Granted, but Hex must restart to use it.
+    /// Granted, but Oolha must restart to use it.
     Restart,
     /// Granted: the next capture records.
     Ready,
@@ -233,7 +233,7 @@ pub(crate) enum Grant {
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Input {
     /// A capture (or the Screenshots picker) was refused for a permission
-    /// Hex lacks: the helper opens in its place, and its grant returns to
+    /// Oolha lacks: the helper opens in its place, and its grant returns to
     /// what asked.
     NeedsPermission(CaptureNeed, AskedBy),
     /// How that permission stands now, while the helper shows.
@@ -330,7 +330,7 @@ pub(crate) enum Action {
     /// The permission helper's Allow: macOS's prompt, or System Settings
     /// with the guide beside it.
     Allow(CaptureNeed),
-    /// The permission helper's Restart Hex.
+    /// The permission helper's Restart Oolha.
     Restart,
     /// Switch the recording's mode.
     Switch(Mode),
@@ -358,7 +358,7 @@ pub(crate) enum Action {
         key: String,
         target: String,
     },
-    /// Open Hex's Settings window directly to `Modal::RoutingRules`.
+    /// Open Oolha's Settings window directly to `Modal::RoutingRules`.
     OpenRules,
     /// Copy the capture to the clipboard again after a failed copy.
     Copy(std::path::PathBuf),
@@ -381,7 +381,7 @@ fn permission_done_for(need: CaptureNeed, grant: Grant, asked_by: AskedBy) -> Do
                 done.ask_keys = true;
             }
             Grant::Restart => {
-                done.why = Some(tr("restart Hex to start recording").into());
+                done.why = Some(tr("restart Oolha to start recording").into());
             }
             Grant::Off | Grant::Asked => {}
         }
@@ -540,7 +540,7 @@ pub(crate) struct Done {
     /// The capture shortcut opens the search from here: its keycaps sit
     /// on the chip ("Search ⌥⇧S").
     pub(crate) ask_keys: bool,
-    /// Draw `ask` as a filled pill button (Allow, Restart Hex, Try again)
+    /// Draw `ask` as a filled pill button (Allow, Restart Oolha, Try again)
     /// rather than plain text.
     pub(crate) ask_button: bool,
     /// Open: what's typed into the field, and the list under it.
@@ -828,7 +828,7 @@ impl Sent {
 /// What the pointer moving on the capsule changed.
 #[derive(Debug, Default, PartialEq)]
 pub(crate) struct Moved {
-    /// The keys the capsule takes from Hex's tap.
+    /// The keys the capsule takes from Oolha's tap.
     pub(crate) keys: bool,
     /// A countdown started or stopped holding: the ring stands still.
     pub(crate) held: bool,
@@ -1567,7 +1567,7 @@ mod tests {
         assert_eq!(flow.keys(), None);
     }
 
-    /// The search's field is a `TextEdit` fed by Hex's tap: typing inserts
+    /// The search's field is a `TextEdit` fed by Oolha's tap: typing inserts
     /// at the caret, Backspace takes one character (not one byte) back,
     /// and the caret follows the text.
     #[test]
@@ -1818,7 +1818,7 @@ mod tests {
             "taken back, the list opens"
         );
         // Escape never takes a send back or closes it, in the window or
-        // after it: it was never Hex's.
+        // after it: it was never Oolha's.
         for at in [1.0, 5.5] {
             let mut late = Flow::new();
             late.input(Input::Routed(rule()), 0.0);
@@ -2446,7 +2446,7 @@ mod tests {
         assert_eq!(recent.last().unwrap().why, "taken back");
     }
 
-    /// A queued send that went on a retry can't be taken back by Hex: it
+    /// A queued send that went on a retry can't be taken back by Oolha: it
     /// says so plainly, with no Undo and no Escape.
     #[test]
     fn a_retried_send_has_no_undo() {
@@ -3075,7 +3075,7 @@ mod tests {
     fn a_row_names_its_folder_only_beside_a_row_with_the_same_title() {
         let route = sessions(&[
             ("HOME", "home", "ses_1"),
-            ("Hex", "hex", "ses_2"),
+            ("Oolha", "hex", "ses_2"),
             ("home", "dotfiles", "ses_3"),
         ]);
         let mut flow = Flow::new();
@@ -3759,7 +3759,7 @@ mod tests {
         flow.input(
             Input::RuleMatch(Some(RuleMatch::App {
                 bundle_id: "anomaly.hex".into(),
-                name: "Hex".into(),
+                name: "Oolha".into(),
             })),
             0.0,
         );
@@ -3890,7 +3890,7 @@ mod tests {
         flow.input(
             Input::RuleMatch(Some(RuleMatch::App {
                 bundle_id: "anomaly.hex".into(),
-                name: "Hex".into(),
+                name: "Oolha".into(),
             })),
             0.0,
         );
@@ -4068,7 +4068,7 @@ mod tests {
         flow.input(Input::NeedsPermission(screen, AskedBy::Capture), 1.0);
         let shown = done(&flow, 1.0);
         assert_eq!(shown.lead, Lead::Warning);
-        assert_eq!(shown.text, "Hex needs Screen Recording");
+        assert_eq!(shown.text, "Oolha needs Screen Recording");
         assert_eq!(shown.why, None);
         assert_eq!(shown.ask.as_deref(), Some("Allow"));
         assert!(shown.ask_button);
@@ -4082,7 +4082,7 @@ mod tests {
         let waiting = done(&flow, 4.0);
         assert_eq!(
             waiting.why.as_deref(),
-            Some("turn Hex on in System Settings")
+            Some("turn Oolha on in System Settings")
         );
         // It waits a good while, and never folds under the pointer.
         flow.tick(60.0);
@@ -4093,9 +4093,9 @@ mod tests {
         assert_eq!(restart.text, "Screen Recording allowed");
         assert_eq!(
             restart.why.as_deref(),
-            Some("restart Hex to start annotating")
+            Some("restart Oolha to start annotating")
         );
-        assert_eq!(restart.ask.as_deref(), Some("Restart Hex"));
+        assert_eq!(restart.ask.as_deref(), Some("Restart Oolha"));
         assert!(restart.ask_button);
         assert_eq!(flow.click(Id::Ask, 62.0), vec![Action::Restart]);
 
@@ -4115,7 +4115,7 @@ mod tests {
             Input::NeedsPermission(CaptureNeed::Microphone, AskedBy::Capture),
             70.0,
         );
-        assert_eq!(done(&flow, 70.0).text, "Hex needs Microphone");
+        assert_eq!(done(&flow, 70.0).text, "Oolha needs Microphone");
         assert!(flow.tick(70.0 + PERMISSION_HOLD_S));
         assert_eq!(flow.pres(70.0 + PERMISSION_HOLD_S), Pres::Hidden);
         flow.input(Input::NeedsPermission(screen, AskedBy::Capture), 300.0);
@@ -4139,12 +4139,12 @@ mod tests {
             Input::NeedsPermission(screen, AskedBy::Screenshots { record: true }),
             1.0,
         );
-        assert_eq!(done(&flow, 1.0).text, "Hex needs Screen Recording");
+        assert_eq!(done(&flow, 1.0).text, "Oolha needs Screen Recording");
         flow.input(Input::Permission(screen, Grant::Restart), 2.0);
         let restart = done(&flow, 2.0);
         assert_eq!(
             restart.why.as_deref(),
-            Some("restart Hex to start recording")
+            Some("restart Oolha to start recording")
         );
         flow.input(Input::Permission(screen, Grant::Ready), 3.0);
         let ready = done(&flow, 3.0);
@@ -4177,7 +4177,7 @@ mod tests {
                 Input::NeedsPermission(screen, AskedBy::Screenshots { record }),
                 1.0,
             );
-            assert_eq!(done(&flow, 1.0).text, "Hex needs Screen Recording");
+            assert_eq!(done(&flow, 1.0).text, "Oolha needs Screen Recording");
             flow.input(Input::Permission(screen, Grant::Ready), 2.0);
             assert_eq!(flow.click(Id::Ask, 3.0), vec![action]);
             assert_eq!(flow.pres(3.0), Pres::Hidden, "the helper folds");

@@ -1,9 +1,9 @@
-//! Shortcuts that work while the Hex window is active.
+//! Shortcuts that work while the Oolha window is active.
 
 use super::super::{Entry, Ui};
 use super::keys;
 
-const GROUP: &str = "In Hex";
+const GROUP: &str = "In Oolha";
 
 pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
     rows.push(Entry::new(
@@ -58,7 +58,7 @@ pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
         rows.push(Entry::new(
             "shortcuts-hex-hide",
             GROUP,
-            "Hide Hex",
+            "Hide Oolha",
             "",
             keys::parts(&["⌘", "H"]),
             "hide hex window command h",
@@ -66,7 +66,7 @@ pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
         rows.push(Entry::new(
             "shortcuts-hex-quit",
             GROUP,
-            "Quit Hex",
+            "Quit Oolha",
             "",
             keys::parts(&["⌘", "Q"]),
             "quit exit hex command q",
@@ -75,7 +75,7 @@ pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
         rows.push(Entry::new(
             "shortcuts-hex-quit",
             GROUP,
-            "Quit Hex",
+            "Quit Oolha",
             "",
             keys::parts(&["Ctrl", "Q"]),
             "quit exit hex ctrl q",

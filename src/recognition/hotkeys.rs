@@ -593,7 +593,7 @@ impl Hotkeys {
         }
     }
 
-    /// Clears the active capture and answers any print-only recording that Hex
+    /// Clears the active capture and answers any print-only recording that Oolha
     /// itself ends without a transcript (a microphone loss, a suspended
     /// shortcut, a closed listener), so its command never waits for the cap.
     pub(super) fn fail_print(&mut self, why: &str) {

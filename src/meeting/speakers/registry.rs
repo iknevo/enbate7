@@ -20,14 +20,14 @@ pub enum CallApp<'a> {
     Site(&'a str),
 }
 
-/// Every call app Hex can read. An app known by several keys, as a desktop
+/// Every call app Oolha can read. An app known by several keys, as a desktop
 /// app and as a page, is listed under each.
 const ADAPTERS: &[(CallApp<'static>, &dyn CallAppAdapter)] = &[
     (CallApp::Bundle(slack::BUNDLE_ID), &slack::ADAPTER),
     (CallApp::Site(meet::SITE), &meet::ADAPTER),
 ];
 
-/// The adapter that reads `app`, when Hex can read it at all.
+/// The adapter that reads `app`, when Oolha can read it at all.
 pub fn adapter_for(app: CallApp<'_>) -> Option<&'static dyn CallAppAdapter> {
     registered(ADAPTERS, app)
 }
@@ -40,8 +40,8 @@ const CHROMIUM_BROWSERS: &[&str] = &[
     "com.brave.Browser",
 ];
 
-/// The call app Hex reads while the app with canonical id `bundle_id` holds
-/// the microphone, and its adapter: the app itself when Hex can read it, or
+/// The call app Oolha reads while the app with canonical id `bundle_id` holds
+/// the microphone, and its adapter: the app itself when Oolha can read it, or
 /// else, for a Chromium browser while `meet_app` is on, the Google Meet app it may
 /// have installed. Nothing when neither can be read.
 pub fn call_app_in(

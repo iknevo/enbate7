@@ -542,7 +542,7 @@ impl StreamErrorReporter {
     fn report(&self, error: cpal::Error) {
         // Only a stream on cpal's default-input handle: WASAPI reports a
         // default change as invalidation, yet the stream keeps capturing the
-        // old device. Hex switches once capture is idle rather than failing a
+        // old device. Oolha switches once capture is idle rather than failing a
         // recording. A resolved specific device gets no such report, so its
         // invalidation falls through as the failure it is.
         #[cfg(target_os = "windows")]

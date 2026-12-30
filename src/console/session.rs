@@ -208,7 +208,7 @@ fn tighten_private(path: &Path) -> Result<(), String> {
 
 #[cfg(not(unix))]
 fn tighten_private(_path: &Path) -> Result<(), String> {
-    // Windows inherits the per-user Application Support ACL, as Hex's local
+    // Windows inherits the per-user Application Support ACL, as Oolha's local
     // API discovery file does.
     Ok(())
 }

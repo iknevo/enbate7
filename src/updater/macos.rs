@@ -1,11 +1,11 @@
-//! macOS installs: a `Hex.app` this user can replace updates itself. The
+//! macOS installs: a `Oolha.app` this user can replace updates itself. The
 //! update ZIP is unpacked beside the installed bundle (same volume), its code
 //! signature must satisfy Anomaly's Developer ID requirement for
 //! `anomaly.hex` and be notarized, and on "Restart to update" (or quit) the
 //! two bundles swap atomically (`renamex_np` with `RENAME_SWAP`). The old
 //! bundle stays beside it until the new version launches and removes it; a
 //! newer release staged while one waits removes the folder of the one it
-//! replaces, so a Hex that runs for days keeps one folder, not one per build.
+//! replaces, so an Oolha that runs for days keeps one folder, not one per build.
 //! A read-only, translocated, or root-owned location links to the DMG instead
 //! of escalating. Administrators turn updates off with `DisableUpdates` in
 //! the `anomaly.hex` defaults domain.
@@ -47,7 +47,7 @@ impl Staged {
     }
 }
 
-/// The running `Hex.app`, when this executable is inside one.
+/// The running `Oolha.app`, when this executable is inside one.
 fn installed_bundle() -> Option<PathBuf> {
     let executable = std::env::current_exe().ok()?.canonicalize().ok()?;
     let bundle = executable.parent()?.parent()?.parent()?;
@@ -85,7 +85,7 @@ pub fn running_sha256() -> Option<String> {
     None
 }
 
-/// Hex replaces the bundle by renaming it inside its parent directory, so
+/// Oolha replaces the bundle by renaming it inside its parent directory, so
 /// both must be writable by this user, on a writable volume, and not a
 /// Gatekeeper App Translocation copy.
 fn replaceable(bundle: &Path) -> bool {
@@ -120,15 +120,15 @@ fn warn_unremoved(failures: Vec<staging::Failure>) {
         tracing::warn!(
             error = %failure.error,
             path = %failure.path.display(),
-            "could not remove an earlier Hex update"
+            "could not remove an earlier Oolha update"
         );
     }
 }
 
 /// Removes the unpacked updates a newer staged release replaced: every
 /// sibling with the staging prefix except the one `staged` unpacks into.
-/// Called once `staged` is the update Hex holds, so a newer build leaves one
-/// folder, not one per build, however long Hex runs.
+/// Called once `staged` is the update Oolha holds, so a newer build leaves one
+/// folder, not one per build, however long Oolha runs.
 pub fn remove_superseded(staged: &Staged) {
     let Some(folder) = staged.update.parent() else {
         return;
@@ -136,7 +136,7 @@ pub fn remove_superseded(staged: &Staged) {
     warn_unremoved(staging::remove_beside(&staged.installed, Some(folder)));
 }
 
-/// Removes an unpacked update Hex will not use: a check that finished after a
+/// Removes an unpacked update Oolha will not use: a check that finished after a
 /// quit had already installed the update it would have replaced.
 pub fn discard(staged: &Staged) {
     let Some(folder) = staged.update.parent() else {
@@ -146,19 +146,20 @@ pub fn discard(staged: &Staged) {
         tracing::warn!(
             error = %error,
             path = %folder.display(),
-            "could not remove an unused Hex update"
+            "could not remove an unused Oolha update"
         );
     }
 }
 
 pub fn stage(archive: &Path, version: &str) -> Result<Staged> {
-    let installed = installed_bundle().ok_or_else(|| eyre!("Hex is not running from Hex.app"))?;
+    let installed =
+        installed_bundle().ok_or_else(|| eyre!("Oolha is not running from Oolha.app"))?;
     let parent = installed
         .parent()
-        .ok_or_else(|| eyre!("Hex.app has no parent folder"))?;
+        .ok_or_else(|| eyre!("Oolha.app has no parent folder"))?;
     let staging = parent.join(format!("{PREFIX}{version}"));
     unpack(archive, &staging)?;
-    let update = staging.join("Hex.app");
+    let update = staging.join("Oolha.app");
     let result = verify_bundle(&update, version, REQUIREMENT);
     if let Err(error) = result {
         let _ = fs::remove_dir_all(&staging);
@@ -233,7 +234,7 @@ fn swap(staged: &Staged) -> Result<()> {
     // Both paths are NUL-terminated and outlive the call.
     if unsafe { libc::renamex_np(from.as_ptr(), to.as_ptr(), libc::RENAME_SWAP) } != 0 {
         return Err(std::io::Error::last_os_error())
-            .wrap_err("could not swap in the updated Hex.app");
+            .wrap_err("could not swap in the updated Oolha.app");
     }
     Ok(())
 }
@@ -252,7 +253,7 @@ pub fn restart_into(staged: &Staged) -> Result<()> {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .wrap_err("could not schedule the updated Hex")?;
+        .wrap_err("could not schedule the updated Oolha")?;
     Ok(())
 }
 
@@ -286,9 +287,9 @@ mod tests {
         assert!(status.success());
     }
 
-    /// A minimal ad-hoc signed `Hex.app` with `identifier` and `version`.
+    /// A minimal ad-hoc signed `Oolha.app` with `identifier` and `version`.
     fn bundle(root: &Path, identifier: &str, version: &str) -> PathBuf {
-        let bundle = root.join("Hex.app");
+        let bundle = root.join("Oolha.app");
         fs::create_dir_all(bundle.join("Contents/MacOS")).unwrap();
         fs::copy("/usr/bin/true", bundle.join("Contents/MacOS/hex")).unwrap();
         fs::write(
@@ -332,11 +333,11 @@ mod tests {
     #[test]
     fn the_swap_exchanges_bundles_and_launch_cleanup_removes_the_old_one() {
         let root = temporary("swap");
-        let installed = root.join("Hex.app");
+        let installed = root.join("Oolha.app");
         fs::create_dir_all(installed.join("Contents")).unwrap();
         fs::write(installed.join("Contents/version"), "old").unwrap();
         let staging = root.join(format!("{PREFIX}9.9.9"));
-        let update = staging.join("Hex.app");
+        let update = staging.join("Oolha.app");
         fs::create_dir_all(update.join("Contents")).unwrap();
         fs::write(update.join("Contents/version"), "new").unwrap();
 
@@ -361,16 +362,16 @@ mod tests {
     }
 
     /// A newer staged release replaces the earlier one, so only one folder
-    /// survives however many builds a long-running Hex stages.
+    /// survives however many builds a long-running Oolha stages.
     #[test]
     fn a_newer_staged_release_removes_the_folder_of_the_one_it_replaces() {
         let root = temporary("restage");
-        let installed = root.join("Hex.app");
+        let installed = root.join("Oolha.app");
         fs::create_dir_all(installed.join("Contents")).unwrap();
         let replaced = root.join(format!("{PREFIX}0.0.0-dev-1014"));
-        fs::create_dir_all(replaced.join("Hex.app/Contents")).unwrap();
+        fs::create_dir_all(replaced.join("Oolha.app/Contents")).unwrap();
         let staging = root.join(format!("{PREFIX}0.0.0-dev-1017"));
-        let update = staging.join("Hex.app");
+        let update = staging.join("Oolha.app");
         fs::create_dir_all(update.join("Contents")).unwrap();
 
         remove_superseded(&Staged {
@@ -388,7 +389,7 @@ mod tests {
     fn a_zip_unpacks_beside_the_bundle_and_replaces_older_staging() {
         let root = temporary("unpack");
         let app = bundle(&root.join("source"), BUNDLE_ID, "9.9.9");
-        let archive = root.join("Hex.zip");
+        let archive = root.join("Oolha.zip");
         let status = Command::new("/usr/bin/ditto")
             .args(["-c", "-k", "--keepParent"])
             .arg(&app)
@@ -401,7 +402,7 @@ mod tests {
         unpack(&archive, &staging).unwrap();
         assert!(!staging.join("stale").exists());
         verify_bundle(
-            &staging.join("Hex.app"),
+            &staging.join("Oolha.app"),
             "9.9.9",
             "identifier \"anomaly.hex\"",
         )
@@ -412,11 +413,11 @@ mod tests {
     #[test]
     fn translocated_and_read_only_locations_are_not_replaceable() {
         let root = temporary("replaceable");
-        let app = root.join("Hex.app");
+        let app = root.join("Oolha.app");
         fs::create_dir_all(&app).unwrap();
         assert!(replaceable(&app));
-        assert!(!replaceable(&root.join("AppTranslocation/x/Hex.app")));
-        assert!(!replaceable(Path::new("/System/Applications/Hex.app")));
+        assert!(!replaceable(&root.join("AppTranslocation/x/Oolha.app")));
+        assert!(!replaceable(Path::new("/System/Applications/Oolha.app")));
         let _ = fs::remove_dir_all(root);
     }
 }

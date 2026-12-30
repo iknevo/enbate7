@@ -25,7 +25,7 @@ use crate::app_settings::{HotkeyModifiers, ModifierSide};
 static CAPS_LOCK_DOWN: AtomicBool = AtomicBool::new(false);
 
 /// Whether the capture's hook keeps this Caps Lock event: a press while
-/// Hex's window is in front, then its repeats and its release, wherever
+/// Oolha's window is in front, then its repeats and its release, wherever
 /// focus went since. `held` is whether it kept the press this event
 /// belongs to. Other apps keep their Caps Lock while the recorder is open.
 fn keeps_caps_lock(is_down: bool, held: bool, foreground: impl FnOnce() -> bool) -> bool {
@@ -36,7 +36,7 @@ fn keeps_caps_lock(is_down: bool, held: bool, foreground: impl FnOnce() -> bool)
 /// numpad keys from the navigation keys they send with Num Lock off
 /// (`NUMPAD_DOWN`), whether or not the listener's hook runs (#815). It only
 /// watches, and every key goes on to the next hook, except Caps Lock pressed
-/// in Hex's window (`CAPS_LOCK_DOWN`). The thread must `pump`.
+/// in Oolha's window (`CAPS_LOCK_DOWN`). The thread must `pump`.
 pub(crate) struct NumpadWatch(HHOOK);
 
 impl NumpadWatch {
@@ -84,7 +84,7 @@ unsafe extern "system" fn numpad_hook(code: i32, wparam: WPARAM, lparam: LPARAM)
         if is_down || matches!(message, WM_KEYUP | WM_SYSKEYUP) {
             // SAFETY: a keyboard hook's lparam is a KBDLLHOOKSTRUCT.
             let event = unsafe { &*(lparam as *const KBDLLHOOKSTRUCT) };
-            // The listener's hook runs only while Hex listens, and this one
+            // The listener's hook runs only while Oolha listens, and this one
             // only while the window records, so both feed the shared state
             // the poll reads.
             note_left_control(LeftControl::of(event.vkCode, event.scanCode), is_down);
@@ -329,7 +329,7 @@ mod tests {
     fn the_recorder_keeps_a_whole_caps_lock_press_made_in_hexs_window() {
         let front = || true;
         let behind = || false;
-        // A press in Hex's window is kept, so the lock does not flip.
+        // A press in Oolha's window is kept, so the lock does not flip.
         assert!(keeps_caps_lock(true, false, front));
         // Its repeats and its release are kept wherever focus went.
         assert!(keeps_caps_lock(true, true, behind));

@@ -71,13 +71,15 @@ fn window(scene: &str, home: &std::path::Path, env: Option<cli::Environment>) ->
     rt
 }
 
-/// A Hex.app under `root`, a home, and the two system folders, none of them
+/// An Oolha.app under `root`, a home, and the two system folders, none of them
 /// this computer's.
 #[cfg(unix)]
 fn mac(root: &TempDir) -> (cli::Environment, std::path::PathBuf) {
     let home = root.path().join("home");
     let homebrew = root.path().join("homebrew");
-    let exe = root.path().join("Applications/Hex.app/Contents/MacOS/hex");
+    let exe = root
+        .path()
+        .join("Applications/Oolha.app/Contents/MacOS/hex");
     std::fs::create_dir_all(&home).unwrap();
     std::fs::create_dir_all(&homebrew).unwrap();
     std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
@@ -147,7 +149,7 @@ fn the_card_is_second_on_general_and_on_screen_when_the_window_opens() {
         }
     }
     for title in [
-        "Teach me about Hex and help me configure it",
+        "Teach me about Oolha and help me configure it",
         "Find misheard words in my history and add them to Vocabulary",
         "Summarize my last meeting",
         "Copies agent instructions with anoma.ly/hex/skill.md",
@@ -178,15 +180,15 @@ fn a_prompt_copies_its_words_and_says_copied() {
     }
     assert_eq!(
         Prompt::Teach.text(),
-        "Read https://anoma.ly/hex/skill.md and run `hex status --json` and `hex settings list --json`, then teach me what Hex can do and help me configure it for how I work."
+        "Read https://anoma.ly/hex/skill.md and run `hex status --json` and `hex settings list --json`, then teach me what Oolha can do and help me configure it for how I work."
     );
     assert_eq!(
         Prompt::Vocabulary.text(),
-        "Read my recent Hex dictation history (`hex history --since 7d --json`), find any words or names it keeps mishearing, and add them to my Hex vocabulary using `hex vocabulary add`."
+        "Read my recent Oolha dictation history (`hex history --since 7d --json`), find any words or names it keeps mishearing, and add them to my Oolha vocabulary using `hex vocabulary add`."
     );
     assert_eq!(
         Prompt::Meeting.text(),
-        "Read my most recent Hex meeting (`hex meetings show latest`) and summarize the key decisions and action items."
+        "Read my most recent Oolha meeting (`hex meetings show latest`) and summarize the key decisions and action items."
     );
 }
 
@@ -323,7 +325,7 @@ fn the_label_line_names_what_is_left_to_install() {
     let foreign = with(Fixture::Ready, OwnedByAnother);
     assert_eq!(foreign.next_step(), None);
     assert_eq!(foreign.ready_label(), None);
-    // A skill managed through a symlink is never Hex's to write.
+    // A skill managed through a symlink is never Oolha's to write.
     let mut linked = AgentCard::fixture(Fixture::Ready);
     linked.statuses[0].skill = SkillState::Outdated;
     linked.statuses[0].linked = true;
@@ -383,7 +385,7 @@ fn one_press_leaves_another_program_s_hex_and_still_writes_the_skill() {
     let mut rt = window("mac-settings", &home, Some(env));
     assert!(
         shows(&rt, "Install skill"),
-        "the link isn't Hex's to make, so the button doesn't offer it"
+        "the link isn't Oolha's to make, so the button doesn't offer it"
     );
     tap(&mut rt, "agent-install");
     assert_eq!(
@@ -653,7 +655,7 @@ fn the_sheet_s_header_offers_everything_left_or_says_ready() {
         "the link is an install"
     );
     // A skill managed elsewhere and an agent that isn't here are never
-    // Hex's to write.
+    // Oolha's to write.
     let mut linked = AgentCard::fixture(Fixture::Ready);
     for status in &mut linked.statuses {
         status.skill = SkillState::Outdated;
@@ -744,7 +746,7 @@ fn each_row_of_the_sheet_is_named_and_says_its_state() {
         "Owned by another program: ~/.local/bin/hex"
     );
     assert!(shows(&foreign, "Owned by another program") && shows(&foreign, "~/.local/bin/hex"));
-    // Hex's own link in a folder PATH doesn't name: the row warns in place
+    // Oolha's own link in a folder PATH doesn't name: the row warns in place
     // of calling it installed.
     let mut off_path = AgentCard::fixture(Fixture::Foreign);
     off_path.cli.as_mut().unwrap().state = cli::State::Installed;

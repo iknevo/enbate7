@@ -340,7 +340,7 @@ spellings, and replies `changed: false` when there are none.
 
 `quit` and `restart` without `--force` are refused with `busy` when the
 listener doesn't answer whether it's recording; no listener, or one waiting for
-setup, counts as idle. On Linux a Oolha its systemd unit runs restarts through
+setup, counts as idle. On Linux an Oolha its systemd unit runs restarts through
 the unit (after writing this desktop's `session.env`); elsewhere `restart`
 waits for the old Oolha to drain and exit, then runs `hex start`.
 
@@ -354,7 +354,7 @@ quit from its window or tray.
 `model install` with Oolha running downloads in the background, as Settings
 does; with no Oolha running it downloads here (on macOS through an embedded
 service, as `hex transcribe` does) and then selects the model, printing progress (the source-install step `hex model
-install`). A Oolha that starts while the download runs makes the switch instead.
+install`). An Oolha that starts while the download runs makes the switch instead.
 `model status`, `devices`, `check`, and `model transcribe` are local tools on Linux
 and Windows and take the selected model unless one is named; macOS answers
 `unsupported`.
@@ -879,7 +879,7 @@ it all or none: undeclared settings keep their values, and dependent keys may
 come in any order. `transcription.model` and `transcription.language` are
 selected, never downloaded. With Oolha running the values are saved and adopted
 live as `set`; with it stopped they are written to `settings.json` under the
-service lock (Linux), waiting up to 35 s for a Oolha that holds it.
+service lock (Linux), waiting up to 35 s for an Oolha that holds it.
 
 On macOS, Windows, and Linux on X11, `keyboard_model_switching.enabled` opts
 into switching the shared speech-model picker on keyboard input-source changes.

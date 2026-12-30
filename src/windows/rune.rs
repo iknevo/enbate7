@@ -1,4 +1,4 @@
-//! Hex on Windows: one tray process per login session.
+//! Oolha on Windows: one tray process per login session.
 //!
 //! - The main thread runs Rune's event loop and the window; the Rune tray
 //!   runs on its own thread.
@@ -81,11 +81,11 @@ pub(crate) enum Request {
     SwapModel,
     /// The window saved `settings.json`; adopt it.
     ReloadSettings,
-    /// The tray's Enable / Disable Hex.
+    /// The tray's Enable / Disable Oolha.
     ToggleListening,
     /// The tray's Paste last dictation, into the app its menu covered.
     PasteLast,
-    /// The window's Quit Hex: stop the listener, then end the app.
+    /// The window's Quit Oolha: stop the listener, then end the app.
     Quit,
     /// Wakes the runtime loop after a window visibility transition so its poll
     /// cadence adjusts immediately.
@@ -158,7 +158,7 @@ impl RuntimeHandle {
     pub(crate) fn send(&self, request: Request) -> Result<()> {
         self.requests
             .send(request)
-            .map_err(|_| eyre!("Hex's runtime stopped"))
+            .map_err(|_| eyre!("Oolha's runtime stopped"))
     }
 
     pub(crate) fn published(&self) -> Option<Arc<Published>> {
@@ -194,11 +194,11 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 
 pub fn open(event_path: PathBuf, shutdown: &'static AtomicBool, start_hidden: bool) -> Result<()> {
     // Rune ends a quitting app with `_exit` unless it is told an app has work
-    // after the loop. Hex does: the teardown below stops a meeting recording
+    // after the loop. Oolha does: the teardown below stops a meeting recording
     // and joins its workers.
     rune::orderly_exit();
     if let Err(error) = crate::windows::login_item::follow_current_version() {
-        tracing::warn!(%error, "could not point Launch at login at this version of Hex");
+        tracing::warn!(%error, "could not point Launch at login at this version of Oolha");
     }
     let Some(instance) = crate::windows::app::AppInstance::claim(start_hidden)? else {
         return Ok(());
@@ -261,7 +261,7 @@ pub fn open(event_path: PathBuf, shutdown: &'static AtomicBool, start_hidden: bo
     };
     let tray = match added_tray {
         Ok(tray) => {
-            // Closing gives the window and its swapchain back, so a Hex sitting
+            // Closing gives the window and its swapchain back, so an Oolha sitting
             // in the tray holds no Direct3D window and never passes for a game
             // to capture tools such as NVIDIA's Instant Replay (#1308). Opening
             // it again makes both, where the window was and at its size.
@@ -272,10 +272,10 @@ pub fn open(event_path: PathBuf, shutdown: &'static AtomicBool, start_hidden: bo
             };
             Some(Arc::new(tray))
         }
-        // Without a tray, closing the window quits: Hex must not run on
+        // Without a tray, closing the window quits: Oolha must not run on
         // with no way back to it.
         Err(error) => {
-            tracing::warn!(%error, "Windows system tray is unavailable; closing Hex will quit");
+            tracing::warn!(%error, "Windows system tray is unavailable; closing Oolha will quit");
             None
         }
     };
@@ -288,7 +288,7 @@ pub fn open(event_path: PathBuf, shutdown: &'static AtomicBool, start_hidden: bo
             shared: shared.clone(),
             history: history.clone(),
         })
-        .map_err(|_| eyre!("the Hex runtime already started"))?;
+        .map_err(|_| eyre!("the Oolha runtime already started"))?;
     let (control_calls, control_receiver) = mpsc::sync_channel(8);
     let (dictation_controls, dictations) = mpsc::sync_channel(8);
     let processing = crate::dictation::modes::ProcessingState::from_settings(&settings);
@@ -350,7 +350,7 @@ pub fn open(event_path: PathBuf, shutdown: &'static AtomicBool, start_hidden: bo
     crate::desktop::process_exit::begin_quitting();
     crate::desktop::process_exit::arm_windows_deadline(if result.is_ok() { 0 } else { 1 });
     if result.is_ok() {
-        // A frame reached the screen, or Hex quit cleanly: this launch's GPU
+        // A frame reached the screen, or Oolha quit cleanly: this launch's GPU
         // works. A failed start is neither, and keeps the marker so the next
         // launch draws on the high-performance GPU.
         crate::windows::gpu_fallback::disarm();
@@ -365,12 +365,12 @@ pub fn open(event_path: PathBuf, shutdown: &'static AtomicBool, start_hidden: bo
     drop(local_api);
     drop(tray);
     if let Err(error) = &result {
-        tracing::error!(%error, "the Hex window failed");
+        tracing::error!(%error, "the Oolha window failed");
     }
-    result.map_err(|error| eyre!("the Hex window failed: {error}"))
+    result.map_err(|error| eyre!("the Oolha window failed: {error}"))
 }
 
-/// Hex is ending: Rune runs this before the loop ends, including from Windows'
+/// Oolha is ending: Rune runs this before the loop ends, including from Windows'
 /// `WM_QUERYENDSESSION` and `WM_ENDSESSION` (also for a windowless launch),
 /// which may end the process before `app.run()` returns. Clear the GPU draw
 /// marker now, so a logoff or shutdown isn't read as a crash while drawing.
@@ -381,7 +381,7 @@ fn quit_hook(_: &mut Ui, _: &mut rune::Tx) {
 }
 
 /// Names the main thread, which runs Rune's event loop and draws, so
-/// profilers and debuggers tell it from Hex's other threads (which the
+/// profilers and debuggers tell it from Oolha's other threads (which the
 /// standard library names when they start).
 fn name_ui_thread() {
     use windows_sys::Win32::System::Threading::{GetCurrentThread, SetThreadDescription};
@@ -533,7 +533,7 @@ struct WindowsControl {
     window: Mutex<rune::AppHandle<Ui>>,
 }
 
-/// Lets the local API write the reply before Hex quits.
+/// Lets the local API write the reply before Oolha quits.
 const QUIT_GRACE: Duration = Duration::from_millis(250);
 
 impl WindowsControl {
@@ -554,12 +554,12 @@ impl WindowsControl {
         let listener = lock(&self.shared.listener).clone().ok_or_else(|| {
             ControlError::new(
                 "not-ready",
-                "Hex is not listening; turn it on in the tray or the window",
+                "Oolha is not listening; turn it on in the tray or the window",
             )
         })?;
         listener
             .send(command)
-            .map_err(|_| ControlError::new("busy", "Hex's listener stopped; try again"))?;
+            .map_err(|_| ControlError::new("busy", "Oolha's listener stopped; try again"))?;
         crate::windows::dictation::wake();
         Ok(())
     }
@@ -570,7 +570,7 @@ impl crate::control::host::Host for WindowsControl {
         let published = self
             .runtime
             .published()
-            .ok_or_else(|| ControlError::new("not-ready", "Hex is starting; try again"))?;
+            .ok_or_else(|| ControlError::new("not-ready", "Oolha is starting; try again"))?;
         Ok(crate::control::host::HostState {
             settings: published.settings.clone(),
             listener: published.listener.clone(),
@@ -683,7 +683,7 @@ impl crate::control::host::Host for WindowsControl {
         })
     }
 
-    /// `hex restart` opens Hex again once this one has gone.
+    /// `hex restart` opens Oolha again once this one has gone.
     fn quit(&self, _restart: bool) -> std::result::Result<(), ControlError> {
         let runtime = self.runtime.clone();
         std::thread::spawn(move || {
@@ -722,7 +722,7 @@ impl crate::control::host::Host for WindowsControl {
             } => capture::send_capture(&capture, to, always),
             C::ScrawlCaptureUndo => {
                 capture::send_to_listener(CaptureControl::Command(CaptureCommand::Undo))
-                    .map(|()| ControlReply::done("Asked Hex to take the newest send back"))
+                    .map(|()| ControlReply::done("Asked Oolha to take the newest send back"))
                     .map_err(|error| ControlError::new("not-ready", format!("{error:#}")))
             }
             C::ScrawlCaptureRoute { capture, ask_jev } => {
@@ -840,7 +840,7 @@ struct Caption {
     system_dark: bool,
 }
 
-/// Identifies Hex's caption subclass among any others on the window.
+/// Identifies Oolha's caption subclass among any others on the window.
 const CAPTION_SUBCLASS: usize = 1;
 
 /// Blends the native title bar into the window: DWM paints the caption the

@@ -17,12 +17,12 @@ fn rune_options() -> rune::login_item::LoginItemOptions {
 }
 
 /// Return the Windows startup status, including `RequiresApproval` when the
-/// user disabled Hex in Task Manager or Windows Startup Apps.
+/// user disabled Oolha in Task Manager or Windows Startup Apps.
 pub fn status() -> LoginItemStatus {
     from_rune(rune::login_item::status_with(&rune_options()))
 }
 
-/// Register or unregister Hex for Windows startup and return the resulting
+/// Register or unregister Oolha for Windows startup and return the resulting
 /// status (including `RequiresApproval` when blocked in Startup Apps).
 pub fn set_status(enabled: bool) -> Result<LoginItemStatus> {
     rune::login_item::set_enabled_with(enabled, &rune_options())
@@ -43,11 +43,11 @@ fn is_registered() -> Result<bool> {
     match key.get_value::<String, _>(VALUE_NAME) {
         Ok(_) => Ok(true),
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(false),
-        Err(error) => Err(error).wrap_err("could not read the Hex startup registration"),
+        Err(error) => Err(error).wrap_err("could not read the Oolha startup registration"),
     }
 }
 
-/// Return whether Hex is registered and approved to launch at Windows login.
+/// Return whether Oolha is registered and approved to launch at Windows login.
 pub fn is_enabled() -> Result<bool> {
     Ok(is_registered()? && status() == LoginItemStatus::Enabled)
 }
@@ -59,10 +59,13 @@ pub fn repoint(executable: &Path) -> Result<()> {
     if !is_registered()? {
         return Ok(());
     }
-    write_startup_command(executable, "could not repoint the Hex startup registration")
+    write_startup_command(
+        executable,
+        "could not repoint the Oolha startup registration",
+    )
 }
 
-/// Points Launch at login at this Hex when it starts another version of the
+/// Points Launch at login at this Oolha when it starts another version of the
 /// same managed install. Setup and install-windows.ps1 switch
 /// `current-version` without touching the Run value, which names a
 /// version's `hex.exe`, so after a manual upgrade signing in started the
@@ -81,9 +84,9 @@ pub fn follow_current_version() -> Result<()> {
     let command = match key.get_value::<String, _>(VALUE_NAME) {
         Ok(command) => command,
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
-        Err(error) => return Err(error).wrap_err("could not read the Hex startup registration"),
+        Err(error) => return Err(error).wrap_err("could not read the Oolha startup registration"),
     };
-    let executable = std::env::current_exe().wrap_err("could not locate the Hex executable")?;
+    let executable = std::env::current_exe().wrap_err("could not locate the Oolha executable")?;
     let support = crate::app_paths::support_dir()?;
     let current = std::fs::read_to_string(support.join("current-version")).ok();
     if !starts_another_version(&command, &executable, &support, current.as_deref()) {
@@ -91,11 +94,11 @@ pub fn follow_current_version() -> Result<()> {
     }
     write_startup_command(
         &executable,
-        "could not repoint the Hex startup registration",
+        "could not repoint the Oolha startup registration",
     )?;
     tracing::info!(
         previous = %command,
-        "pointed Launch at login at this version of Hex"
+        "pointed Launch at login at this version of Oolha"
     );
     Ok(())
 }
@@ -148,8 +151,8 @@ mod tests {
     #[test]
     fn startup_command_quotes_paths_with_spaces() {
         assert_eq!(
-            startup_command(Path::new(r"C:\Program Files\Hex\hex.exe")),
-            r#""C:\Program Files\Hex\hex.exe" app --hidden"#
+            startup_command(Path::new(r"C:\Program Files\Oolha\hex.exe")),
+            r#""C:\Program Files\Oolha\hex.exe" app --hidden"#
         );
     }
 

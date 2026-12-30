@@ -1,7 +1,7 @@
 //! `hex completions <shell>`: a completion script for `hex`, generated at
 //! runtime from the same clap definitions the CLI parses, so it stays in sync
 //! with every command and flag instead of being written out by hand. It works
-//! with Hex running or stopped.
+//! with Oolha running or stopped.
 
 use std::io::Write;
 

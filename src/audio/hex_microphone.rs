@@ -547,9 +547,9 @@ const INSTALLED_DRIVER_PATH: &str = "/Library/Audio/Plug-Ins/HAL/HexMicrophone.d
 const EXPECTED_DRIVER_BUNDLE_ID: &str = "anomaly.hex.microphone.driver";
 /// A Developer ID application from Anomaly's team (`5NZ4Q7NXJ4`) named
 /// `anomaly.hex.microphone.driver`: what `app/update-requirement.txt`
-/// requires of `Hex.app`, minus `notarized`, since notarization is the
+/// requires of `Oolha.app`, minus `notarized`, since notarization is the
 /// app's and a nested plug-in has no ticket of its own. The release build
-/// signs the driver with the same identity it signs `Hex.app` with.
+/// signs the driver with the same identity it signs `Oolha.app` with.
 const DRIVER_REQUIREMENT: &str = include_str!("../../app/driver-requirement.txt");
 
 /// Fixed AppleScript for driver installation. Nothing from the machine is
@@ -679,7 +679,7 @@ fn validate_driver_bundle(bundle_dir: &std::path::Path) -> Result<String, String
 /// Where an installable `HexMicrophone.driver` is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum DriverLocation {
-    /// A copy inside an `Hex.app` bundle.
+    /// A copy inside an `Oolha.app` bundle.
     Bundle,
     /// `scripts/build-hex-microphone-driver.sh`'s output in the user's cache,
     /// which any process running as this user may replace.
@@ -690,7 +690,7 @@ enum DriverLocation {
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum DriverCandidate {
     Missing,
-    /// Present, but Hex will not install it, and why.
+    /// Present, but Oolha will not install it, and why.
     Invalid(String),
     Installable,
 }
@@ -718,7 +718,7 @@ fn driver_signature_requirement() -> &'static str {
     }
 }
 
-/// Checks the bundle the way the updater checks a downloaded `Hex.app`
+/// Checks the bundle the way the updater checks a downloaded `Oolha.app`
 /// (`codesign --verify --deep --strict -R`), before the admin prompt copies
 /// it into the HAL folder.
 #[cfg(target_os = "macos")]
@@ -793,12 +793,12 @@ fn driver_candidate_paths() -> Vec<(DriverLocation, PathBuf)> {
     }
     paths.push((
         DriverLocation::Bundle,
-        PathBuf::from("/Applications/Hex.app/Contents/Library/HexMicrophone.driver"),
+        PathBuf::from("/Applications/Oolha.app/Contents/Library/HexMicrophone.driver"),
     ));
     paths
 }
 
-/// The `Contents` folder of the `Hex.app` this executable runs from, if it
+/// The `Contents` folder of the `Oolha.app` this executable runs from, if it
 /// runs from one: a `.app` bundle with an `Info.plist`, never just any two
 /// folders up from the executable.
 fn running_bundle_contents() -> Option<PathBuf> {
@@ -817,7 +817,7 @@ fn running_bundle_contents() -> Option<PathBuf> {
 ///
 /// A bundle copy that is present but unusable fails the install instead of
 /// falling through: the cache is user-writable, so a damaged or tampered
-/// in-bundle driver must never make Hex install a different one with
+/// in-bundle driver must never make Oolha install a different one with
 /// administrator privileges. A shipped (stable or dev channel) build never
 /// installs the cache at all.
 fn select_driver_candidate(
@@ -845,10 +845,10 @@ fn select_driver_candidate(
         Some(reason) => Err(format!(
             "The cached HexMicrophone.driver is not installable: {reason}"
         )),
-        None if shipped => Err("Bundled HexMicrophone.driver was not found in Hex.app".into()),
-        None => {
-            Err("HexMicrophone.driver was not found in Hex.app or ~/Library/Caches/hex-mic".into())
-        }
+        None if shipped => Err("Bundled HexMicrophone.driver was not found in Oolha.app".into()),
+        None => Err(
+            "HexMicrophone.driver was not found in Oolha.app or ~/Library/Caches/hex-mic".into(),
+        ),
     }
 }
 
@@ -867,7 +867,7 @@ fn driver_candidates(
 }
 
 /// The driver bundle `install_driver_async` copies into the HAL folder, or why
-/// there is none Hex will install. This is the one path that checks code
+/// there is none Oolha will install. This is the one path that checks code
 /// signatures, on the install worker and before the admin prompt.
 fn bundled_driver_path() -> Result<PathBuf, String> {
     let shipped = shipped_build();
@@ -1730,7 +1730,7 @@ mod tests {
 
     #[test]
     fn a_shipped_build_installs_only_a_valid_bundle_copy() {
-        let bundle = PathBuf::from("/Applications/Hex.app/Contents/Library/HexMicrophone.driver");
+        let bundle = PathBuf::from("/Applications/Oolha.app/Contents/Library/HexMicrophone.driver");
         let cache = PathBuf::from("/Users/example/Library/Caches/hex-mic/HexMicrophone.driver");
         let select = |candidates: Vec<(DriverLocation, PathBuf, DriverCandidate)>, shipped| {
             select_driver_candidate(candidates, shipped)
@@ -1766,7 +1766,7 @@ mod tests {
             true,
         )
         .unwrap_err();
-        assert!(error.contains("not found in Hex.app"), "{error}");
+        assert!(error.contains("not found in Oolha.app"), "{error}");
         // A bundle copy that is there but does not validate fails the install
         // rather than falling through to the cache, in any build.
         for shipped in [true, false] {

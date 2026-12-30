@@ -68,7 +68,7 @@ impl Prompt {
     /// What the person would say, in their language.
     fn title(self) -> &'static str {
         match self {
-            Self::Teach => tr("Teach me about Hex and help me configure it"),
+            Self::Teach => tr("Teach me about Oolha and help me configure it"),
             Self::Vocabulary => tr("Find misheard words in my history and add them to Vocabulary"),
             Self::Meeting => tr("Summarize my last meeting"),
         }
@@ -92,13 +92,13 @@ impl Prompt {
     pub(super) const fn text(self) -> &'static str {
         match self {
             Self::Teach => {
-                "Read https://anoma.ly/hex/skill.md and run `hex status --json` and `hex settings list --json`, then teach me what Hex can do and help me configure it for how I work."
+                "Read https://anoma.ly/hex/skill.md and run `hex status --json` and `hex settings list --json`, then teach me what Oolha can do and help me configure it for how I work."
             }
             Self::Vocabulary => {
-                "Read my recent Hex dictation history (`hex history --since 7d --json`), find any words or names it keeps mishearing, and add them to my Hex vocabulary using `hex vocabulary add`."
+                "Read my recent Oolha dictation history (`hex history --since 7d --json`), find any words or names it keeps mishearing, and add them to my Oolha vocabulary using `hex vocabulary add`."
             }
             Self::Meeting => {
-                "Read my most recent Hex meeting (`hex meetings show latest`) and summarize the key decisions and action items."
+                "Read my most recent Oolha meeting (`hex meetings show latest`) and summarize the key decisions and action items."
             }
         }
     }
@@ -111,13 +111,13 @@ pub(super) enum Copied {
     Mcp,
 }
 
-/// The card's state: every agent's hex skill and, where Hex makes it, the
+/// The card's state: every agent's hex skill and, where Oolha makes it, the
 /// hex link.
 #[derive(Default)]
 pub(super) struct AgentCard {
     /// Where the agents' folders are. None in a scene, which reads no disk.
     paths: Option<agent_install::Paths>,
-    /// The link's surroundings, where Hex links hex itself (macOS). None in
+    /// The link's surroundings, where Oolha links hex itself (macOS). None in
     /// a scene, and where the installer puts hex on PATH (Linux, Windows).
     env: Option<cli::Environment>,
     /// The home folder a row's path reads from as `~`: this computer's, or
@@ -175,7 +175,7 @@ impl AgentCard {
             .filter(|status| status.found && !status.linked && status.skill != SkillState::Current)
     }
 
-    /// How many agents read this Hex's skill.
+    /// How many agents read this Oolha's skill.
     fn ready_agents(&self) -> usize {
         self.statuses
             .iter()
@@ -236,7 +236,7 @@ impl AgentCard {
     }
 
     /// The status the label line shows once nothing is left to install.
-    /// None while another program's hex stands where Hex's link would: the
+    /// None while another program's hex stands where Oolha's link would: the
     /// sheet says so, and the line only offers it.
     fn ready_label(&self) -> Option<String> {
         if self.cli_state() == Some(cli::State::OwnedByAnother) {
@@ -249,7 +249,7 @@ impl AgentCard {
         })
     }
 
-    /// Links hex where Hex links it, then writes the skill for every agent
+    /// Links hex where Oolha links it, then writes the skill for every agent
     /// found here, and reads both again.
     fn install_all(&mut self) {
         self.error = None;
@@ -280,7 +280,7 @@ impl AgentCard {
         match cli::install(env) {
             Ok(status) => self.cli = Some(status),
             Err(cli::LinkError::Translocation) => {
-                self.cli_error = Some(tr("Move Hex to Applications first").to_owned());
+                self.cli_error = Some(tr("Move Oolha to Applications first").to_owned());
             }
             Err(cli::LinkError::Io(error)) => self.cli_error = Some(error),
         }

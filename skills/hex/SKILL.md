@@ -1,11 +1,11 @@
 ---
 name: hex
-description: Read Hex's local dictation history and meeting transcripts, or drive Hex dictation, settings, vocabulary, and models from the command line. Use when asked what was said in a meeting, for a transcript or notes, to search past dictations, to teach Hex a name it mishears, or to install, configure, and manage Hex. Everything is local; Hex has no cloud API.
+description: Read Oolha's local dictation history and meeting transcripts, or drive Oolha dictation, settings, vocabulary, and models from the command line. Use when asked what was said in a meeting, for a transcript or notes, to search past dictations, to teach Oolha a name it mishears, or to install, configure, and manage Oolha. Everything is local; Oolha has no cloud API.
 ---
 
-# Hex
+# Oolha
 
-Hex is a local voice appliance for macOS, Windows, and Linux: dictation, no-bot
+Oolha is a local voice appliance for macOS, Windows, and Linux: dictation, no-bot
 meeting transcription, screen capture, and a read-only MCP server. The `hex`
 command reads files on this machine. It never sends audio or text anywhere.
 
@@ -19,17 +19,17 @@ hex --version
 hex status --json
 ```
 
-`hex status --json` names what Hex is doing and the OS's capabilities. On a
-Mac, Hex links `hex` into `/opt/homebrew/bin`, `/usr/local/bin`, or
+`hex status --json` names what Oolha is doing and the OS's capabilities. On a
+Mac, Oolha links `hex` into `/opt/homebrew/bin`, `/usr/local/bin`, or
 `~/.local/bin` the first time it launches, and General › Control with an agent
 does it on request. If `hex` is still missing, the app may be installed
 without the link:
 
 ```sh
-ln -s /Applications/Hex.app/Contents/MacOS/hex ~/.local/bin/hex
+ln -s /Applications/Oolha.app/Contents/MacOS/hex ~/.local/bin/hex
 ```
 
-Linux and Windows installs put it on the PATH. Do not install Hex unless the
+Linux and Windows installs put it on the PATH. Do not install Oolha unless the
 person asks; read-only commands need no running app.
 
 ## Read meetings
@@ -73,9 +73,9 @@ an explicit request: `hex history clear --yes` is permanent.
 
 ## Manage vocabulary
 
-Vocabulary is the list of names and terms Hex should spell right: people,
+Vocabulary is the list of names and terms Oolha should spell right: people,
 products, projects. A term can carry "sounds like" spellings, which are what a
-transcript shows when Hex mishears it. These commands go through the running
+transcript shows when Oolha mishears it. These commands go through the running
 app, which saves the change as an edit in its window would.
 
 ```sh
@@ -98,20 +98,20 @@ hex vocabulary remove OpenCode
   `--sounds-like`. One odd transcript is not a pattern.
 - A name can sound exactly like an ordinary word ("Synter" heard as
   "center"). History then shows the word often, mostly in its real sense, so
-  count only the uses where the person meant the name. Hex replaces every
+  count only the uses where the person meant the name. Oolha replaces every
   listed spelling wherever it appears, so listing "center" also turns each real
   "center" into "Synter". List a common word only when the name comes up far
   more than the word, and ask the person first. A spelling the person almost
   never means ("sinter") costs little to list.
 - Say what you added. Don't remove or respell a term the person didn't name.
-- Hex has to be running: without it these exit 3 with `not-running`. Start it
+- Oolha has to be running: without it these exit 3 with `not-running`. Start it
   with `hex start` only if the person asks.
 
 ## MCP for apps without a shell
 
 An agent with a shell should run `hex`: it does everything on this page. For a
 client without one (Claude Desktop, Cursor), the MCP server reads meetings
-through typed tools and never starts Hex.
+through typed tools and never starts Oolha.
 
 OpenCode, `opencode.json`:
 
@@ -139,7 +139,7 @@ https://anoma.ly/hex/mcp.
 
 ## Read a screen capture
 
-Hex Annotate captures someone's screen while they talk, click, and draw red
+Oolha Annotate captures someone's screen while they talk, click, and draw red
 marks, as a `.hexannotation` folder: read `summary.md` first, then
 `contact-sheet.webp` and `frames/`; `annotation.json` holds every word, mark,
 and click. Run `hex annotate list` for the newest captures first. With Labs ›
@@ -190,9 +190,9 @@ no speech was heard; nothing is printed.
 
 ## Rules
 
-- Never upload or copy Hex audio, transcripts, or history to another service
+- Never upload or copy Oolha audio, transcripts, or history to another service
   unless the person asks for that exact transfer.
 - Never delete meetings, clear history, or change retention on your own.
 - Say when a transcript is machine recognition, and quote the meeting id and
   time range with any excerpt.
-- A read command never launches Hex. Don't start it just to read.
+- A read command never launches Oolha. Don't start it just to read.

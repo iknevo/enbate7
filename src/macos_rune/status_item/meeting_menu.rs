@@ -75,7 +75,7 @@ pub(super) fn meeting_menu(
             let mut status = format!("{} · {} · {elapsed}", tr("Recording"), menu_title(title));
             // Labs › Mute the microphone while recording says so in place of
             // the silence warning, which the microphone's own track no longer
-            // shows while Hex leaves it out.
+            // shows while Oolha leaves it out.
             let muted = crate::meeting::microphone_muted();
             if muted {
                 status.push_str(" · ");

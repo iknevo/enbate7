@@ -910,7 +910,7 @@ fn with_style(
     processed
 }
 
-/// One generation's text and the model that wrote it, when Hex named one
+/// One generation's text and the model that wrote it, when Oolha named one
 /// (`None` when OpenCode's own default model answered).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Generated {
@@ -1043,7 +1043,7 @@ fn observed(
 
 /// What a processing log line names for the model that ran: the named model
 /// that answered, or on failure the one the request asked for; OpenCode's own
-/// default when no model was named and it answered; and Hex's automatic
+/// default when no model was named and it answered; and Oolha's automatic
 /// choice when no named model answered at all.
 fn model_label(observation: &ProcessingObservation) -> &str {
     match observation.model.as_deref() {
@@ -1054,7 +1054,7 @@ fn model_label(observation: &ProcessingObservation) -> &str {
 }
 
 /// What a processing log line names when the request named no model and
-/// Hex's automatic ranked choice had no model answer.
+/// Oolha's automatic ranked choice had no model answer.
 const AUTOMATIC_MODEL: &str = "automatic";
 
 /// What a processing log line names when the request asked for no model:
@@ -1082,7 +1082,7 @@ pub struct ModelCatalog {
 }
 
 impl ModelCatalog {
-    /// Whether an unset model key gets Hex's own ranked pick instead of
+    /// Whether an unset model key gets Oolha's own ranked pick instead of
     /// OpenCode's default model. [`build_model_catalog`] sets the default
     /// from the ranked list exactly when this is true.
     pub fn automatic_default(&self) -> bool {
@@ -3413,7 +3413,7 @@ mod tests {
 
     /// A catalog read before OpenCode lists its providers has no ranked
     /// model; the next generation must read the catalog again instead of
-    /// reusing that empty list until Hex restarts (#3050).
+    /// reusing that empty list until Oolha restarts (#3050).
     #[test]
     fn an_empty_catalog_is_read_again_by_the_next_generation() {
         let loaded = r#"{"data":[{"id":"gemini-3.1-flash-lite","providerID":"google","name":"Gemini 3.1 Flash Lite","enabled":true,"capabilities":{"output":["text"]},"variants":[]}]}"#;

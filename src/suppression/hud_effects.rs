@@ -1,4 +1,4 @@
-//! Hook from Hex's existing session event tap into HUD recording effects.
+//! Hook from Oolha's existing session event tap into HUD recording effects.
 //!
 //! Privacy boundary: this file reads only event type, timestamp, location,
 //! modifier flags, key code, autorepeat, source marker, and source PID. It
@@ -20,8 +20,8 @@ fn normalized_flags(event: EventRef) -> u64 {
     crate::app_settings::normalized_modifier_flags(flags, physical_keys::snapshot())
 }
 
-/// Only hardware-generated events (zero source PID) without Hex's synthetic
-/// marker are physical input. Foreign posted events and Hex-posted events are
+/// Only hardware-generated events (zero source PID) without Oolha's synthetic
+/// marker are physical input. Foreign posted events and Oolha-posted events are
 /// dropped as synthetic.
 fn physical_source(event: EventRef) -> bool {
     // SAFETY: CoreGraphics supplied a valid event to the callback.

@@ -305,7 +305,7 @@ pub(super) mod tests {
         send(
             api,
             &format!(
-                "POST /streams/{id}/finish{query} HTTP/1.1\r\nAuthorization: Bearer {}\r\nX-Hex-Stream-Token: {owner}\r\nContent-Length: 0\r\n\r\n",
+                "POST /streams/{id}/finish{query} HTTP/1.1\r\nAuthorization: Bearer {}\r\nX-Oolha-Stream-Token: {owner}\r\nContent-Length: 0\r\n\r\n",
                 api.document.token,
             ),
             &[],
@@ -316,7 +316,7 @@ pub(super) mod tests {
         let (status, body) = send(
             api,
             &format!(
-                "POST /streams/{id}/cancel HTTP/1.1\r\nAuthorization: Bearer {}\r\nX-Hex-Stream-Token: {owner}\r\nContent-Length: 0\r\n\r\n",
+                "POST /streams/{id}/cancel HTTP/1.1\r\nAuthorization: Bearer {}\r\nX-Oolha-Stream-Token: {owner}\r\nContent-Length: 0\r\n\r\n",
                 api.document.token,
             ),
             &[],
@@ -346,7 +346,7 @@ pub(super) mod tests {
         let (status, body) = send(
             api,
             &format!(
-                "POST /streams/{id}/audio HTTP/1.1\r\nAuthorization: Bearer {}\r\nX-Hex-Stream-Token: {owner}\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\n\r\n",
+                "POST /streams/{id}/audio HTTP/1.1\r\nAuthorization: Bearer {}\r\nX-Oolha-Stream-Token: {owner}\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\n\r\n",
                 api.document.token,
                 samples.len(),
             ),

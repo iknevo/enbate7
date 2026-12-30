@@ -600,7 +600,7 @@ struct Recording {
     recorded_through: Option<CaptureInstant>,
     /// How much of the recording precedes the press.
     pre_press: Duration,
-    /// Clip samples through which Hex's output suppression has actually
+    /// Clip samples through which Oolha's output suppression has actually
     /// reached the microphone, as the environment reported it. Zero when
     /// nothing was suppressed or the report has not arrived.
     output_suppression_through: usize,
@@ -829,7 +829,7 @@ impl Recording {
         Some(self.head_ignored())
     }
 
-    /// Clip samples of Hex's own audio at the capture's head, which a stream
+    /// Clip samples of Oolha's own audio at the capture's head, which a stream
     /// that hears it has not lost any speech over.
     fn head_ignored(&self) -> usize {
         opening_head::ignored_head(self.pre_press, self.output_suppression_through)

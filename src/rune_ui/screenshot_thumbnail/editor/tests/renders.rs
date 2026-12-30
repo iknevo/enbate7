@@ -105,7 +105,7 @@ fn editor_goldens() {
                     sessions: Sessions::Ready(vec![
                         Dest {
                             session: "ses_a".into(),
-                            name: "Hex editor".into(),
+                            name: "Oolha editor".into(),
                             folder: Some("hex".into()),
                         },
                         Dest {

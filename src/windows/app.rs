@@ -1,4 +1,4 @@
-//! The Windows listener host, which outlives the window while Hex hides in
+//! The Windows listener host, which outlives the window while Oolha hides in
 //! the tray, and the single-instance claim for the login session. The tray
 //! and the window are `windows_rune`.
 
@@ -107,7 +107,7 @@ pub(crate) struct WindowsDesktopHost {
     dictations: crate::dictation::service::DictationQueue,
 }
 
-/// Names the event that marks the running Hex app in this login session.
+/// Names the event that marks the running Oolha app in this login session.
 const APP_INSTANCE_EVENT: &str = r"Local\io.github.iknevo.oolha.app";
 
 /// The data root `HEX_APPLICATION_SUPPORT_DIR` names, unless it is the
@@ -122,12 +122,11 @@ fn custom_root() -> Option<std::path::PathBuf> {
 
 /// The instance event for a data root: [`APP_INSTANCE_EVENT`] for the
 /// default one, and its own event for another root that
-/// `HEX_APPLICATION_SUPPORT_DIR` names, so a copy of Hex with its own data,
-/// such as a benchmark, neither signals nor yields to the person's Hex.
+/// `HEX_APPLICATION_SUPPORT_DIR` names, so a copy of Oolha with its own data,
+/// such as a benchmark, neither signals nor yields to the person's Oolha.
 fn instance_event_name(custom_root: Option<&std::path::Path>) -> String {
     use sha2::{Digest, Sha256};
     match custom_root {
-        None if crate::app_paths::is_oolha() => r"Local\io.github.iknevo.oolha.app".into(),
         None => APP_INSTANCE_EVENT.into(),
         Some(root) => {
             // Windows paths compare without case.
@@ -142,7 +141,7 @@ fn instance_event_name(custom_root: Option<&std::path::Path>) -> String {
     }
 }
 
-/// Ownership of the one Hex app in this login session (per data root).
+/// Ownership of the one Oolha app in this login session (per data root).
 ///
 /// Windows does not bring a running app forward when it is launched again, so
 /// a Start menu launch while the login item runs in the tray would start a
@@ -163,7 +162,7 @@ impl Drop for AppInstance {
 }
 
 impl AppInstance {
-    /// Returns `None` when a Hex app already runs in this session, after
+    /// Returns `None` when an Oolha app already runs in this session, after
     /// asking it to show its window unless this launch is a hidden (login)
     /// launch, which must never pop up an app that is already running.
     pub(crate) fn claim(start_hidden: bool) -> Result<Option<Self>> {
@@ -173,7 +172,7 @@ impl AppInstance {
         let event = unsafe { CreateEventW(std::ptr::null(), 0, 0, name.as_ptr()) };
         if event.is_null() {
             return Err(eyre!(
-                "could not create the Hex instance event: {}",
+                "could not create the Oolha instance event: {}",
                 std::io::Error::last_os_error()
             ));
         }
@@ -182,7 +181,7 @@ impl AppInstance {
             return Ok(Some(Self(event)));
         }
         if !start_hidden {
-            tracing::info!("Hex is already running; showing its window");
+            tracing::info!("Oolha is already running; showing its window");
             // SAFETY: `event` is a valid handle owned by this function. A
             // launched app may take the foreground; pass that right on so
             // the running app can activate its window.
@@ -194,7 +193,7 @@ impl AppInstance {
             // A hidden launch (`hex start`, `hex restart`, a login launch)
             // only yields, so nothing else records that it came and went:
             // say why here, or a lost relaunch leaves no trace at all.
-            tracing::info!("Hex is already running; this hidden launch exits");
+            tracing::info!("Oolha is already running; this hidden launch exits");
         }
         // SAFETY: `event` is a valid handle owned by this function.
         unsafe { CloseHandle(event) };
@@ -203,7 +202,7 @@ impl AppInstance {
 
     /// Calls `on_launch` whenever a later launch signals the event, until it
     /// returns false. The handle stays open until the process exits, keeping
-    /// this process the session's Hex app.
+    /// this process the session's Oolha app.
     pub(crate) fn forward_launches(mut self, on_launch: impl Fn() -> bool + Send + 'static) {
         let event = self.0 as usize;
         // Ownership transfers to the long-lived relaunch thread.
@@ -219,7 +218,7 @@ impl AppInstance {
                 }
             });
         if let Err(error) = spawned {
-            tracing::warn!(%error, "relaunching Hex will not show the running window");
+            tracing::warn!(%error, "relaunching Oolha will not show the running window");
         }
     }
 }
@@ -341,7 +340,7 @@ impl WindowsDesktopHost {
             || crate::desktop::onboarding::completion_recorded()
     }
 
-    /// Handles one window or tray request; returns `true` when Hex should quit.
+    /// Handles one window or tray request; returns `true` when Oolha should quit.
     pub(crate) fn handle(&mut self, request: Request) -> bool {
         match request {
             Request::Desktop(action) => return self.dispatch(action),
@@ -412,7 +411,10 @@ impl WindowsDesktopHost {
                 if let Err(error) = self.updater.act(&action)
                     && !action.is_meeting_hold(&error)
                 {
-                    self.error = Some(tr_fill("Could not restart Hex: {}", &format!("{error:#}")));
+                    self.error = Some(tr_fill(
+                        "Could not restart Oolha: {}",
+                        &format!("{error:#}"),
+                    ));
                 }
             }
             // Windows saves shortcuts from the window.
@@ -577,7 +579,7 @@ impl WindowsDesktopHost {
 
     /// Follows the foreground app while switching is on, and starts the
     /// installed-only preparation of a mode's speech choice once it is due.
-    /// Hex's own window and a moment with no window in front name no mode,
+    /// Oolha's own window and a moment with no window in front name no mode,
     /// so they leave the last match and any switch it scheduled alone. The
     /// host cannot see a listener recording, so a due switch is held only
     /// while the shared engine's dictation streams or finishes run, or while
@@ -663,7 +665,7 @@ impl WindowsDesktopHost {
             return;
         }
         let selection = self.runtime_selection();
-        // Remote dictation needs no local model: Hex asks it for the text.
+        // Remote dictation needs no local model: Oolha asks it for the text.
         if !self.remote_enabled() && !self.model_ready() {
             // Only a preparation for the selected model (its check, or a
             // download of it) is worth waiting for. Anything else keeps the
@@ -734,8 +736,8 @@ impl WindowsDesktopHost {
         }
     }
 
-    /// Enable and Disable also decide whether Hex listens at its next launch,
-    /// so a disabled Hex stays disabled after a restart (#575).
+    /// Enable and Disable also decide whether Oolha listens at its next launch,
+    /// so a disabled Oolha stays disabled after a restart (#575).
     fn remember_listening(&mut self, enabled: bool) {
         if self.settings.enable_on_launch == enabled {
             return;
@@ -891,7 +893,7 @@ impl WindowsDesktopHost {
     }
 
     /// True once Restart to update has handed off to the new version, after
-    /// the updater's final check; Hex then quits so it can take the named
+    /// the updater's final check; Oolha then quits so it can take the named
     /// event.
     pub(crate) fn update_restarted(&mut self) -> bool {
         match self.updater.take_restart() {
@@ -901,7 +903,10 @@ impl WindowsDesktopHost {
             }
             Some(Err(error)) => {
                 if !DesktopAction::RestartIntoUpdate.is_meeting_hold(&error) {
-                    self.error = Some(tr_fill("Could not restart Hex: {}", &format!("{error:#}")));
+                    self.error = Some(tr_fill(
+                        "Could not restart Oolha: {}",
+                        &format!("{error:#}"),
+                    ));
                 }
                 false
             }
@@ -926,7 +931,7 @@ impl WindowsDesktopHost {
                 .flatten();
             let result = result.and_then(|selection| {
                 crate::transcription::models::validate(&selection).map_err(|e| e.to_string())?;
-                // Only a preparation that changes what Hex runs replaces the
+                // Only a preparation that changes what Oolha runs replaces the
                 // saved choice: a check of that same model, or of a lost
                 // import's fallback, leaves the saved selection alone.
                 if selection == self.runtime_selection() && swap_other.is_none() {
@@ -1123,9 +1128,9 @@ impl Drop for WindowsDesktopHost {
     }
 }
 
-/// The foreground application's executable stem, or `None` when Hex owns the
+/// The foreground application's executable stem, or `None` when Oolha owns the
 /// foreground window or none is focused: Labs › Switch model with app matches
-/// applications only, never Hex's own window.
+/// applications only, never Oolha's own window.
 pub(crate) fn foreground_other_process_stem() -> Option<String> {
     use windows_sys::Win32::System::Threading::GetCurrentProcessId;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
