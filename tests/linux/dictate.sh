@@ -82,6 +82,8 @@ old() {
 echo "== start"
 start
 ready
+# Its start and done sounds would play into the made-up microphone.
+"$oolha" settings set sound_effects false
 "$oolha" status
 echo "== 1. the first shortcut, held"
 "$oolha" settings get dictation_hotkey
