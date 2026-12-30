@@ -461,7 +461,16 @@ fn output(ui: &Ui, c: &mut Catalog) {
                 Some("English"),
                 tr_both("OpenCode model"),
             )
-            .keywords("ai model claude code sonnet opus provider translate");
+            .keywords("ai model claude code sonnet haiku opus provider translate");
+        }
+        if super::super::output::english::backup_shown(ui) {
+            c.add(
+                o,
+                "claude-backup",
+                Some("English"),
+                english_only("Use Claude if it fails"),
+            )
+            .keywords("backup fallback provider fails translate");
         }
     }
     c.add(

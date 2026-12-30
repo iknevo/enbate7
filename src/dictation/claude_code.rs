@@ -13,14 +13,19 @@ use std::time::{Duration, Instant};
 
 use color_eyre::eyre::{Result, WrapErr, eyre};
 
-use super::processor::ModelChoice;
+use super::processor::{Model, ModelChoice};
 
 /// The provider half of a `provider/model` key.
 pub(crate) const PROVIDER: &str = "claude-code";
 pub(crate) const DEFAULT_KEY: &str = "claude-code/sonnet";
-/// Claude Code's own names for its current models. Haiku is left out: it kept
-/// words the speaker had taken back.
-const MODELS: &[(&str, &str)] = &[("sonnet", "Claude Sonnet"), ("opus", "Claude Opus")];
+/// Claude Code's own names for its current models. On 18 made-up dictations
+/// Sonnet got all right; Haiku, about a fifteenth of the price for the same
+/// token count, kept a taken-back name, kept a filler, and invented a time.
+const MODELS: &[(&str, &str)] = &[
+    ("sonnet", "Claude Sonnet"),
+    ("haiku", "Claude Haiku"),
+    ("opus", "Claude Opus"),
+];
 const POLL: Duration = Duration::from_millis(15);
 /// How long output may trail the process that wrote it.
 const DRAIN: Duration = Duration::from_millis(500);
@@ -51,8 +56,27 @@ pub(crate) fn choices() -> Vec<ModelChoice> {
             name: (*name).into(),
             provider: PROVIDER.into(),
             variants: Vec::new(),
+            opencode_only: false,
         })
         .collect()
+}
+
+pub(crate) fn default_model() -> Model {
+    let (provider, id) = DEFAULT_KEY.split_once('/').expect("a provider/model key");
+    Model {
+        provider: provider.into(),
+        id: id.into(),
+        variant: None,
+    }
+}
+
+/// What the picker says beside a model, after its provider.
+pub(crate) fn note(key: &str) -> Option<&'static str> {
+    match key {
+        DEFAULT_KEY => Some("Default"),
+        "claude-code/haiku" => Some("Lightest on your plan"),
+        _ => None,
+    }
 }
 
 /// Claude Code's executable. An app opened from Finder has no shell PATH, so
@@ -129,6 +153,12 @@ fn run(
         .args(["--setting-sources", ""])
         .arg("--no-session-persistence")
         .args(["--system-prompt", instructions])
+        // A rewrite needs no long thought; on Sonnet this changed no answer.
+        .args(if model == "sonnet" {
+            &["--effort", "low"][..]
+        } else {
+            &[]
+        })
         .current_dir(folder)
         // Set when Oolha was itself started from a Claude Code session.
         .env_remove("CLAUDECODE")

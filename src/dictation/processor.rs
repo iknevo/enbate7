@@ -119,6 +119,8 @@ pub struct Profile {
     /// Dictations under this many words skip the rewrite while Labs › Paste
     /// short dictations fast is on; 0 never skips.
     skip_under_words: u32,
+    /// Who rewrites when the mode's own model fails (Output › English).
+    backup: Option<Model>,
 }
 
 impl Profile {
@@ -136,6 +138,7 @@ impl Profile {
             neutral_voice: false,
             prompt_rewrite: false,
             skip_under_words: 0,
+            backup: None,
         }
     }
 
@@ -265,6 +268,9 @@ impl Profile {
             }
         }
         profile.skip_under_words = settings.skip_under_words;
+        if crate::app_paths::is_macos_test_build() && settings.claude_backup {
+            profile.backup = Some(crate::dictation::claude_code::default_model());
+        }
         profile.deadline(Duration::from_secs(settings.deadline_seconds.max(1)))
     }
 }
@@ -781,13 +787,16 @@ impl Profiles {
             ),
             source,
         );
-        let (text, observation) = generate_observed(
-            &prompt,
+        let started = Instant::now();
+        let (text, observation) = with_backup(
             profile.model.as_ref(),
+            profile.backup.as_ref(),
             profile.deadline,
+            started,
             cancelled,
-            &profile.name,
-            Instant::now(),
+            |model, deadline| {
+                generate_observed(&prompt, model, deadline, cancelled, &profile.name, started)
+            },
         );
         let model = model_label(&observation);
         match &observation.fallback {
@@ -890,6 +899,36 @@ pub(crate) fn generate_text_with(
     generate_cancellable(prompt, Some(model), deadline, cancelled)
 }
 
+/// Runs `model`, then `backup` when that fails. Both share the deadline:
+/// the first gets half, so a stalled one still leaves time for the other.
+fn with_backup(
+    model: Option<&Model>,
+    backup: Option<&Model>,
+    deadline: Duration,
+    started: Instant,
+    cancelled: &AtomicBool,
+    mut run: impl FnMut(Option<&Model>, Duration) -> (Option<String>, ProcessingObservation),
+) -> (Option<String>, ProcessingObservation) {
+    let Some(backup) =
+        backup.filter(|backup| model.is_none_or(|model| model.provider != backup.provider))
+    else {
+        return run(model, deadline);
+    };
+    let first = run(model, deadline / 2);
+    let Some(reason) = first.1.fallback.clone() else {
+        return first;
+    };
+    if cancelled.load(Ordering::Acquire) {
+        return first;
+    }
+    tracing::warn!(model = %model_label(&first.1), %reason, "the rewrite failed; using the backup");
+    let (text, mut observation) = run(Some(backup), deadline.saturating_sub(started.elapsed()));
+    observation.fallback = observation
+        .fallback
+        .map(|also| format!("{reason}; the backup also failed: {also}"));
+    (text, observation)
+}
+
 /// Runs one generation and reports it as a processing observation. The text is
 /// `None` whenever the caller must fall back, with the reason recorded in the
 /// observation.
@@ -966,6 +1005,10 @@ pub struct ModelChoice {
     pub name: String,
     pub provider: String,
     pub variants: Vec<String>,
+    /// OpenCode's free tier, which "require[s] OpenCode; use paid models or Go
+    /// from other clients" (opencode.ai/docs/zen). Its service refuses these
+    /// for a rewrite, so Oolha lists them but doesn't offer them.
+    pub opencode_only: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -1096,6 +1139,25 @@ struct ModelInfo {
     enabled: bool,
     capabilities: ModelCapabilities,
     variants: Vec<ModelVariant>,
+    #[serde(default)]
+    cost: Vec<ModelCost>,
+}
+
+#[derive(Clone, Deserialize)]
+struct ModelCost {
+    input: f64,
+    output: f64,
+}
+
+/// A model of OpenCode's own that it charges nothing for. Another provider's
+/// zero, such as a local model's, says nothing about OpenCode's free tier.
+fn opencode_free_tier(model: &ModelInfo) -> bool {
+    model.provider_id == "opencode"
+        && !model.cost.is_empty()
+        && model
+            .cost
+            .iter()
+            .all(|cost| cost.input == 0.0 && cost.output == 0.0)
 }
 
 #[derive(Clone, Deserialize)]
@@ -1231,6 +1293,7 @@ fn build_model_catalog(models: Vec<ModelInfo>, default: Option<ModelInfo>) -> Mo
         .filter_map(|model| {
             let key = format!("{}/{}", model.provider_id, model.id);
             seen.insert(key.clone()).then_some(ModelChoice {
+                opencode_only: opencode_free_tier(&model),
                 key,
                 name: model.name,
                 provider: model.provider_id,
@@ -1607,12 +1670,94 @@ mod tests {
     }
 
     #[test]
+    fn a_failed_model_hands_over_to_the_backup_in_the_time_left() {
+        let model = |provider: &str| Model {
+            provider: provider.into(),
+            id: "m".into(),
+            variant: None,
+        };
+        let (opencode, claude) = (model("opencode"), model("claude-code"));
+        let run = |chosen: &Model, backup: Option<&Model>, fails: &[&str]| {
+            let mut asked = Vec::new();
+            let (text, seen) = with_backup(
+                Some(chosen),
+                backup,
+                Duration::from_secs(20),
+                Instant::now(),
+                &AtomicBool::new(false),
+                |model, deadline| {
+                    let model = model.unwrap();
+                    asked.push((model.provider.clone(), deadline));
+                    let result = if fails.contains(&model.provider.as_str()) {
+                        Err(eyre!("{} is down", model.provider))
+                    } else {
+                        Ok(Generated {
+                            text: "English".into(),
+                            model: Some(model.clone()),
+                        })
+                    };
+                    observed(result, Some(model), "Global", Duration::ZERO)
+                },
+            );
+            (text, seen, asked)
+        };
+        let (text, seen, asked) = run(&opencode, Some(&claude), &["opencode"]);
+        assert_eq!(text.as_deref(), Some("English"));
+        assert_eq!(seen.model.as_deref(), Some("claude-code/m"));
+        assert_eq!(seen.fallback, None);
+        assert_eq!(asked[0], ("opencode".into(), Duration::from_secs(10)));
+        assert!(asked[1].1 > Duration::from_secs(10), "{asked:?}");
+
+        assert_eq!(run(&opencode, Some(&claude), &[]).2.len(), 1);
+        // Off, or already Claude's: one try with all the time.
+        for (chosen, backup) in [(&opencode, None), (&claude, Some(&claude))] {
+            let (text, _, asked) = run(chosen, backup, &["opencode", "claude-code"]);
+            assert_eq!(text, None);
+            assert_eq!(asked.len(), 1);
+            assert_eq!(asked[0].1, Duration::from_secs(20));
+        }
+        let (_, seen, _) = run(&opencode, Some(&claude), &["opencode", "claude-code"]);
+        assert_eq!(
+            seen.fallback.as_deref(),
+            Some("opencode is down; the backup also failed: claude-code is down")
+        );
+    }
+
+    #[test]
+    fn only_opencodes_own_free_models_are_kept_to_opencode() {
+        let models = [("opencode", 0), ("opencode", 3), ("github-copilot", 0)]
+            .iter()
+            .enumerate()
+            .map(|(index, (provider, price))| {
+                serde_json::json!({
+                    "id": format!("m{index}"),
+                    "providerID": provider,
+                    "name": "M",
+                    "enabled": true,
+                    "capabilities": { "output": ["text"] },
+                    "variants": [],
+                    "cost": [{ "input": price, "output": price, "cache": { "read": 0, "write": 0 } }],
+                })
+            })
+            .collect::<Vec<_>>();
+        let models: ModelsResponse =
+            serde_json::from_value(serde_json::json!({ "data": models })).unwrap();
+        let only: Vec<bool> = build_model_catalog(models.data, None)
+            .models
+            .iter()
+            .map(|model| model.opencode_only)
+            .collect();
+        assert_eq!(only, [true, false, false]);
+    }
+
+    #[test]
     fn claude_code_leads_the_catalog_with_or_without_opencode() {
         let choice = |key: &str| ModelChoice {
             key: key.into(),
             name: key.into(),
             provider: key.split_once('/').unwrap().0.into(),
             variants: Vec::new(),
+            opencode_only: false,
         };
         let opencode = || ModelCatalog {
             models: vec![choice("opencode/free")],
@@ -3183,6 +3328,7 @@ mod tests {
                 .iter()
                 .map(|v| ModelVariant { id: (*v).into() })
                 .collect(),
+            cost: Vec::new(),
         };
         let heavy_default = model_info("example", "heavy-agent", "Heavy Agent", &["high"]);
         let models = vec![
@@ -3268,6 +3414,7 @@ mod tests {
                 .iter()
                 .map(|v| ModelVariant { id: (*v).into() })
                 .collect(),
+            cost: Vec::new(),
         }
     }
 

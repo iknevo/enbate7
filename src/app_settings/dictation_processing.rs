@@ -70,6 +70,18 @@ pub struct DictationPostProcessing {
     /// value, always rewrites.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub skip_under_words: u32,
+    /// Oolha: Claude Code rewrites when the chosen model fails, so a refused
+    /// or stopped provider doesn't paste the words untranslated.
+    #[serde(default = "yes", skip_serializing_if = "is_yes")]
+    pub claude_backup: bool,
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn is_yes(value: &bool) -> bool {
+    *value
 }
 
 fn is_zero(words: &u32) -> bool {
@@ -114,6 +126,7 @@ impl DictationPostProcessing {
             variant: None,
             deadline_seconds: 30,
             skip_under_words: 0,
+            claude_backup: true,
         }
     }
 }

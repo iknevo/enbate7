@@ -277,6 +277,15 @@ pub(super) const SCENES: &[Scene] = &[
         *ui = portal_fixture();
         output::english::fixture(ui);
     }),
+    ("output-english-models", |ui| {
+        *ui = portal_fixture();
+        output::english::fixture(ui);
+        ui.models.open_picker();
+    }),
+    ("output-english-backup", |ui| {
+        *ui = portal_fixture();
+        output::english::backup_fixture(ui);
+    }),
     ("output-open", |ui| {
         *ui = portal_fixture();
         output::fixture(ui);

@@ -73,7 +73,6 @@ impl Models {
 
     /// Opens the model popover with its search focused, as pressing the
     /// field does.
-    #[cfg(all(test, target_os = "linux"))]
     pub(super) fn open_picker(&mut self) {
         let _ = self
             .picker
@@ -142,6 +141,7 @@ impl Models {
             name: name.into(),
             provider: provider.into(),
             variants: variants.iter().map(|v| v.to_string()).collect(),
+            opencode_only: false,
         };
         Self {
             state: ModelCatalogState::Loaded(ModelCatalog {
@@ -191,6 +191,7 @@ impl Models {
                         name: format!("{family} {version}"),
                         provider: provider.into(),
                         variants: Vec::new(),
+                        opencode_only: false,
                     });
                 }
             }
@@ -213,19 +214,30 @@ impl Models {
         models
     }
 
-    /// Claude Code alone, with OpenCode not running.
+    /// Claude Code beside an OpenCode with a free and a paid model.
     pub(super) fn fixture_claude_code() -> Self {
         let choice = |id: &str, name: &str| ModelChoice {
             key: format!("claude-code/{id}"),
             name: name.into(),
             provider: "claude-code".into(),
             variants: Vec::new(),
+            opencode_only: false,
+        };
+        let opencode = |key: &str, name: &str, provider: &str, opencode_only| ModelChoice {
+            key: key.into(),
+            name: name.into(),
+            provider: provider.into(),
+            variants: Vec::new(),
+            opencode_only,
         };
         Self {
             state: ModelCatalogState::Loaded(ModelCatalog {
                 models: vec![
                     choice("sonnet", "Claude Sonnet"),
+                    choice("haiku", "Claude Haiku"),
                     choice("opus", "Claude Opus"),
+                    opencode("opencode/big-pickle", "Big Pickle", "opencode", true),
+                    opencode("example/paid", "Example Paid", "example", false),
                 ],
                 default_key: None,
                 default_name: None,
@@ -374,7 +386,11 @@ pub(super) fn rows(ui: &Ui, p: Paint, target: Target, layer: &mut Vec<El>) -> Ve
                     ModelDefault::OpenCode => tr("Default"),
                 })
                 .build(p.k)
-            })),
+            }))
+            .children(
+                (model == Some(crate::dictation::claude_code::DEFAULT_KEY))
+                    .then(|| Badge::new(tr("Default")).build(p.k)),
+            ),
         None if meeting => field.child(
             text(tr(SUMMARY_AUTOMATIC))
                 .key("name")
@@ -495,9 +511,20 @@ fn model_picker(ui: &Ui, p: Paint, target: Target, field: El, layer: &mut Vec<El
             option.detail = name.clone();
             options.push(option);
         }
-        for choice in &catalog.models {
+        // Models that can't be picked go last, so the list opens on choices.
+        let (offered, refused): (Vec<_>, Vec<_>) = catalog
+            .models
+            .iter()
+            .partition(|choice| !choice.opencode_only);
+        for choice in offered.into_iter().chain(refused) {
             let mut option = ComboboxOption::new(keys.len().to_string(), choice.name.clone());
             option.detail = provider_label(&choice.provider);
+            if choice.opencode_only {
+                option.detail = "Only works inside OpenCode".into();
+                option.disabled = true;
+            } else if let Some(note) = crate::dictation::claude_code::note(&choice.key) {
+                option.detail = format!("{} · {note}", option.detail);
+            }
             options.push(option);
             keys.push(Some(choice.key.clone()));
         }

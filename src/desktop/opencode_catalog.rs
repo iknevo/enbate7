@@ -264,6 +264,7 @@ mod tests {
             name: "Example Rewrite".into(),
             provider: "opencode".into(),
             variants,
+            opencode_only: false,
         }
     }
 
@@ -273,6 +274,7 @@ mod tests {
             name: "Claude Haiku 4.5".into(),
             provider: "anthropic".into(),
             variants: Vec::new(),
+            opencode_only: false,
         }
     }
 

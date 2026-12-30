@@ -1504,12 +1504,28 @@ fn oolha_turns_english_off_and_changes_its_model_in_output() {
     tap(&mut rt, "model-value");
     assert!(rt.state.models.picker.is_open());
     tap(&mut rt, "model-picker-option-1");
-    assert_eq!(rewrite(&rt), (true, "claude-code/opus".into()));
+    assert_eq!(rewrite(&rt), (true, "claude-code/haiku".into()));
     tap(&mut rt, "write-in-english");
-    assert_eq!(rewrite(&rt), (false, "claude-code/opus".into()));
+    assert_eq!(rewrite(&rt), (false, "claude-code/haiku".into()));
     assert!(rt.find("model-value").is_none(), "no model while off");
     tap(&mut rt, "write-in-english");
-    assert_eq!(rewrite(&rt), (true, "claude-code/opus".into()));
+    assert_eq!(rewrite(&rt), (true, "claude-code/haiku".into()));
+
+    // Claude, then OpenCode's paid model, then its free one, which can't be
+    // picked. The backup switch comes with any model but Claude's.
+    assert!(rt.find("claude-backup").is_none());
+    tap(&mut rt, "model-value");
+    tap(&mut rt, "model-picker-option-4");
+    assert_eq!(rewrite(&rt), (true, "claude-code/haiku".into()));
+    tap(&mut rt, "model-picker-option-3");
+    assert_eq!(rewrite(&rt), (true, "example/paid".into()));
+    let backup = |rt: &Runtime<Ui>| {
+        let mode = &rt.state.settings.dictation_processing.default_mode;
+        mode.post_processing.claude_backup
+    };
+    assert!(backup(&rt));
+    tap(&mut rt, "claude-backup");
+    assert!(!backup(&rt));
 
     rt.state.models = models::Models::fixture_not_running();
     rt.invalidate();
