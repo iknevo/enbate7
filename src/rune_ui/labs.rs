@@ -535,7 +535,22 @@ fn shown(ui: &Ui) -> Vec<Row> {
     rows(ui)
         .into_iter()
         .filter(|row| row.lab.audience().reaches(crate::dev_build::is_dev_build()))
+        .filter(|row| !(ui.history.words && sends_annotations(&row.lab)))
         .collect()
+}
+
+/// The labs for sending annotations to a coding agent, which Oolha leaves out.
+fn sends_annotations(lab: &Lab) -> bool {
+    matches!(
+        lab,
+        Lab::Feature(
+            Feature::AnnotateAgentTools
+                | Feature::AnnotateAgentInstall
+                | Feature::AnnotateLastSession
+                | Feature::AnnotateRepeatSend
+                | Feature::AnnotateArrowSuggestions
+        )
+    )
 }
 
 /// Every lab this build offers anyone: its audience is everyone, it shows on

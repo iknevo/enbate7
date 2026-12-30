@@ -86,14 +86,14 @@ pub(super) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
             .into(),
         );
         let steps = if open {
-            scrawl::how_it_works_steps(p, false)
+            scrawl::how_it_works_steps(p, false, ui.history.words)
         } else {
             Vec::new()
         };
         rows.push(folding("annotate-how-it-works-steps", steps));
         content = content.child(controls::section(p, "annotations", tr("Annotations"), rows));
     }
-    if enabled && ui.settings.labs.annotate_agent_install {
+    if enabled && ui.settings.labs.annotate_agent_install && !ui.history.words {
         content = content.child(scrawl::agents_section(ui, p));
     }
     super::super::settings_body(p, "annotate-settings-scroll", content)

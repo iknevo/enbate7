@@ -162,6 +162,7 @@ pub(super) fn collect(
             };
             match jobs.try_send(job) {
                 Ok(()) => {
+                    let routed = routed && routing::offered();
                     if let Some(look) = routed.then(|| context.and_then(routing::look)).flatten() {
                         let _ = give_look.send(look);
                     }

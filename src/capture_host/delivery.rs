@@ -177,9 +177,15 @@ pub(super) fn finish_captures(
                     .lock()
                     .unwrap_or_else(|error| error.into_inner())
                     .clone();
-                let annotate_on = jobs.is_some();
-                let routed = look.is_some() && annotate_on;
-                let route = routed.then(CaptureRoute::looking);
+                let copied_only = !routing::offered();
+                let annotate_on =
+                    jobs.is_some() || (copied_only && crate::app_settings::capture_on());
+                let routed = look.is_some() && jobs.is_some();
+                let route = if copied_only {
+                    Some(routing::copied_only())
+                } else {
+                    routed.then(CaptureRoute::looking)
+                };
                 #[cfg(target_os = "macos")]
                 if annotate_on
                     && let Err(error) = paste_source::mark_ready(&bundle, crate::history::now_ms())

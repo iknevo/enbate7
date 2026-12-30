@@ -266,3 +266,31 @@ fn oolha_fixes_a_word_from_an_annotation() {
         ("Estarsel", &["Excel".to_owned()][..])
     );
 }
+
+/// Annotations are only copied: nothing offers to send one to a coding agent.
+#[cfg(all(hex_capture, target_os = "macos"))]
+#[test]
+fn oolha_never_offers_to_send_an_annotation() {
+    let mut rt = runtime("mac-annotate");
+    rt.state.capture_folds.how_it_works = true;
+    for oolha in [false, true] {
+        rt.state.history.words = oolha;
+        rt.update(|_, _| {});
+        settle(&mut rt);
+        let shown = texts(&rt).join(" | ");
+        assert!(shown.contains("ready to paste"), "{shown}");
+        assert_eq!(shown.contains("Auto-send rules"), !oolha, "{shown}");
+        assert_eq!(shown.contains("Send to…"), !oolha, "{shown}");
+        let labs: Vec<_> = labs::search_entries(&rt.state)
+            .map(|lab| lab.english)
+            .collect();
+        for lab in [
+            "Agent tools for captures",
+            "Install agent skill from Annotate",
+            "Suggest the last session",
+            "Repeat the last send",
+        ] {
+            assert_eq!(labs.contains(&lab), !oolha, "{lab}");
+        }
+    }
+}

@@ -98,7 +98,9 @@ impl CaptureHost {
     /// Annotate turns off. Recording never runs either service.
     pub(super) fn sync_annotate_services(&mut self) -> color_eyre::Result<()> {
         if self.features.annotate {
-            self.start_routes()?;
+            if routing::offered() {
+                self.start_routes()?;
+            }
             if self.retention.is_none() {
                 self.start_retention()?;
             }

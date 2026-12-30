@@ -102,6 +102,17 @@ impl CaptureRoute {
     }
 }
 
+/// Whether annotations can be sent to a coding agent's session. Oolha only
+/// copies them, for the person to paste where they want.
+pub(crate) fn offered() -> bool {
+    !crate::app_paths::is_macos_test_build()
+}
+
+/// The route of a capture that is only copied: nothing to send it to.
+pub(super) fn copied_only() -> CaptureRoute {
+    CaptureRoute::of(RouteAnswer::Nothing { recent: Vec::new() })
+}
+
 /// The route of a capture the router never got to.
 pub(super) fn unrouted() -> CaptureRoute {
     CaptureRoute::of(RouteAnswer::NoAnswer { recent: Vec::new() })

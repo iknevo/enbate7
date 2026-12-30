@@ -762,9 +762,11 @@ fn annotate(ui: &Ui, c: &mut Catalog) {
     }
     if on || setup {
         let annotations = Some(tr("Annotations"));
-        c.add(a, "auto-send", annotations, tr_both("Auto-send rules"))
-            .about(tr("Send matching annotations automatically"))
-            .keywords("send rules automatic agent route");
+        if !ui.history.words {
+            c.add(a, "auto-send", annotations, tr_both("Auto-send rules"))
+                .about(tr("Send matching annotations automatically"))
+                .keywords("send rules automatic agent route");
+        }
         c.add(a, "capture-retention", annotations, tr_both("Keep"))
             .about(tr("Retention"))
             .keywords("retention delete days trash how long annotations");
@@ -792,7 +794,7 @@ fn annotate(ui: &Ui, c: &mut Catalog) {
             }
         }
     }
-    if on && ui.settings.labs.annotate_agent_install {
+    if on && ui.settings.labs.annotate_agent_install && !ui.history.words {
         let agents = Some(tr("Agents"));
         c.add(
             a,

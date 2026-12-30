@@ -83,6 +83,12 @@ pub fn show(capture: &str) -> Result<ControlReply, ControlError> {
 }
 
 pub fn send(capture: &str, to: Option<String>, always: bool) -> Result<ControlReply, ControlError> {
+    if !super::routing::offered() {
+        return Err(ControlError::new(
+            "unsupported",
+            "Oolha only copies annotations; paste one where you want it",
+        ));
+    }
     let dir = resolve(capture)?;
     if manifest_name(&dir) != Some(MANIFEST) {
         return Err(ControlError::new(
