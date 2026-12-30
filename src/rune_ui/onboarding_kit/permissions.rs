@@ -20,7 +20,7 @@ use rune_kit::{Button, ButtonVariant, glyphs};
 use super::super::controls::{Paint, PushSize};
 use super::super::paste_access::PasteAccess;
 use super::flows::continue_button;
-use super::hex_meter::hex_meter;
+use super::hex_meter::app_mark;
 use super::landing::{LEAD, Motion, arrives, title_font};
 use super::live::Live;
 use super::stories::{Onboard, Step};
@@ -746,7 +746,7 @@ fn microphone_prompt(p: Paint, pressed: bool) -> El {
         .center()
         .fill(k.c.surface_raised)
         .border(p.hair, k.c.border_weak)
-        .child(hex_meter(p, "icon", 22.0, 1.0, 1.0));
+        .child(app_mark(p, "icon", 22.0));
     let alert = col()
         .key("mic-prompt")
         .w(PROMPT_W)
@@ -759,25 +759,29 @@ fn microphone_prompt(p: Paint, pressed: bool) -> El {
         .border(p.hair, k.c.border_weak)
         .child(badge)
         .child(
-            text("“Hex” would like to access the microphone.")
-                .key("title")
-                .font(TextStyle {
-                    weight: if k.dark { 560.0 } else { 600.0 },
-                    ..k.ty.ui_medium
-                })
-                .color(p.text())
-                .align(rune::Align::Center)
-                .wrap()
-                .w(PROMPT_W - 36.0),
+            text(crate::desktop::i18n::own_name(
+                "“Hex” would like to access the microphone.",
+            ))
+            .key("title")
+            .font(TextStyle {
+                weight: if k.dark { 560.0 } else { 600.0 },
+                ..k.ty.ui_medium
+            })
+            .color(p.text())
+            .align(rune::Align::Center)
+            .wrap()
+            .w(PROMPT_W - 36.0),
         )
         .child(
-            text("Hex listens only while you hold your shortcut.")
-                .key("body")
-                .font(k.ty.small)
-                .color(p.muted())
-                .align(rune::Align::Center)
-                .wrap()
-                .w(PROMPT_W - 36.0),
+            text(crate::desktop::i18n::own_name(
+                "Hex listens only while you hold your shortcut.",
+            ))
+            .key("body")
+            .font(k.ty.small)
+            .color(p.muted())
+            .align(rune::Align::Center)
+            .wrap()
+            .w(PROMPT_W - 36.0),
         )
         .child(
             row()
@@ -872,8 +876,14 @@ fn settings_window(p: Paint, e: f64, reduced: bool) -> El {
         );
         if landed {
             list = list.child(
-                settings_app_row(p, "hex-landed", "Hex", hex_app_icon(p), e >= SWITCH_ON)
-                    .transition(Transition::opacity()),
+                settings_app_row(
+                    p,
+                    "hex-landed",
+                    crate::desktop::i18n::own_name("Hex"),
+                    hex_app_icon(p),
+                    e >= SWITCH_ON,
+                )
+                .transition(Transition::opacity()),
             );
         } else {
             // Subtle drop-target highlight waiting to catch the dragged Hex row.
@@ -938,13 +948,15 @@ fn escaping_guide_and_drag(p: Paint, e: f64, reduced: bool) -> El {
     let tile_w = LIST_W;
 
     let instruction = (esc_u > 0.35).then(|| {
-        text("↑  Drag Hex into the Accessibility list above")
-            .key("guide-instruction")
-            .font(k.ty.small_medium)
-            .color(p.text())
-            .absolute(LIST_INSET, 8.0)
-            .opacity(((esc_u - 0.35) / 0.45).clamp(0.0, 1.0))
-            .opacity_motion(Anim::INSTANT)
+        text(crate::desktop::i18n::own_name(
+            "↑  Drag Hex into the Accessibility list above",
+        ))
+        .key("guide-instruction")
+        .font(k.ty.small_medium)
+        .color(p.text())
+        .absolute(LIST_INSET, 8.0)
+        .opacity(((esc_u - 0.35) / 0.45).clamp(0.0, 1.0))
+        .opacity_motion(Anim::INSTANT)
     });
 
     // When `tile_taken`, ONLY the empty recessed slot remains — zero duplicate
@@ -970,7 +982,7 @@ fn escaping_guide_and_drag(p: Paint, e: f64, reduced: bool) -> El {
             .offset_motion(Anim::INSTANT)
             .child(hex_app_icon(p))
             .child(
-                text("Hex")
+                text(crate::desktop::i18n::own_name("Hex"))
                     .key("name")
                     .font(k.ty.small_medium)
                     .color(p.text()),
@@ -1063,7 +1075,7 @@ fn dragged_row(p: Paint, u: f32) -> El {
         .offset_motion(Anim::INSTANT)
         .child(hex_app_icon(p))
         .child(
-            text("Hex")
+            text(crate::desktop::i18n::own_name("Hex"))
                 .key("name")
                 .font(k.ty.small_medium)
                 .color(p.text()),
@@ -1087,7 +1099,7 @@ fn hex_app_icon(p: Paint) -> El {
         .center()
         .fill(p.k.c.bg_deep)
         .border(p.hair, p.k.c.border_base)
-        .child(hex_meter(p, "hex", 12.0, 1.0, 1.0))
+        .child(app_mark(p, "hex", 12.0))
 }
 
 fn settings_app_row(p: Paint, key: &str, name: &str, icon: El, on: bool) -> El {

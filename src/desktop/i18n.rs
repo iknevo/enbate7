@@ -298,7 +298,18 @@ pub(crate) fn tr(english: &str) -> &str {
             "Turns what you say into English. Sends the text to the model below, never the audio."
         }
         "OpenCode model" => "AI model",
+        // Oolha has no Labs to turn it on in.
+        "Turn on Labs › Smaller model files to use it." => "Oolha can't use this kind of file.",
         _ => in_oolhas_name(translated(english)),
+    }
+}
+
+/// Untranslated `text` naming this app: Hex's name, or Oolha's in Oolha.
+pub(crate) fn own_name(text: &str) -> &str {
+    if crate::app_paths::is_macos_test_build() {
+        in_oolhas_name(text)
+    } else {
+        text
     }
 }
 

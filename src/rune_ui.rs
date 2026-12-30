@@ -465,7 +465,12 @@ pub(crate) fn fixed_window() -> rune::WindowOptions {
 
 fn spec() -> AppSpec<Ui> {
     AppSpec {
-        title: "Hex".into(),
+        title: if crate::app_paths::is_macos_test_build() {
+            "Oolha"
+        } else {
+            "Hex"
+        }
+        .into(),
         size: WINDOW_SIZE,
         min_size: Some(MIN_WINDOW_SIZE),
         init: Ui::fixture_base,
@@ -557,6 +562,9 @@ pub(crate) struct Ui {
     shortcuts: TextEdit,
     /// The panes whose Advanced fold is open.
     advanced: Vec<Pane>,
+    /// Oolha's shorter window: no Meetings, Labs, What's new, agent cards,
+    /// updates, or credit line.
+    pared_down: bool,
     /// The Labs page shows in place of a pane.
     labs_open: bool,
     /// Capture's collapsible groups (its folds).
@@ -735,6 +743,7 @@ impl Ui {
             find: Default::default(),
             shortcuts: Default::default(),
             advanced: Vec::new(),
+            pared_down: crate::app_paths::is_macos_test_build(),
             labs_open: false,
             #[cfg(hex_capture)]
             capture_folds: capture::Folds::default(),
@@ -1386,7 +1395,7 @@ fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
     {
         changed |= history::unified::poll(ui);
     }
-    if on_screen && ui.pane == Pane::Output && !ui.labs_open {
+    if on_screen && ui.pane == Pane::Output && !ui.labs_open && !ui.pared_down {
         changed |= output::poll(ui, clock, tx);
     }
     // Mode rows show their applications' icons, which the catalog locates.

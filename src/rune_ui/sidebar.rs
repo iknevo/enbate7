@@ -112,6 +112,8 @@ impl Pane {
         match self {
             Pane::Shortcuts => shortcuts::available(ui),
             Pane::HudLab | Pane::Activity => false,
+            // Voice Filter's only way in is Labs.
+            Pane::Meetings | Pane::VoiceFilter | Pane::WhatsNew if ui.pared_down => false,
             // Labs › Modes editor; scenes render the pane without the lab.
             Pane::Modes => ui.settings.labs.modes_editor,
             // An ordinary item on every OS even while off: the pane itself
@@ -425,8 +427,12 @@ pub(super) fn sidebar(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
     let whats_new = pane_slot(ui, p, Pane::WhatsNew);
     // Labs › New settings window: Labs goes last, as in the design, with a
     // gap above the tail.
-    let mut tail: Vec<El> = vec![labs_slot, whats_new];
-    if p.rows_v2 {
+    let mut tail: Vec<El> = if ui.pared_down {
+        Vec::new()
+    } else {
+        vec![labs_slot, whats_new]
+    };
+    if p.rows_v2 && !tail.is_empty() {
         tail.reverse();
         tail.insert(
             0,
@@ -500,6 +506,15 @@ fn pane_slot(ui: &Ui, p: Paint, pane: Pane) -> El {
 /// runs, then show its result in the same place. Hourly checks stay quiet.
 fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
     let c = &p.k.c;
+    if ui.pared_down {
+        // Only which build this is: Oolha has no releases to look for.
+        let words = match option_env!("HEX_COMMIT") {
+            Some(commit) => format!("Oolha · {commit}"),
+            None => "Oolha".to_owned(),
+        };
+        let build = sidebar_update::styled_line(p, "version", &words, p.k.ty.small, p.muted());
+        return col().key("footer").child(build);
+    }
     let v2 = p.rows_v2;
     let line = |key: &str, words: &str, color| {
         sidebar_update::styled_line(p, key, words, p.k.ty.small, color)

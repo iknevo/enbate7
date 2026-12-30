@@ -748,6 +748,12 @@ fn context_value(raw: &str) -> String {
     }
 }
 
+/// The word a summary's first line opens with: Oolha's builds use their own.
+pub const HEADER_WORD: &str = match option_env!("HEX_TEST_BUILD") {
+    Some(_) => "oolha-annotate",
+    None => "hex-annotate",
+};
+
 /// Agents given only the text fix what was said and skip the pictures, missing what only shows there.
 pub const LOOK_AT_IMAGES: &str = "Open {contact_sheet} and frames/ in that folder before changing anything: the marks and words only make sense on the images, which can show more than the text does.";
 
@@ -772,7 +778,7 @@ pub fn summary_markdown_with(
 ) -> String {
     let target = summary_text::header_target(&bundle.target, bundle.device.as_ref());
     let mut out = format!(
-        "[hex-annotate {} · {target} · {}]\n",
+        "[{HEADER_WORD} {} · {target} · {}]\n",
         format_clock(bundle.duration_ms),
         bundle_dir.display()
     );

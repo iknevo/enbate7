@@ -104,7 +104,9 @@ pub(super) fn entries(ui: &Ui) -> Vec<Entry> {
             },
         );
     }
-    c.pane(Pane::WhatsNew, "changelog release notes updates new");
+    if Pane::WhatsNew.shown(ui) {
+        c.pane(Pane::WhatsNew, "changelog release notes updates new");
+    }
     // Labs › New settings window: General's rows by the lab's names and
     // groups, so a result reads as the row it lands on. The old title stays
     // as the English words it's found by.
@@ -128,7 +130,9 @@ pub(super) fn entries(ui: &Ui) -> Vec<Entry> {
             }
         }
     }
-    c.all.extend(labs::search_entries(ui).map(Entry::from));
+    if !ui.pared_down {
+        c.all.extend(labs::search_entries(ui).map(Entry::from));
+    }
     c.all
 }
 
@@ -286,14 +290,16 @@ fn general(ui: &Ui, c: &mut Catalog) {
                 "remote dictation speech backend console custom api opencode readiness use route annotate screenshot context window image",
             );
     }
-    c.add(
-        g,
-        crate::rune_ui::agent_card::Prompt::ALL[0].key(),
-        Some(tr("Control with an agent")),
-        tr_both("Control with an agent"),
-    )
-    .about(tr("Copies a prompt for your agent"))
-    .keywords("ai agent opencode claude codex skill prompt setup sheet");
+    if !ui.pared_down {
+        c.add(
+            g,
+            crate::rune_ui::agent_card::Prompt::ALL[0].key(),
+            Some(tr("Control with an agent")),
+            tr_both("Control with an agent"),
+        )
+        .about(tr("Copies a prompt for your agent"))
+        .keywords("ai agent opencode claude codex skill prompt setup sheet");
+    }
     let audio = Some(tr("Audio"));
     c.add(g, "microphone", audio, tr_both("Microphone"))
         .keywords("mic input device audio source headset");

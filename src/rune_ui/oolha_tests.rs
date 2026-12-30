@@ -282,3 +282,44 @@ fn oolha_never_offers_to_send_an_annotation() {
         }
     }
 }
+
+/// Oolha's window has no Meetings, Labs, What's new, or agent cards, and no
+/// search result or link still leads to them.
+#[test]
+fn oolha_leaves_out_meetings_labs_whats_new_and_agent_cards() {
+    for oolha in [false, true] {
+        let mut rt = runtime("mac-settings");
+        rt.state.pared_down = oolha;
+        rt.update(|_, _| {});
+        settle(&mut rt);
+        let general = texts(&rt);
+        let has = |shown: &[String], text: &str| shown.iter().any(|t| t == text);
+        for gone in [
+            "Meetings",
+            "Labs",
+            "What's new",
+            "Voice Filter",
+            "Control with an agent",
+            "Summarize my last meeting",
+        ] {
+            assert_eq!(has(&general, gone), !oolha, "{gone}: {general:?}");
+        }
+        let credit = general.iter().any(|t| t.starts_with("Built with"));
+        assert_eq!(credit, !oolha, "{general:?}");
+        for kept in ["General", "Output", "History", "Dictation shortcut"] {
+            assert!(has(&general, kept), "{kept}: {general:?}");
+        }
+        let found: Vec<_> = find_popover::entry_titles(&rt.state);
+        for gone in ["What's new", "Meetings", "Control with an agent"] {
+            assert_eq!(found.contains(&gone), !oolha, "{gone}: {found:?}");
+        }
+        rt.update(|ui, tx| ui.select_pane(Pane::Output, tx));
+        settle(&mut rt);
+        let output = texts(&rt).join(" | ");
+        assert_eq!(output.contains("Tell your agent"), !oolha, "{output}");
+        assert!(output.contains("Clean up what I say"), "{output}");
+        rt.update(labs::open);
+        settle(&mut rt);
+        assert_eq!(rt.state.labs_open, !oolha);
+    }
+}

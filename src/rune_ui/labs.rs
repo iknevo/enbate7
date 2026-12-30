@@ -456,6 +456,9 @@ pub(crate) struct LabsLink {
 )]
 pub(super) fn reveal(ui: &mut Ui, link: &LabsLink, tx: &mut Tx) {
     super::show(ui, super::Destination::Settings, tx);
+    if ui.pared_down {
+        return;
+    }
     open(ui, tx);
     let store = &mut ui.lab_store;
     store.enabled_only = link.turned_on;
@@ -490,6 +493,9 @@ pub(super) fn reveal(ui: &mut Ui, link: &LabsLink, tx: &mut Tx) {
 }
 
 pub(super) fn open(ui: &mut Ui, tx: &mut Tx) {
+    if ui.pared_down {
+        return;
+    }
     ui.leave_pane();
     ui.pane = Pane::General;
     ui.labs_open = true;

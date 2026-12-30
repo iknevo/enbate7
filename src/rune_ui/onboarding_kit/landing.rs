@@ -7,7 +7,7 @@ use crate::desktop::i18n::tr;
 
 use super::super::controls::{KeySize, Paint, PushSize, key_tray, keycap};
 use super::fixture::Language;
-use super::hex_meter::{hex_logo, hex_meter};
+use super::hex_meter::{app_mark, hex_logo};
 use super::pill::{FLY, PILL};
 
 /// One display heading style across every onboarding step (`26 pt`, softened
@@ -313,7 +313,7 @@ fn menubar_hint(p: Paint, home: Home) -> El {
         .radius(15.0)
         .fill(k.c.surface_raised)
         .border(p.hair, k.c.border_weak)
-        .child(hex_meter(p, "menubar-hex", 14.0, 1.0, 1.0))
+        .child(app_mark(p, "menubar-hex", 14.0))
         .child(el().key("sep").size(p.hair, 12.0).fill(k.c.border_base))
         .child(
             text(home.copy())

@@ -216,7 +216,7 @@ pub(super) fn pane(ui: &Ui, p: Paint, reduced: bool, layer: &mut Vec<El>) -> El 
     let mut content = page(p, "output-content")
         .children(english::shown(ui).then(|| english::english(ui, p, layer)))
         .children(trust_card(ui, p))
-        .child(agent_card(ui, p, reduced));
+        .children((!ui.pared_down).then(|| agent_card(ui, p, reduced)));
     // Labs › Dictation style writes every dictation after the corrections
     // and any rewrite, before the transformations below.
     if ui.settings.labs.dictation_style {

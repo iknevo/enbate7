@@ -804,6 +804,8 @@ pub fn install() -> Result<Receiver<StatusItemAction>> {
     ];
 
     let update_managed = crate::updater::managed_by_policy();
+    // Oolha has no releases to look for.
+    let no_updates = crate::app_paths::is_macos_test_build();
     let capture_top = capture_menu::build_top(&menu, &target, mtm);
     let mut capture_section = None;
     let mut recent_captures = None;
@@ -847,6 +849,9 @@ pub fn install() -> Result<Receiver<StatusItemAction>> {
                 }
             },
         };
+        if row == Row::Update && no_updates {
+            item.setHidden(true);
+        }
         icons::apply_icon(&item, row.icon());
         if let Some(key) = row.command_key() {
             item.setKeyEquivalent(&NSString::from_str(key));
@@ -942,7 +947,7 @@ pub fn install() -> Result<Receiver<StatusItemAction>> {
             recent_captures,
             vocabulary: row(Row::Vocabulary),
             vocabulary_menu: vocabulary,
-            update: (!update_managed).then(|| row(Row::Update)),
+            update: (!update_managed && !no_updates).then(|| row(Row::Update)),
             update_title: RefCell::new(Row::Update.title().unwrap_or_default()),
             _menu: menu,
             target,

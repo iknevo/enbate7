@@ -169,7 +169,7 @@ pub(in crate::rune_ui) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
     // The agent setup sits high, after Shortcut, until it's finished, then
     // folds to the end like the other groups.
     let agents_done = crate::rune_ui::agent_card::tutorial_done(ui);
-    let mut agents = Some(crate::rune_ui::agent_card::rows_v2(ui, p));
+    let mut agents = (!ui.pared_down).then(|| crate::rune_ui::agent_card::rows_v2(ui, p));
     for (index, mut rows) in groups.into_iter().enumerate() {
         if rows.is_empty() {
             continue;

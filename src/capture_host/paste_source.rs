@@ -113,7 +113,9 @@ fn legacy_summary_matches(dir: &Path, canonical_dir: &Path) -> bool {
         return true;
     };
     if let Some(inner) = first.strip_prefix('[').and_then(|s| s.strip_suffix(']'))
-        && (inner.starts_with("hex-annotate") || inner.starts_with("scrawl"))
+        && ["oolha-annotate", "hex-annotate", "scrawl"]
+            .iter()
+            .any(|word| inner.starts_with(word))
         && let Some((_, locator)) = inner.rsplit_once(" · ")
         && locator != "."
     {

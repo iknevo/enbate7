@@ -605,7 +605,7 @@ pub(super) fn error_notes(p: Paint, error: &str) -> [El; 2] {
             tr("Hex could not apply this change."),
             p.danger(),
         ),
-        note("error", error, p.muted()),
+        note("error", crate::desktop::i18n::own_name(error), p.muted()),
     ]
 }
 

@@ -436,9 +436,11 @@ impl Default for MeetingSettings {
 
 impl MeetingSettings {
     /// Whether meetings may record and process: always in developer builds,
-    /// otherwise once turned on, and never under a managed lock.
+    /// otherwise once turned on, and never under a managed lock or in Oolha,
+    /// which has no Meetings.
     pub fn available(&self) -> bool {
-        !crate::policy::Policy::current().locks(crate::policy::Lock::Meetings)
+        !crate::app_paths::is_macos_test_build()
+            && !crate::policy::Policy::current().locks(crate::policy::Lock::Meetings)
             && (crate::DEVELOPER_FEATURES_ENABLED || self.enabled)
     }
 
