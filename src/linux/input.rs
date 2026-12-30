@@ -1345,7 +1345,7 @@ impl Backend {
             .iter()
             .map(|shortcut| shortcut.id.as_str())
             .collect::<Vec<_>>();
-        if let Err(error) = portal.forget_legacy_kde_shortcuts(&keep) {
+        if let Err(error) = portal.forget_old_kde_shortcuts(&keep) {
             tracing::warn!(
                 error = format!("{error:#}"),
                 "could not remove Hex's old shortcuts from KDE"

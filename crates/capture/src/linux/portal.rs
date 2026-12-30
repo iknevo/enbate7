@@ -21,8 +21,8 @@ const SCREEN_CAST: &str = "org.freedesktop.portal.ScreenCast";
 const REQUEST: &str = "org.freedesktop.portal.Request";
 const SESSION: &str = "org.freedesktop.portal.Session";
 const CALL_TIMEOUT: Duration = Duration::from_secs(5);
-/// Hex's app id, named by the desktop entry the host installs (`anomaly.hex.desktop`).
-const APP_ID: &str = "anomaly.hex";
+/// Hex's app id, named by the desktop entry the host installs (`io.github.iknevo.oolha.desktop`).
+const APP_ID: &str = "io.github.iknevo.oolha";
 /// How long the desktop's picker may wait for a choice. Portals differ in
 /// which call shows it (xdg-desktop-portal-hyprland picks during
 /// `SelectSources`, others during `Start`), so both calls wait this long.

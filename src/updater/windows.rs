@@ -36,8 +36,8 @@ pub const DOWNLOAD_TARGET: &str = "windows-arm64-setup";
 /// Anomaly (as on OpenCode's signed Windows builds); updates signed by
 /// anyone else are refused.
 pub const AUTHENTICODE_SIGNER: &str = "Anomaly Innovations, Inc https://anoma.ly/";
-/// `HKLM` (or `HKCU`) `\SOFTWARE\Policies\Anomaly\Hex`, value `DisableUpdates`.
-const POLICY_KEY: &str = r"SOFTWARE\Policies\Anomaly\Hex";
+/// `HKLM` (or `HKCU`) `\SOFTWARE\Policies\Oolha`, value `DisableUpdates`.
+const POLICY_KEY: &str = r"SOFTWARE\Policies\Oolha";
 /// The Apps & Features entry that packaging/windows/hex.iss registers.
 const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{6ED48C92-5177-41F4-B8D6-37B7B02CFDF4}_is1";
 

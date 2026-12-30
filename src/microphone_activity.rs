@@ -268,8 +268,7 @@ pub(crate) struct OutputProcess {
 /// and its pane never lists Hex.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn is_hex_bundle(bundle_id: &str) -> bool {
-    let bundle_id = bundle_id.to_ascii_lowercase();
-    bundle_id == "anomaly.hex" || bundle_id == "io.github.iknevo.oolha"
+    bundle_id.eq_ignore_ascii_case("io.github.iknevo.oolha")
 }
 
 /// The process objects a meeting taps for the app `id`: every process of
@@ -1357,9 +1356,8 @@ mod tests {
             // when the set of processes changes.
             process(12, "com.google.Chrome.helper", "com.google.Chrome", false),
             process(20, "com.apple.Music", "com.apple.Music", true),
-            // Hex's own audio never joins a tap, even naming a retired build.
-            process(30, "anomaly.hex", "anomaly.hex", true),
-            process(31, "com.kitlangton.hex2", "com.kitlangton.hex2", true),
+            // This app's own audio never joins a tap.
+            process(30, "io.github.iknevo.oolha", "io.github.iknevo.oolha", true),
         ];
         assert_eq!(
             app_process_objects("com.google.Chrome", &processes),
@@ -1376,8 +1374,7 @@ mod tests {
             [21]
         );
         assert!(app_process_objects("com.apple.Safari", &processes).is_empty());
-        assert!(app_process_objects("anomaly.hex", &processes).is_empty());
-        assert!(app_process_objects("com.kitlangton.hex2", &processes).is_empty());
+        assert!(app_process_objects("io.github.iknevo.oolha", &processes).is_empty());
         // Reading the same processes in another order is not a change, so
         // the tap is not rebuilt for it.
         let reordered = processes.iter().rev().cloned().collect::<Vec<_>>();
@@ -1423,13 +1420,7 @@ mod tests {
 
     #[test]
     fn hex_is_never_an_app_a_meeting_records() {
-        for bundle_id in [
-            "anomaly.hex",
-            "io.github.iknevo.oolha",
-            "COM.KITLANGTON.HEX2",
-            "com.kitlangton.Hex",
-            "com.kitlangton.Hex.debug",
-        ] {
+        for bundle_id in ["io.github.iknevo.oolha", "IO.GITHUB.IKNEVO.OOLHA"] {
             assert!(is_hex_bundle(bundle_id), "{bundle_id}");
         }
         for bundle_id in [

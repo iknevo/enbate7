@@ -37,9 +37,6 @@ const SESSION: &str = "org.freedesktop.portal.Session";
 /// that are not reverse-DNS (#579), so this matches the macOS bundle
 /// identifier.
 pub(crate) const APP_ID: &str = "io.github.iknevo.oolha";
-/// The app id and entry name before #579.
-const LEGACY_APP_ID: &str = "hex";
-const LEGACY_ENTRY: &str = "hex.desktop";
 const MANAGED_MARK: &str = "X-Oolha-Managed=true";
 const CALL_TIMEOUT: Duration = Duration::from_secs(5);
 /// A request can wait for the user to approve a desktop dialog.
@@ -631,32 +628,12 @@ impl DesktopEntries {
         self.system.iter().any(|dir| dir.join(name).exists())
     }
 
-    /// Moves Hex's own managed `hex.desktop` (the name before #579) to
-    /// `io.github.iknevo.oolha.desktop`, keeping its Exec lines, unless the user put an
-    /// entry of their own there; then removes a hidden fallback that would
-    /// shadow a package's entry of the same id, or names Hex's icon in an
-    /// entry Hex wrote with the generic one (#652). Returns the entry it wrote.
-    fn tidy(&self) -> Result<Option<PathBuf>> {
+    /// Removes a hidden fallback that would shadow a package's entry of the
+    /// same id, or names Oolha's icon in an entry it wrote with the generic
+    /// one (#652).
+    fn tidy(&self) -> Result<()> {
         let entry = self.entry();
         let current = read_entry(&entry)?;
-        let legacy = self.applications.join(LEGACY_ENTRY);
-        if let Entry::File(old) = read_entry(&legacy)?
-            && managed(&old)
-        {
-            let replace = match &current {
-                Entry::Missing => true,
-                Entry::File(current) => managed(current),
-                Entry::Other => false,
-            };
-            if replace {
-                write_entry(&self.applications, &entry, &moved_entry(&old))
-                    .wrap_err_with(|| format!("could not write {}", entry.display()))?;
-            }
-            std::fs::remove_file(&legacy)
-                .wrap_err_with(|| format!("could not remove {}", legacy.display()))?;
-            tracing::info!(entry = %entry.display(), "moved Hex's desktop entry to its app id");
-            return Ok(replace.then_some(entry));
-        }
         if let Entry::File(current) = &current
             && managed(current)
             && no_display(current)
@@ -675,7 +652,7 @@ impl DesktopEntries {
                 tracing::info!(entry = %entry.display(), "updated Hex's managed desktop entry");
             }
         }
-        Ok(None)
+        Ok(())
     }
 
     /// Points Hex's own launcher entry at `executable` when the program it
@@ -720,30 +697,21 @@ impl DesktopEntries {
     }
 
     /// After [`Self::tidy`], with no entry anywhere, writes a minimal one
-    /// that runs `executable`, marked managed so an install may replace it,
-    /// and hidden from launchers when an older package's or the user's own
-    /// `hex.desktop` already shows Hex. Returns the entry it wrote.
+    /// that runs `executable`, marked managed so an install may replace it.
+    /// Returns the entry it wrote.
     fn ensure(&self, executable: &str) -> Result<Option<PathBuf>> {
-        let moved = self.tidy()?;
+        self.tidy()?;
         self.repoint(executable)?;
-        if moved.is_some() {
-            return Ok(moved);
-        }
         let entry = self.entry();
         if !matches!(read_entry(&entry)?, Entry::Missing)
             || self.shipped(&format!("{APP_ID}.desktop"))
         {
             return Ok(None);
         }
-        let hidden = self.shipped(LEGACY_ENTRY)
-            || !matches!(
-                read_entry(&self.applications.join(LEGACY_ENTRY))?,
-                Entry::Missing
-            );
         write_entry(
             &self.applications,
             &entry,
-            &desktop_entry(executable, hidden),
+            &desktop_entry(executable, false),
         )
         .wrap_err_with(|| format!("could not write {}", entry.display()))?;
         tracing::info!(entry = %entry.display(), "wrote a desktop entry for the portal");
@@ -818,23 +786,6 @@ fn with_kwin_screenshot(entry: &str) -> String {
         }
     }
     if inserted { updated } else { entry.to_owned() }
-}
-
-/// An old managed entry under the new name, keeping its Exec lines, naming
-/// Hex's windows for X11 launchers, and showing Hex's icon.
-fn moved_entry(old: &str) -> String {
-    let mut entry = String::with_capacity(old.len() + 32);
-    for line in old
-        .lines()
-        .filter(|line| !line.trim_start().starts_with("StartupWMClass="))
-    {
-        entry.push_str(line);
-        entry.push('\n');
-        if line.trim() == "[Desktop Entry]" {
-            entry.push_str(&format!("StartupWMClass={APP_ID}\n"));
-        }
-    }
-    with_kwin_screenshot(&with_icon(&entry))
 }
 
 /// `NoDisplay`, not `Hidden`: the portal refuses an app whose entry is Hidden.
@@ -943,17 +894,12 @@ impl Portal {
         Ok(())
     }
 
-    /// Before #579 Hex registered with the portal as `hex`, and before #492
-    /// its Cancel dictation id `cancel` asked for Escape. KDE keeps every
-    /// shortcut a portal app bound under that app's id, so an upgraded Hex
-    /// left `hex`'s set (Cancel dictation on Escape among it) grabbed with
-    /// nothing able to rebind it, taking Escape from every app (#624).
-    /// Removes that set, the [`STALE_KDE_ACTIONS`], and every other action
-    /// under the current id that `keep` (the ids about to be bound) doesn't
-    /// name from KDE's global shortcuts. A shortcut changed in Hex gets a new
-    /// id, and KDE keeps the old one holding its key, so the new id could
-    /// never take that key back (#898). Only on KDE, only Hex's entries.
-    pub(crate) fn forget_legacy_kde_shortcuts(&self, keep: &[&str]) -> Result<()> {
+    /// Removes the [`STALE_KDE_ACTIONS`] and every other action under Oolha's
+    /// id that `keep` (the ids about to be bound) doesn't name from KDE's
+    /// global shortcuts. A changed shortcut gets a new id, and KDE keeps the
+    /// old one holding its key, so the new id could never take that key back
+    /// (#898). Only on KDE, only Oolha's entries.
+    pub(crate) fn forget_old_kde_shortcuts(&self, keep: &[&str]) -> Result<()> {
         if !desktop_is("KDE") {
             return Ok(());
         }
@@ -968,9 +914,8 @@ impl Portal {
                 )
                 .wrap_err("could not list Hex's old KDE shortcuts")
         };
-        let legacy = list(LEGACY_APP_ID)?;
         let current = list(APP_ID)?;
-        for (component, action) in superseded_kde_actions(&legacy, &current, keep) {
+        for (component, action) in superseded_kde_actions(&current, keep) {
             let removed: bool = self
                 .bus
                 .call_service(
@@ -1120,31 +1065,24 @@ mod kde_unapproved {
     }
 }
 
-/// The KDE actions to remove before binding: every action of the pre-#579
-/// `hex` component, then every action under `io.github.iknevo.oolha` that `keep` doesn't
-/// name, the [`STALE_KDE_ACTIONS`] included. Each action is kglobalaccel's
+/// The KDE actions to remove before binding: every action under
+/// `io.github.iknevo.oolha` that `keep` doesn't name, the
+/// [`STALE_KDE_ACTIONS`] included. Each action is kglobalaccel's
 /// `[component, action, …]` id.
 fn superseded_kde_actions<'a>(
-    legacy: &'a [Vec<String>],
     current: &'a [Vec<String>],
     keep: &[&str],
 ) -> Vec<(&'static str, &'a str)> {
-    let mut actions = legacy
-        .iter()
-        .filter_map(|action| action.get(1))
-        .map(|action| (LEGACY_APP_ID, action.as_str()))
-        .collect::<Vec<_>>();
-    let mut current = current
+    let mut actions = current
         .iter()
         .filter_map(|action| action.get(1))
         .map(String::as_str)
         .chain(STALE_KDE_ACTIONS)
         .filter(|action| !keep.contains(action))
         .collect::<Vec<_>>();
-    current.sort_unstable();
-    current.dedup();
-    actions.extend(current.into_iter().map(|action| (APP_ID, action)));
-    actions
+    actions.sort_unstable();
+    actions.dedup();
+    actions.into_iter().map(|action| (APP_ID, action)).collect()
 }
 
 /// What the log says when the session has no shortcuts portal at startup.
@@ -1217,45 +1155,6 @@ impl PortalProbe {
 }
 
 const GNOME_SHORTCUTS: &str = "org.gnome.settings-daemon.global-shortcuts";
-
-/// Before #579 Hex registered with the portal as `hex`. GNOME Settings keeps
-/// that set listed beside `io.github.iknevo.oolha`, and nothing can bind or clear it
-/// through the portal again (GNOME 49 and later refuse the id), so Hex removes
-/// it from GNOME's own settings once (#575). Only on GNOME, only that entry.
-pub(crate) fn forget_legacy_gnome_shortcuts() -> Result<()> {
-    use crate::linux::gsettings::{gsettings, string_list, string_list_text};
-    if !gnome() {
-        return Ok(());
-    }
-    // No gsettings or no GNOME schema: nothing to clear.
-    let Ok(listed) = gsettings(&["get", GNOME_SHORTCUTS, "applications"]) else {
-        return Ok(());
-    };
-    let applications = string_list(&listed);
-    if !applications.iter().any(|app| app == LEGACY_APP_ID) {
-        return Ok(());
-    }
-    gsettings(&[
-        "reset",
-        &format!(
-            "{GNOME_SHORTCUTS}.application:/org/gnome/settings-daemon/global-shortcuts/{LEGACY_APP_ID}/"
-        ),
-        "shortcuts",
-    ])?;
-    let kept = applications
-        .iter()
-        .filter(|app| *app != LEGACY_APP_ID)
-        .map(String::as_str)
-        .collect::<Vec<_>>();
-    gsettings(&[
-        "set",
-        GNOME_SHORTCUTS,
-        "applications",
-        &string_list_text(&kept),
-    ])?;
-    tracing::info!("removed Hex's pre-#579 shortcuts from GNOME Settings");
-    Ok(())
-}
 
 /// Whether the session's desktop is GNOME.
 pub(crate) fn gnome() -> bool {
@@ -1369,15 +1268,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_moved_entry_keeps_its_commands_and_names_the_window_class() {
-        let old = "[Desktop Entry]\nName=Hex\nExec=\"/home/a/.local/bin/hex\"\nStartupWMClass=hex\nX-Oolha-Managed=true\n\n[Desktop Action quit]\nExec=\"/home/a/.local/bin/hex\" quit\n";
-        assert_eq!(
-            moved_entry(old),
-            "[Desktop Entry]\nX-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2\nStartupWMClass=io.github.iknevo.oolha\nName=Hex\nExec=\"/home/a/.local/bin/hex\"\nX-Oolha-Managed=true\n\n[Desktop Action quit]\nExec=\"/home/a/.local/bin/hex\" quit\n"
-        );
-    }
-
     fn entries(name: &str) -> (PathBuf, DesktopEntries) {
         let unique = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -1415,19 +1305,6 @@ mod tests {
                 .unwrap()
                 .contains("Icon=mine")
         );
-        std::fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn an_old_managed_entry_moves_to_the_app_id() {
-        let (root, entries) = entries("move");
-        std::fs::write(entries.applications.join("hex.desktop"), OLD).unwrap();
-        assert_eq!(entries.ensure("/opt/hex").unwrap(), Some(entries.entry()));
-        assert!(!entries.applications.join("hex.desktop").exists());
-        let moved = std::fs::read_to_string(entries.entry()).unwrap();
-        assert!(moved.contains("Exec=\"/home/a/.local/bin/hex\"\n"));
-        assert!(moved.contains("StartupWMClass=io.github.iknevo.oolha\n"));
-        assert!(moved.contains("X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2\n"));
         std::fs::remove_dir_all(root).unwrap();
     }
 
@@ -1558,7 +1435,7 @@ mod tests {
             .unwrap();
         std::thread::sleep(std::time::Duration::from_millis(20));
         assert_eq!(fallback.ensure("/opt/hex").unwrap(), None);
-        assert_eq!(fallback.tidy().unwrap(), None);
+        fallback.tidy().unwrap();
         assert_eq!(
             std::fs::metadata(fallback.entry())
                 .unwrap()
@@ -1673,7 +1550,6 @@ mod tests {
                 action.to_string(),
             ]
         };
-        let legacy = vec![id("hex", "dictation")];
         let current = vec![
             id(APP_ID, "dictation-ALT-space"),
             id(APP_ID, "dictation-CTRL-ALT-space"),
@@ -1681,14 +1557,12 @@ mod tests {
             id(APP_ID, "cancel"),
         ];
         let removed = superseded_kde_actions(
-            &legacy,
             &current,
             &["dictation-CTRL-ALT-space", "paste-last-ALT-SHIFT-v"],
         );
         assert_eq!(
             removed,
             vec![
-                ("hex", "dictation"),
                 (APP_ID, "cancel"),
                 (APP_ID, "cancel-dictation"),
                 (APP_ID, "dictation-ALT-space"),

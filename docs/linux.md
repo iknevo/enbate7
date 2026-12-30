@@ -142,7 +142,7 @@ hex quit [--force]              # finish accepted work, release the microphone, 
 hex restart [--force]           # restart the systemd unit in this desktop's environment
                                 # (over SSH: the one it last ran in)
 hex settings set sound_effects off   # every control command (docs/cli.md)
-journalctl --user -u hex.service # diagnostics of the supervised process
+journalctl --user -u oolha.service # diagnostics of the supervised process
 ```
 
 When Labs › Remote dictation is on, `hex status` adds `Local model`,
@@ -161,7 +161,7 @@ reset`, `annotate status`, `launch-at-login` (the XDG autostart entry),
 A launch first asks the running Oolha over its socket. If one answers, it
 forwards `Activate` with the launcher's `XDG_ACTIVATION_TOKEN` or
 `DESKTOP_STARTUP_ID` and exits 0; the running process opens or focuses its
-window. If none runs and the installer's (or Home Manager's) `hex.service` user
+window. If none runs and the installer's (or Home Manager's) `oolha.service` user
 unit is loaded, the launch writes an owner-only `session.env` and starts the
 unit, which reports readiness to systemd (`Type=notify`) once its socket
 answers, then forwards `Activate`. Otherwise (a custom data directory,

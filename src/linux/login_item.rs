@@ -20,14 +20,11 @@ fn entry_path() -> Result<PathBuf> {
     Ok(autostart_dir()?.join(format!("{}.desktop", crate::linux::portal::APP_ID)))
 }
 
-/// Renames Hex's managed `hex.desktop` autostart entry, the name before
-/// #579, to the app id's, unless an entry already has the new name, then
-/// keeps Hex's managed entry current: its icon (#652), and its command when
+/// Keeps the managed autostart entry current: its icon (#652), and its command when
 /// the program it starts is gone, as after a downloaded binary moved or a
 /// package replaced it (#736). A symlink is the user's, whatever it points to.
 pub fn tidy() -> Result<()> {
     let directory = autostart_dir()?;
-    move_legacy_entry_in(&directory)?;
     refresh_in(&directory, &launcher()?)
 }
 
@@ -103,33 +100,9 @@ pub(crate) fn program(entry: &str) -> Option<PathBuf> {
     }
 }
 
-fn move_legacy_entry_in(directory: &Path) -> Result<()> {
-    let legacy = directory.join("hex.desktop");
-    match fs::symlink_metadata(&legacy) {
-        Ok(metadata) if metadata.is_file() => {}
-        Ok(_) => return Ok(()),
-        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
-        Err(error) => {
-            return Err(error).wrap_err_with(|| format!("could not read {}", legacy.display()));
-        }
-    }
-    let old = fs::read_to_string(&legacy)
-        .wrap_err_with(|| format!("could not read {}", legacy.display()))?;
-    if !old.lines().any(|line| line.trim() == MANAGED_MARK) {
-        return Ok(());
-    }
-    let entry = directory.join(format!("{}.desktop", crate::linux::portal::APP_ID));
-    if fs::symlink_metadata(&entry).is_ok() {
-        fs::remove_file(&legacy)
-    } else {
-        fs::rename(&legacy, &entry)
-    }
-    .wrap_err_with(|| format!("could not move {}", legacy.display()))
-}
-
 /// Whether the desktop starts Hex at login: its autostart entry, or a user
-/// target that wants `hex.service`, as the Home Manager module's `autostart`
-/// or `systemctl --user enable hex.service` sets up (#1164).
+/// target that wants `oolha.service`, as the Home Manager module's `autostart`
+/// or `systemctl --user enable oolha.service` sets up (#1164).
 pub fn is_enabled() -> Result<bool> {
     if service_enabled() {
         return Ok(true);
@@ -157,9 +130,9 @@ pub fn set_enabled(enabled: bool) -> Result<()> {
             return Ok(());
         }
         bail!(
-            "Hex starts at login through its systemd user service (hex.service); \
+            "Hex starts at login through its systemd user service (oolha.service); \
              turn it off where it was enabled, such as programs.hex.autostart in \
-             Home Manager or `systemctl --user disable hex.service`"
+             Home Manager or `systemctl --user disable oolha.service`"
         );
     }
     let path = entry_path()?;
@@ -216,7 +189,7 @@ pub fn announce_background() {
     }
 }
 
-/// Whether a user target in `~/.config/systemd/user` wants `hex.service`:
+/// Whether a user target in `~/.config/systemd/user` wants `oolha.service`:
 /// the link `systemctl --user enable` and Home Manager's `WantedBy` leave.
 fn service_enabled() -> bool {
     dirs::config_dir()
@@ -232,7 +205,7 @@ fn service_enabled_in(units: &Path) -> bool {
             .file_name()
             .to_str()
             .is_some_and(|name| name.ends_with(".wants"))
-            && fs::symlink_metadata(entry.path().join("hex.service")).is_ok()
+            && fs::symlink_metadata(entry.path().join("oolha.service")).is_ok()
     })
 }
 
@@ -484,31 +457,14 @@ mod tests {
     }
 
     #[test]
-    fn only_hexs_old_regular_entry_moves() {
+    fn a_managed_entry_names_its_icon() {
         let unique = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos();
         let directory = std::env::temp_dir().join(format!("hex-autostart-{unique}"));
         fs::create_dir_all(&directory).unwrap();
-        let legacy = directory.join("hex.desktop");
         let entry = directory.join("io.github.iknevo.oolha.desktop");
-        fs::write(
-            &legacy,
-            "[Desktop Entry]\nExec=hex start\nX-Oolha-Managed=true\n",
-        )
-        .unwrap();
-        move_legacy_entry_in(&directory).unwrap();
-        assert!(!legacy.exists());
-        assert!(starts(&fs::read_to_string(&entry).unwrap()));
-        fs::write(&legacy, "[Desktop Entry]\nExec=mine\n").unwrap();
-        move_legacy_entry_in(&directory).unwrap();
-        assert!(legacy.exists());
-        fs::remove_file(&legacy).unwrap();
-        std::os::unix::fs::symlink(&entry, &legacy).unwrap();
-        move_legacy_entry_in(&directory).unwrap();
-        assert!(legacy.is_symlink());
-        fs::remove_file(&legacy).unwrap();
         fs::write(
             &entry,
             "[Desktop Entry]\nIcon=audio-input-microphone\nX-Oolha-Managed=true\n",
@@ -559,12 +515,13 @@ mod tests {
         let units = std::env::temp_dir().join(format!("hex-login-units-{unique}"));
         assert!(!service_enabled_in(&units));
         fs::create_dir_all(&units).unwrap();
-        fs::write(units.join("hex.service"), "[Unit]\n").unwrap();
+        fs::write(units.join("oolha.service"), "[Unit]\n").unwrap();
         assert!(!service_enabled_in(&units));
         let wants = units.join("graphical-session.target.wants");
         fs::create_dir_all(&wants).unwrap();
         assert!(!service_enabled_in(&units));
-        std::os::unix::fs::symlink(units.join("hex.service"), wants.join("hex.service")).unwrap();
+        std::os::unix::fs::symlink(units.join("oolha.service"), wants.join("oolha.service"))
+            .unwrap();
         assert!(service_enabled_in(&units));
         fs::remove_dir_all(units).unwrap();
     }

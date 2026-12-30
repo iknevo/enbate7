@@ -450,15 +450,11 @@ pub(crate) fn run(
     activation: Option<Activation>,
 ) -> Result<()> {
     let mut server = linux_service::Server::bind()?;
-    // Installs before #579 named the entries hex.desktop.
     if let Err(error) = crate::linux::icons::install() {
         tracing::warn!(%error, "could not install Hex's icon");
     }
     if let Err(error) = crate::linux::portal::tidy_desktop_entries() {
-        tracing::warn!(%error, "could not move Hex's desktop entry");
-    }
-    if let Err(error) = crate::linux::portal::forget_legacy_gnome_shortcuts() {
-        tracing::warn!(%error, "could not remove Hex's old GNOME shortcuts");
+        tracing::warn!(%error, "could not tidy the desktop entry");
     }
     if let Err(error) = crate::linux::login_item::tidy() {
         tracing::warn!(%error, "could not tidy Hex's autostart entry");

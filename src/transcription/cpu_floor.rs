@@ -115,7 +115,7 @@ fn show() {
 /// For Hex opened from the launcher, where nobody sees stderr: a desktop
 /// dialog when one of these tools is installed and a display is up. A
 /// terminal already shows stderr, and a unit under a service manager
-/// (hex.service sets NOTIFY_SOCKET) must not block on a dialog that its
+/// (oolha.service sets NOTIFY_SOCKET) must not block on a dialog that its
 /// restarts would repeat.
 #[cfg(target_os = "linux")]
 fn show() {

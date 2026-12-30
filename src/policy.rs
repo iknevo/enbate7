@@ -4,9 +4,9 @@
 //! their `fetch` to this computer and runs no programs.
 //!
 //! On macOS they are managed preferences (configuration profiles) in the
-//! `anomaly.hex` domain, and only a value the profile forces counts, so a key
+//! `io.github.iknevo.oolha` domain, and only a value the profile forces counts, so a key
 //! a person wrote with `defaults write` locks nothing. On Windows they are
-//! nonzero DWORDs under `HKLM\SOFTWARE\Policies\Anomaly\Hex` (where
+//! nonzero DWORDs under `HKLM\SOFTWARE\Policies\Oolha` (where
 //! `DisableUpdates` lives); only the machine-wide hive counts, since a person
 //! can write their own `HKCU`. Linux has no locks.
 //!
@@ -51,7 +51,7 @@ impl Lock {
         Self::LoopbackTransforms,
     ];
 
-    /// Its key in the `anomaly.hex` managed preferences (macOS) and its
+    /// Its key in the `io.github.iknevo.oolha` managed preferences (macOS) and its
     /// value name under the machine-wide policy key (Windows).
     pub const fn key(self) -> &'static str {
         match self {
@@ -245,7 +245,7 @@ mod platform {
         CFPreferencesAppValueIsForced, CFPreferencesGetAppBooleanValue, CFString,
     };
 
-    const DOMAIN: &str = "anomaly.hex";
+    const DOMAIN: &str = "io.github.iknevo.oolha";
 
     /// Whether a configuration profile forces `key` to true.
     pub fn forced(key: &str) -> bool {
@@ -266,7 +266,7 @@ mod platform {
     use winreg::enums::HKEY_LOCAL_MACHINE;
 
     /// The policy key `DisableUpdates` already lives under.
-    const POLICY_KEY: &str = r"SOFTWARE\Policies\Anomaly\Hex";
+    const POLICY_KEY: &str = r"SOFTWARE\Policies\Oolha";
 
     /// Whether the machine-wide policy sets `key` to a nonzero DWORD. `HKCU`
     /// is ignored: a person can write their own hive, so it locks nothing.
