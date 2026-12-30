@@ -467,6 +467,7 @@ fn compile_swift_bridge(
         Err(error) => panic!("TARGET is unavailable: {error}"),
     };
     println!("cargo:rerun-if-changed={}", source.display());
+    println!("cargo:rerun-if-env-changed=HEX_NO_APPLE_INTELLIGENCE");
     let mut swift = Command::new("xcrun");
     swift.args([
         "swiftc",
@@ -486,6 +487,12 @@ fn compile_swift_bridge(
             "-Xfrontend",
             framework,
         ]);
+    }
+    // The FoundationModels macros ship only with Xcode. With
+    // `HEX_NO_APPLE_INTELLIGENCE=1` the Command Line Tools are enough, and the
+    // app reports Apple Intelligence as unavailable.
+    if std::env::var("HEX_NO_APPLE_INTELLIGENCE").as_deref() == Ok("1") {
+        swift.args(["-D", "HEX_NO_APPLE_INTELLIGENCE"]);
     }
     if let Some(header) = bridging_header {
         swift

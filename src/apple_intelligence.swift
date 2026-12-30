@@ -1,5 +1,5 @@
 import Foundation
-#if canImport(FoundationModels)
+#if canImport(FoundationModels) && !HEX_NO_APPLE_INTELLIGENCE
 import FoundationModels
 #endif
 
@@ -39,7 +39,7 @@ private let contextWindowMarker = "context-window:"
 /// A refused or guardrail-blocked transcript, which retrying won't change.
 private let refusalMarker = "refused:"
 
-#if canImport(FoundationModels)
+#if canImport(FoundationModels) && !HEX_NO_APPLE_INTELLIGENCE
 @available(macOS 26.0, *)
 @Generable
 private struct GeneratedNotes {
@@ -217,7 +217,7 @@ private func writeError(
 /// 3 model not ready, 4 unsupported macOS, 5 unknown reason.
 @_cdecl("hex_apple_intelligence_availability")
 public func hexAppleIntelligenceAvailability() -> Int32 {
-    #if canImport(FoundationModels)
+    #if canImport(FoundationModels) && !HEX_NO_APPLE_INTELLIGENCE
     guard #available(macOS 26.0, *) else { return 4 }
     switch SystemLanguageModel.default.availability {
     case .available:
@@ -238,7 +238,7 @@ public func hexAppleIntelligenceAvailability() -> Int32 {
 
 @_cdecl("hex_apple_intelligence_context_size")
 public func hexAppleIntelligenceContextSize() -> Int {
-    #if canImport(FoundationModels)
+    #if canImport(FoundationModels) && !HEX_NO_APPLE_INTELLIGENCE
     // `contextSize` arrived with the macOS 26.4 SDK (Swift 6.3). An older
     // Xcode then builds without it and reports no context size, and the Rust
     // excerpt budget falls back to the on-device model's documented
@@ -263,7 +263,7 @@ public func hexAppleIntelligenceNotes(
     _ timeoutMs: UInt64,
     _ errorOutput: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?
 ) -> UnsafeMutablePointer<CChar>? {
-    #if canImport(FoundationModels)
+    #if canImport(FoundationModels) && !HEX_NO_APPLE_INTELLIGENCE
     guard #available(macOS 26.0, *), let instructions, let prompt else {
         writeError(BridgeError("Apple Intelligence requires macOS 26."), to: errorOutput)
         return nil
@@ -332,7 +332,7 @@ public func hexAppleIntelligenceChapter(
     _ timeoutMs: UInt64,
     _ errorOutput: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?
 ) -> UnsafeMutablePointer<CChar>? {
-    #if canImport(FoundationModels)
+    #if canImport(FoundationModels) && !HEX_NO_APPLE_INTELLIGENCE
     guard #available(macOS 26.0, *) else {
         writeError(BridgeError("Apple Intelligence requires macOS 26."), to: errorOutput)
         return nil
@@ -363,7 +363,7 @@ public func hexAppleIntelligenceChapterLines(
     _ timeoutMs: UInt64,
     _ errorOutput: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?
 ) -> UnsafeMutablePointer<CChar>? {
-    #if canImport(FoundationModels)
+    #if canImport(FoundationModels) && !HEX_NO_APPLE_INTELLIGENCE
     guard #available(macOS 26.0, *) else {
         writeError(BridgeError("Apple Intelligence requires macOS 26."), to: errorOutput)
         return nil
@@ -392,7 +392,7 @@ public func hexAppleIntelligenceText(
     _ timeoutMs: UInt64,
     _ errorOutput: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>?
 ) -> UnsafeMutablePointer<CChar>? {
-    #if canImport(FoundationModels)
+    #if canImport(FoundationModels) && !HEX_NO_APPLE_INTELLIGENCE
     guard #available(macOS 26.0, *) else {
         writeError(BridgeError("Apple Intelligence requires macOS 26."), to: errorOutput)
         return nil
@@ -428,7 +428,7 @@ private let prewarmHoldNanoseconds: UInt64 = 6_000_000_000
 /// once; does nothing before macOS 26 or without FoundationModels.
 @_cdecl("hex_apple_intelligence_prewarm")
 public func hexAppleIntelligencePrewarm(_ instructions: UnsafePointer<CChar>?) {
-    #if canImport(FoundationModels)
+    #if canImport(FoundationModels) && !HEX_NO_APPLE_INTELLIGENCE
     guard #available(macOS 26.0, *), let instructions else { return }
     let instructionText = String(cString: instructions)
     Task.detached(priority: .userInitiated) {
