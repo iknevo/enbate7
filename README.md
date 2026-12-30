@@ -43,10 +43,10 @@ you chose. The audio never does. With **Write in English** off, or with
 
 ## Install
 
-> The public downloads aren't up yet, so these commands don't work for now. Until
-> then, take a build from the
-> [**Build Oolha**](https://github.com/iknevo/oolha/actions/workflows/build.yml)
-> action's **Artifacts**, kept for 3 days.
+Everything is on [Oolha's site](https://iknevo.github.io/oolha-downloads/). The
+site and the finished apps live in the public
+[`oolha-downloads`](https://github.com/iknevo/oolha-downloads) repository; this
+one stays private.
 
 To translate, you also need [Claude Code](https://claude.com/claude-code)
 installed and signed in, or [OpenCode](https://opencode.ai) with a model you can
