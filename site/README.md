@@ -1,7 +1,8 @@
 # Oolha's site
 
 One page with no build step: open `index.html` in a browser. `output.png` is the
-top of `docs/images/output.png`.
+top of `docs/images/output.png`. `inter.woff2` is the app's typeface, Inter, with
+only the characters the page uses; its licence is `inter-license.txt`.
 
 `install.sh` (macOS and Linux) and `install.ps1` (Windows) are the install
 commands the page shows. They download the latest release, check it against its
@@ -19,3 +20,5 @@ Pages at https://iknevo.github.io/oolha-downloads/, and its latest release holds
 3. `scripts/make-release.sh <windows run> <linux run>` on the Mac that holds the
    signing certificate.
 4. `scripts/publish-release.sh`
+
+`scripts/publish-release.sh --site` publishes a change to the site alone.
