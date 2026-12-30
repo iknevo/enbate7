@@ -465,9 +465,11 @@ fn mcp_alias_arguments(mut arguments: Vec<std::ffi::OsString>) -> Vec<std::ffi::
     arguments
 }
 
+/// Whether the program is the app: `oolha` in the bundle, `hex` as cargo
+/// builds it.
 #[cfg(target_os = "macos")]
 fn is_bundled_app_executable(name: Option<&std::ffi::OsStr>) -> bool {
-    name.is_some_and(|name| name == "hex")
+    name.is_some_and(|name| name == "oolha" || name == "hex")
 }
 
 /// Whether this launch runs the app: `hex app` without `--hidden` or Rune's
@@ -704,6 +706,7 @@ mod tests {
 
     #[test]
     fn the_packaged_executable_launches_the_app() {
+        assert!(is_bundled_app_executable(Some("oolha".as_ref())));
         assert!(is_bundled_app_executable(Some("hex".as_ref())));
         assert!(!is_bundled_app_executable(Some("hex-service".as_ref())));
     }
@@ -717,7 +720,7 @@ mod tests {
             opens_app(Cli::parse_from(arguments).command.as_ref(), bundled)
         };
         assert!(opens(&["hex"]));
-        assert!(opens(&["/Applications/Oolha.app/Contents/MacOS/hex"]));
+        assert!(opens(&["/Applications/Oolha.app/Contents/MacOS/oolha"]));
         assert!(opens(&["hex", "app"]));
         assert!(opens(&["hex", "app", "--device", "MacBook Pro Microphone"]));
         assert!(!opens(&["hex", "app", "--", "--snap", "/tmp/a.png"]));

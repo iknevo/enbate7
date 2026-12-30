@@ -31,6 +31,8 @@ if ! kill -0 "$pid" 2>/dev/null; then
   fail "exited with status $status within $seconds seconds"
 fi
 [ -s "$support/logs/process.log" ] || fail "wrote no process log"
+# The app, not the bare listener: only the app answers commands and draws.
+grep -q "local API started" "$support/logs/process.log" || fail "started without its window and menu"
 
 kill -INT "$pid"
 waited=0
