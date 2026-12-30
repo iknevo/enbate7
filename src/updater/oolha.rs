@@ -1,0 +1,202 @@
+//! Oolha's own releases: the latest one in the public `oolha-downloads`
+//! repository, as GitHub's API describes it. A check sends nothing but the
+//! version asking. Unlike the release service, only a higher version is an
+//! update, so a build newer than the last release is left alone.
+//!
+//! A Mac replaces itself. The Windows and Linux files aren't signed and their
+//! installers use another layout, so there the update is a link to the page
+//! with the install command, which updates too.
+
+use std::path::Path;
+use std::time::Duration;
+
+use color_eyre::eyre::{Result, WrapErr, eyre};
+use serde_json::Value;
+
+use super::protocol::{Target, is_version_name};
+use super::{Available, Method, Phase, Shared, StagedUpdate, lock, transport};
+
+const LATEST: &str = "https://api.github.com/repos/iknevo/oolha-downloads/releases/latest";
+/// Where every file of a release is downloaded from.
+const FILES: &str = "https://github.com/iknevo/oolha-downloads/releases/download/";
+/// The site's install commands.
+const SITE: &str = "https://iknevo.github.io/oolha-downloads/#download";
+pub(super) const CHECK_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
+
+#[cfg(target_os = "macos")]
+const FILE: &str = "Oolha-macos-arm64.zip";
+#[cfg(target_os = "windows")]
+const FILE: &str = "Oolha-windows-x64.zip";
+#[cfg(target_os = "linux")]
+const FILE: &str = "oolha-linux-x64.tar.gz";
+
+#[derive(Debug, Eq, PartialEq)]
+struct Release {
+    version: String,
+    /// The file for this system; a release may leave one out.
+    file: Option<Target>,
+}
+
+/// Reads GitHub's description of a release, taking `file` only from the
+/// release's own address and with the SHA-256 GitHub computed.
+fn parse(text: &str, file: &str) -> Result<Release> {
+    let release: Value = serde_json::from_str(text).wrap_err("the release is not JSON")?;
+    let tag = release["tag_name"]
+        .as_str()
+        .ok_or_else(|| eyre!("the release has no tag"))?;
+    let version = tag.strip_prefix('v').unwrap_or(tag);
+    if numbers(version).is_none() || !is_version_name(version) {
+        return Err(eyre!("the release's version {version:?} is not usable"));
+    }
+    let asset = release["assets"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|asset| asset["name"] == file && asset["state"] == "uploaded");
+    let file = asset
+        .map(|asset| {
+            let sha256 = asset["digest"]
+                .as_str()
+                .and_then(|digest| digest.strip_prefix("sha256:"))
+                .filter(|sha| sha.len() == 64 && sha.bytes().all(|b| b.is_ascii_hexdigit()));
+            let url = format!("{FILES}{tag}/{file}");
+            match (asset["size"].as_u64(), sha256) {
+                (Some(size), Some(sha256)) if asset["browser_download_url"] == url => Ok(Target {
+                    url,
+                    size,
+                    sha256: sha256.to_ascii_lowercase(),
+                }),
+                _ => Err(eyre!("the release's {file} is not usable")),
+            }
+        })
+        .transpose()?;
+    Ok(Release {
+        version: version.to_owned(),
+        file,
+    })
+}
+
+/// A plain `major.minor.patch`.
+fn numbers(version: &str) -> Option<[u64; 3]> {
+    let parts = version
+        .split('.')
+        .map(|part| part.parse().ok())
+        .collect::<Option<Vec<u64>>>()?;
+    parts.try_into().ok()
+}
+
+fn newer(offered: &str, running: &str) -> bool {
+    matches!((numbers(offered), numbers(running)), (Some(offered), Some(running)) if offered > running)
+}
+
+pub(super) fn check(
+    shared: &Shared,
+    method: &Method,
+    cache: &mut transport::ManifestCache,
+    updates: &Path,
+    staged: Option<&StagedUpdate>,
+    timeout: Duration,
+) -> Result<Phase> {
+    let user_agent = format!("oolha/{}", crate::VERSION);
+    lock(&shared.core).last_check = Some(("stable".into(), std::time::Instant::now()));
+    let release = parse(&cache.fetch(LATEST, &user_agent, updates, timeout)?, FILE)?;
+    let offered = release.file.filter(|_| {
+        let than = staged.map_or(crate::VERSION, |staged| &staged.version);
+        newer(&release.version, than)
+    });
+    tracing::info!(latest = %release.version, ?method, ?offered, "checked for a new Oolha");
+    let Some(file) = offered else {
+        if staged.is_some() {
+            return Ok(Phase::Staged);
+        }
+        transport::prune(updates, None);
+        return Ok(Phase::Idle);
+    };
+    #[cfg(target_os = "macos")]
+    if matches!(method, Method::Direct { .. }) {
+        lock(&shared.core).begin_download();
+        transport::prune(updates, Some(&file.sha256));
+        let archive = transport::download(
+            &file.url,
+            &user_agent,
+            &file,
+            updates,
+            Some(&shared.canceled),
+        )?;
+        let unpacked = super::platform::stage(&archive, &release.version)
+            .wrap_err_with(|| format!("could not stage Oolha {}", release.version))?;
+        let next = super::adopt(shared, unpacked, file.sha256, &release.version);
+        return Ok(next.unwrap_or(Phase::Staged));
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = file;
+    Ok(Phase::Available(Available::Download { url: SITE.into() }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SHA: &str = "ba0d1b48e78fe83164ad2b074a7ebbd99947a7f2a4ee01d9c9122b66818483d3";
+
+    fn release(tag: &str, url: &str, digest: &str) -> String {
+        serde_json::json!({
+            "tag_name": tag,
+            "assets": [
+                { "name": "SHA256SUMS", "size": 265, "state": "uploaded" },
+                {
+                    "name": "Oolha.zip",
+                    "size": 51_807_231,
+                    "state": "uploaded",
+                    "digest": digest,
+                    "browser_download_url": url,
+                },
+            ],
+        })
+        .to_string()
+    }
+
+    #[test]
+    fn a_release_names_its_version_and_this_systems_file() {
+        let url = format!("{FILES}v3.9.2/Oolha.zip");
+        let text = release("v3.9.2", &url, &format!("sha256:{SHA}"));
+        let found = parse(&text, "Oolha.zip").unwrap();
+        assert_eq!(found.version, "3.9.2");
+        let file = found.file.unwrap();
+        assert_eq!((file.url, file.size), (url, 51_807_231));
+        assert_eq!(file.sha256, SHA);
+        // A release without this system's file offers it nothing.
+        assert_eq!(parse(&text, "Other.zip").unwrap().file, None);
+    }
+
+    #[test]
+    fn a_file_from_elsewhere_or_without_its_sha256_is_refused() {
+        let good = format!("{FILES}v3.9.2/Oolha.zip");
+        let digest = format!("sha256:{SHA}");
+        for (tag, url, digest) in [
+            ("v3.9.2", "https://example.com/Oolha.zip", digest.as_str()),
+            ("v3.9.2", &good, ""),
+            ("v3.9.2", &good, "sha256:123"),
+            ("v3.9.3", &good, &digest),
+            ("latest", &good, &digest),
+            ("v../../x", &good, &digest),
+        ] {
+            assert!(
+                parse(&release(tag, url, digest), "Oolha.zip").is_err(),
+                "{tag} {url} {digest}"
+            );
+        }
+        assert!(parse("<html>", "Oolha.zip").is_err());
+        assert!(parse("{}", "Oolha.zip").is_err());
+    }
+
+    #[test]
+    fn only_a_higher_version_is_an_update() {
+        assert!(newer("3.9.3", "3.9.2"));
+        assert!(newer("3.10.0", "3.9.9"));
+        assert!(newer("4.0.0", "3.10.1"));
+        assert!(!newer("3.9.2", "3.9.2"));
+        assert!(!newer("3.9.2", "3.10.0"));
+        assert!(!newer("3.9.3", "0.0.0-dev-local"));
+    }
+}

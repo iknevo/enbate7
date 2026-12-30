@@ -31,6 +31,8 @@ if grep -raqF "$HOME" "$app"; then
   echo "The Mac app contains this Mac's home folder path." >&2
   exit 1
 fi
+# An installed Oolha only updates to an app that meets this.
+codesign --verify --deep --strict "-R=$(cat app/oolha-update-requirement.txt)" "$app"
 scripts/smoke-macos-app.sh "$app" >&2
 ditto -c -k --keepParent "$app" "$out/Oolha-macos-arm64.zip"
 

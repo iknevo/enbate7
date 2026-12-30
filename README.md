@@ -24,6 +24,9 @@ already have rewrites that text in English. There is no subscription of its own.
 you chose. The audio never does. With **Write in English** off, or with
 **Dictate without processing**, the text isn't sent either.
 
+Once a day Oolha also asks GitHub for its latest version, sending only the
+version you have.
+
 ## What it does
 
 - **Write in English** (Output): on by default. Turn it off to paste your words
@@ -65,8 +68,13 @@ curl -fsSL https://iknevo.github.io/oolha-downloads/install.sh | sh
 irm https://iknevo.github.io/oolha-downloads/install.ps1 | iex
 ```
 
-Run the same command again to update. Windows and Linux are early: neither has
-been tried with real speech, and both need a processor with AVX2 (2013 or newer).
+On a Mac, Oolha looks for a new version once a day, or when you choose **Check for
+Updates…** in its menu, and downloads it; **Restart to Update** switches to it. On
+Windows and Linux it tells you there is one, and running the same command again
+installs it. Versions up to 3.9.2 need that command on a Mac too.
+
+Windows and Linux are early: neither has been tried with real speech, and both
+need a processor with AVX2 (2013 or newer).
 
 The Mac app can also be downloaded in a browser. It isn't signed by a developer
 Apple knows, so macOS blocks it the first time: open System Settings, Privacy &

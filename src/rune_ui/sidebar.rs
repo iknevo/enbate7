@@ -506,15 +506,6 @@ fn pane_slot(ui: &Ui, p: Paint, pane: Pane) -> El {
 /// runs, then show its result in the same place. Hourly checks stay quiet.
 fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
     let c = &p.k.c;
-    if ui.pared_down {
-        // Only which build this is: Oolha has no releases to look for.
-        let words = match option_env!("HEX_COMMIT") {
-            Some(commit) => format!("Oolha · {commit}"),
-            None => "Oolha".to_owned(),
-        };
-        let build = sidebar_update::styled_line(p, "version", &words, p.k.ty.small, p.muted());
-        return col().key("footer").child(build);
-    }
     let v2 = p.rows_v2;
     let line = |key: &str, words: &str, color| {
         sidebar_update::styled_line(p, key, words, p.k.ty.small, color)
@@ -608,6 +599,8 @@ fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
                 None => version,
             }
         }
+        // Oolha's version and commit, with no page of notes to link to.
+        _ if ui.pared_down => line("version", &oolha_version(), p.muted()),
         _ => version_line(ui, p, line("version", &version_label(), p.muted())),
     };
     // The refresh button pins to the right edge of the item column, so the
@@ -632,7 +625,7 @@ fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
                 .child(check);
             // Quit shares this line where the window draws it, so there the
             // pair takes the room Quit leaves rather than the whole column.
-            if host::QUIT_IN_WINDOW {
+            if host::QUIT_IN_WINDOW && !ui.pared_down {
                 pair.grow(1.0)
             } else {
                 pair.w_full()
@@ -640,7 +633,7 @@ fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
         }
         None => version,
     };
-    let version = if host::QUIT_IN_WINDOW {
+    let version = if host::QUIT_IN_WINDOW && !ui.pared_down {
         // Long build labels and translations get a second line rather than
         // crowding the badge or overlaying Quit's hit target.
         row()
@@ -669,7 +662,7 @@ fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
         .children(sidebar_update::notes(ui, p, cx))
         .children(sidebar_update::blocked(ui, p))
         .child(version)
-        .children(built_with_opencode(p))
+        .children((!ui.pared_down).then(|| built_with_opencode(p)).flatten())
 }
 
 /// The manual update check: a faint refresh glyph as tall as the footer's
@@ -862,6 +855,19 @@ fn build_kind() -> BuildKind {
 
 /// Equal hit areas for the version, status links and credit.
 pub(super) const FOOTER_LINE: f32 = 24.0;
+
+/// Oolha's version, and the commit it was built from.
+fn oolha_version() -> String {
+    // Pictures and tests render a fixed version.
+    if cfg!(test) {
+        return "Oolha 0.0.0".to_owned();
+    }
+    let version = crate::VERSION;
+    option_env!("HEX_COMMIT").map_or_else(
+        || format!("Oolha {version}"),
+        |commit| format!("Oolha {version} · {commit}"),
+    )
+}
 
 /// A test build names its commit too: dev moves past a release without
 /// changing the version.

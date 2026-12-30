@@ -425,3 +425,37 @@ fn dictate_without_processing_turns_on_with_keys_and_off_again() {
     settle(&mut rt);
     assert_eq!(caps(&rt).unwrap(), ["⌥", "⇧", "D"]);
 }
+
+/// The sidebar's foot: Oolha's version with a check beside it, how a check
+/// that was asked for went, and the update once there is one. It never offers
+/// another channel.
+#[test]
+fn oolha_checks_for_updates_from_the_sidebar() {
+    let mut rt = runtime("mac-settings");
+    rt.state.pared_down = true;
+    let status = |rt: &mut Runtime<Ui>, status: DesktopUpdateStatus| {
+        rt.state.view.as_mut().unwrap().update_status = status;
+        rt.invalidate();
+        settle(rt);
+        texts(rt)
+    };
+    let shown = status(&mut rt, DesktopUpdateStatus::Current);
+    assert!(shown.iter().any(|t| t == "Oolha 0.0.0"), "{shown:?}");
+    assert!(!shown.iter().any(|t| t == "Oolha is up to date"));
+    assert!(rt.find("update-channel").is_none());
+
+    tap(&mut rt, "update-check");
+    let Service::Fixture(sent) = &rt.state.service else {
+        panic!("a fixture");
+    };
+    assert!(
+        sent.iter()
+            .any(|request| matches!(request, Request::Desktop(DesktopAction::CheckForUpdates)))
+    );
+    let shown = status(&mut rt, DesktopUpdateStatus::Current);
+    assert!(shown.iter().any(|t| t == "Oolha is up to date"));
+
+    let shown = status(&mut rt, DesktopUpdateStatus::ReadyToRestart);
+    assert!(shown.iter().any(|t| t == "Restart to update"), "{shown:?}");
+    assert!(rt.find("update-check").is_none());
+}

@@ -1,6 +1,9 @@
-//! Oolha's in-app updater on every OS, a client of the Anomaly release service
-//! (off in Oolha). One worker polls the channel's manifest
-//! 10 seconds after launch, then hourly or on "Check for updates", decides with the
+//! The in-app updater. Oolha looks for its own releases ([`oolha`]) 10 seconds
+//! after launch, then daily or on "Check for updates".
+//!
+//! The rest is shared with the app Oolha was forked from, a client of the
+//! Anomaly release service, whose checks only the unit tests still use. There,
+//! one worker polls the channel's manifest hourly, decides with the
 //! protocol's client rules, and for a direct install downloads the target,
 //! checks its size, SHA-256, and OS code signature, and stages it until the
 //! user restarts. Checks continue while an update is staged, so a newer
@@ -15,6 +18,7 @@
 //! integrity checks.
 
 pub(crate) mod notes;
+mod oolha;
 #[cfg_attr(target_os = "linux", path = "updater/linux.rs")]
 #[cfg_attr(target_os = "macos", path = "updater/macos.rs")]
 #[cfg_attr(target_os = "windows", path = "updater/windows.rs")]
@@ -515,7 +519,9 @@ pub struct Updater {
 impl Updater {
     pub fn start() -> Self {
         let method = platform::method();
-        let disabled = if crate::app_paths::is_oolha() || updates_off_by_env() {
+        // A debug build is somebody working on Oolha.
+        let checkout = crate::app_paths::is_oolha() && cfg!(debug_assertions);
+        let disabled = if updates_off_by_env() {
             Some(DesktopUpdateStatus::Unavailable)
         } else if crate::app_paths::is_local_build() {
             Some(DesktopUpdateStatus::SourceBuild)
@@ -525,7 +531,7 @@ impl Updater {
         // than every published artifact, so it never takes one: installing it
         // would leave an Oolha that can't start. A source build never checks,
         // downloads, or installs, and its footer says so.
-        } else if method == Method::Source || cfg!(hex_x86_ivybridge) {
+        } else if method == Method::Source || checkout || cfg!(hex_x86_ivybridge) {
             Some(DesktopUpdateStatus::SourceBuild)
         } else {
             None
@@ -634,7 +640,9 @@ impl Updater {
             lock(&self.shared.core).phase,
             Phase::Available(Available::Download { .. })
         )
+        // Oolha's link goes to its install command, which needs no excuse.
         .then_some(self.shared.blocked)
+        .filter(|_| !crate::app_paths::is_oolha())
         .flatten()
     }
 
@@ -740,14 +748,22 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 fn wait(shared: &Shared, delay: Duration) -> bool {
     let mut core = lock(&shared.core);
     let deadline = std::time::Instant::now() + delay;
+    // `Instant` stops while a Mac sleeps, so a day's wait follows the clock
+    // on the wall too, looked at hourly.
+    let due = std::time::SystemTime::now() + delay;
     while !core.check_requested && !core.stop {
-        let now = std::time::Instant::now();
-        if now >= deadline {
+        let left = deadline
+            .saturating_duration_since(std::time::Instant::now())
+            .min(
+                due.duration_since(std::time::SystemTime::now())
+                    .unwrap_or_default(),
+            );
+        if left.is_zero() {
             break;
         }
         core = shared
             .signal
-            .wait_timeout(core, deadline - now)
+            .wait_timeout(core, left.min(CHECK_INTERVAL))
             .unwrap_or_else(|error| error.into_inner())
             .0;
     }
@@ -755,9 +771,12 @@ fn wait(shared: &Shared, delay: Duration) -> bool {
     core.stop
 }
 
-/// How often a channel is checked: Dev every few minutes, others hourly.
+/// How often a channel is checked: Dev every few minutes, others hourly,
+/// Oolha's releases daily.
 fn check_interval(channel: &str) -> Duration {
-    if channel == "dev" {
+    if crate::app_paths::is_oolha() {
+        oolha::CHECK_INTERVAL
+    } else if channel == "dev" {
         DEV_CHECK_INTERVAL
     } else {
         CHECK_INTERVAL
@@ -839,6 +858,14 @@ fn check(
     confirmed_switch: Option<&str>,
 ) -> Result<Phase> {
     let updates = updates_dir()?;
+    let timeout = if restarting {
+        RESTART_MANIFEST_TIMEOUT
+    } else {
+        MANIFEST_TIMEOUT
+    };
+    if crate::app_paths::is_oolha() {
+        return oolha::check(shared, method, cache, &updates, staged, timeout);
+    }
     // Read each check, so a change from the window or `oolha settings` applies
     // at the next one.
     let setting = AppSettings::saved_update_channel();
@@ -847,11 +874,6 @@ fn check(
     let user_agent = transport::user_agent(&home, crate::VERSION);
     lock(&shared.core).last_check = Some((channel.clone(), std::time::Instant::now()));
     let manifest_url = manifest_url(&channel);
-    let timeout = if restarting {
-        RESTART_MANIFEST_TIMEOUT
-    } else {
-        MANIFEST_TIMEOUT
-    };
     let manifest = cache.fetch(&manifest_url, &user_agent, &updates, timeout)?;
     let install = Install {
         version: crate::VERSION.into(),
@@ -963,28 +985,9 @@ fn check(
             #[cfg(not(target_os = "windows"))]
             let staged = platform::stage(&file, &version);
             let staged = staged.wrap_err_with(|| format!("could not stage Oolha {version}"))?;
-            // A quit installs the staged update itself (`install_on_quit`)
-            // under the same lock, so a release that lands afterwards is
-            // discarded instead of replacing the installed one.
-            #[cfg(target_os = "macos")]
-            let kept = staged.clone();
-            let outcome = lock(&shared.core).adopt_staged(
-                StagedUpdate {
-                    staged,
-                    sha256: target.sha256,
-                    version: version.clone(),
-                },
-                crate::desktop::process_exit::quitting(),
-            );
-            if let AdoptOutcome::Discarded(next) = outcome {
-                #[cfg(target_os = "macos")]
-                platform::discard(&kept);
+            if let Some(next) = adopt(shared, staged, target.sha256, &version) {
                 return Ok(next);
             }
-            // Now that this release is the staged update, the unpacked folder
-            // of the release it replaced is no longer needed.
-            #[cfg(target_os = "macos")]
-            platform::remove_superseded(&kept);
             // Restart to update's final check quits right after; notes
             // would only hold it up.
             if !restarting {
@@ -993,6 +996,33 @@ fn check(
             Ok(Phase::Staged)
         }
     }
+}
+
+/// Offers `staged` as the update Restart to update switches to, or returns
+/// the phase to go to when a quit is already installing another: it installs
+/// the staged update itself (`install_on_quit`) under the same lock, so a
+/// release that lands afterwards is discarded instead of replacing it.
+fn adopt(shared: &Shared, staged: Staged, sha256: String, version: &str) -> Option<Phase> {
+    #[cfg(target_os = "macos")]
+    let kept = staged.clone();
+    let outcome = lock(&shared.core).adopt_staged(
+        StagedUpdate {
+            staged,
+            sha256,
+            version: version.to_owned(),
+        },
+        crate::desktop::process_exit::quitting(),
+    );
+    if let AdoptOutcome::Discarded(next) = outcome {
+        #[cfg(target_os = "macos")]
+        platform::discard(&kept);
+        return Some(next);
+    }
+    // Now that this release is the staged update, the unpacked folder
+    // of the release it replaced is no longer needed.
+    #[cfg(target_os = "macos")]
+    platform::remove_superseded(&kept);
+    None
 }
 
 /// What the staged dev build changed; nothing for other channels or when

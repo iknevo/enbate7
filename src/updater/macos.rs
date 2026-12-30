@@ -1,14 +1,13 @@
 //! macOS installs: a `Oolha.app` this user can replace updates itself. The
 //! update ZIP is unpacked beside the installed bundle (same volume), its code
-//! signature must satisfy Anomaly's Developer ID requirement for
-//! `anomaly.hex` and be notarized, and on "Restart to update" (or quit) the
-//! two bundles swap atomically (`renamex_np` with `RENAME_SWAP`). The old
+//! signature must come from Oolha's own certificate, and on "Restart to
+//! update" (or quit) the two bundles swap atomically (`renamex_np` with `RENAME_SWAP`). The old
 //! bundle stays beside it until the new version launches and removes it; a
 //! newer release staged while one waits removes the folder of the one it
 //! replaces, so an Oolha that runs for days keeps one folder, not one per build.
-//! A read-only, translocated, or root-owned location links to the DMG instead
+//! A read-only, translocated, or root-owned location links to the site instead
 //! of escalating. Administrators turn updates off with `DisableUpdates` in
-//! the `anomaly.hex` defaults domain.
+//! the `io.github.iknevo.oolha` defaults domain.
 
 use std::ffi::CString;
 use std::fs;
@@ -24,11 +23,11 @@ use super::staging::{self, PREFIX};
 
 pub const TARGET: &str = "macos-arm64";
 pub const DOWNLOAD_TARGET: &str = "macos-arm64-dmg";
-const BUNDLE_ID: &str = "anomaly.hex";
-/// A Developer ID application from Anomaly's team (5NZ4Q7NXJ4), identified
-/// as `anomaly.hex`, and notarized. The release build checks its artifacts
-/// against the same file.
-const REQUIREMENT: &str = include_str!("../../app/update-requirement.txt");
+const BUNDLE_ID: &str = "io.github.iknevo.oolha";
+/// Oolha, signed with the certificate `scripts/oolha-signing.sh` made on the
+/// Mac that makes releases. macOS keeps its permissions for the same reason, and
+/// `scripts/make-release.sh` checks the app against the same file.
+const REQUIREMENT: &str = include_str!("../../app/oolha-update-requirement.txt");
 
 /// An unpacked, verified bundle and the installed bundle it replaces.
 #[derive(Clone, Debug)]
@@ -219,7 +218,7 @@ fn verify_bundle(bundle: &Path, version: &str, requirement: &str) -> Result<()> 
         .wrap_err("could not run codesign")?;
     if !output.status.success() {
         bail!(
-            "the update's code signature is not Anomaly's notarized Developer ID: {}",
+            "the update's code signature is not Oolha's: {}",
             String::from_utf8_lossy(&output.stderr).trim()
         );
     }
@@ -239,13 +238,15 @@ fn swap(staged: &Staged) -> Result<()> {
     Ok(())
 }
 
-/// Swaps in the update and opens it once this process has exited.
+/// Swaps in the update and opens it once this process has exited. A copy
+/// running on its own data folder, as a test does, gets the same one again,
+/// and never brings another copy forward instead.
 pub fn restart_into(staged: &Staged) -> Result<()> {
     swap(staged)?;
     Command::new("/bin/sh")
         .args([
             "-c",
-            "while kill -0 \"$HEX_PID\" 2>/dev/null; do sleep 0.2; done; exec /usr/bin/open \"$HEX_BUNDLE\"",
+            "while kill -0 \"$HEX_PID\" 2>/dev/null; do sleep 0.2; done; exec /usr/bin/open ${HEX_APPLICATION_SUPPORT_DIR:+-n --env \"HEX_APPLICATION_SUPPORT_DIR=$HEX_APPLICATION_SUPPORT_DIR\"} \"$HEX_BUNDLE\"",
         ])
         .env("HEX_PID", std::process::id().to_string())
         .env("HEX_BUNDLE", &staged.installed)
@@ -277,7 +278,7 @@ mod tests {
     }
 
     #[test]
-    fn the_developer_id_requirement_compiles() {
+    fn the_signature_requirement_compiles() {
         let status = Command::new("/usr/bin/csreq")
             .arg(format!("-r={}", REQUIREMENT.trim()))
             .arg("-t")
@@ -316,17 +317,18 @@ mod tests {
     fn only_the_expected_signature_identity_and_version_pass() {
         let root = temporary("verify");
         let app = bundle(&root, BUNDLE_ID, "9.9.9");
+        let named = format!("identifier \"{BUNDLE_ID}\"");
         // An ad-hoc signature satisfies a plain identifier requirement…
-        verify_bundle(&app, "9.9.9", "identifier \"anomaly.hex\"").unwrap();
-        // …but never Anomaly's Developer ID requirement.
+        verify_bundle(&app, "9.9.9", &named).unwrap();
+        // …but never Oolha's own certificate.
         let error = verify_bundle(&app, "9.9.9", REQUIREMENT).unwrap_err();
         assert!(error.to_string().contains("code signature"), "{error}");
-        assert!(verify_bundle(&app, "9.9.8", "identifier \"anomaly.hex\"").is_err());
+        assert!(verify_bundle(&app, "9.9.8", &named).is_err());
         let other = bundle(&root.join("other"), "com.kitlangton.hex2", "9.9.9");
         assert!(verify_bundle(&other, "9.9.9", "identifier \"com.kitlangton.hex2\"").is_err());
         // A modified bundle no longer satisfies its signature.
         fs::write(app.join("Contents/MacOS/hex"), b"tampered").unwrap();
-        assert!(verify_bundle(&app, "9.9.9", "identifier \"anomaly.hex\"").is_err());
+        assert!(verify_bundle(&app, "9.9.9", &named).is_err());
         let _ = fs::remove_dir_all(root);
     }
 
@@ -404,7 +406,7 @@ mod tests {
         verify_bundle(
             &staging.join("Oolha.app"),
             "9.9.9",
-            "identifier \"anomaly.hex\"",
+            &format!("identifier \"{BUNDLE_ID}\""),
         )
         .unwrap();
         let _ = fs::remove_dir_all(root);
