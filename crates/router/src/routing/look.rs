@@ -670,7 +670,7 @@ pub fn evidence_for(bundle: &ScrawlBundle, dir: &Path, live: Live) -> Evidence {
 }
 
 /// The evidence a page URL alone gives, with the sessions as they are now: what
-/// `hex annotate route --url` shows without a capture. Also says why sessions couldn't be read.
+/// `oolha annotate route --url` shows without a capture. Also says why sessions couldn't be read.
 pub fn evidence_for_url(url: &str, senses: &Senses) -> (Evidence, Option<String>) {
     let mut clues = url_clues(url, senses, true);
     let (mut candidates, error) = read_for(&clues, None, senses);

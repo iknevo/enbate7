@@ -55,7 +55,7 @@ pub(crate) enum ControllerCommand {
     /// offered again once its app releases and retakes the microphone.
     OfferTimedOut(OfferId),
     Stop,
-    /// Stop only the recording of meeting `id` (`hex meetings stop --id`).
+    /// Stop only the recording of meeting `id` (`oolha meetings stop --id`).
     StopMeeting(String),
     /// Labs › Meeting shortcut: start a manual meeting when idle, or stop the
     /// active recording.
@@ -64,7 +64,7 @@ pub(crate) enum ControllerCommand {
     /// transcript, and move the recording to the Trash.
     Discard,
     /// Import a local audio file as a meeting (macOS; Meetings › Import
-    /// audio…, or `hex meetings import`).
+    /// audio…, or `oolha meetings import`).
     Import(meeting::import_request::ImportRequest),
     /// Delete selected lines from a saved meeting's transcript
     /// (Labs › Delete transcript lines).
@@ -238,7 +238,7 @@ pub enum MeetingMenuState {
     Recording {
         started: Instant,
         /// When it started, in Unix epoch milliseconds, read once so every
-        /// `hex status` names the same instant (Labs › Meeting status in
+        /// `oolha status` names the same instant (Labs › Meeting status in
         /// the API).
         started_at_ms: u64,
         id: String,
@@ -961,7 +961,7 @@ impl Reminders {
             crate::calendar::match_active_meeting(&self.meetings, now_ms, provider)
         {
             start.meeting.calendar = Some(calendar_context(meeting));
-            // A title the user typed (`hex meetings record --title`, a
+            // A title the user typed (`oolha meetings record --title`, a
             // rename) and a named call's own title both win; an unnamed
             // call's app label ("Zoom") and no title at all do not.
             let user_titled = start.meeting.title_source == meeting::TitleSource::User

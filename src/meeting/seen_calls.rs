@@ -2,7 +2,7 @@
 //! Meetings › Settings › Calls. The meeting watcher notes each call it
 //! detects; the window only reads. Kept in the data folder as
 //! `seen-calls.json`, owner-only and bounded, beside settings rather than in
-//! them, so it has no `hex settings` key.
+//! them, so it has no `oolha settings` key.
 
 use std::path::{Path, PathBuf};
 

@@ -76,7 +76,7 @@ pub(crate) enum Request {
         language: String,
     },
     CancelModel,
-    /// Labs › Model switch shortcut, or `hex model switch`: swap the
+    /// Labs › Model switch shortcut, or `oolha model switch`: swap the
     /// dictation model with the saved other one, installed only.
     SwapModel,
     /// The window saved `settings.json`; adopt it.
@@ -683,7 +683,7 @@ impl crate::control::host::Host for WindowsControl {
         })
     }
 
-    /// `hex restart` opens Oolha again once this one has gone.
+    /// `oolha restart` opens Oolha again once this one has gone.
     fn quit(&self, _restart: bool) -> std::result::Result<(), ControlError> {
         let runtime = self.runtime.clone();
         std::thread::spawn(move || {
@@ -697,7 +697,7 @@ impl crate::control::host::Host for WindowsControl {
         crate::rune_ui::shortcut_rules()
     }
 
-    /// `hex annotate`: recording commands wait for the listener's capture
+    /// `oolha annotate`: recording commands wait for the listener's capture
     /// host; the captures folder is read here.
     fn annotate(&self, command: crate::control::ControlCommand) -> ControlReply {
         use crate::capture_host::{self as capture, CaptureCommand, CaptureControl};

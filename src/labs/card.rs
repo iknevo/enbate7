@@ -251,7 +251,7 @@ impl Feature {
                 "Use Menu, Pause, or Scroll Lock as a shortcut by itself, such as Caps Lock remapped to Menu"
             }
             Self::HistoryStats => {
-                "Add a Stats button to History that summarizes the dictations you kept, with time saved against your typing speed, the hour you dictate most, a year-long heatmap, and all-time totals kept beyond History's retention (counts only, no text). The hex history stats command prints it too"
+                "Add a Stats button to History that summarizes the dictations you kept, with time saved against your typing speed, the hour you dictate most, a year-long heatmap, and all-time totals kept beyond History's retention (counts only, no text). The oolha history stats command prints it too"
             }
             Self::HistoryStatsStrip => {
                 "Show your dictation totals in a compact strip at the top of History. Needs Dictation stats."
@@ -387,7 +387,7 @@ impl Feature {
                 "Add terms to Vocabulary from the menu bar, or open the Vocabulary sheet"
             }
             Self::AnnotateAgentTools => {
-                "Adds hex annotate zoom, inspect, frames, and skill so coding agents can read a capture closely"
+                "Adds oolha annotate zoom, inspect, frames, and skill so coding agents can read a capture closely"
             }
             Self::AnnotateAgentInstall => {
                 "Adds an Agents section to the Annotate pane that writes the hex-annotate skill into Claude Code, Codex, OpenCode, or Pi, and on macOS links hex onto PATH"
@@ -435,7 +435,7 @@ impl Feature {
                 "Adds a mute button to meeting recordings. Oolha keeps recording the call's audio but leaves out your microphone until you unmute."
             }
             Self::MeetingImportCli => {
-                "Adds hex meetings import, so scripts and Shortcuts can turn an audio file into a meeting, as Import audio… does."
+                "Adds oolha meetings import, so scripts and Shortcuts can turn an audio file into a meeting, as Import audio… does."
             }
             Self::MeetingPause => {
                 "Adds Pause to the recording capsule. While paused, Oolha leaves out your microphone and the call's audio, and Resume carries on in the same meeting."
@@ -478,7 +478,7 @@ impl Feature {
                 "Keep a Bluetooth headset's microphone open between dictations so recording starts right away. Headset audio stays in call quality while it's open."
             }
             Self::DictationMic => {
-                "hex dictation start --mic <name> records that dictation from the microphone named. Your saved microphone stays."
+                "oolha dictation start --mic <name> records that dictation from the microphone named. Your saved microphone stays."
             }
             Self::BackupMicrophone => {
                 "When your microphone is connected but silent, like a wireless receiver whose transmitter is off, the backup records that dictation. The next one tries your microphone again."

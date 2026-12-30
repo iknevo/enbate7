@@ -51,23 +51,23 @@ pub(crate) enum Request {
         show: bool,
         session: Session,
     },
-    /// `hex annotate start|stop|cancel`.
+    /// `oolha annotate start|stop|cancel`.
     Capture(crate::control::ScrawlCaptureAction),
-    /// `hex annotate send`: the listener's router sends it and says how.
+    /// `oolha annotate send`: the listener's router sends it and says how.
     CaptureSend {
         capture: String,
         to: Option<String>,
         always: bool,
     },
-    /// `hex annotate undo`: takes the newest send back.
+    /// `oolha annotate undo`: takes the newest send back.
     CaptureUndo,
-    /// `hex annotate draw`: the pen on or off, as the capsule's pen.
+    /// `oolha annotate draw`: the pen on or off, as the capsule's pen.
     CaptureDraw,
-    /// `hex annotate start --area`: records that area (X11).
+    /// `oolha annotate start --area`: records that area (X11).
     CaptureArea {
         rect: [f64; 4],
     },
-    /// `hex annotate status`: what the listener's capture host reports.
+    /// `oolha annotate status`: what the listener's capture host reports.
     CaptureStatus,
     Status,
 }
@@ -315,7 +315,7 @@ fn environment_value(environment: &str, key: &str) -> Option<String> {
     })
 }
 
-/// What `hex status` prints and every reply carries.
+/// What `oolha status` prints and every reply carries.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub(crate) struct Status {
     pub(crate) desktop: DesktopSnapshot,
@@ -365,8 +365,9 @@ pub(crate) fn route_shortcut(
     route: Option<&ShortcutRoute>,
     command: ShortcutCommand,
 ) -> Result<()> {
-    let route = route
-        .ok_or_else(|| eyre!("Oolha is not listening; enable it in Settings or run `hex start`"))?;
+    let route = route.ok_or_else(|| {
+        eyre!("Oolha is not listening; enable it in Settings or run `oolha start`")
+    })?;
     route
         .commands
         .try_send(command.into())
@@ -386,11 +387,11 @@ pub(crate) struct Published {
 #[derive(Debug)]
 pub(crate) enum Control {
     Activate(Activation),
-    /// `hex window show`: opens the window at a pane.
+    /// `oolha window show`: opens the window at a pane.
     Show(Option<crate::control::Pane>),
     /// The tray's Remote dictation row: opens Remote dictation settings.
     ShowRemoteDictation,
-    /// `hex window hide`.
+    /// `oolha window hide`.
     Hide,
     /// Replays the first run in the window, answering whether it opened.
     OnboardingReset(SyncSender<std::result::Result<(), String>>),
@@ -516,10 +517,10 @@ pub(crate) enum RequestError {
 impl std::fmt::Display for RequestError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::NotRunning => write!(f, "Oolha is not running; run `hex start`"),
+            Self::NotRunning => write!(f, "Oolha is not running; run `oolha start`"),
             Self::Outdated => write!(
                 f,
-                "An older Oolha is running; quit it or run `hex restart`, then try again"
+                "An older Oolha is running; quit it or run `oolha restart`, then try again"
             ),
             Self::Failed(error) => write!(f, "{error:#}"),
         }
@@ -547,7 +548,7 @@ fn connect() -> std::result::Result<UnixStream, RequestError> {
     Ok(stream)
 }
 
-/// `hex capture`'s recording commands, handed to the running listener.
+/// `oolha capture`'s recording commands, handed to the running listener.
 pub(crate) fn capture(action: crate::control::ScrawlCaptureAction) -> crate::control::ControlReply {
     use crate::control::{ControlReply, ScrawlCaptureAction};
     if action == ScrawlCaptureAction::Replay {
@@ -568,7 +569,7 @@ pub(crate) fn capture(action: crate::control::ScrawlCaptureAction) -> crate::con
     }
 }
 
-/// `hex annotate send`, carried out by the running Oolha's router.
+/// `oolha annotate send`, carried out by the running Oolha's router.
 pub(crate) fn capture_send(
     capture: String,
     to: Option<String>,
@@ -591,7 +592,7 @@ pub(crate) fn capture_send(
     }
 }
 
-/// `hex annotate start --area`: the running Oolha records that area.
+/// `oolha annotate start --area`: the running Oolha records that area.
 pub(crate) fn capture_area(rect: [f64; 4]) -> crate::control::ControlReply {
     use crate::control::ControlReply;
     match request(Request::CaptureArea { rect }) {
@@ -600,7 +601,7 @@ pub(crate) fn capture_area(rect: [f64; 4]) -> crate::control::ControlReply {
     }
 }
 
-/// `hex annotate draw`: drawing on or off in the running Oolha.
+/// `oolha annotate draw`: drawing on or off in the running Oolha.
 pub(crate) fn capture_draw() -> crate::control::ControlReply {
     use crate::control::ControlReply;
     match request(Request::CaptureDraw) {
@@ -609,7 +610,7 @@ pub(crate) fn capture_draw() -> crate::control::ControlReply {
     }
 }
 
-/// `hex annotate undo`: the running Oolha takes its newest send back.
+/// `oolha annotate undo`: the running Oolha takes its newest send back.
 pub(crate) fn capture_undo() -> crate::control::ControlReply {
     use crate::control::ControlReply;
     match request(Request::CaptureUndo) {
@@ -618,7 +619,7 @@ pub(crate) fn capture_undo() -> crate::control::ControlReply {
     }
 }
 
-/// Before `hex restart`: the unit restarts into this desktop's session
+/// Before `oolha restart`: the unit restarts into this desktop's session
 /// (without a desktop, over SSH, the one Oolha last ran in).
 pub(crate) fn prepare_restart() -> Result<()> {
     if supervised() && (graphical_session() || !session_environment_path()?.exists()) {
@@ -627,7 +628,7 @@ pub(crate) fn prepare_restart() -> Result<()> {
     Ok(())
 }
 
-/// `hex annotate status`, asked of the listener's capture host.
+/// `oolha annotate status`, asked of the listener's capture host.
 pub(crate) fn capture_status() -> crate::control::ControlReply {
     use crate::control::ControlReply;
     let (sender, receiver) = mpsc::sync_channel(1);
@@ -1043,7 +1044,7 @@ pub(crate) fn another_instance_answers() -> bool {
     false
 }
 
-/// `hex`, `hex app`, and `hex start`: forward to the running instance, start
+/// `hex`, `oolha app`, and `oolha start`: forward to the running instance, start
 /// the systemd unit, or tell the caller to become the instance.
 pub(crate) fn launch(activation: &Activation, show: bool) -> Result<Launch> {
     let activate = || Request::Activate {
@@ -1059,7 +1060,7 @@ pub(crate) fn launch(activation: &Activation, show: bool) -> Result<Launch> {
         }
         Ok(_) => {
             bail!(
-                "Oolha is running in another desktop session; run `hex quit`, then launch it again"
+                "Oolha is running in another desktop session; run `oolha quit`, then launch it again"
             )
         }
         Err(RequestError::Outdated) if supervised() => restart()?,
@@ -1083,7 +1084,7 @@ pub(crate) fn launch(activation: &Activation, show: bool) -> Result<Launch> {
 
 pub(crate) fn restart() -> Result<()> {
     if !supervised() {
-        bail!("Only Oolha started by its systemd unit restarts; run `hex quit`, then launch it");
+        bail!("Only Oolha started by its systemd unit restarts; run `oolha quit`, then launch it");
     }
     // Without a desktop (over SSH), keep the one Oolha last ran in.
     if graphical_session() || !session_environment_path()?.exists() {

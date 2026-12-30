@@ -452,7 +452,7 @@ fn encode_where(settings: &LabsSettings, reaches: impl Fn(Feature) -> bool) -> S
     bank
 }
 
-/// The names of the features on, for `hex status`.
+/// The names of the features on, for `oolha status`.
 pub fn active_names(settings: &AppSettings) -> Vec<String> {
     Feature::available()
         .filter(|feature| feature.on(settings))
@@ -915,7 +915,7 @@ mod tests {
         assert_eq!(
             Feature::from_name("meeting-audio-source"),
             Some(feature),
-            "hex labs on meeting-audio-source takes its CLI name"
+            "oolha labs on meeting-audio-source takes its CLI name"
         );
         assert_eq!(
             feature.extra_settings_keys(),

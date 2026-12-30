@@ -33,7 +33,7 @@ pub(crate) fn print(reply: ControlReply, output: Output) -> u8 {
         ControlReply::ScrawlCaptureDetail(detail) => print!("{}", human_capture_detail(&detail)),
         ControlReply::ScrawlCaptureRoute { explanation } => print!("{explanation}"),
         ControlReply::Transcript { text } => println!("{text}"),
-        ControlReply::Error { message, .. } => eprintln!("hex: {message}"),
+        ControlReply::Error { message, .. } => eprintln!("oolha: {message}"),
     }
     code
 }
@@ -256,7 +256,7 @@ pub(super) fn human_models(models: &[ModelInfo]) -> String {
 
 pub(super) fn human_vocabulary(entries: &[VocabularyEntry]) -> String {
     if entries.is_empty() {
-        return "The vocabulary is empty; `hex vocabulary add <term>` adds one\n".into();
+        return "The vocabulary is empty; `oolha vocabulary add <term>` adds one\n".into();
     }
     entries
         .iter()
@@ -492,7 +492,7 @@ fn backend_name(kind: &str) -> String {
 /// CPU for its K-quant weights (#3590).
 fn labs_off_reason(import: bool, needs_cpu: bool) -> &'static str {
     if import && needs_cpu {
-        "it runs only with the speech engine on the CPU (hex settings set transcription_device cpu)"
+        "it runs only with the speech engine on the CPU (oolha settings set transcription_device cpu)"
     } else {
         "its Labs toggle is off"
     }

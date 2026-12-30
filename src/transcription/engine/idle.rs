@@ -92,7 +92,7 @@ impl Worker {
             parked
         };
         tracing::info!(model = ?selection.model, "parked the speech model");
-        // The device goes with the model: `hex status` must not keep naming it.
+        // The device goes with the model: `oolha status` must not keep naming it.
         self.publish_slot();
     }
 }

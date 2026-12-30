@@ -84,7 +84,7 @@ pub(super) fn handle_hotkey_action(
             crate::dictation::cleanup::prepare();
             crate::voice_remote::prepare();
             // Labs › YOLO mode: a shortcut started this capture
-            // unless a `hex dictation` command says otherwise below.
+            // unless a `oolha dictation` command says otherwise below.
             worker.set_started_by_shortcut(true);
             // The press started a capture, but it may still be provisional:
             // no page is read until the capture is held past its threshold.
@@ -305,7 +305,7 @@ pub(super) fn finish_reply(finished: Option<FinishResult>, submitted: &str) -> C
     }
 }
 
-/// `hex dictation`: a start locks the shortcut machine as a double tap
+/// `oolha dictation`: a start locks the shortcut machine as a double tap
 /// does, so the next press or `stop` finishes it. A printing start keeps the
 /// command's reply here until that recording ends, however it ends.
 #[allow(clippy::too_many_arguments)]
@@ -424,7 +424,7 @@ pub(super) fn control_dictation(
                     ))
                 } else {
                     ControlReply::done(format!(
-                        "Recording{from}; `hex dictation stop` or the shortcut finishes"
+                        "Recording{from}; `oolha dictation stop` or the shortcut finishes"
                     ))
                 }
             } else {

@@ -121,7 +121,7 @@ pub(super) fn prepare(
                 "unknown-model" => ControlReply::error(
                     "unknown-model",
                     format!(
-                        "Oolha doesn't know `{}`; run `hex model list`",
+                        "Oolha doesn't know `{}`; run `oolha model list`",
                         selection.model.as_str()
                     ),
                 ),

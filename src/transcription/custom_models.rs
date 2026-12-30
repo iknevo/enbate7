@@ -216,7 +216,7 @@ pub enum Status {
     Changed,
 }
 
-/// One imported model, as the picker, `hex model list`, and the local API
+/// One imported model, as the picker, `oolha model list`, and the local API
 /// show it.
 #[derive(Clone)]
 pub struct Imported {
@@ -640,7 +640,7 @@ fn k_quant_hint(not_k_quants: bool, macos: bool, needs_cpu: bool) -> &'static st
     } else if macos {
         ", or turn on Labs › Smaller model files"
     } else if needs_cpu {
-        ", or set the speech engine to CPU: hex settings set transcription_device cpu"
+        ", or set the speech engine to CPU: oolha settings set transcription_device cpu"
     } else {
         ", or turn on Labs › Smaller model files and set the speech engine to CPU"
     }

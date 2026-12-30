@@ -1,4 +1,4 @@
-//! Deleting a meeting: the Meetings pane's Delete, and `hex meetings delete`
+//! Deleting a meeting: the Meetings pane's Delete, and `oolha meetings delete`
 //! through the running Oolha's control host. One path, so both move the same
 //! files to the Trash and refuse for the same reasons.
 
@@ -11,7 +11,7 @@ use super::{
     notes_file, notes_in_progress, os, read_manifest, root,
 };
 
-/// Why a meeting can't be deleted, as `hex meetings delete` reports it.
+/// Why a meeting can't be deleted, as `oolha meetings delete` reports it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DeleteRefusal {
     /// No meeting has that id.
@@ -29,7 +29,7 @@ pub enum DeleteRefusal {
 }
 
 impl DeleteRefusal {
-    /// The control error code, stable for `hex meetings delete --json`.
+    /// The control error code, stable for `oolha meetings delete --json`.
     pub fn code(self) -> &'static str {
         match self {
             Self::Unknown => "not-found",
@@ -62,7 +62,7 @@ pub enum DeleteError {
 }
 
 impl DeleteError {
-    /// The control error code, stable for `hex meetings delete --json`.
+    /// The control error code, stable for `oolha meetings delete --json`.
     pub fn code(&self) -> &'static str {
         match self {
             Self::Refused(refusal) => refusal.code(),
@@ -135,7 +135,7 @@ pub(super) fn delete_in(
     delete_meeting(&directory, move_to_trash)
 }
 
-/// An id comes from `hex meetings list --json` and names one folder directly
+/// An id comes from `oolha meetings list --json` and names one folder directly
 /// under the meetings root: no separators, no `.` or `..`, no empty name, so
 /// a caller can't point deletion anywhere else.
 pub(super) fn plausible_id(id: &str) -> bool {

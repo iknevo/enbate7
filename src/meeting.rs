@@ -227,7 +227,7 @@ pub enum MeetingRequest {
     /// Regenerate Apple Intelligence notes for a completed meeting.
     Summarize(String),
     /// Import a local audio file as a meeting (macOS; Meetings › Import
-    /// audio…, or `hex meetings import`).
+    /// audio…, or `oolha meetings import`).
     Import(import_request::ImportRequest),
     /// Delete selected lines from a saved meeting's transcript
     /// (Labs › Delete transcript lines).

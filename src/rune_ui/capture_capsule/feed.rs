@@ -1,6 +1,6 @@
 //! The capsule's side of the capture: it follows the newest capture in
 //! `capture_host`'s published snapshot from its start to its outcome, and
-//! hands presses back to the listener as `hex capture` commands.
+//! hands presses back to the listener as `oolha capture` commands.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -243,7 +243,7 @@ impl Follow {
                 inputs.push(Input::Delivered(Delivered::Sent { to }));
             }
             Some(RouteDelivery::Sending { .. }) => inputs.push(Input::Sending),
-            // A send the capsule knows of, or one from `hex capture send`.
+            // A send the capsule knows of, or one from `oolha capture send`.
             Some(RouteDelivery::Sent { .. }) => inputs.push(Input::Settled),
             Some(RouteDelivery::TakenBack) => inputs.push(Input::Undone(Undone::TakenBack)),
             Some(RouteDelivery::TooLate { .. }) => inputs.push(Input::Undone(Undone::TooLate)),
@@ -610,7 +610,7 @@ fn first_frame(images: &rune::ImageCache, bundle: &std::path::Path) -> Option<ru
 }
 
 /// Carries out a press or key on the capsule: Finish and Cancel end the
-/// capture as `hex capture stop|cancel` would, a chip discards the
+/// capture as `oolha capture stop|cancel` would, a chip discards the
 /// recording, the picker starts what it picked, and Record (or the
 /// shortcut) without a pick records the display under the pointer. Runs on the
 /// main thread, so it only queues the commands.

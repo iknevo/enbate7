@@ -36,7 +36,7 @@ impl LinuxControl {
             .ok_or_else(|| {
                 ControlError::new(
                     "not-ready",
-                    "Oolha is not listening; enable it in Settings or run `hex start`",
+                    "Oolha is not listening; enable it in Settings or run `oolha start`",
                 )
             })
     }
@@ -117,7 +117,7 @@ impl crate::control::host::Host for LinuxControl {
         if !settings.labs.typed_text {
             return Err(ControlError::new(
                 "disabled",
-                "Labs › Transform typed text is off; turn it on with `hex labs on typed-text`",
+                "Labs › Transform typed text is off; turn it on with `oolha labs on typed-text`",
             ));
         }
         if settings.paste_with_shift {
@@ -210,7 +210,7 @@ impl crate::control::host::Host for LinuxControl {
     }
 
     fn quit(&self, restart: bool) -> std::result::Result<(), ControlError> {
-        // A unit restarts by itself; otherwise `hex restart` reopens Oolha
+        // A unit restarts by itself; otherwise `oolha restart` reopens Oolha
         // once this one has drained.
         if restart && linux_service::supervised() {
             return linux_service::schedule_restart()
@@ -241,7 +241,7 @@ impl crate::control::host::Host for LinuxControl {
                 }
             }
             _ => crate::control::host::unsupported(
-                "run this `hex annotate` command directly; it reads the captures folder itself",
+                "run this `oolha annotate` command directly; it reads the captures folder itself",
             ),
         }
     }

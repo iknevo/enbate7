@@ -191,7 +191,7 @@ fn main() -> Result<()> {
     {
         return dictation::cleanup::cleanup_eval::run(args);
     }
-    // `hex dev` commands that run here: no data folder, log, lock, or
+    // `oolha dev` commands that run here: no data folder, log, lock, or
     // settings (call-window asks the running Oolha and writes one file).
     match &cli.command {
         Some(Command::Dev {
@@ -202,7 +202,7 @@ fn main() -> Result<()> {
         }) => return accessibility::probe::cli::run(arguments, Cli::command),
         _ => {}
     }
-    // A headless render (`hex app -- --snap …`) or a live scene preview draws
+    // A headless render (`oolha app -- --snap …`) or a live scene preview draws
     // fixtures: no data folder, log, lock, or settings, so it never touches the
     // user's Oolha. An interactive preview can start workers that resolve keyboard
     // shortcuts, so publish the layout snapshot on the main thread before Rune
@@ -452,7 +452,7 @@ fn open_app(event_path: PathBuf, device: Option<String>, hidden: bool) -> Result
 }
 
 /// A copy installed as `hex-meetings-mcp` only serves meetings: its
-/// arguments are those of `hex mcp`, and it never falls back to listening.
+/// arguments are those of `oolha mcp`, and it never falls back to listening.
 #[cfg(target_os = "macos")]
 fn mcp_alias_arguments(mut arguments: Vec<std::ffi::OsString>) -> Vec<std::ffi::OsString> {
     let alias = arguments
@@ -472,7 +472,7 @@ fn is_bundled_app_executable(name: Option<&std::ffi::OsStr>) -> bool {
     name.is_some_and(|name| name == "oolha" || name == "hex")
 }
 
-/// Whether this launch runs the app: `hex app` without `--hidden` or Rune's
+/// Whether this launch runs the app: `oolha app` without `--hidden` or Rune's
 /// own (headless) flags, or the bundled executable with no command. A
 /// menu-bar-only or login launch counts too, though it opens no window and
 /// Rune drops the prewarmed GPU: whether the window opens depends on
@@ -548,7 +548,7 @@ mod tests {
 
         for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
             let mut script = Vec::new();
-            clap_complete::generate(shell, &mut Cli::command(), "hex", &mut script);
+            clap_complete::generate(shell, &mut Cli::command(), "oolha", &mut script);
             let script = String::from_utf8(script).expect("a completion script is UTF-8");
             assert!(
                 script.contains("dictation"),

@@ -1,5 +1,5 @@
 //! `hex` control: the typed command/reply protocol an agent uses to drive the
-//! one running Oolha, the settings registry behind `hex settings`, and the CLI
+//! one running Oolha, the settings registry behind `oolha settings`, and the CLI
 //! client. Transports (the macOS local API's `POST /control`) only move
 //! [`ControlRequest`]s and [`ControlResponse`]s; the app's host carries out
 //! each command, and every rule shared between the window and the CLI lives
@@ -12,7 +12,7 @@ pub(crate) mod dashboard;
 pub(crate) mod developer_control;
 #[cfg(not(target_os = "macos"))]
 pub(crate) mod host;
-/// `hex meetings record|stop` and `hex status`'s meeting state, as the
+/// `oolha meetings record|stop` and `oolha status`'s meeting state, as the
 /// state the app mirrors answers them.
 pub(crate) mod meetings;
 pub mod settings;
@@ -47,7 +47,7 @@ pub enum CaptureAction {
     Cancel,
 }
 
-/// What `hex capture` does (the `capture` experiment).
+/// What `oolha capture` does (the `capture` experiment).
 /// Idempotent like [`CaptureAction`].
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, clap::ValueEnum)]
 #[serde(rename_all = "kebab-case")]
@@ -66,7 +66,7 @@ pub enum ScrawlCaptureAction {
     Replay,
 }
 
-/// The window's panes, by the names `hex window show` takes.
+/// The window's panes, by the names `oolha window show` takes.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, clap::ValueEnum)]
 #[serde(rename_all = "kebab-case")]
 pub enum Pane {
@@ -124,8 +124,8 @@ pub enum ControlCommand {
         #[serde(default)]
         title: Option<String>,
     },
-    /// Stop & Transcribe. With `id` (the id `hex status` and
-    /// `hex meetings list --json` print), only that meeting: another one
+    /// Stop & Transcribe. With `id` (the id `oolha status` and
+    /// `oolha meetings list --json` print), only that meeting: another one
     /// recording answers `meeting-mismatch` and keeps recording.
     MeetingStop {
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -145,7 +145,7 @@ pub enum ControlCommand {
     /// Move a finished meeting to the Trash, as the Meetings pane's Delete
     /// does: its exported Markdown and notes file, then its recording folder.
     MeetingDelete {
-        /// The exact id `hex meetings list --json` prints.
+        /// The exact id `oolha meetings list --json` prints.
         id: String,
     },
     /// Labs › Transcribe meetings again: transcribe finished or failed
@@ -184,7 +184,7 @@ pub enum ControlCommand {
         key: String,
         value: String,
     },
-    /// Several settings at once, all or none (`hex settings apply`).
+    /// Several settings at once, all or none (`oolha settings apply`).
     SettingsApply {
         values: serde_json::Map<String, serde_json::Value>,
     },
@@ -306,7 +306,7 @@ pub enum ControlReply {
     ScrawlCaptureRoute {
         explanation: String,
     },
-    /// `hex dictation start|stop --print` or `hex transcribe`: the
+    /// `oolha dictation start|stop --print` or `oolha transcribe`: the
     /// transcript.
     Transcript {
         text: String,
@@ -358,7 +358,7 @@ impl From<ControlError> for ControlReply {
     }
 }
 
-/// `hex meetings delete`: the meeting module's typed answer as a reply, so
+/// `oolha meetings delete`: the meeting module's typed answer as a reply, so
 /// the refusal codes travel with the reply the wire and the CLI print.
 pub fn meeting_deleted(
     answer: Result<crate::meeting::TrashedMeeting, crate::meeting::DeleteError>,
@@ -371,7 +371,7 @@ pub fn meeting_deleted(
     }
 }
 
-/// `hex meetings retranscribe` and `restore-transcript`: the meeting
+/// `oolha meetings retranscribe` and `restore-transcript`: the meeting
 /// module's answer as a reply, with its refusal code.
 pub fn meeting_again(request: crate::meeting::retranscribe::Request) -> ControlReply {
     use crate::meeting::retranscribe::Request;
@@ -455,7 +455,7 @@ pub struct ScrawlCaptureOutcome {
     pub missing_transcript: Option<String>,
 }
 
-/// A capture on disk, as `hex capture list` shows it.
+/// A capture on disk, as `oolha capture list` shows it.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 pub struct ScrawlCaptureSummary {
     /// The bundle's folder name, which `show`, `send`, and `route` take.
@@ -480,7 +480,7 @@ pub struct ScrawlCaptureSession {
     pub title: String,
 }
 
-/// `hex capture show`: a capture's summary with its words and files.
+/// `oolha capture show`: a capture's summary with its words and files.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 pub struct ScrawlCaptureDetail {
     #[serde(flatten)]
@@ -517,7 +517,7 @@ impl ControlError {
     }
 }
 
-/// How long `hex dictation start --print` waits for its recording to end
+/// How long `oolha dictation start --print` waits for its recording to end
 /// (its recording cap). A printing stop has no fixed deadline.
 pub const PRINT_START_WAIT: Duration = Duration::from_secs(31 * 60);
 /// How long the app may take to carry out any other control command.
@@ -671,25 +671,25 @@ pub fn check_flags(
     if print && !matches!(action, CaptureAction::Start | CaptureAction::Stop) {
         return Err(ControlError::new(
             "invalid-value",
-            "--print works only with `hex dictation start` and `hex dictation stop`",
+            "--print works only with `oolha dictation start` and `oolha dictation stop`",
         ));
     }
     if raw && !matches!(action, CaptureAction::Start | CaptureAction::Toggle) {
         return Err(ControlError::new(
             "invalid-value",
-            "--raw works only with `hex dictation start` and `hex dictation toggle`",
+            "--raw works only with `oolha dictation start` and `oolha dictation toggle`",
         ));
     }
     if mic && !matches!(action, CaptureAction::Start | CaptureAction::Toggle) {
         return Err(ControlError::new(
             "invalid-value",
-            "--mic works only with `hex dictation start` and `hex dictation toggle`",
+            "--mic works only with `oolha dictation start` and `oolha dictation toggle`",
         ));
     }
     Ok(action)
 }
 
-/// `hex dictation start --mic`: the connected microphone `requested` names,
+/// `oolha dictation start --mic`: the connected microphone `requested` names,
 /// exactly as Settings lists it, else ignoring case, else the only one whose
 /// name contains it.
 pub fn resolve_microphone(requested: &str, connected: &[String]) -> Result<String, ControlError> {
@@ -775,7 +775,7 @@ pub struct StatusReport {
     pub window: WindowReport,
     /// current, checking, available, or unavailable.
     pub update: String,
-    /// The Labs features turned on (`crate::labs`), by `hex labs` name.
+    /// The Labs features turned on (`crate::labs`), by `oolha labs` name.
     #[serde(default)]
     pub labs: Vec<String>,
     /// What this OS's Oolha can do, by capability name (`rune_ui::platform`).
@@ -891,7 +891,7 @@ pub struct MeetingReport {
     pub state: String,
     /// The recording's meeting id (recording or stopping, and with Labs ›
     /// Meeting events for other apps transcribing), as
-    /// `hex meetings list --json` prints it.
+    /// `oolha meetings list --json` prints it.
     pub id: Option<String>,
     pub title: Option<String>,
     pub elapsed_seconds: Option<u64>,
@@ -1035,7 +1035,7 @@ pub struct ModelInfo {
     pub architecture: Option<String>,
 }
 
-/// Every model `hex model` can name, with what this computer has installed.
+/// Every model `oolha model` can name, with what this computer has installed.
 pub fn model_infos(
     selection: &crate::transcription::models::TranscriptionSelection,
 ) -> Vec<ModelInfo> {
@@ -1048,7 +1048,7 @@ pub fn model_infos(
         .map(|model| listed_catalog_model(model, selection.model))
         .collect();
     // Compatible files that aren't catalog models and aren't in use yet:
-    // `hex model use` takes their id and checks them in full first.
+    // `oolha model use` takes their id and checks them in full first.
     for model in found.into_iter().filter(|found| {
         found.catalog.is_none() && !crate::transcription::custom_models::uses_path(&found.path)
     }) {
@@ -1076,7 +1076,7 @@ pub fn model_infos(
     infos
 }
 
-/// How `hex model list` shows one catalog or imported model; `selected` is
+/// How `oolha model list` shows one catalog or imported model; `selected` is
 /// the model dictation uses now.
 fn listed_catalog_model(
     model: crate::transcription::readiness::CatalogModelInfo,
@@ -1102,7 +1102,7 @@ fn listed_catalog_model(
     }
 }
 
-/// The selection `hex model use` or `install` asks for: a known, available
+/// The selection `oolha model use` or `install` asks for: a known, available
 /// model, and a language it supports (the model's best match for the
 /// current language when none is given).
 pub fn model_selection(
@@ -1117,7 +1117,7 @@ pub fn model_selection(
     model_selection_where(settings, model, language, labs)
 }
 
-/// The selection `hex model use` or `install` asks for, as
+/// The selection `oolha model use` or `install` asks for, as
 /// [`model_selection`], and with a comma list for `language` (`en,es`) Auto
 /// plus the languages Labs › Only my languages limits it to, for the host to
 /// save as `labs.auto_languages`. Each listed language must be one the
@@ -1144,7 +1144,7 @@ pub fn model_request(
     {
         return Err(ControlError::new(
             "disabled",
-            "a list of languages needs Labs › Only my languages: hex labs on only-my-languages",
+            "a list of languages needs Labs › Only my languages: oolha labs on only-my-languages",
         ));
     }
     let selection = model_selection(settings, model, Some(AUTO_LANGUAGE))?;
@@ -1176,7 +1176,7 @@ pub fn model_request(
 }
 
 /// [`model_selection`] against the Labs `settings` turn on rather than this
-/// process's switches, so `hex settings apply` can turn a model's lab on and
+/// process's switches, so `oolha settings apply` can turn a model's lab on and
 /// choose the model in one payload.
 pub fn model_selection_in(
     settings: &crate::app_settings::AppSettings,
@@ -1196,10 +1196,10 @@ pub fn model_selection_in(
 /// What an import with K-quant weights needs before it can be chosen.
 fn k_quant_requirement() -> &'static str {
     if cfg!(target_os = "macos") {
-        "its weights need Labs › Smaller model files: hex labs on k-quant-models"
+        "its weights need Labs › Smaller model files: oolha labs on k-quant-models"
     } else {
         "its weights need Labs › Smaller model files and the speech engine on the CPU: \
-         hex labs on k-quant-models && hex settings set transcription_device cpu"
+         oolha labs on k-quant-models && oolha settings set transcription_device cpu"
     }
 }
 
@@ -1268,7 +1268,7 @@ fn model_selection_where(
         return Err(ControlError::new(
             "model-unavailable",
             format!(
-                "`{model}` can't be used: turn on Labs › Parakeet Ultra: hex labs on parakeet-ultra"
+                "`{model}` can't be used: turn on Labs › Parakeet Ultra: oolha labs on parakeet-ultra"
             ),
         ));
     }
@@ -1291,7 +1291,7 @@ fn model_selection_where(
         .ok_or_else(|| {
             ControlError::new(
                 "unknown-model",
-                format!("unknown model `{model}`; run `hex model list` for the ids"),
+                format!("unknown model `{model}`; run `oolha model list` for the ids"),
             )
         })?;
     // The model's own remembered language, as the menu bar picks it; only
@@ -1333,7 +1333,7 @@ pub fn check_quit(
         let advice = if matches!(meeting.state.as_str(), "stopping" | "transcribing") {
             "wait for it to finish, or pass --force"
         } else {
-            "stop it first (`hex meetings stop`) or pass --force"
+            "stop it first (`oolha meetings stop`) or pass --force"
         };
         return Err(ControlError::new(
             "meeting-active",
@@ -1358,7 +1358,7 @@ pub fn check_quit(
     }
 }
 
-/// Carries out `hex vocabulary add|remove` on the saved list. The reply's
+/// Carries out `oolha vocabulary add|remove` on the saved list. The reply's
 /// `changed` says whether the list needs saving.
 pub fn edit_vocabulary(
     list: &mut Vec<VocabularyEntry>,
@@ -1420,7 +1420,7 @@ pub fn memory_footprint() -> Option<u64> {
 mod tests {
     use super::*;
 
-    /// `hex model use whisper --language en,es` selects Auto and the list
+    /// `oolha model use whisper --language en,es` selects Auto and the list
     /// Labs › Only my languages limits it to; one language is as before.
     #[test]
     fn a_language_list_selects_auto_limited_to_it() {
@@ -1429,7 +1429,7 @@ mod tests {
         let whisper = TranscriptionModelId::WhisperLargeV3Turbo.as_str();
         let error = model_request(&settings, whisper, Some("en,es")).unwrap_err();
         assert_eq!(error.code, "disabled");
-        assert!(error.message.contains("hex labs on only-my-languages"));
+        assert!(error.message.contains("oolha labs on only-my-languages"));
 
         settings.labs.only_my_languages = true;
         let (selection, languages) = model_request(&settings, whisper, Some("en, es")).unwrap();
@@ -1566,7 +1566,7 @@ mod tests {
             error.message
         );
         assert!(
-            error.message.contains("hex labs on k-quant-models"),
+            error.message.contains("oolha labs on k-quant-models"),
             "{}",
             error.message
         );
@@ -1584,7 +1584,7 @@ mod tests {
             chosen.model,
             crate::transcription::models::TranscriptionModelId::Custom(plain)
         );
-        // `hex settings apply` turns the lab on and chooses these weights in
+        // `oolha settings apply` turns the lab on and chooses these weights in
         // one payload, while this process's own switch stays off. On Linux
         // and Windows they run only on the CPU, so the lab alone isn't enough
         // there (#3590).

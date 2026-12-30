@@ -51,7 +51,7 @@ impl Default for CaptureSettings {
 
 /// Scrawl's router settings (`scrawl_capture::RouterConfig`, its
 /// camelCase JSON). Never holds a Jev key: Jev is called with
-/// `$OPENCODE_API_KEY` or OpenCode's own credential, so `hex settings`
+/// `$OPENCODE_API_KEY` or OpenCode's own credential, so `oolha settings`
 /// never shows one.
 #[cfg(hex_capture)]
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]

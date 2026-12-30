@@ -333,7 +333,7 @@ impl HostHandle {
         *self.0.waker.lock().unwrap() = Some(waker);
     }
 
-    /// `hex status` asks `visible` whether the window shows.
+    /// `oolha status` asks `visible` whether the window shows.
     pub(crate) fn set_window_visible(&self, visible: WindowVisible) {
         *self.0.window_visible.lock().unwrap() = Some(visible);
         self.notify();
@@ -442,7 +442,7 @@ impl HostHandle {
 }
 
 /// Becomes the Linux instance: claims the data root, starts the host, and
-/// runs the window's event loop on this (the main) thread until `hex quit`,
+/// runs the window's event loop on this (the main) thread until `oolha quit`,
 /// a signal, or the window's Quit. `activation` opens the window at once.
 pub(crate) fn run(
     event_path: PathBuf,
@@ -466,7 +466,7 @@ pub(crate) fn run(
     crate::labs::log_launch();
     // Once, at startup: a Wayland session without wl-copy can record but
     // never copy or paste, one where only a missing wtype could paste leaves
-    // Ctrl+V to the person, and Settings and `hex status` repeat this warning.
+    // Ctrl+V to the person, and Settings and `oolha status` repeat this warning.
     crate::linux::paste::missing_wayland_helper().inspect(|warning| tracing::warn!("{warning}"));
     crate::audio::hex_microphone::host_service();
     let launch = AppSettings::load_for_launch();
@@ -569,7 +569,7 @@ fn run_window(
         Err(panic) => panic_reason(panic.as_ref()),
     };
     // A broken display connection means the session ended. Systemd stops a
-    // supervised Oolha; any other quits as `hex quit` does, since it can no
+    // supervised Oolha; any other quits as `oolha quit` does, since it can no
     // longer paste and would keep the next session's launch out (#3336).
     if display_connection_lost(&failed) && !linux_service::supervised() {
         tracing::warn!(%failed, "the desktop session ended; Oolha quits");
@@ -577,7 +577,7 @@ fn run_window(
         return;
     }
     tracing::error!(%failed, "the Oolha window failed; Oolha keeps running without it");
-    // `hex window show` and `hex status` say so instead of reporting
+    // `oolha window show` and `oolha status` say so instead of reporting
     // a window that can no longer open (#979).
     host.window_failed(failed);
     while !shutdown.load(Ordering::Acquire) {
@@ -602,7 +602,7 @@ fn panic_reason(panic: &(dyn std::any::Any + Send)) -> String {
         .unwrap_or_else(|| "no reason given".into())
 }
 
-/// What `hex status` and `hex window show` report once the window failed.
+/// What `oolha status` and `oolha window show` report once the window failed.
 fn window_failure_message(reason: &str) -> String {
     let reason = reason.lines().next().unwrap_or(reason);
     format!(

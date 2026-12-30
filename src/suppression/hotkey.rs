@@ -370,7 +370,7 @@ impl DictationHotkey {
     }
 
     /// Recording hands-free: locked by a double tap, a Toggle release, or
-    /// `hex dictation start`.
+    /// `oolha dictation start`.
     pub fn is_locked(&self) -> bool {
         matches!(self.state, State::Locked)
     }
@@ -493,7 +493,7 @@ impl DictationHotkey {
         was_recording.then_some(HotkeyAction::Cancel)
     }
 
-    /// Locks an idle machine without a press, as a `hex dictation start`
+    /// Locks an idle machine without a press, as a `oolha dictation start`
     /// does: the next shortcut press finishes it, the same as a double-tap
     /// lock. Returns false while a press is in flight.
     pub fn lock(&mut self) -> bool {

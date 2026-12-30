@@ -4,7 +4,7 @@
 pub(super) const TRANSLATIONS: &[(&str, &str)] = &[
     ("Dictates like the shortcut above", "Detta come la scorciatoia qui sopra"),
     ("Discards the recording", "Scarta la registrazione"),
-    ("Bind hex dictation cancel to a key in your desktop's keyboard shortcuts", "Assegna hex dictation cancel a un tasto nelle scorciatoie da tastiera del desktop"),
+    ("Bind oolha dictation cancel to a key in your desktop's keyboard shortcuts", "Assegna oolha dictation cancel a un tasto nelle scorciatoie da tastiera del desktop"),
     ("Restore default shortcut", "Ripristina scorciatoia predefinita"),
     ("Press {} to turn it off", "Premi {} per disattivarlo"),
     ("Default shortcut: {}", "Scorciatoia predefinita: {}"),
@@ -507,7 +507,7 @@ pub(super) const TRANSLATIONS: &[(&str, &str)] = &[
     ("Turn Oolha on in every app whenever it opens", "Attiva Oolha in ogni app ogni volta che si apre"),
     ("Update", "Aggiorna"),
     ("Use OpenCode default", "Usa il predefinito di OpenCode"),
-    ("Configure mouse shortcuts in your Wayland desktop using the hex commands", "Configura le scorciatoie del mouse nel tuo desktop Wayland usando i comandi hex"),
+    ("Configure mouse shortcuts in your Wayland desktop using the oolha commands", "Configura le scorciatoie del mouse nel tuo desktop Wayland usando i comandi hex"),
     ("Wayland doesn't report the frontmost app. These apply under X11.", "Wayland non indica l'app in primo piano. Queste si applicano con X11."),
     ("Accessibility", "Accessibilità"),
     ("Allow", "Consenti"),

@@ -191,8 +191,8 @@ pub(super) fn stranded_among(meetings: &[MeetingManifest]) -> Vec<String> {
 
 /// Whether the launch pass could finish this meeting now. Retention only
 /// waits for unfinished meetings while it can: with Meetings off or no
-/// installed model they expire like any other. A reader process (`hex mcp`,
-/// `hex meetings`) never applied settings, so it mirrors the app's choice
+/// installed model they expire like any other. A reader process (`oolha mcp`,
+/// `oolha meetings`) never applied settings, so it mirrors the app's choice
 /// from `settings.json` instead of its in-memory flags.
 pub(super) fn can_recover() -> bool {
     if crate::app_settings::meetings_enabled() {

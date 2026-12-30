@@ -61,7 +61,7 @@ pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
             "Hide Oolha",
             "",
             keys::parts(&["⌘", "H"]),
-            "hide hex window command h",
+            "hide oolha window command h",
         ));
         rows.push(Entry::new(
             "shortcuts-hex-quit",

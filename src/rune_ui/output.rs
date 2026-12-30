@@ -1,7 +1,7 @@
 //! The Output pane (the `modes` experiment): what Oolha does to every
 //! dictation before it pastes it, and what some apps use instead, read from
 //! `dictation_processing`. The pane only shows the steps; the person's agent
-//! changes them through `hex settings`, so the pane leads with Edit with
+//! changes them through `oolha settings`, so the pane leads with Edit with
 //! agent, which copies a prompt saying where the steps live and what each
 //! can be.
 
@@ -853,19 +853,19 @@ fn agent_prompt(fix: Option<(&str, &str)>) -> String {
          If the rewrite fails or runs past the deadline, Oolha pastes the text without it.\n\
          \n\
          Built-in transformations: {builtins}. Others are functions in ~/.config/hex/hex.config.ts \
-         (run `hex commands init` for its typings; the API, including fetch and \
+         (run `oolha commands init` for its typings; the API, including fetch and \
          node:child_process, is documented at {TRANSFORMS_DOCS}).\n\
          \n\
          Names Oolha should know (people, products, projects) go in a vocabulary, not in \
          replacements. Oolha hears them better and the AI rewrite spells them right. The \
-         shared list covers every app: `hex vocabulary add <term> --sounds-like a,b` \
+         shared list covers every app: `oolha vocabulary add <term> --sounds-like a,b` \
          (and `list`, `remove`). A mode can add its own in `vocabulary`, a list of \
          terms (\"Rune\") or {{\"term\", \"sounds_like\": [...]}} for words it's often \
          heard as. Use replacements for fixed swaps and deletions, such as a word to an \
          emoji or dropping \"um\".\n\
          \n\
-         Read the current value with `hex settings get dictation_processing`, then \
-         change it with `hex settings set dictation_processing.default_mode '<json>'` \
+         Read the current value with `oolha settings get dictation_processing`, then \
+         change it with `oolha settings set dictation_processing.default_mode '<json>'` \
          (or `dictation_processing.modes`), which Oolha applies at once. Don't edit the \
          file while Oolha runs.\n\
          \n\
@@ -889,7 +889,7 @@ pub(super) fn fixture(ui: &mut Ui) {
     let global = &mut ui.settings.dictation_processing.default_mode;
     global.replacements = vec![
         pair("open code", "OpenCode"),
-        pair("hex app", "Oolha"),
+        pair("oolha app", "Oolha"),
         pair("um", ""),
     ];
     global.transformations = vec![
@@ -907,7 +907,7 @@ pub(super) fn fixture(ui: &mut Ui) {
     modes[0].transformations = vec!["smart-punctuation".into()];
     modes[1].applications = vec!["WezTerm".into(), "Zed".into()];
     modes[1].replacements = vec![pair("dash dash", "--")];
-    ui.output.trial = TextEdit::new("Um, open code shipped the hex app today.".to_string());
+    ui.output.trial = TextEdit::new("Um, open code shipped the oolha app today.".to_string());
 }
 
 /// The fixture with a config asking to fetch and run programs.

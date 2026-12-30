@@ -1,4 +1,4 @@
-//! The command side of `hex dev call-window`: it asks the running Oolha for
+//! The command side of `oolha dev call-window`: it asks the running Oolha for
 //! each read and writes what comes back to the one file it was given.
 
 use std::fs::{File, OpenOptions, Permissions};

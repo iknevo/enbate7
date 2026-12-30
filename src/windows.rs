@@ -37,7 +37,7 @@ const DEFAULT_LANGUAGE: &str = "en";
 
 #[derive(Parser)]
 #[command(
-    name = "hex",
+    name = "oolha",
     version = crate::VERSION,
     long_version = option_env!("HEX_LOCAL_LONG_VERSION"),
     about = "Local Oolha dictation for Windows",
@@ -46,7 +46,7 @@ const DEFAULT_LANGUAGE: &str = "en";
         Oolha over its owner-only pipe and never launch it, except `start` and `restart`. Every \
         one takes --json for a versioned reply (docs/cli.md). Exit codes: 0 done or nothing to \
         change, 1 refused or failed, 2 usage, 3 Oolha isn't running.",
-    after_help = "Run `hex <command> --help` for details, or `hex settings list` for every setting."
+    after_help = "Run `oolha <command> --help` for details, or `oolha settings list` for every setting."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -592,7 +592,7 @@ mod tests {
 
         for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
             let mut script = Vec::new();
-            clap_complete::generate(shell, &mut Cli::command(), "hex", &mut script);
+            clap_complete::generate(shell, &mut Cli::command(), "oolha", &mut script);
             let script = String::from_utf8(script).expect("a completion script is UTF-8");
             assert!(
                 script.contains("dictation"),

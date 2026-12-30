@@ -1,4 +1,4 @@
-//! Oolha on macOS (`hex app`): one menu-bar process.
+//! Oolha on macOS (`oolha app`): one menu-bar process.
 //!
 //! - The main thread runs Rune's event loop (`rune::App`, windowless and
 //!   kept running, as an accessory app) and, beside it on the same AppKit
@@ -14,7 +14,7 @@
 //! - The listener (`recognition::listen`), the meeting controller, and the
 //!   local API keep their own threads.
 //!
-//! Closing the window hides it; Quit (menu bar, ⌘Q, `hex quit`, `hex restart`
+//! Closing the window hides it; Quit (menu bar, ⌘Q, `oolha quit`, `oolha restart`
 //! and the onboarding relaunch after scheduling the new copy, or Ctrl-C) ends
 //! the loop, then stops and joins everything and ends the process with
 //! `_exit` ([`crate::desktop::process_exit`]). AppKit's own terminate
@@ -552,7 +552,7 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
     // Labs › Screenshots: its own picker and the thumbnail.
     #[cfg(hex_capture)]
     crate::screenshots::install(&mut app);
-    // `hex dictation` and `hex paste-last` go straight to the listener; the
+    // `oolha dictation` and `oolha paste-last` go straight to the listener; the
     // rest reach the main thread's pump.
     let (pump_calls, pump_call_receiver) = mpsc::sync_channel(8);
     let control_runtime = handle.clone();
@@ -1010,7 +1010,7 @@ impl Pump {
                 show_vocabulary(&self.window, false);
             }
             // Labs › Dictate from menu bar: what the dictation shortcut and
-            // `hex dictation toggle` do, into the app in front.
+            // `oolha dictation toggle` do, into the app in front.
             StatusItemAction::ToggleDictation => {
                 let ready = self
                     .runtime

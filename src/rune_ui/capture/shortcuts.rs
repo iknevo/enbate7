@@ -88,7 +88,7 @@ pub(super) fn push_annotate_rows(ui: &Ui, p: Paint, rows: &mut Vec<CardRow>, tit
             "capture-command",
             tr("Annotate"),
             tr("Start and stop an annotation"),
-            &["hex annotate toggle"],
+            &["oolha annotate toggle"],
         )
         .into(),
     );

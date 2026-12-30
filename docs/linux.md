@@ -8,7 +8,7 @@ its current driver, and Auto transcribes on the CPU on it until the driver
 changes. An integrated GPU slow enough to miss streaming deadlines is timed
 against the CPU once, and Auto keeps whichever is faster. General ›
 **Speech engine** picks Auto, GPU, or CPU
-(`hex settings set transcription_device cpu`). The window still needs a Vulkan driver, even with CPU
+(`oolha settings set transcription_device cpu`). The window still needs a Vulkan driver, even with CPU
 inference; `vulkan-icd-loader` alone is not a driver. Install a driver for your GPU
 or a software Vulkan driver. See the Wayland requirements below.
 
@@ -68,8 +68,8 @@ model that cannot stream shows no provisional words while speaking, but the
 final text still goes in through the input method. Oolha checks the
 compositor's registry when the window loads: on a Wayland desktop without the
 protocol (GNOME) Settings › Labs keeps its card, disabled while off, with a
-note that this desktop offers no input method Live typing needs, and `hex labs`
-prints the same note in its list and after `hex labs on live-typing`. The
+note that this desktop offers no input method Live typing needs, and `oolha labs`
+prints the same note in its list and after `oolha labs on live-typing`. The
 toggle is not refused, and dictations paste normally. It has **not** been
 verified on a real compositor yet; only its unit tests and the build ran.
 
@@ -91,7 +91,7 @@ terminals. With **Terminal paste** on, it refuses before sending any
 key: its Ctrl+V would become Ctrl+Shift+V. Select-all replaces the whole
 field, so mixed formatting is not preserved, and on GNOME `wl-paste` may
 briefly take focus. With the lab off, Output and the listener are unchanged
-and the shortcut is not registered; `hex typed-text` runs the same job from a
+and the shortcut is not registered; `oolha typed-text` runs the same job from a
 desktop keybinding, and refuses clearly when the lab is off, Terminal paste
 shortcut is on, or Oolha isn't listening.
 
@@ -120,7 +120,7 @@ back to it when it can't find the name). Oolha reads that setting when it
 creates the tray, so a later switch applies at the next launch, and asks a
 running Plasma session to reload icons after writing the mark.
 Without a tray, quit with **Quit Oolha** at the bottom of the window's
-sidebar, the launcher's **Quit Oolha** action, or `hex quit`.
+sidebar, the launcher's **Quit Oolha** action, or `oolha quit`.
 
 The window opens at 980×760 logical pixels and floats on tiling window
 managers with no window rule: it maps with its minimum size equal to its
@@ -136,22 +136,22 @@ and Windows use.
 
 ```sh
 hex                             # open the window, starting Oolha if needed
-hex start                       # start Oolha in the background; no window
-hex status [--json]             # query the running Oolha, not an old log entry
-hex quit [--force]              # finish accepted work, release the microphone, exit
-hex restart [--force]           # restart the systemd unit in this desktop's environment
+oolha start                       # start Oolha in the background; no window
+oolha status [--json]             # query the running Oolha, not an old log entry
+oolha quit [--force]              # finish accepted work, release the microphone, exit
+oolha restart [--force]           # restart the systemd unit in this desktop's environment
                                 # (over SSH: the one it last ran in)
-hex settings set sound_effects off   # every control command (docs/cli.md)
+oolha settings set sound_effects off   # every control command (docs/cli.md)
 journalctl --user -u oolha.service # diagnostics of the supervised process
 ```
 
-When Labs › Remote dictation is on, `hex status` adds `Local model`,
+When Labs › Remote dictation is on, `oolha status` adds `Local model`,
 `Remote model`, and `Use remote` lines alongside the existing listener and
-meeting fields ([docs/cli.md](cli.md)). `hex app` is the same as `hex`,
-`hex start` runs `hex app --hidden` in the
-background and waits until Oolha answers, and `hex stop` is the same as
-`hex quit`; older desktop and autostart entries keep working after an update
-replaces only the executable. `hex quit` and `hex restart` refuse while a
+meeting fields ([docs/cli.md](cli.md)). `oolha app` is the same as `hex`,
+`oolha start` runs `oolha app --hidden` in the
+background and waits until Oolha answers, and `oolha stop` is the same as
+`oolha quit`; older desktop and autostart entries keep working after an update
+replaces only the executable. `oolha quit` and `oolha restart` refuse while a
 dictation records or transcribes unless `--force`. Linux runs the same
 control commands as macOS ([docs/cli.md](cli.md)): `settings`, `model`,
 `window`, `vocabulary`, `history clear`, `check-for-updates`, `onboarding
@@ -185,8 +185,8 @@ user manager's): it takes the manager's live `WAYLAND_DISPLAY`, else the newest
 answering socket. Any other explicit session type (`x11`, `tty` from startx,
 `mir`, …) keeps its X display even when the user manager still names a nested
 compositor or another login's display, so paste keeps reaching X11 apps; only
-an absent type adopts a live manager display. Launchers (`hex`, `hex start`,
-`hex restart`) make the same decision before they write `session.env`, so the
+an absent type adopts a live manager display. Launchers (`hex`, `oolha start`,
+`oolha restart`) make the same decision before they write `session.env`, so the
 service and the launcher agree on the session; a launcher never adopts without
 a display, and when it would start the unit with nothing to write it still
 refuses with "Start Oolha from your graphical login session". Without the
@@ -208,7 +208,7 @@ without a window; after **Update**, the restarted Oolha reopens the window.
 There is one Oolha per user: a launch from another desktop session restarts the
 supervised unit in the new session, and refuses to take over an unsupervised
 one (quit it first). An unsupervised Oolha (no unit, as in a Flatpak) quits like
-`hex quit` when its running display connection breaks (logout, compositor
+`oolha quit` when its running display connection breaks (logout, compositor
 exit), so the next session's launch starts it fresh; a display, GPU, or window
 that fails to open still leaves dictation running without the window.
 
@@ -232,7 +232,7 @@ startup when no shortcut is bound. With
 `HEX_APPLICATION_SUPPORT_DIR` set, launches never start, stop, or restart the
 installed user unit; they forward to the Oolha using that data directory or
 become it. `HEX_SYSTEMD_UNIT` names another unit for isolated tests.
-`hex logs -n 40` is the diagnostic-log view (`hex status --lines` is gone).
+`oolha logs -n 40` is the diagnostic-log view (`oolha status --lines` is gone).
 
 The window runs on Rune's app lifetime (`rune::App`): Oolha starts it without a
 window, each `Activate` opens or focuses it with the forwarded token (on
@@ -332,7 +332,7 @@ open; General lists the inputs again, and the **Microphone** row says so and
 suggests installing `pipewire-alsa`, then restarting Oolha (#3970). When that
 card has no microphone at all (an HDMI-only first card), ALSA's default fails
 to open before any stream exists; if the sound server lists microphones, Oolha
-shows the same note and the open error (in `hex status` and the log) says to
+shows the same note and the open error (in `oolha status` and the log) says to
 install `pipewire-alsa` (#4599).
 A dictation whose microphone stops mid-recording keeps the audio heard before
 the loss, as on macOS and Windows: it is transcribed, kept in History and for
@@ -443,7 +443,7 @@ dictation rules:
   that happens, record a dictation shortcut without Alt, such as
   Ctrl+Shift+Space, and likewise for Paste last dictation (Ctrl+Alt+V by
   default). Keys you change in GNOME Settings › Keyboard work at once,
-  and Oolha's Settings and `hex status --json` show them. Annotate's shortcut (F9
+  and Oolha's Settings and `oolha status --json` show them. Annotate's shortcut (F9
   by default) sits under the dictation shortcut in General. **Disable** (General or the tray) keeps Oolha disabled
   across restarts until you enable it again. On GNOME, Disable also removes
   Oolha's entries from Settings › Keyboard › Global Shortcuts; Enable then asks
@@ -486,45 +486,45 @@ hl.bind("F10", hl.dsp.global("io.github.iknevo.oolha:paste-last"))
   until the next press and release, so lift the key first or use Toggle.
   For hold-to-talk that doesn't depend on the portal's release, bind Oolha's
   own commands instead (below), for example
-  `bind = , End, exec, hex dictation start` with
-  `bindr = , End, exec, hex dictation stop`, or one
-  `bind = , End, exec, hex dictation toggle`. Pasting into a terminal needs
+  `bind = , End, exec, oolha dictation start` with
+  `bindr = , End, exec, oolha dictation stop`, or one
+  `bind = , End, exec, oolha dictation toggle`. Pasting into a terminal needs
   **Terminal paste** (Ctrl+Shift+V) unless the terminal accepts
   Ctrl+V.
 - **Wayland without the portal** (for example Sway): nothing registers global
   shortcuts. Settings lists these commands; bind them in your desktop's own
-  keyboard configuration. They reach only the listener `hex start` or
+  keyboard configuration. They reach only the listener `oolha start` or
   `hex service` runs; a foreground `hex dictate` can't receive them:
 
 ```sh
-hex dictation start     # bind to a key's press: start recording
-hex dictation stop      # bind to the same key's release: stop and transcribe
-hex dictation toggle    # one key: start, then stop and transcribe
-hex paste-last          # paste the last dictation again
-hex typed-text          # Labs › Transform typed text: replace the focused field's text
-hex dictation toggle --raw  # dictate without processing: paste the words as heard
-hex model switch        # Labs › Model switch shortcut: swap to the other model, and back
+oolha dictation start     # bind to a key's press: start recording
+oolha dictation stop      # bind to the same key's release: stop and transcribe
+oolha dictation toggle    # one key: start, then stop and transcribe
+oolha paste-last          # paste the last dictation again
+oolha typed-text          # Labs › Transform typed text: replace the focused field's text
+oolha dictation toggle --raw  # dictate without processing: paste the words as heard
+oolha model switch        # Labs › Model switch shortcut: swap to the other model, and back
 ```
 
 With Labs › Model switch shortcut on, General still shows **Other model**, the
-model and language `hex model switch` swaps to; only its key is bound in the
+model and language `oolha model switch` swaps to; only its key is bound in the
 desktop.
 
 For example, hold-to-dictate on F9 in Sway, and a toggle in any desktop that
 runs commands on key presses only:
 
 ```sh
-bindsym F9 exec hex dictation start
-bindsym --release F9 exec hex dictation stop
-bindsym Ctrl+Alt+d exec hex dictation toggle
+bindsym F9 exec oolha dictation start
+bindsym --release F9 exec oolha dictation stop
+bindsym Ctrl+Alt+d exec oolha dictation toggle
 ```
 
 GNOME 46 and older (Ubuntu 24.04) have no shortcuts portal. There, Settings ›
 Desktop shortcuts › **Add GNOME keyboard shortcuts** writes Oolha's own entries
 into GNOME Settings › Keyboard › Custom Shortcuts with your shortcuts:
-`hex dictation toggle` (GNOME runs custom shortcuts on the key press only, so
-dictation toggles), `hex paste-last`, `hex typed-text` while Transform typed
-text is on and its shortcut is bound, and `hex annotate toggle` while Annotate
+`oolha dictation toggle` (GNOME runs custom shortcuts on the key press only, so
+dictation toggles), `oolha paste-last`, `oolha typed-text` while Transform typed
+text is on and its shortcut is bound, and `oolha annotate toggle` while Annotate
 is on. Oolha removes them while it's disabled and puts them back when you enable
 it; **Remove** takes them out for good. Quitting, restarting, or updating Oolha
 leaves them in place (they do nothing while Oolha isn't running), and Oolha writes
@@ -538,7 +538,7 @@ find accelerator for accel id`, GNOME's shortcut daemon is holding a stale
 key. Restart it with `pkill gsd-media-keys; systemctl --user start
 org.gnome.SettingsDaemon.MediaKeys.target`.
 
-`hex dictation stop --print` stops the same way, then waits for the
+`oolha dictation stop --print` stops the same way, then waits for the
 transcript and writes it to stdout instead of pasting it, after the same
 processing a paste gets. Oolha sets no fixed deadline for that wait, so a
 remote request may take as long as the provider needs. Only that command
@@ -559,8 +559,8 @@ recording: nothing is pasted or saved, and dictations already transcribing
 still finish. On X11, Oolha grabs that key only while a recording runs, so it
 works normally everywhere else; a modified Escape such as Ctrl+Escape grabs
 only that chord, so plain Escape still reaches the focused app. On Wayland a desktop shortcut would hold the
-key all the time, so Oolha binds nothing; bind `hex dictation cancel` to a key in
-your desktop's keyboard shortcuts instead. `hex dictation cancel` works in any
+key all the time, so Oolha binds nothing; bind `oolha dictation cancel` to a key in
+your desktop's keyboard shortcuts instead. `oolha dictation cancel` works in any
 mode. In the Hold modes there is no cancel: every dictation finishes and pastes.
 On KDE, Oolha removes the Cancel dictation shortcut older builds asked for,
 so its key returns to your applications.
@@ -597,7 +597,7 @@ screen, or turns it off.
 
 Insertion uses the clipboard and **Ctrl-V** for new installations. Enable
 **Terminal paste** in Settings for targets that require **Ctrl-Shift-V**.
-Labs › Terminal paste shortcut (`hex labs on terminal-paste-shortcut`, off by
+Labs › Terminal paste shortcut (`oolha labs on terminal-paste-shortcut`, off by
 default) adds a second dictation shortcut whose paste is always Ctrl-Shift-V,
 while the main shortcut keeps this setting. On X11 Oolha grabs it like the other
 dictation shortcuts; on Wayland it needs the desktop's shortcuts portal (Oolha
@@ -618,7 +618,7 @@ Ctrl+V. Nothing confirms the target read the paste, so a target stalled past
 the delay can paste the restored clipboard instead (see
 an earlier change).
 
-Labs › Keep dictation on clipboard (`hex labs on keep-on-clipboard`, off by
+Labs › Keep dictation on clipboard (`oolha labs on keep-on-clipboard`, off by
 default) leaves each ordinary dictation on the clipboard instead: the paste
 snapshots nothing and schedules no restore, and a restore an earlier paste was
 still waiting to make is dropped, so a later paste with the lab off cannot
@@ -632,7 +632,7 @@ compositors, niri, Hyprland); without either the transcript stays, and
 Settings › Output says so.
 
 GNOME offers neither. There you can opt in to Labs › Restore clipboard on
-GNOME (`hex labs on gnome-clipboard-restore`, off by default): Oolha then reads
+GNOME (`oolha labs on gnome-clipboard-restore`, off by default): Oolha then reads
 and restores the clipboard through XWayland, which GNOME keeps in sync with
 Wayland apps both ways. It works only while XWayland is already running (an X11
 app is open and `DISPLAY` is set); Oolha never starts XWayland, and otherwise the
@@ -652,7 +652,7 @@ whenever a session starts, so reopening it per paste would pop up constantly.
   Oolha and its window (winit) select the same native backend even when XWayland's
   `DISPLAY` is also present. `XDG_SESSION_TYPE` alone does not select Wayland.
 - Install `wl-clipboard`. Every Wayland copy and paste runs `wl-copy`; without
-  it, Settings and `hex status` warn while the listener runs, and a dictation
+  it, Settings and `oolha status` warn while the listener runs, and a dictation
   fails naming the package to install. Oolha copies each transcript, then sends
   Ctrl+V (or Ctrl+Shift+V with terminal paste) through one of two general
   paths, chosen at the first paste:
@@ -667,7 +667,7 @@ whenever a session starts, so reopening it per paste would pop up constantly.
   - With neither, the dictation fails with "Copied to the clipboard; press
     Ctrl+V to paste" and, with `wl-copy` installed, the transcript stays on the
     clipboard. Where the compositor offers the virtual keyboard protocol but
-    the desktop has no RemoteDesktop portal, Settings and `hex status` warn
+    the desktop has no RemoteDesktop portal, Settings and `oolha status` warn
     that `wtype` is missing instead of offering the portal's Allow.
 
   There is no silent XWayland, direct-typing, uinput, or privileged
@@ -675,7 +675,7 @@ whenever a session starts, so reopening it per paste would pop up constantly.
   opt-in clipboard restore above, the opt-in call recording controls
   below, and the opt-in Annotate overlays below. Transcript text travels on stdin, not command-line
   arguments.
-- Labs › Read text from screen (`hex labs on local-ocr`, off by default) is
+- Labs › Read text from screen (`oolha labs on local-ocr`, off by default) is
   an opt-in exception: it captures only the focused window in memory as a
   bounded JPEG (long edge 1280, no upscale, no temporary file or clipboard)
   and runs local PP-OCRv6 OCR on this device without a picker, portal, or
@@ -750,12 +750,12 @@ whenever a session starts, so reopening it per paste would pop up constantly.
   XWayland as an override-redirect, click-through window that never takes
   focus. The meeting capsules take clicks, so there a call offer opens the
   Meetings pane instead, unless you opt in to Labs › Call recording controls
-  on GNOME (`hex labs on gnome-meeting-capsules`, off by default): the offer
+  on GNOME (`oolha labs on gnome-meeting-capsules`, off by default): the offer
   and recording capsule then float over the call on XWayland, taking clicks
   on their buttons but never keyboard focus. It works only while XWayland is
   already running; Oolha never starts it. Annotate's capsule and ink take
   clicks too, so a capture records with no capsule unless you opt in to Labs ›
-  Annotate on GNOME (`hex labs on gnome-annotate`, off by default): the
+  Annotate on GNOME (`oolha labs on gnome-annotate`, off by default): the
   capsule and ink then float on XWayland the same way. Esc can't stop drawing
   there, so use the capsule's pen button or let go of a held Annotate key (a
   tap of it stops the recording). With neither, Settings reports that the HUD
@@ -771,7 +771,7 @@ whenever a session starts, so reopening it per paste would pop up constantly.
   for the `hex` commands ([Shortcuts](#shortcuts)). Oolha reads no input devices
   and needs no `input` group membership or other device permission. If the
   desktop closes the portal session, the listener stops with an error and an
-  active recording is cancelled; enable it again from Settings or `hex start`.
+  active recording is cancelled; enable it again from Settings or `oolha start`.
 - Oolha can't see which keys are down on Wayland, and some compositors merge
   held physical modifiers into its paste: on Hyprland, Alt still held from
   Alt+Z turns `wtype`'s Ctrl+V into Ctrl+Alt+V, and a paste-last bound to
@@ -807,7 +807,7 @@ paste helpers against a GTK target under an isolated headless Sway compositor.
 Its first paste runs while another virtual keyboard holds Ctrl and Alt.
 It then checks that every format of the previous clipboard comes back after the
 paste, and that an empty clipboard stays empty.
-It also starts an isolated Oolha, opens its window through a second `hex app`
+It also starts an isolated Oolha, opens its window through a second `oolha app`
 (the window must belong to the same process), repeats paste while the window is
 open, closes the window, checks that the same process still answers, opens the
 window again (`HEX_WAYLAND_REOPEN=0` skips that), and quits. It requires the GTK development
@@ -819,7 +819,7 @@ Xvfb hotkey tests.
 `scripts/test-linux-dictation.sh /path/to/hex /path/to/parakeet-unified-en-0.6b-Q8_0.gguf /path/to/jfk.wav`
 checks the complete X11 app dictation path with a private PulseAudio virtual
 microphone and Xvfb display. It opens the window in the running Oolha through a
-second `hex app`, replays the public JFK sample from whisper.cpp, holds and releases the real
+second `oolha app`, replays the public JFK sample from whisper.cpp, holds and releases the real
 shortcut, verifies the transcribed words in a GTK editor, and checks orderly
 application shutdown and microphone release. It needs PulseAudio, its ALSA
 plugin, `xdotool`, Xvfb, the GTK development libraries, and a Vulkan driver for
@@ -828,10 +828,10 @@ temporary settings; it does not use physical audio devices or personal recording
 CI downloads and verifies the pinned model and sample for this check.
 
 `python3 scripts/test-linux-service.py /path/to/hex` is a display-free,
-device-free single-instance check: commands fail fast without Oolha, `hex start`
+device-free single-instance check: commands fail fast without Oolha, `oolha start`
 becomes Oolha, second launches (`start`, `app --hidden`, `service`, `app`) forward
 and exit 0, a window request without a display fails only the window,
 same-user socket permissions, version-1 clients get an error, invalid,
 oversized, and stalled frames, crash/stale-socket recovery, two racing launches
-yield one Oolha, `hex quit` drains and removes the socket, and a custom data
+yield one Oolha, `oolha quit` drains and removes the socket, and a custom data
 directory never runs `systemctl`.

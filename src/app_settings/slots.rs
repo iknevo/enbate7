@@ -1,11 +1,11 @@
 //! The single descriptor table for Oolha's shortcut slots (`HotkeySlot`) and
 //! the shared platform/Labs acceptance rules every surface (the Settings
-//! recorder, `hex settings set`, and load-time repair) enforces.
+//! recorder, `oolha settings set`, and load-time repair) enforces.
 
 use super::hotkeys::hotkey_conflicts;
 use super::{AppSettings, HotkeyBinding, HotkeyKey, RuntimeHotkeys};
 
-/// A shortcut Settings and `hex settings` record.
+/// A shortcut Settings and `oolha settings` record.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum HotkeySlot {
     Dictation,
@@ -51,7 +51,7 @@ pub enum HotkeySlot {
 /// Metadata and field accessors for one named `HotkeySlot`.
 pub struct SlotDescriptor {
     pub slot: HotkeySlot,
-    /// The `hex settings` key for this slot.
+    /// The `oolha settings` key for this slot.
     #[cfg_attr(not(test), allow(dead_code))]
     pub key: &'static str,
     pub get: fn(&AppSettings) -> Option<&HotkeyBinding>,

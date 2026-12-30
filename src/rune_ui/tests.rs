@@ -216,7 +216,7 @@ fn a_mouse_shortcut_on_wayland_explains_the_desktop_command_route() {
     assert!(
         shown
             .iter()
-            .any(|text| text.contains("Wayland desktop using the hex commands"))
+            .any(|text| text.contains("Wayland desktop using the oolha commands"))
     );
     assert!(!shown.iter().any(|text| text.contains("config.kdl")));
 }
@@ -358,7 +358,11 @@ fn general_shows_every_setting_without_a_fold() {
 #[test]
 fn desktops_without_a_portal_list_commands_instead_of_recording_rows() {
     let rt = runtime("commands", true, GOLDEN_SIZE);
-    assert!(texts(&rt).iter().any(|text| text == "hex dictation toggle"));
+    assert!(
+        texts(&rt)
+            .iter()
+            .any(|text| text == "oolha dictation toggle")
+    );
     assert!(rt.find("dictation-hotkey").is_none());
     assert!(rt.find("paste-last-hotkey").is_none());
 }
@@ -789,7 +793,7 @@ fn a_draft_saves_over_what_another_writer_changed_meanwhile() {
         .push(TextEdit::new("OpenCode"), TextEdit::default());
     let start = std::time::Instant::now();
     assert!(!ui.save_drafts(start), "waits for a pause");
-    // `hex settings set` (or a capture's saved rule) saves while it waits.
+    // `oolha settings set` (or a capture's saved rule) saves while it waits.
     let mut elsewhere = service;
     elsewhere.enable_on_launch = !elsewhere.enable_on_launch;
     ui.adopt(elsewhere.clone());
@@ -959,7 +963,7 @@ fn the_sidebar_always_shows_output() {
 }
 
 /// Labs › Modes editor brings the old editor back as a main pane, right after
-/// Output, and the Modes destination (the menu bar, `hex window show --pane
+/// Output, and the Modes destination (the menu bar, `oolha window show --pane
 /// modes`) opens it instead of Output. Off, nothing changes.
 #[test]
 fn the_modes_editor_lab_brings_modes_back_to_the_sidebar() {
@@ -987,13 +991,13 @@ fn the_modes_editor_lab_brings_modes_back_to_the_sidebar() {
     key(&mut rt, Key::Command('3'), Mods::default());
     settle(&mut rt);
     assert_eq!(rt.state.pane, Pane::Modes, "Command-3 is Modes now");
-    // The menu bar and `hex window show --pane modes` open the editor too.
+    // The menu bar and `oolha window show --pane modes` open the editor too.
     show(&mut rt.state, Destination::Modes, &mut rune::Tx::default());
     rt.invalidate();
     settle(&mut rt);
     assert_eq!(rt.state.pane, Pane::Modes);
     // Off while the editor shows, the adoption fallback leaves the hidden
-    // pane for Output, as a saved `hex settings set labs.modes_editor off`
+    // pane for Output, as a saved `oolha settings set labs.modes_editor off`
     // does while the window shows it.
     crate::labs::Feature::ModesEditor.set(&mut rt.state.settings, false);
     assert!(!Pane::Modes.shown(&rt.state));
@@ -3079,7 +3083,7 @@ fn mode_corrections_and_names_save_from_their_fields() {
         .iter()
         .map(|r| r.matched_phrase.clone())
         .collect();
-    assert_eq!(phrases, ["hex app", "dax"]);
+    assert_eq!(phrases, ["oolha app", "dax"]);
 }
 
 #[test]
@@ -5974,7 +5978,7 @@ fn output_fixes_show_only_with_their_lab_and_fix_this_copies_for_the_sentence() 
     assert!(on.state.output.prompt_copied);
     assert_eq!(
         on.state.output.fix_copied.as_deref(),
-        Some("Um, open code shipped the hex app today.")
+        Some("Um, open code shipped the oolha app today.")
     );
     tap(&mut on, "output-vocabulary");
     assert!(on.state.is_modal(Modal::Vocabulary));

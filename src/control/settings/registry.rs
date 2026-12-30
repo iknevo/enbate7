@@ -1,4 +1,4 @@
-//! The `hex settings` key registry: every key, its kind, the retired names,
+//! The `oolha settings` key registry: every key, its kind, the retired names,
 //! and the capability each key needs.
 
 use crate::app_settings::HotkeySlot;
@@ -88,7 +88,7 @@ const fn read_only(name: &'static str, kind: Kind, about: &'static str, why: &'s
 }
 
 const UNIT: Kind = Kind::Number { min: 0.0, max: 1.0 };
-const MODEL_CHANGE: &str = "change the transcription model with `hex model use`";
+const MODEL_CHANGE: &str = "change the transcription model with `oolha model use`";
 
 pub(super) const KEYS: &[Key] = &[
     key(
@@ -590,7 +590,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.dictation_mic",
         Kind::Bool,
-        "Labs: `hex dictation start|toggle --mic <name>` records that dictation from the microphone \
+        "Labs: `oolha dictation start|toggle --mic <name>` records that dictation from the microphone \
          named, without changing the saved microphone (macOS)",
     ),
     key(
@@ -820,7 +820,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.history_stats",
         Kind::Bool,
-        "Labs: a summary of retained dictations at the top of History, with a year-long heatmap and all-time totals from a daily rollup in usage.json (counts only, no text or app names) kept beyond History's retention. While off, the rollup is never written or read; hex history stats prints it too",
+        "Labs: a summary of retained dictations at the top of History, with a year-long heatmap and all-time totals from a daily rollup in usage.json (counts only, no text or app names) kept beyond History's retention. While off, the rollup is never written or read; oolha history stats prints it too",
     ),
     key(
         "labs.history_stats_strip",
@@ -923,7 +923,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.annotate_replay",
         Kind::Bool,
-        "Labs: keep a rolling 15-second screen buffer so hex capture replay or capture.replay_hotkey saves what just happened; macOS shows the screen-recording dot the whole time it's on (macOS 27+)",
+        "Labs: keep a rolling 15-second screen buffer so oolha capture replay or capture.replay_hotkey saves what just happened; macOS shows the screen-recording dot the whole time it's on (macOS 27+)",
     ),
     key(
         "labs.copy_capture_zip",
@@ -933,7 +933,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.annotate_agent_tools",
         Kind::Bool,
-        "Labs: hex annotate inspect, zoom, frames, and skill read a capture bundle in the CLI process, for a coding agent (macOS, Linux, Windows)",
+        "Labs: oolha annotate inspect, zoom, frames, and skill read a capture bundle in the CLI process, for a coding agent (macOS, Linux, Windows)",
     ),
     key(
         "labs.annotate_agent_install",
@@ -1128,7 +1128,7 @@ pub(super) const KEYS: &[Key] = &[
         "labs.dictation_menu",
         Kind::Bool,
         "Labs: the menu bar offers Start Dictation, or Stop Dictation while one records, which \
-         does what the dictation shortcut and `hex dictation toggle` do (macOS)",
+         does what the dictation shortcut and `oolha dictation toggle` do (macOS)",
     ),
     key(
         "labs.voice_remote",
@@ -1221,17 +1221,17 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.meeting_import_cli",
         Kind::Bool,
-        "Labs: hex meetings import <file> hands an audio file to the running Oolha, which transcribes, summarizes, and exports it as a meeting as Meetings › Import audio… does (macOS)",
+        "Labs: oolha meetings import <file> hands an audio file to the running Oolha, which transcribes, summarizes, and exports it as a meeting as Meetings › Import audio… does (macOS)",
     ),
     key(
         "labs.meeting_retranscribe",
         Kind::Bool,
-        "Labs: a finished meeting's saved audio can be transcribed again in another language, keeping the old transcript to restore (hex meetings retranscribe)",
+        "Labs: a finished meeting's saved audio can be transcribed again in another language, keeping the old transcript to restore (oolha meetings retranscribe)",
     ),
     key(
         "labs.meeting_lifecycle_events",
         Kind::Bool,
-        "Labs: hex status and /control also name a transcribing meeting's id, and GET /meetings/events?events=lifecycle also streams meeting.starting, started, stopping, transcribing, discarded, and failed (ids only)",
+        "Labs: oolha status and /control also name a transcribing meeting's id, and GET /meetings/events?events=lifecycle also streams meeting.starting, started, stopping, transcribing, discarded, and failed (ids only)",
     ),
     key(
         "labs.meeting_tags",

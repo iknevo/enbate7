@@ -16,7 +16,7 @@ use crate::audio::CaptureInstant;
 use crate::control::ScrawlCaptureOutcome;
 
 /// Every capture Oolha knows about, as one value. A view (the capture
-/// capsule, the menu bar, `hex capture`) reads it whole instead of reaching
+/// capsule, the menu bar, `oolha capture`) reads it whole instead of reaching
 /// into the host, and [`watch`] says when it changed.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct CaptureSnapshot {

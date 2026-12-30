@@ -22,7 +22,7 @@ pub struct LocalTranscriber {
     selection: TranscriptionSelection,
     options: RunOptions,
     device_label: String,
-    /// Where it runs, for Settings and `hex status`.
+    /// Where it runs, for Settings and `oolha status`.
     backend: crate::transcription::SpeechBackend,
     max_audio_samples: Option<usize>,
     /// The finest timestamps the model gives, for a capture's or a
@@ -71,7 +71,7 @@ pub(crate) fn set_device(device: TranscriptionDevice) {
 }
 
 /// Settings › Speech engine as this process applied it, or as saved when it
-/// never loaded settings (`hex model import`), so a gate that depends on it
+/// never loaded settings (`oolha model import`), so a gate that depends on it
 /// reads the person's choice. A test starts from Auto.
 pub(crate) fn chosen_device() -> TranscriptionDevice {
     if DEVICE_SET.load(Ordering::Relaxed) || cfg!(test) {
@@ -779,7 +779,7 @@ impl LocalTranscriber {
         &self.device_label
     }
 
-    /// Where this model runs, for `hex status` and Settings.
+    /// Where this model runs, for `oolha status` and Settings.
     pub(crate) fn backend(&self) -> &crate::transcription::SpeechBackend {
         &self.backend
     }

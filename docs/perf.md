@@ -182,7 +182,7 @@ the model the listening seed links. Every microphone open in the copy plays
 that file instead, from its start, in 10 ms chunks at real-time pace, and
 no device is opened, so nothing is recorded.
 
-The bench drives the copy through its local API as `hex dictation` does.
+The bench drives the copy through its local API as `oolha dictation` does.
 Each dictation starts as the sentence begins (with the microphone open,
 when the looping file comes round) and ends with `dictation stop --print`,
 which returns the processed text instead of pasting it. The profiles move

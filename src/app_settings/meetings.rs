@@ -490,7 +490,7 @@ pub fn meetings_off_reason() -> &'static str {
     if crate::policy::Policy::current().locks(crate::policy::Lock::Meetings) {
         crate::policy::Lock::Meetings.refusal()
     } else {
-        "Meetings are off; turn them on with `hex settings set meetings.enabled on`"
+        "Meetings are off; turn them on with `oolha settings set meetings.enabled on`"
     }
 }
 
@@ -538,7 +538,7 @@ pub fn meeting_default_policy() -> MeetingPolicy {
 
 /// [`MeetingSettings::retention`] for the running meeting controller.
 /// The retention the user chose, `None` until they choose. A process that
-/// never loaded settings (`hex mcp`, `hex meetings`) reads it from
+/// never loaded settings (`oolha mcp`, `oolha meetings`) reads it from
 /// `settings.json` without migrating or writing anything.
 pub fn meeting_retention() -> Option<MeetingRetention> {
     match MEETING_RETENTION.load(Ordering::Acquire) {

@@ -87,7 +87,7 @@ pub fn call_control(
                 "the running Oolha doesn't accept control commands; update Oolha".to_string()
             }
             "control-busy" => "Oolha is busy with other control commands; try again".into(),
-            "control-timeout" => "Oolha didn't answer in time; check `hex status`".into(),
+            "control-timeout" => "Oolha didn't answer in time; check `oolha status`".into(),
             "invalid-control-command" => {
                 "the running Oolha doesn't know this command; update Oolha".into()
             }
@@ -265,7 +265,7 @@ fn control_endpoint(discovery: Discovery) -> Result<Endpoint> {
     }
 }
 
-/// The ready line `hex service --embedded` prints on stdout.
+/// The ready line `oolha service --embedded` prints on stdout.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Ready {
@@ -605,7 +605,7 @@ pub(super) fn process_is_alive(pid: u32) -> bool {
     }
 }
 
-/// A running Oolha that `hex restart` waits on before it starts the successor.
+/// A running Oolha that `oolha restart` waits on before it starts the successor.
 ///
 /// The local API removes its discovery file at the start of its shutdown and
 /// the process lives on after that. What that process holds goes at different
@@ -970,7 +970,7 @@ mod tests {
     }
 }
 
-/// The process wait `hex restart` uses, on every OS that takes it. The child
+/// The process wait `oolha restart` uses, on every OS that takes it. The child
 /// half follows `desktop::process_exit`'s pattern: this same test binary,
 /// selected with `--exact`, switched into child mode by an environment
 /// variable.
@@ -1009,7 +1009,7 @@ mod exit_watch_tests {
             .unwrap()
     }
 
-    /// `hex restart` takes the watch while the old Oolha runs and needs it to
+    /// `oolha restart` takes the watch while the old Oolha runs and needs it to
     /// report that Oolha's exit; a process still running must not read as gone.
     #[test]
     fn waiting_for_a_process_reports_whether_it_exited() {

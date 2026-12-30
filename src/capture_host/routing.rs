@@ -233,7 +233,7 @@ pub fn router() -> Router {
     }
 }
 
-/// `hex annotate route --url`: what routing sees for a page, without a capture. Runs here
+/// `oolha annotate route --url`: what routing sees for a page, without a capture. Runs here
 /// so saved `routing.sites` rules and the `~/.portless` route table are read as Oolha reads
 /// them.
 pub fn explain_url(url: &str) -> anyhow::Result<routing::UrlExplanation> {
@@ -407,7 +407,7 @@ pub(super) enum Job {
     Stop,
 }
 
-/// The running host's route queue, for `hex capture send`, with the
+/// The running host's route queue, for `oolha capture send`, with the
 /// [`Routes`] it belongs to.
 static JOBS: Mutex<Option<(u64, SyncSender<Job>)>> = Mutex::new(None);
 static NEXT_ROUTES: AtomicU64 = AtomicU64::new(0);
@@ -439,7 +439,7 @@ pub(super) fn send_bundle(
     }
     answer
         .recv_timeout(CLI_WAIT)
-        .unwrap_or_else(|_| Ok("Still sending; `hex capture show` tells how it went".into()))
+        .unwrap_or_else(|_| Ok("Still sending; `oolha capture show` tells how it went".into()))
 }
 
 /// The `capture-route` thread and its queue.
@@ -732,7 +732,7 @@ impl Worker {
         let _ = reply.try_send(self.send_bundle(bundle, to.as_deref(), always));
     }
 
-    /// `hex capture send`: the newest capture as the capsule's pick, any
+    /// `oolha capture send`: the newest capture as the capsule's pick, any
     /// other straight to `to` or where it last went.
     fn send_bundle(
         &mut self,

@@ -43,7 +43,7 @@ use crate::linux::service::{Activation, Launch};
 
 #[derive(Parser)]
 #[command(
-    name = "hex",
+    name = "oolha",
     version = crate::VERSION,
     long_version = option_env!("HEX_LOCAL_LONG_VERSION"),
     about = "Local, observable voice recognition (Linux beta)",
@@ -52,7 +52,7 @@ use crate::linux::service::{Activation, Launch};
         Oolha over its owner-only socket and never launch it, except `start` and `restart`. Every \
         one takes --json for a versioned reply (docs/cli.md). Exit codes: 0 done or nothing to \
         change, 1 refused or failed, 2 usage, 3 Oolha isn't running.",
-    after_help = "Run `hex <command> --help` for details, or `hex settings list` for every setting."
+    after_help = "Run `oolha <command> --help` for details, or `oolha settings list` for every setting."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -79,7 +79,7 @@ enum Command {
         #[arg(long, hide = true)]
         embedded: bool,
     },
-    /// Quit Oolha after its accepted work finishes (same as `hex quit`).
+    /// Quit Oolha after its accepted work finishes (same as `oolha quit`).
     #[command(hide = true)]
     Stop,
     /// Run X11 or Wayland hotkey dictation and automatic paste until interrupted.
@@ -105,7 +105,7 @@ enum SessionAdoption {
     Launcher,
 }
 
-/// The service and the foreground `hex dictate` listener adopt the session's
+/// The service and the foreground `oolha dictate` listener adopt the session's
 /// Wayland display when their unit or shell has none (#756, #1506). A
 /// launcher adopts only behind Xwayland's `DISPLAY`, before it computes or
 /// writes the session environment; with no display at all it keeps today's
@@ -117,8 +117,8 @@ fn session_adoption(command: &Command) -> Option<SessionAdoption> {
         Command::Service { embedded: false } | Command::Dictate { .. } => {
             Some(SessionAdoption::Service)
         }
-        // `hex start` spawns `hex app --hidden`, which is the launcher that
-        // writes session.env; `hex restart` writes it itself.
+        // `oolha start` spawns `oolha app --hidden`, which is the launcher that
+        // writes session.env; `oolha restart` writes it itself.
         Command::App { rune_args, .. } if rune_args.is_empty() => Some(SessionAdoption::Launcher),
         Command::Control(ControlCli::Restart { .. }) => Some(SessionAdoption::Launcher),
         _ => None,
@@ -133,7 +133,7 @@ pub(crate) fn run(shutdown: &'static AtomicBool) -> Result<()> {
         hidden: false,
         rune_args: Vec::new(),
     });
-    // Before the log, which starts a thread, and before `hex restart` writes
+    // Before the log, which starts a thread, and before `oolha restart` writes
     // session.env: a launcher and the service it talks to must agree on the
     // session (#756, #1506).
     let adopted = match session_adoption(&command) {
@@ -250,7 +250,7 @@ mod tests {
 
         for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
             let mut script = Vec::new();
-            clap_complete::generate(shell, &mut Cli::command(), "hex", &mut script);
+            clap_complete::generate(shell, &mut Cli::command(), "oolha", &mut script);
             let script = String::from_utf8(script).expect("a completion script is UTF-8");
             assert!(
                 script.contains("dictation"),
@@ -288,7 +288,7 @@ mod tests {
             })),
             Some(SessionAdoption::Launcher)
         );
-        // `hex start` sends the detached `hex app --hidden` that adopts.
+        // `oolha start` sends the detached `oolha app --hidden` that adopts.
         assert_eq!(
             session_adoption(&Command::Control(ControlCli::Start {
                 output: Default::default(),

@@ -1,5 +1,5 @@
 //! The Agent setup sheet: the Command-line tool where Oolha links it, each
-//! agent's skill, and `hex mcp` for apps without a shell. Every row leads
+//! agent's skill, and `oolha mcp` for apps without a shell. Every row leads
 //! with its mark in a tile, so the sheet reads down one icon column, and
 //! no state makes a row taller: a path trims, it never wraps, so the sheet
 //! is one height whatever this computer has and fits the smallest window
@@ -367,7 +367,7 @@ fn agent_row(state: &AgentCard, p: Paint, agent: Agent) -> El {
     )
 }
 
-/// `hex mcp` for the apps that can't run hex: the command in its chip and
+/// `oolha mcp` for the apps that can't run hex: the command in its chip and
 /// the Copy that answers Copied.
 fn mcp_row(state: &AgentCard, p: Paint) -> El {
     let c = &p.k.c;

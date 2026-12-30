@@ -26,12 +26,12 @@ pub(crate) struct DesktopTranscriptionSnapshot {
     pub(crate) selection: TranscriptionSelection,
     pub(crate) preparing: Option<TranscriptionModelId>,
     /// Where the loaded model runs; `None` before a load and once it is
-    /// unloaded, and on macOS, which `hex status` leaves out.
+    /// unloaded, and on macOS, which `oolha status` leaves out.
     #[serde(default)]
     pub(crate) backend: Option<crate::transcription::SpeechBackend>,
 }
 
-/// What the listener card and `hex status` say the listener is doing, on
+/// What the listener card and `oolha status` say the listener is doing, on
 /// every OS. Each name is translated, so a new status needs translations.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(into = "&'static str", try_from = "String")]
@@ -115,7 +115,7 @@ pub(crate) struct DesktopListenerSnapshot {
     pub(crate) warming: bool,
     pub(crate) status: ListenerStatus,
     /// Why the listener itself could not run (stopped, or its HUD could not
-    /// show). `hex status` treats this as a stopped listener.
+    /// show). `oolha status` treats this as a stopped listener.
     #[serde(default)]
     pub(crate) warning: Option<String>,
     /// An environment notice while listening (e.g. a missing paste helper),

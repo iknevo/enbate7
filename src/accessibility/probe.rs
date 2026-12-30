@@ -1,4 +1,4 @@
-//! `hex dev call-window`: a dev-build probe that reads another app's windows
+//! `oolha dev call-window`: a dev-build probe that reads another app's windows
 //! through Accessibility and reports what is there, so that what a call
 //! app's tiles expose (names, mute state, a speaking mark) and what a read
 //! costs are measured before Oolha relies on either.

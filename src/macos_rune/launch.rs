@@ -29,7 +29,7 @@ pub(crate) enum LaunchWindow {
 }
 
 impl LaunchWindow {
-    /// `hidden` is `hex app --hidden`: menu-bar only, as on Linux and
+    /// `hidden` is `oolha app --hidden`: menu-bar only, as on Linux and
     /// Windows, even before setup, since the menu bar opens the window.
     /// start_in_menu_bar is Labs > Start in the menu bar: a set-up launch
     /// stays windowless even with the Dock icon shown, and only the menu bar

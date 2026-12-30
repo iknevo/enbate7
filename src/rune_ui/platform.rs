@@ -1130,8 +1130,8 @@ impl Capabilities {
     }
 }
 
-/// What this OS's Oolha can do, by capability name, for `hex status` and the
-/// settings `hex settings` can change here.
+/// What this OS's Oolha can do, by capability name, for `oolha status` and the
+/// settings `oolha settings` can change here.
 pub(crate) fn capabilities() -> std::collections::BTreeMap<String, bool> {
     Capabilities::current()
         .fields()

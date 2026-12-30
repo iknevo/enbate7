@@ -126,7 +126,7 @@ pub enum DictationPhase {
     /// window in front could not take one (the Windows desktop or a taskbar),
     /// or Labs › Copy dictation only is on.
     Copied,
-    /// `hex dictation stop --print` received the text instead of a paste.
+    /// `oolha dictation stop --print` received the text instead of a paste.
     Printed,
     Edited,
     VoiceAction,
@@ -409,7 +409,7 @@ impl EventLog {
 impl VoiceEvent {
     /// The event as it is written: what was said stays out of the log. The
     /// log is a plain file kept for diagnosis, never trimmed by History's
-    /// retention or Clear all, and `hex logs` prints it, so dictated words
+    /// retention or Clear all, and `oolha logs` prints it, so dictated words
     /// live only in History.
     fn without_words(&self) -> Self {
         let mut event = self.clone();

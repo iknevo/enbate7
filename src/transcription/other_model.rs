@@ -155,7 +155,7 @@ pub(crate) fn planned(settings: &AppSettings) -> Result<Option<Plan>, SwitchErro
     Ok(Some(Plan { to, other }))
 }
 
-/// Whether `plan`'s model is installed, the fast check `hex model use` and
+/// Whether `plan`'s model is installed, the fast check `oolha model use` and
 /// the hosts make before starting preparation. Preparation still verifies
 /// and loads it before anything is saved.
 pub(crate) fn installed(plan: &Plan) -> Result<(), SwitchError> {

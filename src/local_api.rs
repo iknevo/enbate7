@@ -217,7 +217,7 @@ pub struct LocalApiOptions {
     /// Where `/streams` finds its engine; the running app's shared engine
     /// when unset.
     pub(crate) stream_engine: Option<crate::transcription::stream::EngineSource>,
-    /// A `hex service` process, which has no dictation engine: `/streams`
+    /// A `oolha service` process, which has no dictation engine: `/streams`
     /// answers `503 engine-unavailable` and capabilities say so.
     pub(crate) without_streams: bool,
 }
@@ -337,7 +337,7 @@ impl LocalApi {
         let stop_observed = Arc::new(AtomicBool::new(false));
         let worker_stop_observed = stop_observed.clone();
         let unexpected_shutdown = worker_shutdown.clone();
-        // A `hex service` has no dictation engine to stream on.
+        // A `oolha service` has no dictation engine to stream on.
         let stream_engine: crate::transcription::stream::EngineSource = match options.stream_engine
         {
             _ if options.without_streams => Arc::new(|| Err("engine-unavailable")),
@@ -457,7 +457,7 @@ impl LocalApi {
     }
 }
 
-/// Runs `hex service`: the local API without the app, until `shutdown`.
+/// Runs `oolha service`: the local API without the app, until `shutdown`.
 /// Published, it is the one discoverable service. Embedded (`--embedded`,
 /// the TypeScript SDK's direct child), it prints its endpoint as one JSON line
 /// on stdout instead and exits when its host closes stdin.

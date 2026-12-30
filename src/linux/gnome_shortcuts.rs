@@ -38,7 +38,7 @@ struct Entry {
 /// Whether Oolha's entries should exist, or `None` while a starting listener
 /// hasn't said how it gets its shortcuts. They stand in for a missing
 /// shortcuts portal only: once the portal (or X11) binds the shortcuts, an
-/// entry on the same key would also run `hex dictation toggle` on every press
+/// entry on the same key would also run `oolha dictation toggle` on every press
 /// and repeat, stopping the hold the portal just started (#931).
 pub(crate) fn wanted(requested: bool, shortcuts: Option<DesktopShortcuts>) -> Option<bool> {
     match shortcuts {
@@ -352,7 +352,7 @@ mod tests {
         assert_eq!(shell_word("/home/a b/hex"), "'/home/a b/hex'");
     }
 
-    /// Transform typed text gets a `hex typed-text` entry only while its lab
+    /// Transform typed text gets a `oolha typed-text` entry only while its lab
     /// is on and its shortcut is bound; paste-last stays as it was.
     #[test]
     fn typed_text_joins_the_commands_only_while_its_lab_is_on() {

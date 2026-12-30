@@ -164,7 +164,7 @@ pub fn transcribe_audio_file(
     }
     let mut pieces = Pieces::open(source).map_err(|error| file_error(source, error))?;
     // A saved file is read whole once before a model loads, as
-    // `hex transcribe` does, so a truncated WAV is refused rather than
+    // `oolha transcribe` does, so a truncated WAV is refused rather than
     // failing after minutes of transcription. Compressed audio decodes once,
     // as it transcribes, and damage found later names the position where it
     // is (`12:34` into the file).
@@ -224,7 +224,7 @@ fn still_wanted(cancel: &AtomicBool) -> Result<(), FileTranscriptError> {
 
 /// Decodes and transcribes every piece in order, joining their text with one
 /// space. A piece the speech detector hears nothing in comes back empty and
-/// adds nothing, as it does for `hex transcribe`.
+/// adds nothing, as it does for `oolha transcribe`.
 fn transcribe_pieces(
     pieces: &mut Pieces,
     handle: &TranscriptionServiceHandle,
@@ -736,7 +736,7 @@ mod tests {
         ));
     }
 
-    /// A WAV is read whole once before a model loads, as `hex transcribe`
+    /// A WAV is read whole once before a model loads, as `oolha transcribe`
     /// does, so a truncated file is refused up front instead of after
     /// minutes of transcription.
     #[test]

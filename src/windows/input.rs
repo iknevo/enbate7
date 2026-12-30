@@ -1585,7 +1585,7 @@ mod tests {
         assert_ne!(virtual_key("num 1").unwrap(), virtual_key("1").unwrap());
         assert_eq!(HotkeyKey::named("num *").label, "Num *");
         assert_eq!(HotkeyKey::named("scroll lock").label, "Scroll Lock");
-        // Caps Lock, however `hex settings` spells it.
+        // Caps Lock, however `oolha settings` spells it.
         for name in ["caps lock", "capslock", "caps_lock", "Caps Lock"] {
             assert_eq!(virtual_key(name).unwrap(), u32::from(VK_CAPITAL), "{name}");
             assert_eq!(HotkeyKey::named(name).label, "Caps Lock");

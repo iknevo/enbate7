@@ -1267,11 +1267,11 @@ pub(super) fn command_for_path(path: &str, windows: bool) -> String {
     }
 }
 
-/// This Oolha's executable, to run its `hex meetings` commands.
+/// This Oolha's executable, to run its `oolha meetings` commands.
 pub(super) fn hex_command() -> String {
     std::env::current_exe()
         .map(|path| command_for_path(&path.to_string_lossy(), cfg!(target_os = "windows")))
-        .unwrap_or_else(|_| "hex".to_owned())
+        .unwrap_or_else(|_| "oolha".to_owned())
 }
 
 /// Tells a coding agent how to read meeting `id` with this Oolha executable.
@@ -1283,7 +1283,7 @@ pub(in crate::rune_ui) fn meeting_agent_prompt(
     agent_prompt(&hex_command(), id, title, recording)
 }
 
-/// Tells a coding agent how to read meeting `id` with `hex meetings`.
+/// Tells a coding agent how to read meeting `id` with `oolha meetings`.
 /// `recording` is how far its transcript reaches while it still records.
 pub(super) fn agent_prompt(hex: &str, id: &str, title: &str, recording: Option<u64>) -> String {
     let id = shell_word(id);

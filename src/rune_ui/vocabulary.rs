@@ -2,7 +2,7 @@
 //! ("Spell as") and its "sounds like" spellings ("Misheard as"), edited in
 //! place and saved when typing pauses, like a mode's corrections. The boost
 //! has no control here; it stays a setting
-//! (`hex settings set vocabulary_boost`).
+//! (`oolha settings set vocabulary_boost`).
 
 use std::path::{Path, PathBuf};
 
@@ -204,7 +204,7 @@ impl VocabularyEditor {
     }
 
     /// The rows as saved entries: blank terms are left out and repeated
-    /// terms merge, as `hex vocabulary add` does.
+    /// terms merge, as `oolha vocabulary add` does.
     pub(super) fn project(&self) -> Vec<VocabularyEntry> {
         self.with_projection(|entries, _| entries.to_vec())
     }

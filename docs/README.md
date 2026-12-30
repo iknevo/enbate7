@@ -18,5 +18,5 @@ explain parts of the code:
 - [`perf.md`](perf.md): the benchmarks.
 
 They cover parts of the code that Oolha hides, such as Meetings and Labs. The
-program is `oolha` in the Mac app and in the downloads, and `hex` when cargo
-builds it, so commands in these notes start with `hex`.
+program is `oolha` in the Mac app and in the downloads, and `target/*/hex` when
+cargo builds it.

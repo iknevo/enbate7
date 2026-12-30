@@ -11,7 +11,7 @@
 //! send `ControllerCommand`s back to the controller.
 //!
 //! The recording capsule's "Copy agent prompt" copies instructions that
-//! tell a coding agent which `hex meetings` commands read the meeting, and
+//! tell a coding agent which `oolha meetings` commands read the meeting, and
 //! "Copy all" copies the in-call transcript (Parakeet,
 //! `meeting::TranscriptReader`). The ready panel offers the same two under
 //! the finished meeting's title and summary.
@@ -2537,19 +2537,19 @@ mod tests {
     #[test]
     fn the_agent_prompt_names_real_commands() {
         assert_eq!(
-            agent_prompt("hex", "2026-11-10-1430", "Q4 launch sync", Some(258_000)),
+            agent_prompt("oolha", "2026-11-10-1430", "Q4 launch sync", Some(258_000)),
             "Use my Oolha meeting \"Q4 launch sync\" as context. It is still recording.\n\n\
-             Read the transcript so far:\n  hex meetings show 2026-11-10-1430 --md\n\n\
+             Read the transcript so far:\n  oolha meetings show 2026-11-10-1430 --md\n\n\
              Catch up on what was said since this prompt (the first turn may repeat):\n  \
-             hex meetings show 2026-11-10-1430 --from 04:18 --md\n\n\
+             oolha meetings show 2026-11-10-1430 --from 04:18 --md\n\n\
              Find a topic, then read around the time it came up:\n  \
-             hex meetings search --meeting 2026-11-10-1430 \"<words>\"\n  \
-             hex meetings show 2026-11-10-1430 --from <mm:ss> --to <mm:ss> --md\n"
+             oolha meetings search --meeting 2026-11-10-1430 \"<words>\"\n  \
+             oolha meetings show 2026-11-10-1430 --from <mm:ss> --to <mm:ss> --md\n"
         );
-        let finished = agent_prompt("hex", "m", "Design sync", None);
+        let finished = agent_prompt("oolha", "m", "Design sync", None);
         assert!(finished.starts_with("Use my Oolha meeting \"Design sync\" as context.\n\n"));
-        assert!(finished.contains("  hex meetings show m --md\n"));
-        assert!(finished.contains("  hex meetings search --meeting m \"<words>\"\n"));
+        assert!(finished.contains("  oolha meetings show m --md\n"));
+        assert!(finished.contains("  oolha meetings search --meeting m \"<words>\"\n"));
         assert!(!finished.contains("--from 0"));
     }
 

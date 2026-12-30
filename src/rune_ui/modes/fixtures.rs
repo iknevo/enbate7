@@ -18,7 +18,7 @@ pub(in crate::rune_ui) fn fixture(ui: &mut Ui) {
             output: "OpenCode".into(),
         },
         TextReplacement {
-            matched_phrase: "hex app".into(),
+            matched_phrase: "oolha app".into(),
             output: "Oolha".into(),
         },
     ];

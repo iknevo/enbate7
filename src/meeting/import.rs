@@ -198,7 +198,7 @@ fn wav_samples(path: &Path) -> Result<u64> {
 }
 
 /// Decodes through the native bridge and, when it stops partway (Core Audio
-/// can refuse a block mid-file in an AAC `.m4a` that `hex transcribe` reads
+/// can refuse a block mid-file in an AAC `.m4a` that `oolha transcribe` reads
 /// whole), decodes the same file again through the pieces reader `hex
 /// transcribe` uses. A file neither reads keeps the native error.
 fn decode(input: &Path, output: &Path) -> Result<()> {
@@ -225,7 +225,7 @@ fn decode(input: &Path, output: &Path) -> Result<()> {
 }
 
 /// Writes `input` as a 16 kHz mono float WAV at `output` one piece at a
-/// time, as `hex transcribe` reads it, so a long file never loads whole.
+/// time, as `oolha transcribe` reads it, so a long file never loads whole.
 fn decode_in_pieces(input: &Path, output: &Path) -> Result<()> {
     use crate::transcription::pieces::Pieces;
 

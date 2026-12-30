@@ -1,4 +1,4 @@
-//! `hex mcp`: a read-only MCP stdio server over recorded meetings. A thin
+//! `oolha mcp`: a read-only MCP stdio server over recorded meetings. A thin
 //! adapter; queries and output live in `meeting::query`.
 
 use std::path::PathBuf;

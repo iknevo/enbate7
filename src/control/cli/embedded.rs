@@ -1,6 +1,6 @@
 //! The local API a one-shot command talks to: the running Oolha's, chosen once
 //! from its discovery file, or with no Oolha running an embedded
-//! `hex service --embedded` this command starts and owns, the way the
+//! `oolha service --embedded` this command starts and owns, the way the
 //! TypeScript SDK owns its direct child. The child never publishes itself,
 //! exits when its stdin closes, and is released on every exit: success,
 //! failure, and Ctrl-C.

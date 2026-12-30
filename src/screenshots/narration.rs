@@ -83,7 +83,7 @@ pub(crate) fn claim() -> Option<PrintReply> {
 }
 
 /// Escape while a dictation talks over the shot: cancel it through the
-/// listener as `hex dictation` goes, so nothing is transcribed or sent.
+/// listener as `oolha dictation` goes, so nothing is transcribed or sent.
 pub(crate) fn cancel() {
     ARMED.store(false, Ordering::Release);
     let Some(runtime) = crate::macos_rune::runtime() else {

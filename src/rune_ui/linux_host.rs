@@ -1,7 +1,7 @@
 //! The Linux window's host: the dictation host in this process
 //! (`linux_app::HostHandle`), which owns the listener, shortcuts, models,
 //! History, and updates. A headless render without one reads the running
-//! Oolha's `hex status` instead.
+//! Oolha's `oolha status` instead.
 
 use std::sync::Arc;
 
@@ -45,7 +45,7 @@ pub(super) fn close_before_quit(window: &rune::AppHandle<super::Ui>) {
 }
 
 /// The host the window's app runs beside; none for a headless `--snap` of
-/// another process's `hex status`.
+/// another process's `oolha status`.
 pub(crate) type Connect = Option<HostHandle>;
 
 pub(super) enum Backend {
@@ -86,7 +86,7 @@ impl Backend {
                 }
                 Ok(())
             }
-            Self::Status(..) => Err(eyre!("This window only shows `hex status`")),
+            Self::Status(..) => Err(eyre!("This window only shows `oolha status`")),
         }
     }
 
@@ -98,7 +98,7 @@ impl Backend {
     ) -> Result<AppSettings> {
         match self {
             Self::Host(host, _) => host.save_settings(base, settings),
-            Self::Status(..) => Err(eyre!("This window only shows `hex status`")),
+            Self::Status(..) => Err(eyre!("This window only shows `oolha status`")),
         }
     }
 
@@ -191,7 +191,7 @@ pub(super) fn history(
     connect.as_ref()?.history()
 }
 
-/// The window's recorder and `hex settings set` both refuse a key X11 or
+/// The window's recorder and `oolha settings set` both refuse a key X11 or
 /// the shortcuts portal can't bind, before it is saved.
 pub(super) fn validate_hotkey(
     target: ShortcutTarget,
@@ -200,7 +200,7 @@ pub(super) fn validate_hotkey(
     let wayland = crate::linux::session::LinuxSession::detect().is_wayland();
     if binding.key.as_ref().is_some_and(|key| key.is_mouse()) && wayland {
         return Err(tr(
-            "Configure mouse shortcuts in your Wayland desktop using the hex commands",
+            "Configure mouse shortcuts in your Wayland desktop using the oolha commands",
         ));
     }
     let hotkey = LinuxHotkey::from(binding);

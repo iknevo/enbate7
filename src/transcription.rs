@@ -99,7 +99,7 @@ pub use crate::transcription::transcript::{Transcript, TranscriptSegment};
 /// (issue 657: sentences lost their full stop or question mark).
 pub(crate) const UNIFIED_ENGLISH_TRAILING_SILENCE_SAMPLES: usize = 6_400;
 
-/// Where a loaded speech model runs, for `hex status` and Settings.
+/// Where a loaded speech model runs, for `oolha status` and Settings.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 pub struct SpeechBackend {
     /// The backend that runs it: `cpu`, `vulkan`, `cuda`, `rocm`, `metal`, or

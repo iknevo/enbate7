@@ -355,17 +355,17 @@ impl Feature {
         self.descriptor().oses
     }
 
-    /// The name `hex labs on|off` takes.
+    /// The name `oolha labs on|off` takes.
     pub const fn name(self) -> &'static str {
         self.descriptor().name
     }
 
-    /// Its `hex settings` key.
+    /// Its `oolha settings` key.
     pub const fn settings_key(self) -> &'static str {
         self.descriptor().settings_key
     }
 
-    /// Companion `hex settings` keys that belong to this feature.
+    /// Companion `oolha settings` keys that belong to this feature.
     #[cfg(test)]
     pub const fn extra_settings_keys(self) -> &'static [&'static str] {
         self.descriptor().extra_keys
@@ -375,7 +375,7 @@ impl Feature {
         Self::ALL.into_iter().find(|feature| feature.name() == name)
     }
 
-    /// The feature `hex settings` key `key` switches (its toggle, or a
+    /// The feature `oolha settings` key `key` switches (its toggle, or a
     /// companion key such as Unload when idle's minutes).
     pub fn for_settings_key(key: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|feature| {
@@ -423,7 +423,7 @@ impl Feature {
 
     /// Runs any setting normalization or shortcut repair implied by this
     /// feature's current value in `settings`. Shared by [`Self::set`] and
-    /// `hex settings set`.
+    /// `oolha settings set`.
     pub(crate) fn apply_side_effects(self, settings: &mut AppSettings) {
         match self {
             Self::DoubleTapModifiers => {

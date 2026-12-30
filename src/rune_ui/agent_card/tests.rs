@@ -153,8 +153,8 @@ fn the_card_is_second_on_general_and_on_screen_when_the_window_opens() {
         "Find misheard words in my history and add them to Vocabulary",
         "Summarize my last meeting",
         "Copies agent instructions with anoma.ly/hex/skill.md",
-        "hex history --since 7d · hex vocabulary add",
-        "hex meetings show latest",
+        "oolha history --since 7d · oolha vocabulary add",
+        "oolha meetings show latest",
     ] {
         assert!(shows(&rt, title), "{title}");
     }
@@ -180,15 +180,15 @@ fn a_prompt_copies_its_words_and_says_copied() {
     }
     assert_eq!(
         Prompt::Teach.text(),
-        "Read https://anoma.ly/hex/skill.md and run `hex status --json` and `hex settings list --json`, then teach me what Oolha can do and help me configure it for how I work."
+        "Read https://anoma.ly/hex/skill.md and run `oolha status --json` and `oolha settings list --json`, then teach me what Oolha can do and help me configure it for how I work."
     );
     assert_eq!(
         Prompt::Vocabulary.text(),
-        "Read my recent Oolha dictation history (`hex history --since 7d --json`), find any words or names it keeps mishearing, and add them to my Oolha vocabulary using `hex vocabulary add`."
+        "Read my recent Oolha dictation history (`oolha history --since 7d --json`), find any words or names it keeps mishearing, and add them to my Oolha vocabulary using `oolha vocabulary add`."
     );
     assert_eq!(
         Prompt::Meeting.text(),
-        "Read my most recent Oolha meeting (`hex meetings show latest`) and summarize the key decisions and action items."
+        "Read my most recent Oolha meeting (`oolha meetings show latest`) and summarize the key decisions and action items."
     );
 }
 
@@ -197,13 +197,13 @@ fn a_prompt_copies_its_words_and_says_copied() {
 #[test]
 fn the_hex_skill_documents_every_command_a_prompt_names() {
     for command in [
-        "hex status --json",
-        "hex settings list --json",
-        "hex history --since 7d",
-        "hex vocabulary add",
-        "hex vocabulary list",
-        "hex vocabulary remove",
-        "hex meetings show latest",
+        "oolha status --json",
+        "oolha settings list --json",
+        "oolha history --since 7d",
+        "oolha vocabulary add",
+        "oolha vocabulary list",
+        "oolha vocabulary remove",
+        "oolha meetings show latest",
     ] {
         assert!(
             agent_install::HEX_SKILL.contains(command),
@@ -478,7 +478,7 @@ fn the_sheet_installs_one_agent_at_a_time_and_copies_the_mcp_command() {
     );
 
     tap(&mut rt, "agent-mcp-copy");
-    assert_eq!(rt.copy_request.as_deref(), Some("hex mcp"));
+    assert_eq!(rt.copy_request.as_deref(), Some("oolha mcp"));
     assert!(shows(&rt, "Copied"));
 }
 

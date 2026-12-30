@@ -296,7 +296,7 @@ fn on_open_url(ui: &mut Ui, link: &str, tx: &mut Tx) {
     crate::macos_rune::bring_window_forward();
 }
 
-/// `hex app -- --snap …`: a headless render of a fixture scene.
+/// `oolha app -- --snap …`: a headless render of a fixture scene.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(crate) fn render_app(rune_args: Vec<String>) -> rune::App<Ui> {
     onboarding_kit::set_live_window(false);
@@ -341,7 +341,7 @@ fn build(init: impl FnOnce() -> Ui + 'static) -> rune::App<Ui> {
     app
 }
 
-/// Where the menu bar, a meeting, or a `hex window show` sends the window.
+/// Where the menu bar, a meeting, or a `oolha window show` sends the window.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Destination {
     Settings,
@@ -358,7 +358,7 @@ pub(crate) enum Destination {
     RoutingRules,
 }
 
-/// Where `hex window show` opens the window. While Meetings is off, its
+/// Where `oolha window show` opens the window. While Meetings is off, its
 /// pane shows the opt-in.
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn destination(pane: Option<crate::control::Pane>) -> Destination {
@@ -411,13 +411,13 @@ pub(crate) fn show(ui: &mut Ui, destination: Destination, tx: &mut Tx) {
 pub(crate) use history::unified::show_all_history;
 pub(crate) use platform::{capabilities, capability};
 
-/// `hex onboarding reset`: replays the first run in the window now; the
+/// `oolha onboarding reset`: replays the first run in the window now; the
 /// window also shows why it couldn't.
 pub(crate) fn restart_onboarding(ui: &mut Ui, tx: &mut Tx) -> Result<(), String> {
     onboarding_kit::live::restart(ui, tx).inspect_err(|why| ui.error = Some(why.clone()))
 }
 
-/// The pane the window shows, by its `hex window show` name: General is
+/// The pane the window shows, by its `oolha window show` name: General is
 /// still `settings` there.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn current_pane(ui: &Ui) -> &'static str {
@@ -440,8 +440,8 @@ pub(crate) fn update_check_asked(ui: &mut Ui) {
     ui.update_asked = true;
 }
 
-/// `hex app -- --snap out.png --scene …`: a headless render of a fixture
-/// scene, or `live` for the running Oolha's `hex status`.
+/// `oolha app -- --snap out.png --scene …`: a headless render of a fixture
+/// scene, or `live` for the running Oolha's `oolha status`.
 #[cfg(target_os = "linux")]
 pub(crate) fn render() {
     rune::run_with(spec(), WindowCompositor::default());
@@ -578,7 +578,7 @@ pub(crate) struct Ui {
     translation_preview: Option<crate::translate::ResultView>,
     capture: Capture,
     vocabulary: vocabulary::VocabularyEditor,
-    /// General's Control with an agent card: each agent's hex skill and the
+    /// General's Control with an agent card: each agent's oolha skill and the
     /// hex link.
     agent_card: agent_card::AgentCard,
     /// The model the service was last seen preparing, and since when.
@@ -1099,7 +1099,7 @@ impl Ui {
     /// Adopts settings the host saved, unless they are the stale copy of an
     /// edit this window just made. An editor with typing not yet saved
     /// keeps it; every other editor and setting is adopted beneath, so the
-    /// draft's save never writes back what another writer (`hex settings
+    /// draft's save never writes back what another writer (`oolha settings
     /// set`, a capture's saved rule) changed meanwhile.
     fn adopt(&mut self, service: AppSettings) -> bool {
         if service.source.revision != 0 && service.source.revision <= self.settings.source.revision

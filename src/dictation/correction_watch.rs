@@ -438,7 +438,7 @@ mod tests {
             list,
             [entry("OpenCode", &["open code"]), entry("Raunak", &[])]
         );
-        // `add` matches terms, as `hex vocabulary add` does: a spelling of
+        // `add` matches terms, as `oolha vocabulary add` does: a spelling of
         // another term is a term of its own. `learned_terms` already drops
         // one, so a watch never offers it.
         let (extended, added) = with_terms(&list, &["open code".to_owned()]);

@@ -1049,7 +1049,7 @@ pub(super) fn publish_notes(
 
 /// Runs the real model on a transcript file without recording anything:
 /// first the provisional title at the point a recording would ask for it,
-/// then the final title and summary. Debug CLI: `hex meeting summarize <path>`.
+/// then the final title and summary. Debug CLI: `oolha meeting summarize <path>`.
 #[cfg(debug_assertions)]
 pub fn summarize_file(path: &Path, excerpt_chars: Option<usize>) -> Result<String> {
     generator::available().map_err(|reason| eyre!("{reason}"))?;

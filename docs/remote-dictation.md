@@ -26,7 +26,7 @@ speech is the separate `transcription` selection. Two explicit switches choose
 which routes use the selected remote backend:
 
 - `remote_transcription.use_for.dictation` (off by default) routes listener
-  dictation (a shortcut, `hex dictation`, or the local API's `/dictations`).
+  dictation (a shortcut, `oolha dictation`, or the local API's `/dictations`).
 - `remote_transcription.use_for.annotate` (off by default) routes full
   Annotate screen captures (including replay).
 
@@ -67,7 +67,7 @@ audio only to the remote model, with no error and no silent local fallback.
 
 Everything else stays local even while remote dictation is active: Meetings,
 the read-only local APIs (`/streams` and `/transcriptions`),
-drop-transcribe, `hex transcribe`, Screenshots/standalone clips, phone
+drop-transcribe, `oolha transcribe`, Screenshots/standalone clips, phone
 captures, and History's local Transcribe again.
 
 ### OpenCode Console (`console`)
@@ -247,7 +247,7 @@ unbounded. A remote programmatic capture has no partials and its 201 reply
 
 Failed remote dictations show the full diagnostic message in the in-app
 multi-line failure notice and the Settings status banner.
-For diagnosis, `hex logs` tails `live.ndjson` and `hex logs --process` tails
+For diagnosis, `oolha logs` tails `live.ndjson` and `oolha logs --process` tails
 `process.log`; on Linux the service journal is also available through
 `journalctl`. Failure messages include the HTTP status and sanitized server
 error fields, preserve newlines, and never include passwords, tokens, or raw
@@ -295,13 +295,13 @@ the dialog edits these ordinary settings keys:
   images). `labs.local_ocr` is local-only and never adds OCR context to remote
   requests.
 
-`hex status` shows `Local model`, `Remote model` (model, backend, and
+`oolha status` shows `Local model`, `Remote model` (model, backend, and
 readiness state or summary), and `Use remote` (active `dictation` /
 `annotate` routes, or `none`) when Labs › Remote dictation is on; the
 upstream single `Model` line is unchanged when the lab is off. `StatusReport`
 keeps `CONTROL_VERSION = 6` and adds an optional `remote` object
 (`backend`, `model`, `readiness`, `use_for`) when the lab is on. `permissions.transcription_model` reflects remote readiness while
-remote dictation is active, and `hex model list` does not mark a local model
+remote dictation is active, and `oolha model list` does not mark a local model
 selected while remote dictation handles dictation.
 
 Console tokens, device codes, catalog data, session JSON, the Custom API

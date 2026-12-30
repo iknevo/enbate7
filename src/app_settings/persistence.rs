@@ -103,7 +103,7 @@ impl LaunchNote {
 impl AppSettings {
     /// The saved Speech engine (`transcription_device`), read without
     /// loading, normalizing, or writing anything else, for a command that
-    /// never loads settings (`hex model import`). Auto when unreadable.
+    /// never loads settings (`oolha model import`). Auto when unreadable.
     #[cfg_attr(target_os = "macos", allow(dead_code))]
     pub fn saved_transcription_device() -> super::TranscriptionDevice {
         #[derive(Deserialize)]
@@ -185,7 +185,7 @@ impl AppSettings {
     /// Publishes the saved values the embedded transcription service reads:
     /// the Labs switches transcription checks (Labs › Vocabulary help
     /// gates the list), the vocabulary and its boost, and, on Linux and
-    /// Windows, the speech engine. `hex transcribe` and the TypeScript SDK's
+    /// Windows, the speech engine. `oolha transcribe` and the TypeScript SDK's
     /// direct child start that service without the app's launch, so nothing
     /// else publishes these for it; this writes nothing.
     pub(crate) fn apply_for_embedded_service() -> Option<Self> {

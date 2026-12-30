@@ -304,7 +304,7 @@ const WL_COPY_MISSING: &str =
 /// missing: Oolha copies each transcript and the person presses Ctrl+V.
 const WTYPE_MISSING: &str = "wtype is not installed, so Oolha copies your words and you press Ctrl+V. Install the wtype package to paste automatically.";
 
-/// What Settings and `hex status` warn with while this Wayland session can't
+/// What Settings and `oolha status` warn with while this Wayland session can't
 /// copy or paste at all, or can't paste on its own.
 pub(crate) fn missing_wayland_helper() -> Option<&'static str> {
     if !LinuxSession::detect().is_wayland() {
@@ -314,7 +314,7 @@ pub(crate) fn missing_wayland_helper() -> Option<&'static str> {
     missing_wl_copy(path.as_deref()).or_else(|| missing_wtype(path.as_deref(), only_wtype_pastes))
 }
 
-/// The notice Settings and `hex status` show while one runs.
+/// The notice Settings and `oolha status` show while one runs.
 pub(crate) fn listener_warning(running: bool) -> Option<String> {
     if !running {
         return None;

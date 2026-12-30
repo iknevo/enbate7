@@ -1,4 +1,4 @@
-//! `hex start` and `hex restart`'s relaunch on every OS: the only commands
+//! `oolha start` and `oolha restart`'s relaunch on every OS: the only commands
 //! that open Oolha. Everything else in the CLI talks to an Oolha already running.
 
 #[cfg(not(target_os = "macos"))]
@@ -20,16 +20,16 @@ fn observed_start(
     }
 }
 
-/// How long `hex start` keeps watching for an Oolha to answer after a launch
+/// How long `oolha start` keeps watching for an Oolha to answer after a launch
 /// that can't become one has exited.
 #[cfg(not(target_os = "macos"))]
 const START_GRACE: std::time::Duration = std::time::Duration::from_secs(2);
 
-/// What `hex start` says when Oolha runs but hasn't answered yet.
+/// What `oolha start` says when Oolha runs but hasn't answered yet.
 #[cfg(not(target_os = "macos"))]
 const STILL_STARTING: &str = "Started Oolha; it isn't answering yet (it may be loading its model)";
 
-/// `hex start` on macOS: `open`s the Oolha.app this `hex` belongs to, then
+/// `oolha start` on macOS: `open`s the Oolha.app this `hex` belongs to, then
 /// waits until it answers.
 #[cfg(target_os = "macos")]
 pub(super) fn start(output: Output) -> u8 {
@@ -68,7 +68,7 @@ pub(super) fn start(output: Output) -> u8 {
     )
 }
 
-/// `hex start` on Linux and Windows: a detached `hex app --hidden`, which
+/// `oolha start` on Linux and Windows: a detached `oolha app --hidden`, which
 /// forwards to the running Oolha, starts its systemd unit, or becomes Oolha,
 /// then waits until it answers.
 #[cfg(not(target_os = "macos"))]
@@ -105,7 +105,7 @@ pub(super) fn reopen_after_restart(old: Option<crate::local_api::ExitWatch>) -> 
     if !gone {
         return ControlReply::error(
             "failed",
-            "Oolha is still finishing its work; run `hex start` once it quits",
+            "Oolha is still finishing its work; run `oolha start` once it quits",
         );
     }
     start_reply()
@@ -149,7 +149,7 @@ fn start_reply() -> ControlReply {
     let started = Instant::now();
     let mut exited = None;
     let mut give_up_at = started + Duration::from_secs(20);
-    // A `hex app` that exits is not proof that Oolha failed: on Linux it
+    // A `oolha app` that exits is not proof that Oolha failed: on Linux it
     // forwards to the systemd unit and exits once the forward is accepted. So
     // keep watching for an Oolha to answer after the exit; only a launch that
     // can't become one gives up, and it gets a short grace first so the
@@ -182,12 +182,12 @@ fn start_reply() -> ControlReply {
         Some(status) if status.success() => ControlReply::error(
             "failed",
             "Oolha started and exited right away; another Oolha is probably still shutting \
-             down, so run `hex start` again",
+             down, so run `oolha start` again",
         ),
         Some(status) => ControlReply::error(
             "failed",
             format!(
-                "Oolha exited right away ({status}); see process.log, then run `hex start` again"
+                "Oolha exited right away ({status}); see process.log, then run `oolha start` again"
             ),
         ),
         None => ControlReply::done(STILL_STARTING),
@@ -244,14 +244,14 @@ fn spawn_outside_job(command: &mut std::process::Command) -> std::io::Result<std
     }
 }
 
-/// Whether a `hex app` that exited successfully can still become the Oolha the
+/// Whether a `oolha app` that exited successfully can still become the Oolha the
 /// caller waited for: on Linux it forwards to the systemd unit.
 #[cfg(not(target_os = "macos"))]
 fn forwards_to_hex(status: std::process::ExitStatus) -> bool {
     status.success() && cfg!(target_os = "linux")
 }
 
-/// `open` arguments for `hex start`: the caller's `HEX_*` environment, then
+/// `open` arguments for `oolha start`: the caller's `HEX_*` environment, then
 /// the Oolha.app this `hex` belongs to, or the installed app by bundle id.
 #[cfg(target_os = "macos")]
 fn open_arguments(

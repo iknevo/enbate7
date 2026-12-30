@@ -1,4 +1,4 @@
-//! `hex meetings import <file>` (Labs › Import audio from the command line):
+//! `oolha meetings import <file>` (Labs › Import audio from the command line):
 //! resolves the file and its start time here, where the relative path and
 //! the person's clock make sense, then hands both to the running Oolha.
 

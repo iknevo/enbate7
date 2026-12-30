@@ -142,7 +142,7 @@ pub(crate) fn mouse_name(button: u8) -> Option<String> {
 
 impl LinuxHotkey {
     /// Whether X11 and the portal can bind this shortcut's key. Settings
-    /// and `hex settings set` both check it before saving.
+    /// and `oolha settings set` both check it before saving.
     pub(crate) fn validate(&self) -> Result<()> {
         if self.key.trim().is_empty() {
             return Err(eyre!("Linux hotkeys require a non-modifier key"));
@@ -166,7 +166,7 @@ impl LinuxHotkey {
     pub(crate) fn portal_trigger(&self) -> Result<String> {
         if mouse_button(&self.key).is_some() {
             return Err(eyre!(
-                "Wayland's shortcuts portal cannot request mouse buttons; bind the hex commands in the desktop settings"
+                "Wayland's shortcuts portal cannot request mouse buttons; bind the oolha commands in the desktop settings"
             ));
         }
         // A portal shortcut holds its key from every app, so the portal
@@ -257,7 +257,7 @@ pub(crate) enum HotkeyEvent {
         command: bool,
     },
     Finish,
-    /// `hex dictation stop --print` finished the dictation: its transcript
+    /// `oolha dictation stop --print` finished the dictation: its transcript
     /// goes to the reply instead of being pasted.
     FinishPrinting(crate::control::PrintReply),
     /// Labs › Stop phrase heard its words: the hands-free capture ends as the
@@ -290,12 +290,12 @@ pub(crate) enum ShortcutCommand {
     DictationStart,
     DictationStop,
     DictationToggle,
-    /// `hex dictation cancel`: discards whatever records, in any mode.
+    /// `oolha dictation cancel`: discards whatever records, in any mode.
     DictationCancel,
     PasteLast,
-    /// `hex typed-text`: the typed-text shortcut's one job.
+    /// `oolha typed-text`: the typed-text shortcut's one job.
     TypedText,
-    /// `hex dictation start --raw` and `toggle --raw`.
+    /// `oolha dictation start --raw` and `toggle --raw`.
     DictationStartRaw,
     DictationToggleRaw,
 }
@@ -921,7 +921,7 @@ impl ShortcutState {
             }
             Input::Released(Shortcut::PasteLast) => None,
             // The typed-text job owns no capture state: pressing its shortcut
-            // or sending `hex typed-text` while idle asks for one job, and
+            // or sending `oolha typed-text` while idle asks for one job, and
             // while recording it does nothing at all.
             Input::Pressed(Shortcut::TypedText) | Input::Command(ShortcutCommand::TypedText) => {
                 self.idle().then_some(HotkeyEvent::TypedText)
@@ -929,7 +929,7 @@ impl ShortcutState {
             Input::Released(Shortcut::TypedText) => None,
             // The model switch owns no capture state: pressing its shortcut
             // while idle asks for one swap, and while recording it does
-            // nothing at all. `hex model switch` writes the settings instead,
+            // nothing at all. `oolha model switch` writes the settings instead,
             // which the listener already follows.
             Input::Pressed(Shortcut::ModelSwitch) => {
                 self.idle().then_some(HotkeyEvent::ModelSwitch)
@@ -972,7 +972,7 @@ pub(crate) struct CommandQueue {
     self_sender: mpsc::Sender<ListenerCommand>,
     self_commands: Arc<Mutex<Receiver<ListenerCommand>>>,
     /// Whether `hex` commands reach this listener: they go to the service,
-    /// never to a foreground `hex dictate` process.
+    /// never to a foreground `oolha dictate` process.
     connected: bool,
 }
 
@@ -989,7 +989,7 @@ impl From<Receiver<ListenerCommand>> for CommandQueue {
 }
 
 impl CommandQueue {
-    /// A queue nothing sends to: the foreground `hex dictate` listener.
+    /// A queue nothing sends to: the foreground `oolha dictate` listener.
     pub(crate) fn disconnected() -> Self {
         let (self_sender, self_commands) = mpsc::channel();
         Self {
@@ -1067,7 +1067,7 @@ impl Dispatcher {
 
     /// Feeds every queued `hex` command, and the listener's own requests.
     fn commands(&mut self) {
-        // `hex dictate` has no queue anything sends to: only its own requests
+        // `oolha dictate` has no queue anything sends to: only its own requests
         // and shortcuts remain.
         if self.commands.connected() {
             let commands = self
@@ -1366,7 +1366,7 @@ impl Backend {
                 tracing::warn!(
                     error = format!("{error:#}"),
                     desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default(),
-                    "the shortcuts portal's backend could not bind Oolha's shortcuts; dictation follows the hex commands, which reach the service listener (`hex start`) but not a foreground `hex dictate`"
+                    "the shortcuts portal's backend could not bind Oolha's shortcuts; dictation follows the oolha commands, which reach the service listener (`oolha start`) but not a foreground `oolha dictate`"
                 );
                 drop(portal);
                 self.wait_for_portal(&mut dispatcher, false)?;
@@ -1507,7 +1507,7 @@ mod tests {
         flavour: DictationFlavour::Normal,
         command: false,
     };
-    /// A `hex dictation start` or `toggle` command's start.
+    /// A `oolha dictation start` or `toggle` command's start.
     const COMMAND_START: HotkeyEvent = HotkeyEvent::Start {
         flavour: DictationFlavour::Normal,
         command: true,
@@ -2040,7 +2040,7 @@ mod tests {
         }
     }
 
-    /// 04.1: X11 grabs every key the window records and `hex settings`
+    /// 04.1: X11 grabs every key the window records and `oolha settings`
     /// accepts, navigation keys included; an unknown key fails validation
     /// before it is saved.
     #[test]
@@ -2703,7 +2703,7 @@ mod tests {
 
     /// Confirm long cancels: past ten seconds, the first cancel press
     /// keeps recording and a second within the window discards it; a short
-    /// recording still cancels at once, and so does `hex dictation cancel`.
+    /// recording still cancels at once, and so does `oolha dictation cancel`.
     #[test]
     fn a_long_toggled_recording_needs_a_second_cancel() {
         let mut test = Test::with(toggle_with_cancel());
@@ -2735,7 +2735,7 @@ mod tests {
         assert_eq!(test.events, [START, Cancel, START, Cancel, START, Cancel]);
     }
 
-    /// Cancelling mid-hold (for example `hex dictation cancel` while a desktop
+    /// Cancelling mid-hold (for example `oolha dictation cancel` while a desktop
     /// is repeating the shortcut) clears held/repeating state so `expire()`
     /// emits nothing and a fresh press right after starts a new dictation.
     #[test]
@@ -2855,7 +2855,7 @@ mod tests {
             [HotkeyEvent::TypedText, HotkeyEvent::TypedText]
         );
         assert_eq!(test.state.capture, Capture::Idle);
-        // Recording owns the shortcut and `hex typed-text`: no job and no
+        // Recording owns the shortcut and `oolha typed-text`: no job and no
         // state change.
         test.press(Shortcut::Dictation);
         test.events.clear();

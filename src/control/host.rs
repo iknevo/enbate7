@@ -66,7 +66,7 @@ pub(crate) trait Host {
     /// Prepares `selection` (downloading it when missing) and switches to
     /// it once it is ready.
     fn choose_model(&self, selection: TranscriptionSelection) -> Result<(), ControlError>;
-    /// Labs › Model switch shortcut from `hex model switch`: swaps the
+    /// Labs › Model switch shortcut from `oolha model switch`: swaps the
     /// dictation model with the saved other one, through the same
     /// installed-only preparation as a picker choice.
     fn model_switch(&self) -> Result<(), ControlError>;
@@ -123,7 +123,7 @@ pub(crate) fn answer(host: &dyn Host, request: ControlRequest) -> ControlRespons
     .into()
 }
 
-/// `hex model switch`: the same installed-only preparation as a picker
+/// `oolha model switch`: the same installed-only preparation as a picker
 /// choice, refused while Oolha records. A failed preparation keeps the running
 /// model and the saved selection.
 fn switch_model(host: &dyn Host) -> Result<ControlReply, ControlError> {
@@ -186,13 +186,13 @@ fn command(host: &dyn Host, command: ControlCommand) -> ControlReply {
             ..
         } => ControlReply::error(
             "unsupported",
-            "`hex dictation start --print` is macOS only; `hex dictation stop --print` \
+            "`oolha dictation start --print` is macOS only; `oolha dictation stop --print` \
              still prints here",
         ),
         ControlCommand::Dictation { mic: Some(_), .. } => ControlReply::error(
             "unsupported",
-            "`hex dictation --mic` is macOS only so far; set the microphone with \
-             `hex settings set microphone <name>` instead",
+            "`oolha dictation --mic` is macOS only so far; set the microphone with \
+             `oolha settings set microphone <name>` instead",
         ),
         ControlCommand::Dictation {
             action,
@@ -358,7 +358,7 @@ fn meeting_report() -> MeetingReport {
     super::meetings::report(&crate::meeting::runtime::state())
 }
 
-/// `hex meetings mute|unmute`: Labs › Mute the microphone while recording is
+/// `oolha meetings mute|unmute`: Labs › Mute the microphone while recording is
 /// macOS only, so this answers `disabled` here; the shared plan keeps the
 /// refusals the same everywhere.
 fn meeting_microphone(muted: bool, expected_id: Option<&str>) -> ControlReply {
@@ -376,7 +376,7 @@ fn meeting_microphone(muted: bool, expected_id: Option<&str>) -> ControlReply {
     }
 }
 
-/// `hex meetings record|stop`, as the tray's items do; waits a moment for
+/// `oolha meetings record|stop`, as the tray's items do; waits a moment for
 /// the recorder to confirm.
 fn meeting(stop: bool, title: Option<String>, expected_id: Option<&str>) -> ControlReply {
     use crate::meeting::watcher::MeetingMenuState;
@@ -397,7 +397,7 @@ fn meeting(stop: bool, title: Option<String>, expected_id: Option<&str>) -> Cont
         match (crate::meeting::runtime::state(), stop) {
             (MeetingMenuState::Recording { id, title, .. }, false) => {
                 let message =
-                    format!("Recording “{title}”; `hex meetings stop` stops and transcribes it");
+                    format!("Recording “{title}”; `oolha meetings stop` stops and transcribes it");
                 return ControlReply::done_with_id(message, id);
             }
             (MeetingMenuState::Transcribing { .. } | MeetingMenuState::Idle, true) => {
@@ -407,9 +407,9 @@ fn meeting(stop: bool, title: Option<String>, expected_id: Option<&str>) -> Cont
         }
     }
     ControlReply::done(if stop {
-        "Asked the meeting to stop; `hex status` shows when it's transcribing"
+        "Asked the meeting to stop; `oolha status` shows when it's transcribing"
     } else {
-        "Oolha is starting the recording; `hex status` shows when it's recording"
+        "Oolha is starting the recording; `oolha status` shows when it's recording"
     })
 }
 
@@ -465,7 +465,7 @@ fn commit(
     Ok(ControlReply::done(change.message))
 }
 
-/// `hex model use` (installed only) and `hex model install` (downloads
+/// `oolha model use` (installed only) and `oolha model install` (downloads
 /// first). Both switch once the model is ready.
 fn use_model(
     host: &dyn Host,
@@ -509,7 +509,7 @@ fn use_model(
     if !status.installed {
         return Ok(ControlReply::done(format!(
             "Downloading {} ({}); Oolha switches to it once it's ready. \
-             `hex status` shows progress, `hex model cancel` stops it",
+             `oolha status` shows progress, `oolha model cancel` stops it",
             definition.name,
             definition.size_label()
         )));
@@ -524,7 +524,7 @@ fn not_installed(
     ControlError::new(
         "not-installed",
         format!(
-            "{} isn't installed; `hex model install {}` downloads it ({})",
+            "{} isn't installed; `oolha model install {}` downloads it ({})",
             definition.name,
             selection.model.as_str(),
             definition.size_label()
@@ -584,7 +584,7 @@ fn wait_for_model(
         }
     }
     Ok(ControlReply::done(format!(
-        "Loading {name}; `hex status` shows when it's ready"
+        "Loading {name}; `oolha status` shows when it's ready"
     )))
 }
 
@@ -965,7 +965,7 @@ mod tests {
     }
 
     /// Console can be the speech source while the ready local pair it leaves
-    /// saved is the one asked for: `hex model use` must still reach the
+    /// saved is the one asked for: `oolha model use` must still reach the
     /// host's local choice, which saves Local and prepares the model, instead
     /// of answering "already in use". Under Local the same pair keeps the
     /// unchanged answer and starts nothing.

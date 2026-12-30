@@ -43,7 +43,7 @@ impl ScreenshotFormat {
         }
     }
 
-    /// The `hex settings` value, and the serde name saved in
+    /// The `oolha settings` value, and the serde name saved in
     /// `settings.json`.
     pub const fn id(self) -> &'static str {
         match self {
@@ -338,7 +338,7 @@ pub const RECORD_MICROPHONE_DEFAULT: &str = "default";
 pub const RECORD_CAMERA_DEFAULT: &str = "default";
 /// The longest stable camera ID `record_camera` accepts, in bytes.
 pub const MAX_RECORD_CAMERA_ID_LEN: usize = 256;
-/// The camera overlay frames Settings and `hex settings` offer, in order.
+/// The camera overlay frames Settings and `oolha settings` offer, in order.
 pub const RECORD_CAMERA_FRAME_CHOICES: &[&str] = &[
     RECORD_CAMERA_FRAME_CIRCLE,
     RECORD_CAMERA_FRAME_SQUARE,
@@ -424,7 +424,7 @@ impl RecordKind {
         }
     }
 
-    /// The `hex settings` value.
+    /// The `oolha settings` value.
     pub const fn id(self) -> &'static str {
         match self {
             Self::Area => "area",
@@ -504,7 +504,7 @@ impl MaxResolution {
         }
     }
 
-    /// The `hex settings` value.
+    /// The `oolha settings` value.
     pub const fn id(self) -> &'static str {
         match self {
             Self::Original => "original",
@@ -637,7 +637,7 @@ impl ExportSize {
         }
     }
 
-    /// The `hex settings` value.
+    /// The `oolha settings` value.
     pub const fn id(self) -> &'static str {
         match self {
             Self::Original => "original",
@@ -656,7 +656,7 @@ impl ExportSize {
     }
 }
 
-/// The frame rates Settings and `hex settings` offer for screen recordings.
+/// The frame rates Settings and `oolha settings` offer for screen recordings.
 pub const SCREENSHOT_FRAME_RATES: [u32; 2] = [30, 60];
 
 impl ScreenshotSettings {
@@ -1257,7 +1257,7 @@ mod tests {
         assert_eq!(
             RecordingCodec::ALL.map(|codec| serde_json::to_value(codec).unwrap()),
             ["h264", "hevc"],
-            "the values `hex settings` takes are the saved names"
+            "the values `oolha settings` takes are the saved names"
         );
     }
 
@@ -1318,7 +1318,7 @@ mod tests {
         assert_eq!(
             ScreenshotFormat::ALL.map(|format| serde_json::to_value(format).unwrap()),
             ["png", "jpeg"],
-            "the values `hex settings` takes are the saved names"
+            "the values `oolha settings` takes are the saved names"
         );
         assert_eq!(
             ScreenshotFormat::ALL.map(ScreenshotFormat::id),

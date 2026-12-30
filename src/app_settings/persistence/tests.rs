@@ -337,7 +337,7 @@ fn saved_mode_choices_and_five_shortcuts_survive_an_unrelated_edit() {
     }
 }
 
-/// The embedded service `hex transcribe` and the TypeScript SDK start reads
+/// The embedded service `oolha transcribe` and the TypeScript SDK start reads
 /// the saved vocabulary, its boost, and the Labs switches with the decode a
 /// launch uses, writing nothing back. They produce the expected bias.
 #[test]

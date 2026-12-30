@@ -480,8 +480,8 @@ fn pill_label(prompt: Prompt) -> &'static str {
 /// The commands a prompt has the agent run. Commands are never translated.
 const fn commands(prompt: Prompt) -> &'static [&'static str] {
     match prompt {
-        Prompt::Teach => &["hex status --json", "hex settings list --json"],
-        Prompt::Vocabulary => &["hex history --since 7d", "hex vocabulary add"],
-        Prompt::Meeting => &["hex meetings show latest"],
+        Prompt::Teach => &["oolha status --json", "oolha settings list --json"],
+        Prompt::Vocabulary => &["oolha history --since 7d", "oolha vocabulary add"],
+        Prompt::Meeting => &["oolha meetings show latest"],
     }
 }

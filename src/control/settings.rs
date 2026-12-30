@@ -1,4 +1,4 @@
-//! The `hex settings` registry: one key per persisted setting, named by its
+//! The `oolha settings` registry: one key per persisted setting, named by its
 //! dotted path in `settings.json`, with the same rules and side effects the
 //! window applies when you change it there.
 
@@ -23,7 +23,7 @@ use hotkeys::check_shortcut;
 pub use hotkeys::{format_hotkey, parse_hotkey};
 use registry::{CAPTURE_KEYS, KEYS, Key, Kind, RETIRED, SCREENSHOT_KEYS};
 
-/// One setting as `hex settings get` reports it.
+/// One setting as `oolha settings get` reports it.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct SettingValue {
     pub key: String,
@@ -44,7 +44,7 @@ fn available() -> bool {
     true
 }
 
-/// Why `hex settings set` refuses `name` on this OS, if it does.
+/// Why `oolha settings set` refuses `name` on this OS, if it does.
 pub fn unavailable(name: &str) -> Option<ControlError> {
     unavailable_under(name, crate::policy::Policy::current())
 }
@@ -85,7 +85,7 @@ fn keys() -> impl Iterator<Item = &'static Key> {
     KEYS.iter().chain(CAPTURE_KEYS).chain(SCREENSHOT_KEYS)
 }
 
-/// Settings `hex settings` never shows: Oolha's own bookkeeping.
+/// Settings `oolha settings` never shows: Oolha's own bookkeeping.
 #[cfg(test)]
 const INTERNAL: &[&str] = &[
     "migrations",
@@ -96,7 +96,7 @@ const INTERNAL: &[&str] = &[
     "remote_transcription.opencode_remote.image_input",
 ];
 
-/// Settings another `hex` command edits instead (`hex vocabulary`).
+/// Settings another `hex` command edits instead (`oolha vocabulary`).
 #[cfg(test)]
 const OWN_COMMAND: &[&str] = &["vocabulary"];
 
@@ -148,7 +148,7 @@ fn recognition_hints(settings: &AppSettings) -> SettingValue {
         kind: Kind::Text.name().into(),
         choices: Vec::new(),
         writable: true,
-        about: "Deprecated: the vocabulary's terms; setting it adds names to the vocabulary                 (use `hex vocabulary`)"
+        about: "Deprecated: the vocabulary's terms; setting it adds names to the vocabulary                 (use `oolha vocabulary`)"
             .into(),
         available: true,
     }
@@ -229,37 +229,37 @@ fn unknown(name: &str) -> ControlError {
     if name == "labs.screenshots" {
         return ControlError::new(
             "unknown-setting",
-            "Screenshots moved into the Capture lab: turn on Capture with `hex settings set labs.capture true` or `hex labs on capture`.",
+            "Screenshots moved into the Capture lab: turn on Capture with `oolha settings set labs.capture true` or `oolha labs on capture`.",
         );
     }
     if name == "labs.screen_recording" {
         return ControlError::new(
             "unknown-setting",
-            "Screen recording moved into the Capture lab: turn on Capture with `hex settings set labs.capture true` or `hex labs on capture`.",
+            "Screen recording moved into the Capture lab: turn on Capture with `oolha settings set labs.capture true` or `oolha labs on capture`.",
         );
     }
     if name == "labs.screenshot_auto_close" {
         return ControlError::new(
             "unknown-setting",
-            "Auto-close screenshot cards moved into Capture: turn on Capture with `hex settings set labs.capture true` or `hex labs on capture`, and set `screenshots.auto_close`.",
+            "Auto-close screenshot cards moved into Capture: turn on Capture with `oolha settings set labs.capture true` or `oolha labs on capture`, and set `screenshots.auto_close`.",
         );
     }
     if name == "labs.screenshot_copy_closes" {
         return ControlError::new(
             "unknown-setting",
-            "Close editor after copy moved into Capture: turn on Capture with `hex settings set labs.capture true` or `hex labs on capture`, and set `screenshots.copy_closes`.",
+            "Close editor after copy moved into Capture: turn on Capture with `oolha settings set labs.capture true` or `oolha labs on capture`, and set `screenshots.copy_closes`.",
         );
     }
     if name == "labs.unified_capture" {
         return ControlError::new(
             "unknown-setting",
-            "Unified capture moved into the Capture lab: turn on Capture with `hex settings set labs.capture true` or `hex labs on capture`.",
+            "Unified capture moved into the Capture lab: turn on Capture with `oolha settings set labs.capture true` or `oolha labs on capture`.",
         );
     }
     if let Some((_, replacement)) = RETIRED.iter().find(|(retired, _)| *retired == name) {
         return ControlError::new(
             "unknown-setting",
-            format!("`{name}` was replaced: use `hex settings set {replacement}`"),
+            format!("`{name}` was replaced: use `oolha settings set {replacement}`"),
         );
     }
     let near = keys()
@@ -273,7 +273,7 @@ fn unknown(name: &str) -> ControlError {
         .unwrap_or_default();
     ControlError::new(
         "unknown-setting",
-        format!("unknown setting `{name}`.{near} Run `hex settings list` for every key."),
+        format!("unknown setting `{name}`.{near} Run `oolha settings list` for every key."),
     )
 }
 
@@ -334,7 +334,7 @@ pub fn apply(
             settings: candidate,
             effects: Vec::new(),
             message: "Added the names to the vocabulary (transcription.recognition_hints is \
-                      deprecated; use `hex vocabulary`)"
+                      deprecated; use `oolha vocabulary`)"
                 .into(),
         });
     }
@@ -529,10 +529,10 @@ pub fn apply(
 }
 
 /// Validates every `key: value` in `values` against `settings` and returns
-/// the settings to save, all or none (`hex settings apply`, the Home Manager
+/// the settings to save, all or none (`oolha settings apply`, the Home Manager
 /// module). Values are JSON: booleans, numbers, `null` for `none`, objects
 /// and arrays for json settings, text for the rest. `transcription.model`
-/// and `transcription.language` select a model, as `hex model use` would,
+/// and `transcription.language` select a model, as `oolha model use` would,
 /// without needing it installed. Keys that depend on each other (a
 /// double-tap-only start and its shortcut) apply in any order.
 pub fn apply_all(
@@ -1199,7 +1199,7 @@ mod tests {
         }
     }
 
-    /// Fails when a persisted setting has no `hex settings` key: add one to
+    /// Fails when a persisted setting has no `oolha settings` key: add one to
     /// `KEYS` (or to `INTERNAL` if it is Oolha's own bookkeeping, or to
     /// `OWN_COMMAND` if another `hex` command edits it).
     #[test]
@@ -1232,7 +1232,7 @@ mod tests {
                 .any(|key| path == key || path.starts_with(&format!("{key}.")));
             assert!(
                 covered,
-                "settings.json has `{path}`, which `hex settings` can't name"
+                "settings.json has `{path}`, which `oolha settings` can't name"
             );
         }
         for key in keys() {
@@ -1257,7 +1257,7 @@ mod tests {
             let name = feature.settings_key();
             let key = keys().find(|key| key.key == name).unwrap_or_else(|| {
                 panic!(
-                    "Labs feature `{}` names no `hex settings` key `{name}`",
+                    "Labs feature `{}` names no `oolha settings` key `{name}`",
                     feature.name()
                 )
             });

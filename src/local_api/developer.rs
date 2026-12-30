@@ -1,6 +1,6 @@
 //! The developer routes: `POST /dev/control`, which hands a debug build's
-//! `hex dev` commands to the window, and `POST /dev/accessibility-probe`,
-//! which reads another app's windows for `hex dev call-window` in dev builds
+//! `oolha dev` commands to the window, and `POST /dev/accessibility-probe`,
+//! which reads another app's windows for `oolha dev call-window` in dev builds
 //! on macOS (`accessibility::probe`).
 
 use std::net::TcpStream;
@@ -152,7 +152,7 @@ pub fn accessibility_probe(
     let (status, body) = super::discovery::post_json(PROBE_PATH, &body, wait, MAX_REPLY_BYTES)
         .wrap_err(
             "the read runs in the running Oolha, which holds the Accessibility grant \
-             (start it with `hex start`)",
+             (start it with `oolha start`)",
         )?;
     if status != 200 {
         let code = super::error_code(status, &body);

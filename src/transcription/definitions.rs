@@ -176,7 +176,7 @@ impl ModelDefinition {
 
     /// [`available`] against `k_quants` and `parakeet_ultra` rather than this
     /// process's Labs switches (Smaller model files, Parakeet Ultra), so a
-    /// test or `hex settings apply` can decide them from settings.
+    /// test or `oolha settings apply` can decide them from settings.
     pub(crate) fn available_where(&self, k_quants: bool, parakeet_ultra: bool) -> bool {
         match (&self.runtime, self.id) {
             (ModelRuntime::AppleSpeech, _) => false,

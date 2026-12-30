@@ -14,7 +14,7 @@ On Linux and Windows one shared host (`control::host`) carries out the
 commands through each OS's thin adapter (`linux/app`, `windows/rune`); macOS's
 host is `macos_rune::control`. A command the running Oolha can't do on its OS
 answers `unsupported` at runtime (exit 1) instead of being missing from the
-CLI; `hex status --json` lists the OS's `capabilities`. Today that is
+CLI; `oolha status --json` lists the OS's `capabilities`. Today that is
 `screenshot` outside macOS, `typed-text` outside Linux, and the local `model`
 tools on macOS.
 
@@ -22,9 +22,9 @@ On Windows a terminal runs `hex` as `hex.com`, a console program that runs
 the app's `hex.exe` and waits for it, so commands print, return their exit
 code, and can be captured like any other (`docs/windows.md`).
 
-The read-only `hex history` and `hex meetings list|show|chapters|search` commands, and
-`hex mcp`, read files rather than the running Oolha; see `docs/transcript-cli.md`.
-`hex meetings tags add|remove` (Labs › Meeting tags) also work on the files
+The read-only `oolha history` and `oolha meetings list|show|chapters|search` commands, and
+`oolha mcp`, read files rather than the running Oolha; see `docs/transcript-cli.md`.
+`oolha meetings tags add|remove` (Labs › Meeting tags) also work on the files
 directly, without the running Oolha.
 
 ## Commands
@@ -32,7 +32,7 @@ directly, without the running Oolha.
 ```ts
 hex
 ├── status                         what Oolha is doing (see Status below)
-├── start                          open Oolha if it isn't running (macOS Oolha.app, else `hex app --hidden`); wait until it answers
+├── start                          open Oolha if it isn't running (macOS Oolha.app, else `oolha app --hidden`); wait until it answers
 ├── quit [--force]                 refused while a meeting or dictation is active, or unconfirmed
 ├── restart [--force]              quit and reopen (opens Oolha when it isn't running)
 ├── dictation start|stop|toggle
@@ -119,9 +119,9 @@ speech (nothing recorded yet, a silent clip, or an empty transcript) exits 4
 with code `no-speech` and prints nothing; with nothing recording it refuses
 with `not-recording`. A failure prints nothing, exits 1, and never falls back
 to pasting. `--print` with `toggle` or `cancel` is a usage error
-(exit 2). The command is the same on Linux and Windows, where `hex dictation`
-and `hex paste-last` reach the listener's own queue as its shortcut would;
-Linux's `hex typed-text` does too.
+(exit 2). The command is the same on Linux and Windows, where `oolha dictation`
+and `oolha paste-last` reach the listener's own queue as its shortcut would;
+Linux's `oolha typed-text` does too.
 
 `dictation start --print` (macOS) records a dictation that belongs to the
 command instead of the person's focused app: the command blocks and answers only when the recording ends,
@@ -153,7 +153,7 @@ processing shortcut (`raw_dictation_hotkey`) does. History keeps it as `raw`,
 and Paste Last pastes it. `--raw` with `stop` is a usage error
 (exit 2); `stop --print` of a raw dictation prints the transcript as heard.
 
-On macOS 26 or later, dev builds only: `hex labs on translate` enables
+On macOS 26 or later, dev builds only: `oolha labs on translate` enables
 **Translate**. Assign its hold shortcut in Oolha and choose a target language.
 Download both languages under System Settings → General → Language &
 Region → Translation Languages.
@@ -164,7 +164,7 @@ changes the clipboard. Translations stay out of History and Paste Last, and
 `dictation stop --print` cannot read them.
 
 `dictation start --mic <name>` and `toggle --mic <name>` (macOS, Labs › Pick
-the microphone from the CLI, off by default: `hex labs on dictation-mic`)
+the microphone from the CLI, off by default: `oolha labs on dictation-mic`)
 record the dictation they start from that connected microphone, without
 changing the
 saved `microphone` setting: the next dictation records from the saved one
@@ -172,7 +172,7 @@ again. The name matches an input as Settings lists it, exactly, then in any
 case, then as the only input whose name contains it (`--mic shure` picks
 "Shure MV7"). A name that matches nothing answers `not-found` and one that
 matches several `invalid-value`; both list the inputs, and nothing records.
-The microphone is used as named, like `hex app --device`: never passed over
+The microphone is used as named, like `oolha app --device`: never passed over
 for being Bluetooth, and a route change doesn't move it while it records. When
 another microphone was open, it closes and the named one opens for the
 recording, as a press does with the microphone released while idle: the
@@ -186,17 +186,17 @@ ignores `--mic` and answers without the name. With the lab off it answers
 
 A USB foot pedal can drive dictation two ways. Set the pedal (in its own
 software, Karabiner-Elements, or similar) to send a key nothing else uses,
-such as F18, and make it the shortcut (`hex settings set dictation_hotkey
+such as F18, and make it the shortcut (`oolha settings set dictation_hotkey
 f18`): with `shortcut_mode` `hold` the recording lasts while the pedal is
-down. To also pick the microphone, turn on the lab and have the pedal run `hex dictation start
---mic <name>` when pressed and `hex dictation stop` when released, or
-`hex dictation toggle --mic <name>` on each press.
+down. To also pick the microphone, turn on the lab and have the pedal run `oolha dictation start
+--mic <name>` when pressed and `oolha dictation stop` when released, or
+`oolha dictation toggle --mic <name>` on each press.
 
 `dictation cancel` discards the recording in any shortcut mode: nothing is
 transcribed, pasted, or saved to History, and dictations already transcribing
 finish. With nothing recording it answers `unchanged`. In Toggle mode the
 cancel shortcut (`cancel_hotkey`, Escape by default) does the same; on Wayland,
-bind `hex dictation cancel` to a key in the desktop instead (#786, #1022).
+bind `oolha dictation cancel` to a key in the desktop instead (#786, #1022).
 `meetings cancel` doesn't exist because Oolha has no way to discard a
 meeting recording.
 
@@ -245,7 +245,7 @@ starts a second service beside a running Oolha. A model that isn't downloaded
 is offered once, `Download <model> (<size>)? [Y/n]`, only when stdin and
 stderr are terminals and `--json` is off; yes downloads, verifies, and loads
 it, then the piece is tried again. Otherwise the command answers
-`model-unavailable` and names `hex model install`.
+`model-unavailable` and names `oolha model install`.
 
 The service skips silence (a piece the speech detector hears nothing in, once
 it is installed, unless a second of it rises clearly over a steady background
@@ -264,9 +264,9 @@ a new command or flag is in it without anyone writing the script out again;
 `bash`, `zsh`, `fish`, `elvish`, and `powershell` are the shells.
 
 ```sh
-hex completions bash > ~/.local/share/bash-completion/completions/hex
-mkdir -p ~/.zfunc && hex completions zsh > ~/.zfunc/_hex
-hex completions fish > ~/.config/fish/completions/hex.fish
+oolha completions bash > ~/.local/share/bash-completion/completions/hex
+mkdir -p ~/.zfunc && oolha completions zsh > ~/.zfunc/_hex
+oolha completions fish > ~/.config/fish/completions/hex.fish
 ```
 
 For zsh, put `~/.zfunc` on `fpath` before `compinit` runs, in `~/.zshrc`:
@@ -274,7 +274,7 @@ For zsh, put `~/.zfunc` on `fpath` before `compinit` runs, in `~/.zshrc`:
 already on `fpath`.
 
 `model import`, `rename`, `repair`, and `remove` run in this process on every
-OS; `hex models` is an alias for `hex model`. An import's id is `custom-` and
+OS; `hex models` is an alias for `oolha model`. An import's id is `custom-` and
 the first 16 hex digits of its SHA-256, and every model command takes it. One
 that is missing or changed answers `model-unavailable` with the reason.
 An import offers the languages its `general.languages` declares (`nb` is
@@ -317,7 +317,7 @@ be one the model supports, and the model's Auto must be one the lab can limit
 Parakeet v3, its kin, Nemotron 3.5, and Granite block alphabets none of them
 use);
 otherwise it answers `invalid-value`, and with the lab off `disabled`. The
-list is shared by every model, and `hex settings set labs.auto_languages
+list is shared by every model, and `oolha settings set labs.auto_languages
 en,es` (or a JSON list; `[]` clears it) sets it alone.
 
 `model switch` asks the running Oolha to swap the dictation model and
@@ -342,18 +342,18 @@ spellings, and replies `changed: false` when there are none.
 listener doesn't answer whether it's recording; no listener, or one waiting for
 setup, counts as idle. On Linux an Oolha its systemd unit runs restarts through
 the unit (after writing this desktop's `session.env`); elsewhere `restart`
-waits for the old Oolha to drain and exit, then runs `hex start`.
+waits for the old Oolha to drain and exit, then runs `oolha start`.
 
 On Linux, an older Oolha an update left running (from before `hex` commands
 moved to the local API) answers only on its `service.sock`. Every control
-command and `hex start` then answer `outdated` (exit 1) instead of
-`not-running`, and `hex restart` restarts its systemd unit into the installed
+command and `oolha start` then answer `outdated` (exit 1) instead of
+`not-running`, and `oolha restart` restarts its systemd unit into the installed
 build and waits for it to answer (#915); one not run by the unit has to be
 quit from its window or tray.
 
 `model install` with Oolha running downloads in the background, as Settings
 does; with no Oolha running it downloads here (on macOS through an embedded
-service, as `hex transcribe` does) and then selects the model, printing progress (the source-install step `hex model
+service, as `oolha transcribe` does) and then selects the model, printing progress (the source-install step `oolha model
 install`). An Oolha that starts while the download runs makes the switch instead.
 `model status`, `devices`, `check`, and `model transcribe` are local tools on Linux
 and Windows and take the selected model unless one is named; macOS answers
@@ -400,7 +400,7 @@ what routing sees and decides (`--explain` is accepted); `--ask-jev` asks Jev
 again, one network call. An unknown capture is refused with `not-found`.
 
 `inspect`, `zoom`, `frames`, and `skill` are Labs › Agent tools for captures
-(`labs.annotate_agent_tools`, off by default; `hex labs on
+(`labs.annotate_agent_tools`, off by default; `oolha labs on
 annotate-agent-tools`). They run in the `hex` process on every OS, with Oolha
 closed: they only read the bundle and decode its video, never starting a
 capture, sending one, or writing a setting. `frames` extracts with `ffmpeg`
@@ -440,7 +440,7 @@ recording" or "already starting". Once `meeting.state` is `transcribing`,
 starts a new recording.
 
 `meetings stop --id <id>` (`meeting-stop` with `"id"`) stops only that
-meeting, the id `meeting.id` in `hex status --json` and `hex meetings list
+meeting, the id `meeting.id` in `oolha status --json` and `oolha meetings list
 --json` print: a different meeting recording, or one still starting (it has no
 id yet), is left running and the stop answers `meeting-mismatch` (exit 1), so a
 caller's late stop never ends the next meeting. The recorder checks the id
@@ -464,14 +464,14 @@ when the lab is off (`disabled`), Meetings is off (`feature-off`), no meeting
 is recording (`not-recording`), the meeting is still starting or is stopping
 (`busy`), or another meeting than `--id` records (`meeting-mismatch`). Linux
 and Windows answer `disabled`. While a meeting records or stops with the lab
-on, `hex status --json` reports `meeting.microphone_muted`.
+on, `oolha status --json` reports `meeting.microphone_muted`.
 
 `meetings delete <id>` is the Meetings pane's Delete, carried out by the
 running Oolha on every OS: it moves the meeting's exported Markdown, any
 separate notes file Oolha tracks, and then its recording folder to the Trash,
 never removing anything outright, so an open Meetings window drops the row at
 its next scan and the files stay recoverable from the Trash. The id is
-exactly the one `hex meetings list --json` prints (no prefixes). An unknown
+exactly the one `oolha meetings list --json` prints (no prefixes). An unknown
 id, or a meeting that is recording, transcribing, writing notes, or waiting for
 the final transcript of a run Oolha quit during, is refused with its own code
 (see Error codes) and exit 1, and nothing moves. It asks no confirmation and
@@ -512,11 +512,11 @@ model, then summarized and exported to Markdown like any meeting. The CLI
 sends the file's full path, so a relative path works from any folder.
 `--title` names the meeting instead of the file's name, on one line with its
 whitespace collapsed as a rename's is, and notes never rename it. `--started-at` places it in the meetings list, in any form
-`hex meetings list --since` reads (`2026-12-17T09:30` is local time); without
+`oolha meetings list --since` reads (`2026-12-17T09:30` is local time); without
 it the file's creation time (or, where the filesystem keeps none, its last
 change) is used, never later than now. Retention counts from the import, so an old recording never
 expires the moment it arrives. It answers once the import is under way, with
-the new meeting's id in `"id"` (`--json`) for `hex meetings show <id>`; the
+the new meeting's id in `"id"` (`--json`) for `oolha meetings show <id>`; the
 Meetings pane shows any later failure, as for the button. It is refused, with
 exit 1 and nothing imported, when the lab is off (`disabled`), when Meetings
 is off (`feature-off`), while a meeting records or transcribes or another
@@ -616,8 +616,8 @@ hex dev call-window watch --app com.tinyspeck.slackmacgap --out ~/huddle-watch.j
 1  Oolha refused or failed it (an error reply), or the transport failed
 2  usage error (clap)
 3  Oolha isn't running (code `not-running`); control commands never launch it
-4  `dictation start --print`, `dictation stop --print`, or `hex transcribe` heard no speech (code `no-speech`); nothing printed
-130  `hex transcribe` or `hex model install` ended by Ctrl-C; nothing printed
+4  `dictation start --print`, `dictation stop --print`, or `oolha transcribe` heard no speech (code `no-speech`); nothing printed
+130  `oolha transcribe` or `oolha model install` ended by Ctrl-C; nothing printed
 ```
 
 ## Transport
@@ -656,7 +656,7 @@ shared `control::host` adapter.
   `504 control-timeout`. Bad or missing tokens get `401` like every other
   route.
 
-`hex transcribe` uses that same owner-only discovery file and bearer token
+`oolha transcribe` uses that same owner-only discovery file and bearer token
 (or, with Oolha stopped, the endpoint and token its embedded service prints),
 but sends the file one 30 s piece at a time, as 16 kHz mono WAV, to
 `POST /transcriptions?model=<id>&language=<code>` with `Content-Type:
@@ -697,9 +697,9 @@ scrawl-capture-list {limit?} | scrawl-capture-show {capture}
 scrawl-capture-send {capture, to?, always?} | scrawl-capture-route {capture, ask_jev}
 ```
 
-Optional fields may be left out. `hex start` and `hex logs` are local and have
+Optional fields may be left out. `oolha start` and `oolha logs` are local and have
 no wire form. `history-clear` has no confirmation field: the CLI asks for
-`--yes` before it sends it. `hex transcribe` also has no `/control` wire form:
+`--yes` before it sends it. `oolha transcribe` also has no `/control` wire form:
 it sends the WAV itself to `POST /transcriptions` (see Transport above).
 
 Replies are tagged by `status`:
@@ -806,7 +806,7 @@ update              current | checking | available | unavailable
 ```
 
 `memory_footprint_bytes` is the physical footprint Activity Monitor shows.
-When `remote` is present, human `hex status` labels the local line
+When `remote` is present, human `oolha status` labels the local line
 `Local model` (appending `, unloaded` when the installed local model has no
 backend loaded), adds `Remote model` with the model, backend, and readiness
 summary, and adds `Use remote` with the active routes (`dictation`,
@@ -822,7 +822,7 @@ Remote OpenCode URL). `labs` lists the Labs features turned on; older Oolha omit
 
 ```ts
 not-running            Oolha isn't running (CLI only; exit 3)
-outdated               Linux: an older Oolha an update left running; run `hex restart` (CLI only)
+outdated               Linux: an older Oolha an update left running; run `oolha restart` (CLI only)
 transport              the request couldn't reach Oolha or its reply was unreadable (CLI only)
 version-mismatch       this hex speaks another control version; use the running app's hex
 unknown-setting        no such key (the message suggests a near match)
@@ -844,10 +844,10 @@ meeting-not-finished   `meeting-retranscribe` on a meeting neither finished nor 
 meeting-audio-gone     `meeting-retranscribe` on a meeting whose WAV tracks are gone
 no-previous-transcript `meeting-restore-transcript` with nothing replaced to restore
 not-running            `meeting-retranscribe-cancel` with no run for that meeting
-unknown-model          no such model id (`hex model list`)
+unknown-model          no such model id (`oolha model list`)
 model-unavailable      an imported model that is missing, changed, or behind its Labs toggle,
-                       or one `hex transcribe` named that isn't downloaded or ready
-not-installed          `model use` on a model that isn't downloaded (`hex model install`)
+                       or one `oolha transcribe` named that isn't downloaded or ready
+not-installed          `model use` on a model that isn't downloaded (`oolha model install`)
 feature-off            the command needs an opt-in that is off (Meetings)
 disabled               a Labs toggle the command needs is off (the message names it)
 not-ready              Oolha is waiting for setup (permissions or the dictation model)
@@ -855,9 +855,9 @@ meeting-active         quit/restart while a meeting records, stops, or transcrib
 busy                   something is in progress (recording, a meeting stopping or
                        transcribing, a full queue), or the listener couldn't confirm
                        it's idle
-resource-exhausted     a running Oolha refused a `hex transcribe` piece as too large or too long
+resource-exhausted     a running Oolha refused a `oolha transcribe` piece as too large or too long
 discarded              `stop` dropped the clip: no audio yet, or silent; nothing transcribes
-no-speech              `dictation start --print` or `stop --print` heard no speech, or `hex transcribe`'s file had none; nothing printed (exit 4)
+no-speech              `dictation start --print` or `stop --print` heard no speech, or `oolha transcribe`'s file had none; nothing printed (exit 4)
 not-recording          `dictation stop --print` with nothing recording, or `meeting-microphone`
                        with no meeting recording
 unavailable            a part of Oolha the command needs isn't available
@@ -868,13 +868,13 @@ internal               reading or saving settings failed
 
 ## Settings
 
-Keys are dotted paths into `settings.json`. `hex settings list` prints every
-key with its kind and description; `hex settings list --json` adds `choices`.
+Keys are dotted paths into `settings.json`. `oolha settings list` prints every
+key with its kind and description; `oolha settings list --json` adds `choices`.
 Changes go through the same rules as the window and are saved by the app,
 which then reloads them live; an open window adopts the change unless it has
 an unsaved edit.
 
-`hex settings apply <file|->` reads one JSON object of key to value and applies
+`oolha settings apply <file|->` reads one JSON object of key to value and applies
 it all or none: undeclared settings keep their values, and dependent keys may
 come in any order. `transcription.model` and `transcription.language` are
 selected, never downloaded. With Oolha running the values are saved and adopted
@@ -933,34 +933,34 @@ support this lab.
   layout, the OS's rules for Settings' recorder apply, and a binding another
   Oolha shortcut uses is refused with `shortcut-in-use`. `double_tap_only`
   needs a key chord, as in Settings.
-- On Linux with `labs.standalone_special_keys` on (`hex labs on
+- On Linux with `labs.standalone_special_keys` on (`oolha labs on
   special-keys`, off by default), a shortcut may use `menu`, `pause`, or
   `scrolllock`, alone or with modifiers, for example
-  `hex settings set dictation_hotkey menu` after remapping Caps Lock to Menu.
+  `oolha settings set dictation_hotkey menu` after remapping Caps Lock to Menu.
   Off, they are refused with `invalid-value`, and turning the toggle off puts
   a shortcut on one back to its default. Elsewhere one alone still needs a
   modifier.
 - On Windows, `capslock` may be a shortcut alone out of the box, for example
-  `hex settings set dictation_hotkey capslock`. Oolha keeps the Caps Lock
+  `oolha settings set dictation_hotkey capslock`. Oolha keeps the Caps Lock
   presses it records or the shortcut fires on, so the lock does not flip.
   Only `insert`, `home`, `end`, `pageup`, and `pagedown` alone need
   Labs › Special keys alone.
 - `second_dictation_hotkey` (unbound by default; `none` clears it) is a
   second shortcut that dictates exactly as `dictation_hotkey` does, such as a
   key on an external keyboard. It acts only while
-  `labs.second_dictation_shortcut` is on (`hex labs on
+  `labs.second_dictation_shortcut` is on (`oolha labs on
   second-dictation-shortcut`) and shares no key with another shortcut. Linux
   and Windows need a key in it, as every shortcut there does.
 - `model_switch_hotkey` (unbound by default; `none` clears it) swaps the
   dictation model and language with `model_switch_other`, and back. It acts
   only while `labs.model_switch_shortcut` is on
-  (`hex labs on model-switch-shortcut`) and `model_switch_other` names an
+  (`oolha labs on model-switch-shortcut`) and `model_switch_other` names an
   installed model and language, and shares no key with another shortcut.
   Every OS needs a key in it. Oolha never downloads the other model for it:
   while it is missing, the key does nothing and says so.
 - `extra_dictation_hotkeys` (macOS, an empty array by default) holds up to
   four more dictation shortcuts, each `{"binding": ..., "mode": ...}`. A row
-  acts only while `labs.more_dictation_shortcuts` is on (`hex labs on
+  acts only while `labs.more_dictation_shortcuts` is on (`oolha labs on
   more-dictation-shortcuts`) and shares no key with another active shortcut.
   `mode` is `hold_or_double_tap` (the default), `hold`, `tap`, or `double_tap`;
   `double_tap` needs a binding with a key and otherwise reads as
@@ -1001,7 +1001,7 @@ support this lab.
   - Annotate image input is optional: if the selected backend/model does not
     accept images, Annotate sends audio-only to the remote model (no error and
     no silent local fallback). Meetings, `/transcriptions`, `/streams`,
-    drop-transcribe, `hex transcribe`, Screenshots/standalone clips, phone
+    drop-transcribe, `oolha transcribe`, Screenshots/standalone clips, phone
     captures, and History's local Transcribe again always stay local.
   - Remote dictation skips Silero VAD (keeping the pure-math LevelGate) and
     CleanupTagger; switching dictation to remote parks the local engine to free
@@ -1053,7 +1053,7 @@ support this lab.
     on and the model accepts images); hotkey remote dictation always includes
     canonical Vocabulary hotwords.
   - Full dictation failure messages appear in the in-app multi-line failure
-    notice and the Settings status banner. `hex logs` tails `live.ndjson`, `hex logs --process`
+    notice and the Settings status banner. `oolha logs` tails `live.ndjson`, `oolha logs --process`
     tails `process.log`, and Linux services also log to `journalctl`;
     passwords, tokens, and raw response bodies are never logged.
   - `use_for.dictation` and `use_for.annotate` both default to false when
@@ -1068,7 +1068,7 @@ support this lab.
   `capture.replay_hotkey` (reopen the last capture's capsule),
   `capture.transcriber`, `capture.folder`, `capture.media_days`,
   `capture.bundle_days`, `capture.routing`,
-  `capture.routing.agent_host` (`hex settings set capture.routing.agent_host <ssh-host>`
+  `capture.routing.agent_host` (`oolha settings set capture.routing.agent_host <ssh-host>`
   when OpenCode runs on another computer over SSH; `HEX_AGENT_HOST` overrides
   at runtime), `capture.routing.agent_opencode` (`HEX_AGENT_OPENCODE`), and
   `capture.show_overlays_in_recordings` (default off; on lets screen
@@ -1153,7 +1153,7 @@ support this lab.
   older ones stay until you choose). Oolha moves meetings that ended longer
   ago than that to the Trash at launch and hourly (their recording folder; the
   exported Markdown stays), Meetings on or off, and
-  `hex meetings` and `hex mcp` no longer list them.
+  `oolha meetings` and `oolha mcp` no longer list them.
 - `meetings.audio_retention` is `day`, `week`, `month`, `forever`, or `none`
   (the default; Meetings › Settings › After a meeting › Keep audio). A
   finished meeting's WAVs move to the Trash on that window while its
@@ -1161,7 +1161,7 @@ support this lab.
   transcript is missing keeps its WAVs. `none` follows
   `meetings.retention`.
 - `transcription.model` and `transcription.language` are read-only here: use
-  `hex model use`. `transcription_recents` and `meetings.calendar.connected`
+  `oolha model use`. `transcription_recents` and `meetings.calendar.connected`
   are read-only (connecting a calendar asks macOS for access from Settings).
 
 `recording_audio_behavior` also accepts `duck` (Lower audio): macOS and Linux

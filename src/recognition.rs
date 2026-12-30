@@ -90,11 +90,11 @@ impl DictationSink<'_> {
 #[derive(Debug)]
 pub enum RecognitionControl {
     /// Pastes the last dictation once nothing records; `reply` answers
-    /// `hex paste-last`, and the menu bar sends none.
+    /// `oolha paste-last`, and the menu bar sends none.
     PasteLast {
         reply: Option<SyncSender<ControlReply>>,
     },
-    /// `hex dictation`: drives the shortcut machine as a press would, so the
+    /// `oolha dictation`: drives the shortcut machine as a press would, so the
     /// shortcut still finishes it.
     /// A `stop` with `print` answers `reply` once recording stops and sends
     /// the transcript to `print` instead of pasting it; a `start` with
@@ -109,12 +109,12 @@ pub enum RecognitionControl {
         microphone: Option<String>,
         reply: SyncSender<ControlReply>,
     },
-    /// What is recording, for `hex status`.
+    /// What is recording, for `oolha status`.
     CaptureStatus { reply: SyncSender<CaptureSnapshot> },
     /// Transitions an actively held hold-to-talk dictation into hands-free
     /// locked mode (Labs › Liquid Glass HUD, macOS).
     LockActive,
-    /// `hex capture` (the `capture` experiment; see `capture_host`).
+    /// `oolha capture` (the `capture` experiment; see `capture_host`).
     #[cfg(hex_capture)]
     ScrawlCapture {
         action: crate::control::ScrawlCaptureAction,
@@ -399,7 +399,7 @@ pub fn listen(
                             None => ControlReply::error(
                                 "feature-off",
                                 "Annotate is off; turn it on in Settings › Annotate or \
-                                 run `hex settings set capture.enabled true`",
+                                 run `oolha settings set capture.enabled true`",
                             ),
                         };
                         let _ = reply.send(answer);

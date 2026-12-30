@@ -839,7 +839,7 @@ fn check(
     confirmed_switch: Option<&str>,
 ) -> Result<Phase> {
     let updates = updates_dir()?;
-    // Read each check, so a change from the window or `hex settings` applies
+    // Read each check, so a change from the window or `oolha settings` applies
     // at the next one.
     let setting = AppSettings::saved_update_channel();
     let home = home_channel(method, BUILD_CHANNEL, crate::VERSION);

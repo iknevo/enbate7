@@ -187,7 +187,7 @@ pub(super) fn on_close(ui: &mut Ui, tx: &mut Tx) {
 }
 
 /// Adopted settings may hide the pane on screen: the Hex Microphone turned off
-/// from `hex settings` hides Voice Filter, and Labs › Modes editor turned off
+/// from `oolha settings` hides Voice Filter, and Labs › Modes editor turned off
 /// while the editor shows hides Modes. The window leaves, Output standing in
 /// for the editor it replaced. Returns whether the pane moved.
 pub(super) fn leave_hidden_pane(ui: &mut Ui) -> bool {

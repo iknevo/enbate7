@@ -13,10 +13,10 @@
 
 use std::path::{Path, PathBuf};
 
-/// The guide "hex annotate skill" prints, embedded from the repository.
+/// The guide "oolha annotate skill" prints, embedded from the repository.
 pub(crate) use crate::control::cli::annotate_read::SKILL;
 
-/// The general hex skill, published as skills/hex/SKILL.md next to the other
+/// The general oolha skill, published as skills/hex/SKILL.md next to the other
 /// skills. The site serves the same words at /hex/skill.md (site/public/skill.md,
 /// kept identical by this module's tests and site/seo.test.ts), so an agent that
 /// installs it and one that reads the page get the same guide.
@@ -226,7 +226,7 @@ pub(crate) fn status(paths: &Paths) -> Vec<AgentStatus> {
     status_of(paths, ANNOTATE)
 }
 
-/// Every agent's folder and general hex skill as this computer has them.
+/// Every agent's folder and general oolha skill as this computer has them.
 pub(crate) fn hex_status(paths: &Paths) -> Vec<AgentStatus> {
     status_of(paths, HEX)
 }
@@ -277,13 +277,13 @@ pub(crate) fn install(paths: &Paths, agent: Agent) -> Result<PathBuf, String> {
     install_of(paths, agent, ANNOTATE)
 }
 
-/// Writes the general hex skill into the agent's folder, as [`install`]
+/// Writes the general oolha skill into the agent's folder, as [`install`]
 /// writes hex-annotate.
 pub(crate) fn install_hex(paths: &Paths, agent: Agent) -> Result<PathBuf, String> {
     install_of(paths, agent, HEX)
 }
 
-/// Writes the general hex skill for every agent found here that cannot read
+/// Writes the general oolha skill for every agent found here that cannot read
 /// this Oolha's copy yet, and says how each went. An agent that isn't
 /// installed, one whose skill is current, and one whose skill is managed
 /// through a symlink are skipped. Codex's shared copy serves Pi too, so it
@@ -1094,7 +1094,7 @@ mod tests {
         let outside = temp.path().join("dotfiles/skills/hex");
         std::fs::create_dir_all(home.join(".claude/skills")).unwrap();
         std::fs::create_dir_all(home.join(".config/opencode/skills/hex")).unwrap();
-        write_file(&outside.join("SKILL.md"), "my own hex skill");
+        write_file(&outside.join("SKILL.md"), "my own oolha skill");
         // Claude Code's whole folder is a link; OpenCode's file is.
         std::os::unix::fs::symlink(&outside, home.join(".claude/skills/hex")).unwrap();
         std::os::unix::fs::symlink(
@@ -1118,7 +1118,7 @@ mod tests {
         install_hex(&paths, Agent::OpenCode).unwrap();
         assert_eq!(
             std::fs::read_to_string(outside.join("SKILL.md")).unwrap(),
-            "my own hex skill",
+            "my own oolha skill",
             "nothing was written through either link"
         );
         assert!(
@@ -1154,7 +1154,7 @@ mod tests {
         words
     }
 
-    /// An agent runs what the skill shows, so every `hex vocabulary` line in
+    /// An agent runs what the skill shows, so every `oolha vocabulary` line in
     /// it is one this Oolha's command line takes. The macOS command line is
     /// the one checked: Linux and Windows parse the same control commands
     /// under their own top-level parsers.
@@ -1164,14 +1164,14 @@ mod tests {
         use clap::Parser;
         let commands: Vec<Vec<String>> = HEX_SKILL
             .lines()
-            .filter(|line| line.starts_with("hex vocabulary "))
+            .filter(|line| line.starts_with("oolha vocabulary "))
             .map(shell_words)
             .collect();
         assert!(commands.len() >= 4, "{commands:?}");
         for sub in ["list", "add", "remove"] {
             assert!(
                 commands.iter().any(|words| words[2] == sub),
-                "no `hex vocabulary {sub}` example"
+                "no `oolha vocabulary {sub}` example"
             );
         }
         assert!(

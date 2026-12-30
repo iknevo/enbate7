@@ -14,7 +14,7 @@
 //! newer CPUs, and never self-updates.
 //!
 //! `--version` and `--help` stay available on any CPU: installers and the
-//! updater run `hex --version` to check what they install.
+//! updater run `oolha --version` to check what they install.
 
 /// One build's CPU floor: the ggml features it requires and the message a
 /// processor below it shows.
@@ -86,7 +86,7 @@ pub fn require() {
         return;
     }
     eprintln!("{MESSAGE}");
-    // `hex service` never opens windows; its stderr reaches the journal.
+    // `oolha service` never opens windows; its stderr reaches the journal.
     if arguments
         .get(1)
         .is_none_or(|argument| argument != "service")

@@ -81,7 +81,7 @@ struct Job {
     /// The shortcut that started this capture (dictation, raw, terminal
     /// paste, or second dictation).
     flavour: crate::dictation::DictationFlavour,
-    /// `hex dictation stop --print`: the text goes here, never pasted.
+    /// `oolha dictation stop --print`: the text goes here, never pasted.
     print: Option<PrintReply>,
     /// A physical dictation shortcut, not a control or API request.
     by_shortcut: bool,
@@ -171,7 +171,7 @@ pub enum ListenerCommand {
         raw: bool,
     },
     PasteLast,
-    /// `hex dictation stop --print`.
+    /// `oolha dictation stop --print`.
     StopAndPrint(PrintReply),
 }
 
@@ -558,7 +558,7 @@ pub fn run(
                         Some(host) => host.control(action, &timeline),
                         None => crate::control::ControlReply::error(
                             "feature-off",
-                            "Annotate is off; turn it on with `hex settings set capture.enabled on`",
+                            "Annotate is off; turn it on with `oolha settings set capture.enabled on`",
                         ),
                     });
                     continue;

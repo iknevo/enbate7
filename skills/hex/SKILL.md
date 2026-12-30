@@ -16,10 +16,10 @@ https://anoma.ly/hex/llms-full.txt.
 
 ```sh
 hex --version
-hex status --json
+oolha status --json
 ```
 
-`hex status --json` names what Oolha is doing and the OS's capabilities. On a
+`oolha status --json` names what Oolha is doing and the OS's capabilities. On a
 Mac, Oolha links `hex` into `/opt/homebrew/bin`, `/usr/local/bin`, or
 `~/.local/bin` the first time it launches, and General › Control with an agent
 does it on request. If `hex` is still missing, the app may be installed
@@ -39,13 +39,13 @@ Meetings tab. The read commands work on all three and can read a mirrored
 folder with `--meetings-dir <path>`.
 
 ```sh
-hex meetings list --since 7d --json          # ids, titles, times, durations
-hex meetings show latest --md                # the whole transcript as Markdown
-hex meetings show <id> --from 12:30 --to 18:00 --md
-hex meetings chapters latest --json          # topics with time spans
-hex meetings search 'release schedule'       # ranked passages across meetings
-hex meetings search --meeting latest 'plan'
-hex meetings show latest --srt > call.srt
+oolha meetings list --since 7d --json          # ids, titles, times, durations
+oolha meetings show latest --md                # the whole transcript as Markdown
+oolha meetings show <id> --from 12:30 --to 18:00 --md
+oolha meetings chapters latest --json          # topics with time spans
+oolha meetings search 'release schedule'       # ranked passages across meetings
+oolha meetings search --meeting latest 'plan'
+oolha meetings show latest --srt > call.srt
 ```
 
 - `latest` is the newest finished meeting. A meeting still recording reports
@@ -61,15 +61,15 @@ hex meetings show latest --srt > call.srt
 ## Read dictation history
 
 ```sh
-hex history --since 3d --json
-hex history --since 7d --search 'problems board' --json
-hex history --app 'OpenCode' --grep 'migration' --json
-hex history stats --since 7d --json
+oolha history --since 3d --json
+oolha history --since 7d --search 'problems board' --json
+oolha history --app 'OpenCode' --grep 'migration' --json
+oolha history stats --since 7d --json
 ```
 
 History keeps 7 days by default, up to 10,000 entries or 16 MiB. It stores text,
 never audio, unless Keep recordings was turned on. Do not clear history without
-an explicit request: `hex history clear --yes` is permanent.
+an explicit request: `oolha history clear --yes` is permanent.
 
 ## Manage vocabulary
 
@@ -79,12 +79,12 @@ transcript shows when Oolha mishears it. These commands go through the running
 app, which saves the change as an edit in its window would.
 
 ```sh
-hex vocabulary list --json                   # every term with its spellings
-hex vocabulary add OpenCode                  # a term on its own
-hex vocabulary add OpenCode --sounds-like "open code,opencoat"
-hex vocabulary add "Ada Lovelace" --sounds-like "aid a lovelace"
-hex vocabulary add Synter --sounds-like "center,sinter"   # a name that sounds like a common word
-hex vocabulary remove OpenCode
+oolha vocabulary list --json                   # every term with its spellings
+oolha vocabulary add OpenCode                  # a term on its own
+oolha vocabulary add OpenCode --sounds-like "open code,opencoat"
+oolha vocabulary add "Ada Lovelace" --sounds-like "aid a lovelace"
+oolha vocabulary add Synter --sounds-like "center,sinter"   # a name that sounds like a common word
+oolha vocabulary remove OpenCode
 ```
 
 - `--sounds-like` takes the misheard spellings, comma-separated. There is no
@@ -92,7 +92,7 @@ hex vocabulary remove OpenCode
   spaces.
 - Adding a term that is already listed merges the new spellings into it, and
   answers `changed: false` when there are none. Terms match in any case.
-- To find what to add, read `hex history --since 7d --json` and look in
+- To find what to add, read `oolha history --since 7d --json` and look in
   `final_text` for a name or word that comes out wrong the same way more than
   once. Add the right spelling as the term and the wrong ones as
   `--sounds-like`. One odd transcript is not a pattern.
@@ -105,7 +105,7 @@ hex vocabulary remove OpenCode
   never means ("sinter") costs little to list.
 - Say what you added. Don't remove or respell a term the person didn't name.
 - Oolha has to be running: without it these exit 3 with `not-running`. Start it
-  with `hex start` only if the person asks.
+  with `oolha start` only if the person asks.
 
 ## MCP for apps without a shell
 
@@ -122,7 +122,7 @@ OpenCode, `opencode.json`:
 Claude Code:
 
 ```sh
-claude mcp add hex -- hex mcp
+claude mcp add hex -- oolha mcp
 ```
 
 Claude Desktop and Cursor:
@@ -142,15 +142,15 @@ https://anoma.ly/hex/mcp.
 Oolha Annotate captures someone's screen while they talk, click, and draw red
 marks, as a `.hexannotation` folder: read `summary.md` first, then
 `contact-sheet.webp` and `frames/`; `annotation.json` holds every word, mark,
-and click. Run `hex annotate list` for the newest captures first. With Labs ›
-Agent tools for captures on (`hex labs on annotate-agent-tools`), look closer
+and click. Run `oolha annotate list` for the newest captures first. With Labs ›
+Agent tools for captures on (`oolha labs on annotate-agent-tools`), look closer
 from the command line:
 
 ```sh
-hex annotate inspect --marks                 # what was said, drawn, and clicked
-hex annotate zoom --mark 2                   # a closer look at one mark
-hex annotate frames --from 0:04 --to 0:06
-hex annotate skill                           # the full guide for agents
+oolha annotate inspect --marks                 # what was said, drawn, and clicked
+oolha annotate zoom --mark 2                   # a closer look at one mark
+oolha annotate frames --from 0:04 --to 0:06
+oolha annotate skill                           # the full guide for agents
 ```
 
 The capture is the bug report: read it before asking the person to explain.
@@ -161,15 +161,15 @@ More: https://anoma.ly/hex/annotate/.
 Only run these when asked; they change the person's machine.
 
 ```sh
-hex start
-hex dictation toggle
-hex dictation stop --print                    # answers with the transcript
-hex transcribe meeting.m4a                   # a file, no app needed
-hex settings list --json                     # every setting, its value and kind
-hex settings get dictation_hotkey
-hex settings set dictation_hotkey menu
-hex settings set meetings.enabled true
-hex labs list
+oolha start
+oolha dictation toggle
+oolha dictation stop --print                    # answers with the transcript
+oolha transcribe meeting.m4a                   # a file, no app needed
+oolha settings list --json                     # every setting, its value and kind
+oolha settings get dictation_hotkey
+oolha settings set dictation_hotkey menu
+oolha settings set meetings.enabled true
+oolha labs list
 ```
 
 Settings keys are dotted paths (`dictation_hotkey`, `history_retention`,
@@ -180,8 +180,8 @@ setting refuses the write.
 ## Transcribe a file
 
 ```sh
-hex transcribe meeting.m4a
-hex transcribe interview.wav > transcript.txt
+oolha transcribe meeting.m4a
+oolha transcribe interview.wav > transcript.txt
 ```
 
 It reads WAV, AIFF, CAF, FLAC, MP3, Ogg, WebM, and MP4/M4A/MOV, including a

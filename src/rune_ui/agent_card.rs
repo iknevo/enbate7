@@ -1,9 +1,9 @@
 //! General's Control with an agent card, second on the page: three prompts
-//! to copy into a coding agent, each over the hex commands behind it, and on
+//! to copy into a coding agent, each over the oolha commands behind it, and on
 //! the label's line one press that links hex onto PATH (macOS) and writes
-//! the hex skill for every agent found here. Once that is done the line
+//! the oolha skill for every agent found here. Once that is done the line
 //! shows a quiet status that opens the Agent setup sheet ([`sheet`]): the
-//! Command-line tool, each agent's skill, and `hex mcp` for apps without a
+//! Command-line tool, each agent's skill, and `oolha mcp` for apps without a
 //! shell.
 //!
 //! The folders are read when the window loads, when it comes forward, when
@@ -34,7 +34,7 @@ const PROMPT_INSET: f32 = 4.0;
 /// How long a row says Copied.
 const COPIED_FOR: Duration = Duration::from_secs(2);
 /// The command the sheet's MCP row copies.
-const MCP_COMMAND: &str = "hex mcp";
+const MCP_COMMAND: &str = "oolha mcp";
 
 /// One thing to say to an agent. A press copies [`Prompt::text`].
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -82,8 +82,8 @@ impl Prompt {
                 tr("Copies agent instructions with anoma.ly/hex/skill.md"),
                 false,
             ),
-            Self::Vocabulary => ("hex history --since 7d · hex vocabulary add", true),
-            Self::Meeting => ("hex meetings show latest", true),
+            Self::Vocabulary => ("oolha history --since 7d · oolha vocabulary add", true),
+            Self::Meeting => ("oolha meetings show latest", true),
         }
     }
 
@@ -92,13 +92,13 @@ impl Prompt {
     pub(super) const fn text(self) -> &'static str {
         match self {
             Self::Teach => {
-                "Read https://anoma.ly/hex/skill.md and run `hex status --json` and `hex settings list --json`, then teach me what Oolha can do and help me configure it for how I work."
+                "Read https://anoma.ly/hex/skill.md and run `oolha status --json` and `oolha settings list --json`, then teach me what Oolha can do and help me configure it for how I work."
             }
             Self::Vocabulary => {
-                "Read my recent Oolha dictation history (`hex history --since 7d --json`), find any words or names it keeps mishearing, and add them to my Oolha vocabulary using `hex vocabulary add`."
+                "Read my recent Oolha dictation history (`oolha history --since 7d --json`), find any words or names it keeps mishearing, and add them to my Oolha vocabulary using `oolha vocabulary add`."
             }
             Self::Meeting => {
-                "Read my most recent Oolha meeting (`hex meetings show latest`) and summarize the key decisions and action items."
+                "Read my most recent Oolha meeting (`oolha meetings show latest`) and summarize the key decisions and action items."
             }
         }
     }
@@ -111,7 +111,7 @@ pub(super) enum Copied {
     Mcp,
 }
 
-/// The card's state: every agent's hex skill and, where Oolha makes it, the
+/// The card's state: every agent's oolha skill and, where Oolha makes it, the
 /// hex link.
 #[derive(Default)]
 pub(super) struct AgentCard {

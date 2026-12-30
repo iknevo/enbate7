@@ -1,4 +1,4 @@
-//! `hex transcribe <file>`: a saved recording through the running Oolha's
+//! `oolha transcribe <file>`: a saved recording through the running Oolha's
 //! local API, or with no Oolha running through an embedded service this
 //! command starts and stops ([`super::embedded`]). Nothing is pasted, saved
 //! to History, or processed, and this process never loads a model.
@@ -263,11 +263,11 @@ fn refusal(status: u16, code: &str, model: &str) -> ControlReply {
     match code {
         "unknown-model" => ControlReply::error(
             "unknown-model",
-            format!("Oolha doesn't know `{model}`; run `hex model list`"),
+            format!("Oolha doesn't know `{model}`; run `oolha model list`"),
         ),
         "unsupported-model" => ControlReply::error(
             "model-unavailable",
-            format!("Oolha can't use `{model}`; run `hex model list` to see what it has"),
+            format!("Oolha can't use `{model}`; run `oolha model list` to see what it has"),
         ),
         "invalid-request" => {
             ControlReply::error("failed", "Oolha refused the request; update Oolha")
@@ -325,13 +325,13 @@ fn refusal(status: u16, code: &str, model: &str) -> ControlReply {
     }
 }
 
-/// An imported model has no `hex model install` id, so it is checked where it
+/// An imported model has no `oolha model install` id, so it is checked where it
 /// was imported instead.
 fn not_ready(model: &str) -> String {
     if model.starts_with("custom-") {
         format!("`{model}` isn't ready; check it in Oolha's model picker")
     } else {
-        format!("`{model}` isn't downloaded; run `hex model install {model}`")
+        format!("`{model}` isn't downloaded; run `oolha model install {model}`")
     }
 }
 
@@ -494,18 +494,18 @@ mod tests {
 
         let (code, message) = error(refusal(400, "unknown-model", "parakeet_v2"));
         assert_eq!(code, "unknown-model");
-        assert!(message.contains("hex model list"), "{message}");
+        assert!(message.contains("oolha model list"), "{message}");
 
         let (code, message) = error(refusal(409, "model-not-ready", "parakeet_v2"));
         assert_eq!(code, "model-unavailable");
         assert!(
-            message.contains("hex model install parakeet_v2"),
+            message.contains("oolha model install parakeet_v2"),
             "{message}"
         );
 
         let (code, message) = error(refusal(409, "model-not-ready", "custom-ab12ab12ab12ab12"));
         assert_eq!(code, "model-unavailable");
-        assert!(!message.contains("hex model install"), "{message}");
+        assert!(!message.contains("oolha model install"), "{message}");
 
         let (code, message) = error(refusal(429, "queue-full", "parakeet_v2"));
         assert_eq!(code, "busy");

@@ -55,7 +55,7 @@ pub fn meeting_pause() -> bool {
     feature_on(Feature::MeetingPause)
 }
 
-/// `hex meetings import` hands an audio file to the running Oolha (macOS; read
+/// `oolha meetings import` hands an audio file to the running Oolha (macOS; read
 /// when the command arrives).
 pub fn meeting_import_cli() -> bool {
     feature_on(Feature::MeetingImportCli)
@@ -75,7 +75,7 @@ pub fn meeting_shortcut() -> bool {
     feature_on(Feature::MeetingShortcut)
 }
 
-/// Labs › Meeting events for other apps: `hex status` and `/control` name
+/// Labs › Meeting events for other apps: `oolha status` and `/control` name
 /// the meeting being recorded or transcribed, and `GET /meetings/events?events=lifecycle`
 /// also streams its start, stop, transcribing, discard, and failure (every
 /// OS; read as each status answers, each subscriber connects, and each
@@ -389,7 +389,7 @@ pub fn parakeet_ultra() -> bool {
 }
 
 /// Labs › Dictation stats: History's summary of retained dictations, the
-/// daily rollup that outlives retention, and `hex history stats` (read as
+/// daily rollup that outlives retention, and `oolha history stats` (read as
 /// each entry is recorded, when the History pane reloads, and when the
 /// command starts). Off, the rollup is never written or read.
 pub fn history_stats() -> bool {
@@ -565,7 +565,7 @@ pub fn keep_bluetooth_mic_warm() -> bool {
     feature_on(Feature::KeepBluetoothMicWarm)
 }
 
-/// Labs › Pick the microphone from the CLI: `hex dictation --mic` records
+/// Labs › Pick the microphone from the CLI: `oolha dictation --mic` records
 /// one dictation from the microphone named (macOS; read by each control
 /// request that names one).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
@@ -665,7 +665,7 @@ pub fn recording_shift_ink() -> bool {
 }
 
 /// Annotate's rolling 15 s display replay buffer (`SCClipBufferingOutput`,
-/// macOS 27+; read where the replay worker starts and on each `hex capture
+/// macOS 27+; read where the replay worker starts and on each `oolha capture
 /// replay`).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn annotate_replay() -> bool {
@@ -975,7 +975,7 @@ pub fn keep_cancelled_words() -> bool {
     feature_on(Feature::KeepCancelledWords)
 }
 
-/// Labs › Agent tools for captures: `hex annotate inspect`, `zoom`, `frames`,
+/// Labs › Agent tools for captures: `oolha annotate inspect`, `zoom`, `frames`,
 /// and `skill` read a capture bundle in the CLI process (read by each of those
 /// commands, in a process that never applied settings). An Annotate lock holds
 /// it off even with its saved switch on.

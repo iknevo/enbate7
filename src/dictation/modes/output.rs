@@ -50,7 +50,7 @@ pub enum OutputTarget {
     /// Programmatic `/dictations` API capture: no processing, no signature, no
     /// insertion, no Paste Last, no History.
     Service,
-    /// `hex dictation stop --print`: processed as a paste, then handed to the
+    /// `oolha dictation stop --print`: processed as a paste, then handed to the
     /// waiting command instead of pasted. Paste Last skips it.
     Print,
     /// A printing stop of a raw dictation: the transcript as heard.

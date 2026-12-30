@@ -421,7 +421,7 @@ pub fn validate(selection: &TranscriptionSelection) -> Result<ModelRef> {
 }
 
 /// [`validate`] against `k_quants` and `parakeet_ultra` rather than this
-/// process's Labs switches, so a test or `hex settings apply` can decide
+/// process's Labs switches, so a test or `oolha settings apply` can decide
 /// them from settings.
 pub(crate) fn validate_where(
     selection: &TranscriptionSelection,
@@ -689,7 +689,7 @@ fn delete_set_aside_in(directory: &Path) {
 }
 
 /// Takes the models folder's download lock. While another process holds it
-/// (`hex model install` in a terminal, or another Oolha), `waiting` hears every
+/// (`oolha model install` in a terminal, or another Oolha), `waiting` hears every
 /// attempt, so a caller can report that process's progress.
 fn lock_downloads(directory: &Path, canceled: &AtomicBool, waiting: impl Fn()) -> Result<File> {
     let lock = File::create(directory.join(".download.lock"))?;
@@ -728,7 +728,7 @@ fn artifact_receipt_matches(path: &Path, artifact: &GgufArtifact) -> bool {
         && modified_ns(&metadata).is_some_and(|modified| modified == receipt.modified_ns)
 }
 
-/// `hex model install` on Linux and Windows, and tests.
+/// `oolha model install` on Linux and Windows, and tests.
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 pub fn download_with_progress(
     model: &ModelDefinition,
@@ -2283,7 +2283,7 @@ mod tests {
             .with_extension("gguf.partial");
         fs::write(&partial, b"hel").unwrap();
         let canceled = Arc::new(AtomicBool::new(false));
-        // Another process (`hex model install` in a terminal) owns the lock
+        // Another process (`oolha model install` in a terminal) owns the lock
         // and is still writing the partial file.
         let held = Held {
             canceled: canceled.clone(),

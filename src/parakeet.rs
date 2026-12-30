@@ -278,7 +278,7 @@ struct WorkerState {
     /// Labs › Return to app: the app in front when the capture started,
     /// which its output returns to (macOS).
     return_to: Option<i32>,
-    /// Whether the dictation shortcut, rather than `hex dictation`, started
+    /// Whether the dictation shortcut, rather than `oolha dictation`, started
     /// the capture now recording (Labs › YOLO mode).
     started_by_shortcut: bool,
     /// The hotkey capture's remote choice and its own optional attachments.
@@ -414,7 +414,7 @@ impl DictationWorker {
     }
 
     /// Records who started the capture now recording: a dictation shortcut,
-    /// or a `hex dictation` command. Only a shortcut's paste may send
+    /// or a `oolha dictation` command. Only a shortcut's paste may send
     /// (Labs › YOLO mode).
     pub fn set_started_by_shortcut(&self, by_shortcut: bool) {
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());

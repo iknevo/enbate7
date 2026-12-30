@@ -4,7 +4,7 @@
 pub(super) const TRANSLATIONS: &[(&str, &str)] = &[
     ("Dictates like the shortcut above", "Dicteert zoals de sneltoets hierboven"),
     ("Discards the recording", "Verwijdert de opname"),
-    ("Bind hex dictation cancel to a key in your desktop's keyboard shortcuts", "Koppel hex dictation cancel aan een toets in de sneltoetsen van je bureaublad"),
+    ("Bind oolha dictation cancel to a key in your desktop's keyboard shortcuts", "Koppel oolha dictation cancel aan een toets in de sneltoetsen van je bureaublad"),
     ("Restore default shortcut", "Standaardsneltoets herstellen"),
     ("Press {} to turn it off", "Druk op {} om het uit te zetten"),
     ("Default shortcut: {}", "Standaardsneltoets: {}"),
@@ -507,7 +507,7 @@ pub(super) const TRANSLATIONS: &[(&str, &str)] = &[
     ("Turn Oolha on in every app whenever it opens", "Schakel Oolha in elke app in zodra die opent"),
     ("Update", "Bijwerken"),
     ("Use OpenCode default", "Gebruik standaard van OpenCode"),
-    ("Configure mouse shortcuts in your Wayland desktop using the hex commands", "Stel muissneltoetsen in je Wayland-bureaublad in met de hex-commando’s"),
+    ("Configure mouse shortcuts in your Wayland desktop using the oolha commands", "Stel muissneltoetsen in je Wayland-bureaublad in met de hex-commando’s"),
     ("Wayland doesn't report the frontmost app. These apply under X11.", "Wayland geeft de voorste app niet door. Deze gelden onder X11."),
     ("Accessibility", "Toegankelijkheid"),
     ("Allow", "Sta toe"),

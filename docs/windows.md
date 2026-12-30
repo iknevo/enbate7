@@ -203,10 +203,10 @@ init|check`, `annotate`, `meetings record|stop|copy-last`, `history`, and
 `%APPDATA%\oolha` and the bearer-authenticated `POST /control`). Dictation commands go
 to the listener's own loop as a shortcut press would, and `annotate`
 start, stop, cancel, and status wait for its capture host. `history`,
-`meetings`, and `mcp` work as on macOS. When Labs › Remote dictation is on, `hex status` adds `Local model`,
+`meetings`, and `mcp` work as on macOS. When Labs › Remote dictation is on, `oolha status` adds `Local model`,
 `Remote model`, and `Use remote` lines ([docs/cli.md](cli.md)); its JSON
 status includes the optional `remote` object at `CONTROL_VERSION = 6`.
-`hex restart` quits, waits for the drain, and starts `hex app --hidden` again.
+`oolha restart` quits, waits for the drain, and starts `oolha app --hidden` again.
 
 ## Custom Transformations
 
@@ -225,11 +225,11 @@ the card.
 
 ## The App
 
-`hex app` (`--hidden` for a login launch) runs the tray app on Rune. Snapshot
-fixtures without starting anything: `hex app -- --snap out.png --scene modes`.
+`oolha app` (`--hidden` for a login launch) runs the tray app on Rune. Snapshot
+fixtures without starting anything: `oolha app -- --snap out.png --scene modes`.
 
 ```ts
-hex app
+oolha app
 ├── named event already held -> signal it (the running app shows its window) -> exit
 └── becomes the app                                   // windows::rune::open
     ├── the local API's POST /control -> control::host::answer

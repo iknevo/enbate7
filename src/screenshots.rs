@@ -82,7 +82,7 @@ fn front() -> std::sync::MutexGuard<'static, picker::Front> {
 /// The folder the last shot, recording, or editor save couldn't be written
 /// to and why, which Labs › Screenshots' card names until a save works or
 /// another folder is chosen. It keeps its own folder: the setting may have
-/// changed since through `hex settings` or `settings.json`.
+/// changed since through `oolha settings` or `settings.json`.
 static SAVE_ERROR: Mutex<Option<(PathBuf, String)>> = Mutex::new(None);
 /// How many times [`SAVE_ERROR`] was recorded or cleared. A window's poll
 /// that reports nothing redraws nothing, so the card compares this count
@@ -661,7 +661,7 @@ fn spawn_shoot(target: CaptureTarget, started: std::time::Instant, frozen: Optio
     }
 }
 
-/// `hex screenshot`: the whole display under the pointer, at once.
+/// `oolha screenshot`: the whole display under the pointer, at once.
 pub(crate) fn shoot_display() -> anyhow::Result<Option<std::path::PathBuf>> {
     anyhow::ensure!(crate::labs::capture(), "Labs › Capture is off");
     let at = scrawl_capture::screens::pointer().unwrap_or_default();

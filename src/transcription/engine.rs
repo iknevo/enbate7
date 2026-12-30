@@ -937,7 +937,7 @@ impl TranscriptionEngine {
     }
 
     /// Where the model held after its last finished command runs, for
-    /// `hex status`: `None` before a load and once it is unloaded.
+    /// `oolha status`: `None` before a load and once it is unloaded.
     pub(crate) fn held_backend(&self) -> Option<crate::transcription::SpeechBackend> {
         self.held
             .lock()

@@ -193,8 +193,8 @@ fn same_language(a: &str, b: &str) -> bool {
     primary(a).eq_ignore_ascii_case(&primary(b))
 }
 
-/// The languages `raw` lists, for `hex settings set labs.auto_languages` and
-/// `hex model use --language en,es`: a JSON list or a comma list of codes,
+/// The languages `raw` lists, for `oolha settings set labs.auto_languages` and
+/// `oolha model use --language en,es`: a JSON list or a comma list of codes,
 /// trimmed, lowercased, and each once. Auto and codes Oolha doesn't know are
 /// refused.
 pub(crate) fn parse_list(raw: &str) -> Result<Vec<String>, String> {

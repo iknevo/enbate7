@@ -1,4 +1,4 @@
-//! `hex completions <shell>`: a completion script for `hex`, generated at
+//! `oolha completions <shell>`: a completion script for `hex`, generated at
 //! runtime from the same clap definitions the CLI parses, so it stays in sync
 //! with every command and flag instead of being written out by hand. It works
 //! with Oolha running or stopped.
@@ -8,11 +8,11 @@ use std::io::Write;
 use clap::Command;
 use clap_complete::Shell;
 
-/// `hex completions <shell>`: the script on stdout and nothing else.
+/// `oolha completions <shell>`: the script on stdout and nothing else.
 pub(super) fn run(shell: Shell, mut top_level: Command) -> u8 {
     let script = script(shell, &mut top_level);
     let mut stdout = std::io::stdout().lock();
-    // A reader that stops early (`hex completions bash | head`) is not a
+    // A reader that stops early (`oolha completions bash | head`) is not a
     // failure: a closed pipe has nowhere to write and needs no message.
     match stdout.write_all(&script).and_then(|()| stdout.flush()) {
         Ok(()) => 0,
@@ -25,7 +25,7 @@ pub(super) fn run(shell: Shell, mut top_level: Command) -> u8 {
 /// `hex`.
 fn script(shell: Shell, command: &mut Command) -> Vec<u8> {
     let mut script = Vec::new();
-    clap_complete::generate(shell, command, "hex", &mut script);
+    clap_complete::generate(shell, command, "oolha", &mut script);
     script
 }
 
@@ -38,7 +38,7 @@ mod tests {
     /// subcommands are the flattened [`super::super::ControlCli`] beside that
     /// OS's own.
     #[derive(Parser)]
-    #[command(name = "hex")]
+    #[command(name = "oolha")]
     struct Top {
         #[command(subcommand)]
         command: Option<TopCommand>,

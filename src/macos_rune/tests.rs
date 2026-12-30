@@ -55,7 +55,7 @@ fn switching_to_hex_opens_its_closed_window() {
 
 /// Setup or a missing menu-bar item always opens the window; otherwise a
 /// shown Dock icon opens it unless macOS started Oolha at login (#1321), and a
-/// hidden one never does. `hex app --hidden` opens it only without the
+/// hidden one never does. `oolha app --hidden` opens it only without the
 /// menu-bar item.
 #[test]
 fn login_item_launch_starts_without_the_window() {

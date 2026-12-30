@@ -1,4 +1,4 @@
-//! The captures folder as `hex capture list|show|send|route` read it. Reads
+//! The captures folder as `oolha capture list|show|send|route` read it. Reads
 //! and explanations run on the control thread, off the listener; a send goes
 //! through the `capture-route` thread so it orders with the capsule's.
 
@@ -12,7 +12,7 @@ use crate::control::{
     ControlError, ControlReply, ScrawlCaptureDetail, ScrawlCaptureSession, ScrawlCaptureSummary,
 };
 
-/// How many captures `hex capture list` shows unless told.
+/// How many captures `oolha capture list` shows unless told.
 const LIST: usize = 20;
 
 pub fn list(limit: Option<usize>) -> Result<ControlReply, ControlError> {

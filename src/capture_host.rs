@@ -78,7 +78,7 @@ mod features;
 use features::Features;
 mod handoff;
 mod hud;
-// `hex annotate`'s folder commands; Windows has no control transport for
+// `oolha annotate`'s folder commands; Windows has no control transport for
 // them yet.
 #[cfg_attr(target_os = "windows", allow(dead_code))]
 mod library;
@@ -978,7 +978,7 @@ struct FinishJob {
     hud_finish: Option<hud::HudFinish>,
 }
 
-/// The `hex capture` controller, owned by the listener beside its
+/// The `oolha capture` controller, owned by the listener beside its
 /// `DictationAudio`. The recording capture gets a `capture-audio` thread
 /// that starts the engine (off the listener's thread) and collects its
 /// audio, and stops recording the screen the moment the capture is sealed;
@@ -1035,7 +1035,7 @@ impl CaptureHost {
         #[cfg(target_os = "macos")]
         let _ = screen_access();
         if features.annotate {
-            tracing::info!("Annotate is on: `hex annotate` is available");
+            tracing::info!("Annotate is on: `oolha annotate` is available");
         }
         if features.recording {
             tracing::info!("screen recording is on");
@@ -1287,7 +1287,7 @@ impl CaptureHost {
         reply
     }
 
-    /// `hex annotate draw` (Linux, for desktops without the shortcuts
+    /// `oolha annotate draw` (Linux, for desktops without the shortcuts
     /// portal): while a capture records it turns the pen on or off;
     /// otherwise it starts one and arms the pen to turn on once its engine
     /// attaches.
@@ -2367,10 +2367,10 @@ pub enum ShortcutActivity {
 pub enum CaptureControl {
     Scrawl(ScrawlCaptureAction),
     Command(CaptureCommand),
-    /// Drawing on or off, or a recording that draws (`hex annotate draw`).
+    /// Drawing on or off, or a recording that draws (`oolha annotate draw`).
     #[cfg(target_os = "linux")]
     Draw,
-    /// A `hex annotate start|stop|cancel|status` that waits for the host's
+    /// A `oolha annotate start|stop|cancel|status` that waits for the host's
     /// answer on the sender.
     #[cfg(not(target_os = "macos"))]
     Reply(ScrawlCaptureAction, SyncSender<ControlReply>),
@@ -2719,7 +2719,7 @@ fn log_events(events: Receiver<Event>) {
     }
 }
 
-/// `hex dev capture-replay`: runs a capture through [`CaptureHost`] on a
+/// `oolha dev capture-replay`: runs a capture through [`CaptureHost`] on a
 /// fresh transcription engine with the selected model, feeding `wavs` in
 /// place of the dictation timeline, and returns the finished bundle. Scrawl's
 /// engine records the screen meanwhile, which needs Screen Recording.
@@ -4724,7 +4724,7 @@ mod tests {
         assert_eq!(shortcut.input(key(false, 0), hotkeys, free), None);
         assert_eq!(shortcut.input(InputEvent::Flags(0), hotkeys, free), None);
 
-        // A capture started another way meanwhile (`hex capture start`):
+        // A capture started another way meanwhile (`oolha capture start`):
         // Escape only disarms the press, and ends nothing.
         assert_eq!(shortcut.input(key(true, chord), hotkeys, free), None);
         let started = ShortcutActivity::Recording {

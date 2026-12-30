@@ -190,7 +190,7 @@ pub struct RecoveringAudioInput {
     input: Option<AudioInput>,
     delivery: StreamDelivery,
     device_override: Option<String>,
-    /// `hex dictation start --mic`: the microphone one capture records from,
+    /// `oolha dictation start --mic`: the microphone one capture records from,
     /// as named, in place of the selection and `device_override`.
     capture_device: Option<String>,
     selected_device: Option<String>,

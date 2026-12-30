@@ -116,7 +116,7 @@ pub(super) fn attach(
 }
 
 /// The refusal for a request that asked for processing, or the slot its run
-/// holds. Checks that a processor exists before the lab, so `hex service`
+/// holds. Checks that a processor exists before the lab, so `oolha service`
 /// answers `processing-unavailable` even while the lab is off, and claims the
 /// one slot before any audio body is read or a stream finishes.
 pub(super) fn gate(wanted: bool, processing: &Processing) -> Result<Option<Guard>, HttpResponse> {
@@ -266,8 +266,11 @@ pub(super) mod tests {
         connection
             .set_read_timeout(Some(Duration::from_secs(10)))
             .unwrap();
-        connection.write_all(request.as_bytes()).unwrap();
-        connection.write_all(body).unwrap();
+        // In one write: a refused request is answered and closed without
+        // waiting for a body still on its way, which would reset this end.
+        connection
+            .write_all(&[request.as_bytes(), body].concat())
+            .unwrap();
         let mut response = Vec::new();
         connection.read_to_end(&mut response).unwrap();
         let response = String::from_utf8(response).unwrap();
@@ -411,7 +414,7 @@ pub(super) mod tests {
         let (status, _) = finish(&api, id, &owner, "");
         assert_eq!(status, 200);
 
-        // `hex service` is this state: no processor and the lab off. The
+        // `oolha service` is this state: no processor and the lab off. The
         // missing processor is named first, not `processing-disabled`.
         let api = start(Processing::gated(None, || false));
         assert_eq!(

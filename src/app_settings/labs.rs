@@ -168,7 +168,7 @@ pub struct LabsSettings {
     /// instead of closing it on media playback or after the 20 s burst window;
     /// headset audio stays in call quality while the microphone is open.
     pub keep_bluetooth_mic_warm: bool,
-    /// `hex dictation start|toggle --mic <name>` records that dictation from
+    /// `oolha dictation start|toggle --mic <name>` records that dictation from
     /// the microphone named, leaving the saved one as it is (macOS; Labs ›
     /// Pick the microphone from the CLI).
     pub dictation_mic: bool,
@@ -384,7 +384,7 @@ pub struct LabsSettings {
     /// in place until Resume, so the meeting keeps one transcript (macOS;
     /// Labs › Pause meeting recordings, issue 4161).
     pub meeting_pause: bool,
-    /// `hex meetings import <file>` hands an audio file to the running Oolha,
+    /// `oolha meetings import <file>` hands an audio file to the running Oolha,
     /// which imports it as Meetings › Import audio… does (macOS; Labs ›
     /// Import audio from the command line, issue 4169).
     pub meeting_import_cli: bool,
@@ -401,7 +401,7 @@ pub struct LabsSettings {
     /// Slack, and names remote speakers (Windows; Labs › Google Meet
     /// speaker names).
     pub meet_app_speaker_names: bool,
-    /// The local API names the meeting being recorded in `hex status` and
+    /// The local API names the meeting being recorded in `oolha status` and
     /// streams its start, stop, transcribing, discard, and failure on
     /// `GET /meetings/events?events=lifecycle` (every OS; Labs › Meeting
     /// events for other apps).
@@ -512,7 +512,7 @@ pub struct LabsSettings {
     /// may use the selected remote backend, and full Annotate screen captures
     /// may use it too (every OS; Labs › Remote dictation).
     pub remote_dictation: bool,
-    /// `hex annotate inspect`, `zoom`, `frames`, and `skill` read a capture
+    /// `oolha annotate inspect`, `zoom`, `frames`, and `skill` read a capture
     /// bundle for a coding agent (Labs › Agent tools for captures).
     pub annotate_agent_tools: bool,
     /// The Annotate pane's Agents section writes the hex-annotate skill into

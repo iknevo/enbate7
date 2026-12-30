@@ -291,7 +291,7 @@ pub(crate) enum Input {
     /// The ✕, or anything that should just close it.
     Dismiss,
     /// The recording it shows left the snapshot with no outcome: a chip's
-    /// discard (the picker is already up) or `hex capture discard`.
+    /// discard (the picker is already up) or `oolha capture discard`.
     Gone,
     /// A mouse button went down while the list was open: off the capsule,
     /// the list closes, so typing goes back to the app in front.
@@ -303,7 +303,7 @@ pub(crate) enum Input {
     /// A retry put the written capture on the clipboard.
     Copied,
     /// The router sent the capture, from the capsule or not
-    /// (`hex capture send`).
+    /// (`oolha capture send`).
     Settled,
     /// The router started posting the capture: a rule's send has gone,
     /// and Undo can no longer stop it.

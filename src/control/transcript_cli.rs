@@ -132,7 +132,7 @@ pub enum MeetingsCommand {
         /// Only entries starting before this offset: mm:ss, h:mm:ss, or seconds.
         #[arg(long)]
         to: Option<String>,
-        /// Only chapter N (counting from 1), as `hex meetings chapters` lists them.
+        /// Only chapter N (counting from 1), as `oolha meetings chapters` lists them.
         #[arg(long, conflicts_with_all = ["from", "to"])]
         chapter: Option<usize>,
     },
@@ -177,7 +177,7 @@ pub enum MeetingsCommand {
     },
     /// Stop the recording meeting and transcribe it (Stop & Transcribe).
     Stop {
-        /// Stop only this meeting (the id `hex status --json` prints); another
+        /// Stop only this meeting (the id `oolha status --json` prints); another
         /// meeting recording is left running and the command exits 1.
         #[arg(long)]
         id: Option<String>,
@@ -188,7 +188,7 @@ pub enum MeetingsCommand {
     /// recording (macOS; Labs › Mute the microphone while recording).
     /// Exits 1 when nothing is recording or the lab is off.
     Mute {
-        /// Only this meeting (the id `hex status --json` prints); another
+        /// Only this meeting (the id `oolha status --json` prints); another
         /// meeting recording is left as it is and the command exits 1.
         #[arg(long)]
         id: Option<String>,
@@ -198,7 +198,7 @@ pub enum MeetingsCommand {
     /// Bring the recording meeting's microphone back (macOS; Labs › Mute
     /// the microphone while recording).
     Unmute {
-        /// Only this meeting (the id `hex status --json` prints).
+        /// Only this meeting (the id `oolha status --json` prints).
         #[arg(long)]
         id: Option<String>,
         #[command(flatten)]
@@ -214,7 +214,7 @@ pub enum MeetingsCommand {
     /// removed outright, and Oolha asks for no confirmation; ask the person
     /// first.
     Delete {
-        /// The exact id `hex meetings list --json` prints.
+        /// The exact id `oolha meetings list --json` prints.
         id: String,
         #[command(flatten)]
         output: crate::control::cli::Output,
@@ -224,7 +224,7 @@ pub enum MeetingsCommand {
     /// replaces is kept; `restore-transcript` swaps it back. Answers once the
     /// run is under way; Meetings shows its progress.
     Retranscribe {
-        /// The exact id `hex meetings list --json` prints.
+        /// The exact id `oolha meetings list --json` prints.
         id: String,
         /// The language code to transcribe in, such as `de` or `auto`, when
         /// the speech model takes one (default: dictation's language).
@@ -239,7 +239,7 @@ pub enum MeetingsCommand {
     /// Swap a meeting's transcript with the one `retranscribe` replaced
     /// (Labs › Transcribe meetings again).
     RestoreTranscript {
-        /// The exact id `hex meetings list --json` prints.
+        /// The exact id `oolha meetings list --json` prints.
         id: String,
         #[command(flatten)]
         output: crate::control::cli::Output,
@@ -419,7 +419,7 @@ fn default_typing_wpm() -> u32 {
 
 /// A saved typing speed of any JSON shape: a number is clamped, and
 /// anything else (text, null, a negative number) reads as the default so one
-/// bad field never breaks `hex history`.
+/// bad field never breaks `oolha history`.
 fn lenient_typing_wpm<'de, D>(deserializer: D) -> std::result::Result<u32, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -438,14 +438,14 @@ struct StatsOutput {
     retention: HistoryRetention,
     #[serde(flatten)]
     stats: HistoryStats,
-    /// Labs › Dictation stats' daily rollup, filled in by `hex history
+    /// Labs › Dictation stats' daily rollup, filled in by `oolha history
     /// stats` after the totals; the command refuses while the lab is off, so
     /// successful output always has it.
     #[serde(skip_serializing_if = "Option::is_none")]
     yearly: Option<YearlyOutput>,
 }
 
-/// The Labs › Dictation stats rollup in `hex history stats --json`.
+/// The Labs › Dictation stats rollup in `oolha history stats --json`.
 #[derive(Serialize)]
 struct YearlyOutput {
     dictations: u64,
@@ -505,12 +505,12 @@ fn require_history_stats(on: bool) -> Result<()> {
         Ok(())
     } else {
         Err(eyre!(
-            "Dictation stats are a Labs feature and are off. Turn them on with `hex labs on history-stats` or in Settings › Labs."
+            "Dictation stats are a Labs feature and are off. Turn them on with `oolha labs on history-stats` or in Settings › Labs."
         ))
     }
 }
 
-/// Labs › Dictation stats' rollup for `hex history stats --json`. `hex
+/// Labs › Dictation stats' rollup for `oolha history stats --json`. `hex
 /// history stats` refuses while the lab is off, so the field is always there.
 fn yearly_output(history: &Path, now: u64) -> YearlyOutput {
     let usage = crate::history::usage::Usage::load(
@@ -520,7 +520,7 @@ fn yearly_output(history: &Path, now: u64) -> YearlyOutput {
     YearlyOutput::from(&usage)
 }
 
-/// `hex history stats`.
+/// `oolha history stats`.
 fn history_stats(since: Option<&str>, until: Option<&str>, json: bool) -> Result<()> {
     require_history_stats(crate::labs::history_stats())?;
     let root = crate::app_paths::support_dir()?;
@@ -584,7 +584,7 @@ fn stats_text(stats: &HistoryStats) -> String {
     text
 }
 
-/// Labs › Keep recordings for `hex history`, read from the saved settings:
+/// Labs › Keep recordings for `oolha history`, read from the saved settings:
 /// this command never applies them to the process, so the runtime switch
 /// (`crate::labs::keep_recordings`) can read off while the lab is on.
 fn keep_recordings(settings: &AppSettings) -> bool {
@@ -926,7 +926,7 @@ fn meetings_to(
     }
 }
 
-/// `hex meetings search --json`: the best `query.limit` matching passages.
+/// `oolha meetings search --json`: the best `query.limit` matching passages.
 fn search_json(
     matches: &SearchMatches,
     query: &SearchQuery,

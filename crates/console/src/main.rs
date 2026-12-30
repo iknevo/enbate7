@@ -3,7 +3,7 @@
 //! wait for a GUI program or capture its output. A terminal resolves `hex` to
 //! `hex.com` first (PATHEXT lists .COM before .EXE), and this runs `hex.exe`
 //! with the same arguments, standard handles, and console, waits for it, and
-//! exits with its code. Opening the app (`hex`, `hex app [--hidden]`) doesn't
+//! exits with its code. Opening the app (`hex`, `oolha app [--hidden]`) doesn't
 //! wait: the app stays resident, so the terminal returns once it starts, as
 //! it would for a GUI program.
 //!
@@ -33,7 +33,7 @@ fn main() {
     let hex = match std::env::current_exe().map(|path| locate(&path)) {
         Ok(Some(hex)) => hex,
         _ => {
-            eprintln!("hex: couldn't find hex.exe; reinstall Oolha");
+            eprintln!("oolha: couldn't find hex.exe; reinstall Oolha");
             std::process::exit(1);
         }
     };
@@ -49,7 +49,7 @@ fn main() {
     match result {
         Ok(code) => std::process::exit(code),
         Err(error) => {
-            eprintln!("hex: couldn't start {}: {error}", hex.display());
+            eprintln!("oolha: couldn't start {}: {error}", hex.display());
             std::process::exit(1);
         }
     }
@@ -59,7 +59,7 @@ fn main() {
 /// gives `hex.exe` inheritable copies of these standard handles as its own,
 /// but the originals (inheritable when a shell passed in a pipe) would reach
 /// `hex.exe` too, under values it never sees as standard handles, and from
-/// there the resident Oolha that `hex start` and `hex restart` open: the
+/// there the resident Oolha that `oolha start` and `oolha restart` open: the
 /// caller's pipe would stay open, and the shell reading it waiting, for as
 /// long as Oolha runs. So only the copies cross into `hex.exe`.
 #[cfg(windows)]
@@ -82,8 +82,8 @@ fn keep_standard_handles_to_hex_exe() {
     }
 }
 
-/// `hex`, `hex app`, or `hex app --hidden`: the resident app, not a command
-/// that finishes. A headless render (`hex app -- --snap …`) or `--help` does.
+/// `hex`, `oolha app`, or `oolha app --hidden`: the resident app, not a command
+/// that finishes. A headless render (`oolha app -- --snap …`) or `--help` does.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn opens_app(arguments: &[std::ffi::OsString]) -> bool {
     match arguments.split_first() {

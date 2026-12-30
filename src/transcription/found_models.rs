@@ -1,7 +1,7 @@
 //! Speech models already on this computer: GGUF files in the Hugging Face
 //! hub cache (`$HF_HUB_CACHE`, else `$HF_HOME/hub`, else
 //! `~/.cache/huggingface/hub`). A scan runs only when the model picker or
-//! onboarding's model step opens (or `hex model list`/`hex model status`
+//! onboarding's model step opens (or `oolha model list`/`oolha model status`
 //! runs), never in the background, and reads headers alone (`gguf_header`,
 //! the same checks as an import). Each file's result is kept per path, size,
 //! modification time, and file ID, so an unchanged file is never read twice.

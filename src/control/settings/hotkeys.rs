@@ -1,4 +1,4 @@
-//! Shortcut text for `hex settings`: reading and writing the modifier-plus-key
+//! Shortcut text for `oolha settings`: reading and writing the modifier-plus-key
 //! form, and why a bare special key still needs its Labs toggle.
 
 use crate::app_settings::{
@@ -45,22 +45,22 @@ fn cli_refusal_message(refusal: ShortcutRefusal) -> String {
         }
         ShortcutRefusal::BareErase => "add a modifier".into(),
         ShortcutRefusal::NeedsMouseShortcutsLab => {
-            "mouse buttons need Labs › Mouse shortcuts: hex labs on mouse-shortcuts".into()
+            "mouse buttons need Labs › Mouse shortcuts: oolha labs on mouse-shortcuts".into()
         }
         ShortcutRefusal::NeedsSectionKeyLab => {
-            "section needs Labs › § key alone: hex labs on section-key".into()
+            "section needs Labs › § key alone: oolha labs on section-key".into()
         }
         ShortcutRefusal::NeedsMicrophoneKeyLab => {
-            "the mic key needs Labs › Microphone key alone: hex labs on microphone-key".into()
+            "the mic key needs Labs › Microphone key alone: oolha labs on microphone-key".into()
         }
         ShortcutRefusal::MicrophoneKeyOnScreenshot => {
             "the mic key can't be the screenshot capture toolbar shortcut: macOS takes it before Oolha sees it".into()
         }
         ShortcutRefusal::NeedsNavigationKeyLab { key_name } => {
-            format!("{key_name} alone needs Labs › Special keys alone: hex labs on special-keys")
+            format!("{key_name} alone needs Labs › Special keys alone: oolha labs on special-keys")
         }
         ShortcutRefusal::NeedsSpecialKeysLab { key_name, .. } => {
-            format!("{key_name} needs Labs › Special keys alone: hex labs on special-keys")
+            format!("{key_name} needs Labs › Special keys alone: oolha labs on special-keys")
         }
         ShortcutRefusal::NeedsModifierForKey { key_name } => {
             format!("add a modifier, such as option+{key_name}")

@@ -81,7 +81,7 @@ struct Job {
     language: String,
     /// The clip, kept for History while Labs › Keep recordings is on.
     recording: Option<crate::history::Recording>,
-    /// `hex dictation stop --print`: the text goes here, never pasted.
+    /// `oolha dictation stop --print`: the text goes here, never pasted.
     print: Option<PrintReply>,
     /// The shortcut that started this capture: dictation, Dictate without
     /// processing, or Labs › Terminal paste.
@@ -193,7 +193,7 @@ pub(crate) fn run(
     // microphone opens only while a dictation records.
     let mut input = microphone_input(&settings, device);
     let mut release_while_idle = settings.release_microphone_while_idle;
-    // Stopping the service rings [`wake`]; a foreground `hex dictate` only
+    // Stopping the service rings [`wake`]; a foreground `oolha dictate` only
     // sees Ctrl-C's flag, so it keeps the short bound.
     let released_wait = if commands.connected() {
         RELEASED_WAIT
@@ -525,7 +525,7 @@ pub(crate) fn run(
                         Some(host) => host.control(action, &timeline),
                         None => crate::control::ControlReply::error(
                             "feature-off",
-                            "Annotate is off; turn it on with `hex settings set capture.enabled on`",
+                            "Annotate is off; turn it on with `oolha settings set capture.enabled on`",
                         ),
                     };
                     let _ = answer.send(report);
@@ -1472,17 +1472,17 @@ mod tests {
 
         let service = readiness_message("Yeti", "Alt+Space", &DesktopShortcuts::Commands, true);
         assert!(service.contains("No shortcut is bound"));
-        assert!(service.contains("`hex dictation start`"));
-        assert!(service.contains("`hex dictation stop`"));
-        assert!(service.contains("`hex dictation toggle`"));
+        assert!(service.contains("`oolha dictation start`"));
+        assert!(service.contains("`oolha dictation stop`"));
+        assert!(service.contains("`oolha dictation toggle`"));
         assert!(service.contains("desktop's keybindings"));
         assert!(!service.contains("Hold"));
 
         let foreground = readiness_message("Yeti", "Alt+Space", &DesktopShortcuts::Commands, false);
         assert!(foreground.contains("No shortcut is bound"));
         assert!(foreground.contains("can't receive `hex` commands"));
-        assert!(foreground.contains("run `hex start`"));
-        assert!(foreground.contains("`hex dictation toggle`"));
+        assert!(foreground.contains("run `oolha start`"));
+        assert!(foreground.contains("`oolha dictation toggle`"));
         assert!(!foreground.contains("Hold"));
     }
 

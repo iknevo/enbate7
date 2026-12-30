@@ -6,7 +6,7 @@
 //! open on the focused/main display with Oolha's own overlays excluded. While
 //! the Lab is off, no worker thread, `SCStream`, or display listener exists.
 //!
-//! `hex capture replay` exports the last 15 s into `<bundle>/recording.mp4`
+//! `oolha capture replay` exports the last 15 s into `<bundle>/recording.mp4`
 //! and feeds it through the normal Annotate bundle pipeline (`capture.json`,
 //! `scrawl.json`, keyframes, `contact-sheet.png`, clipboard copy, and router).
 //! Holding `capture.replay_hotkey` freezes the 15 s clip at the moment of the
@@ -369,7 +369,7 @@ impl Controller {
         }
     }
 
-    /// `hex capture replay`: enqueues a silent 15 s export onto `capture-finish`
+    /// `oolha capture replay`: enqueues a silent 15 s export onto `capture-finish`
     /// without blocking the `recognition` event-loop thread.
     pub fn export_cli(
         &mut self,
@@ -406,7 +406,7 @@ impl Controller {
             if !crate::labs::annotate_replay() {
                 return Err(ControlReply::error(
                     "feature-off",
-                    "Annotate last 15 seconds is off; turn it on with: hex labs on annotate-replay",
+                    "Annotate last 15 seconds is off; turn it on with: oolha labs on annotate-replay",
                 ));
             }
             if active_recording || self.narrating.is_some() {

@@ -1,4 +1,4 @@
-//! `hex annotate inspect|zoom|frames|skill`: reading a capture bundle for a
+//! `oolha annotate inspect|zoom|frames|skill`: reading a capture bundle for a
 //! coding agent. These run in this process on every OS — they only read files
 //! and decode the bundle's video — instead of over the running Oolha's control
 //! socket, and Labs › Agent tools for captures gates them.
@@ -8,9 +8,9 @@ use clap::Args;
 use super::fail;
 
 /// Why these commands refuse while the Labs feature is off, naming its switch.
-const LAB_OFF: &str = "Agent tools for captures is a Labs feature and is off. Turn it on with `hex labs on annotate-agent-tools` or in Settings › Labs.";
+const LAB_OFF: &str = "Agent tools for captures is a Labs feature and is off. Turn it on with `oolha labs on annotate-agent-tools` or in Settings › Labs.";
 
-/// What `hex annotate skill` prints, and what the Annotate pane's Agents
+/// What `oolha annotate skill` prints, and what the Annotate pane's Agents
 /// section writes into an agent's folder: the skill an agent installs.
 pub(crate) const SKILL: &str = include_str!("../../../skills/hex-annotate/SKILL.md");
 
@@ -74,22 +74,22 @@ pub(crate) struct Frames {
     json: bool,
 }
 
-/// `hex annotate inspect`.
+/// `oolha annotate inspect`.
 pub(super) fn inspect(args: Inspect) -> u8 {
     print_text(require_lab().and_then(|()| inspect_capture(&args)))
 }
 
-/// `hex annotate zoom`.
+/// `oolha annotate zoom`.
 pub(super) fn zoom(args: Zoom) -> u8 {
     print_text(require_lab().and_then(|()| zoom_capture(&args)))
 }
 
-/// `hex annotate frames`.
+/// `oolha annotate frames`.
 pub(super) fn frames(args: Frames) -> u8 {
     print_text(require_lab().and_then(|()| frames_capture(&args)))
 }
 
-/// `hex annotate skill`: the guide this Oolha ships (`skills/hex-annotate`).
+/// `oolha annotate skill`: the guide this Oolha ships (`skills/hex-annotate`).
 pub(super) fn skill() -> u8 {
     print_text(require_lab().map(|()| SKILL.to_owned()))
 }
@@ -275,7 +275,7 @@ mod tests {
     fn the_off_message_names_its_switch() {
         assert!(lab_check(true).is_ok());
         assert_eq!(lab_check(false), Err(LAB_OFF.into()));
-        assert!(LAB_OFF.contains("hex labs on annotate-agent-tools"));
+        assert!(LAB_OFF.contains("oolha labs on annotate-agent-tools"));
         assert!(LAB_OFF.contains("Settings › Labs"));
     }
 

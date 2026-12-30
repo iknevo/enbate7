@@ -1,6 +1,6 @@
 ---
 name: hex-annotate
-description: Read Oolha Annotate screen captures, where someone recorded their screen while talking, clicking, and drawing red marks on it. Use whenever a message names or attaches a .hexannotation or legacy .scrawl bundle, a capture’s summary.md, contact-sheet.png, or frames/, when the user says "look at my capture" or refers to something they just recorded or drew, or when you need `hex annotate` to inspect a capture, list its marks, zoom into a moment, or pull frames. It also applies when a message starts with a `[hex-annotate …]` header, or the older `[scrawl …]` header from earlier versions.
+description: Read Oolha Annotate screen captures, where someone recorded their screen while talking, clicking, and drawing red marks on it. Use whenever a message names or attaches a .hexannotation or legacy .scrawl bundle, a capture’s summary.md, contact-sheet.png, or frames/, when the user says "look at my capture" or refers to something they just recorded or drew, or when you need `oolha annotate` to inspect a capture, list its marks, zoom into a moment, or pull frames. It also applies when a message starts with a `[hex-annotate …]` header, or the older `[scrawl …]` header from earlier versions.
 license: MIT
 ---
 
@@ -10,16 +10,16 @@ Oolha's Annotate records someone's screen, their voice, clicks, and red ink, and
 packs the result into a `.hexannotation` package (or an older `.scrawl` bundle). They sent it to show you a
 problem instead of describing it, so the capture is the bug report. Read it
 closely before you answer, and don't ask them to explain again what the capture
-already shows. If something is unclear, look closer with `hex annotate zoom` first.
+already shows. If something is unclear, look closer with `oolha annotate zoom` first.
 
 ## The Labs switch
 
-`hex annotate inspect`, `zoom`, `frames`, and `skill` are behind **Labs › Agent
+`oolha annotate inspect`, `zoom`, `frames`, and `skill` are behind **Labs › Agent
 tools for captures** (`labs.annotate_agent_tools`), off by default. While it is
 off they refuse and say how to turn it on. Turn it on with:
 
 ```sh
-hex labs on annotate-agent-tools
+oolha labs on annotate-agent-tools
 ```
 
 or in Settings › Labs, under Annotate ("Agent tools for captures"). It writes
@@ -62,7 +62,7 @@ order (`✎① 0:06 …`, `✎② 0:09 …`); the image shows only the ink, so u
 Answer with the moments named the way the summary names them, as in
 "#3 (0:10)", so the person can find them.
 
-## hex annotate
+## oolha annotate
 
 `inspect`, `zoom`, and `frames` take the bundle as their first argument: a
 bundle name (`1792933491953-….hexannotation` or `1792933491953.scrawl`, extension optional), a path, or `latest`
@@ -70,16 +70,16 @@ bundle name (`1792933491953-….hexannotation` or `1792933491953.scrawl`, extens
 no argument.
 
 ```sh
-hex annotate inspect <capture>             # summary.md
-hex annotate inspect <capture> --marks     # one line per mark
-hex annotate inspect <capture> --json      # annotation.json (or scrawl.json), pretty
-hex annotate zoom <capture> --at 0:21      # a sheet of frames around a moment
-hex annotate zoom <capture> --at "the width changes"   # …or a phrase from it
-hex annotate zoom <capture> --mark 2       # …or one mark, drawn whole
-hex annotate zoom <capture> --mark 1 --frame 4         # ✎① of keyframe #4
-hex annotate frames <capture> --from 0:04 --to 0:06 --fps 4
-hex annotate zoom <capture> --at 0:21 --json             # zoom or frames as JSON
-hex annotate skill                         # this guide, from the installed Oolha
+oolha annotate inspect <capture>             # summary.md
+oolha annotate inspect <capture> --marks     # one line per mark
+oolha annotate inspect <capture> --json      # annotation.json (or scrawl.json), pretty
+oolha annotate zoom <capture> --at 0:21      # a sheet of frames around a moment
+oolha annotate zoom <capture> --at "the width changes"   # …or a phrase from it
+oolha annotate zoom <capture> --mark 2       # …or one mark, drawn whole
+oolha annotate zoom <capture> --mark 1 --frame 4         # ✎① of keyframe #4
+oolha annotate frames <capture> --from 0:04 --to 0:06 --fps 4
+oolha annotate zoom <capture> --at 0:21 --json             # zoom or frames as JSON
+oolha annotate skill                         # this guide, from the installed Oolha
 ```
 
 ### inspect --marks
@@ -152,12 +152,12 @@ and audio after a while.
 ## Where captures go
 
 Oolha routes a finished capture to an OpenCode session from what it can see, and
-`hex annotate route` explains that decision without sending anything:
+`oolha annotate route` explains that decision without sending anything:
 
 ```sh
-hex annotate route latest
-hex annotate route --url http://myapp.localhost:1355/board   # no capture needed
-hex annotate route --url http://myapp.localhost:1355/board --json
+oolha annotate route latest
+oolha annotate route --url http://myapp.localhost:1355/board   # no capture needed
+oolha annotate route --url http://myapp.localhost:1355/board --json
 ```
 
 Read the output top to bottom. `URL` is the page; `Proxy` names a local dev
@@ -174,7 +174,7 @@ was weighed and why.
   content="ses_…">` or a `.opencode-session` file in the folder it serves.
 - `portless` and Nexus put every app behind one proxy port; Oolha reads their
   `routes.json` to find the app behind the page, and ignores a stale process.
-- If a capture went to the wrong session, run `hex annotate route latest`,
+- If a capture went to the wrong session, run `oolha annotate route latest`,
   fix the page marker or add an `Always…` rule, then record again. Routing
   never rewrites a capture.
 

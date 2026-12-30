@@ -806,7 +806,7 @@ pub(super) fn send_why(error: &str, agent_host: bool) -> String {
     }
 }
 
-/// A delivery as a sentence for `hex capture send`.
+/// A delivery as a sentence for `oolha capture send`.
 pub(super) fn describe(delivery: &RouteDelivery) -> String {
     match delivery {
         RouteDelivery::Sending { to } => format!("Sending to {to}"),

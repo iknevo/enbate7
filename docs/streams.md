@@ -267,7 +267,7 @@ data: {"type":"meeting.finished","id":"1730700000000-4242"}
 ```
 
 Only the id is sent: no title, path, transcript, or audio. Read the rest with
-`hex meetings show <id>` (or `hex mcp`). One subscriber at a time; a
+`oolha meetings show <id>` (or `oolha mcp`). One subscriber at a time; a
 second answers `409 subscriber-busy`. Nothing is queued while nobody listens,
 so a client that reconnects should list meetings to catch up. A meeting whose
 final transcript fails sends nothing, and neither does a meeting that finishes
@@ -301,7 +301,7 @@ meeting Oolha quits while recording sends no ending; its `finished` comes from
 the next launch's final pass. These are hints like `finished`, so the
 catch-up below still applies. As
 with `finished`, only the id is sent: no title, path, error text, transcript,
-or audio. `hex status --json` names the recording or stopping meeting as
+or audio. `oolha status --json` names the recording or stopping meeting as
 `meeting.id`, and with the lab on also the transcribing one (see
 [`cli.md`](cli.md)).
 
@@ -313,11 +313,11 @@ meetings folder as the record and the event as a hint to look now:
 1. Keep a cursor: the end time (`timestamp_ms + duration_ms`, Unix ms) of the
    newest meeting you've handled, and the ids you've handled near it.
 2. On start or reconnect, subscribe to `GET /meetings/events` first, then run
-   `hex meetings list --since <cursor> --limit 200 --json` (or MCP's
+   `oolha meetings list --since <cursor> --limit 200 --json` (or MCP's
    `list_meetings` with `since`). Subscribing first means a meeting that
    finishes while you list still arrives as an event.
 3. A meeting is finished when its `status` is `complete` and its
-   `transcript_source` is `final`; read it with `hex meetings show <id> --json`.
+   `transcript_source` is `final`; read it with `oolha meetings show <id> --json`.
    Leave the cursor before any meeting that is still `recording`,
    `transcribing`, or `interrupted`, so the next list sees it again.
 4. Delivery is at least once: the same id can come from the list and the
@@ -341,7 +341,7 @@ Limits:
 Final-transcript readiness is separate from notes. The event and `complete`
 mean the transcript and Markdown are written; notes (Apple Intelligence, or
 OpenCode with Summarize with OpenCode) are written after that, may fail, and
-can be regenerated later. Read them from `notes` in `hex meetings show <id>
+can be regenerated later. Read them from `notes` in `oolha meetings show <id>
 --json` (`null` until written; `generated_at_ms` changes when they're
 rewritten). Subscribing, listing, and showing are read-only: they run no
 command, upload nothing, and write nothing.
@@ -371,7 +371,7 @@ this recording). `stale` means no buffer for over 300 ms: the source stopped
 delivering, not a quiet room. `muted` is Labs › Mute the microphone while
 recording (the microphone then carries zeros); `warning` is
 `"digital_silence"` while the microphone delivers only exact zeros. With the
-same lab, `hex status --json`'s `meeting` adds
+same lab, `oolha status --json`'s `meeting` adds
 `"transcription": {"transcribed_ms", "total_ms"}` while it reads
 `transcribing`: the audio the final transcript has covered, out of the tracks
 it reads again after the stop (none when the live transcript kept up, so the

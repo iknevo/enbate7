@@ -252,7 +252,7 @@ pub(crate) fn out_of_memory_fallback() -> Option<Failure> {
 
 /// This launch registered the CPU alone because the GPU crashed twice
 /// starting for transcription (Windows' `gpu-start.pending`, #662). Only that
-/// process knows: Settings and `hex status` read it here.
+/// process knows: Settings and `oolha status` read it here.
 static CRASH_FALLBACK: AtomicBool = AtomicBool::new(false);
 
 /// Records that this launch runs the CPU because the GPU crashed twice

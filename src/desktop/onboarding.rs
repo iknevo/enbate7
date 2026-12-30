@@ -1185,7 +1185,7 @@ pub fn setup_settled(status: SetupStatus, model_installed: bool) -> bool {
 /// Whether a macOS launch can proceed: every permission and a model whose
 /// file is here, even while its pinned check is pending. The macOS loader
 /// uses the installed file as it is, so recognition must not wait for the
-/// check that only Settings and `hex model use` run.
+/// check that only Settings and `oolha model use` run.
 pub fn launch_ready(selection: &TranscriptionSelection) -> bool {
     setup_settled(status(selection), model_installed(selection))
 }
@@ -1324,7 +1324,7 @@ fn relaunch_arguments(
 /// `open --env` arguments for every `HEX_*` variable in `vars`
 /// (HEX_RETAIN_DICTATION_AUDIO, HEX_ENABLE_LLM, HEX_EXPERIMENTAL_MIC, …), sorted.
 /// LaunchServices starts apps without the caller's environment, so a
-/// relaunch or `hex start` passes these explicitly. Values go only to
+/// relaunch or `oolha start` passes these explicitly. Values go only to
 /// `open`'s arguments; never log them.
 #[cfg(target_os = "macos")]
 pub fn open_env_arguments(

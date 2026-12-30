@@ -263,7 +263,7 @@ fn letters_fold_accents_and_ligatures() {
     assert_eq!(letters("TypeGPU-2"), "typegpu2");
 }
 
-/// Re-spells a `hex benchmark-transcription` JSONL's clip transcripts with
+/// Re-spells a `oolha benchmark-transcription` JSONL's clip transcripts with
 /// the manifest's vocabulary, as a model without its own biasing would get
 /// them: `HEX_SOUND_ALIKE_EVAL=<manifest>:<in.jsonl>:<out.jsonl>`. Score both
 /// files with `scripts/vocabulary-eval.py score`.

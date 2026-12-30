@@ -26,7 +26,7 @@ use super::{Job, JobTranscript};
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum OutputKind {
     Dictation,
-    /// A dictation printed by `hex dictation stop --print`.
+    /// A dictation printed by `oolha dictation stop --print`.
     Printed,
     PasteLast,
     TypedText,

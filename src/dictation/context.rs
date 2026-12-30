@@ -60,7 +60,7 @@ pub struct ContextSnapshot {
 /// The page refresh one capture owes. A shortcut's press starts it
 /// provisionally: a chord discards it without reading the browser, and only
 /// a capture that becomes real asks for one page read, whose finish then
-/// waits on it. A `hex dictation start` has no hold to judge and asks at once.
+/// waits on it. A `oolha dictation start` has no hold to judge and asks at once.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 #[derive(Debug, Default)]
 pub(crate) struct CaptureRefresh {

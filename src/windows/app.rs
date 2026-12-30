@@ -190,7 +190,7 @@ impl AppInstance {
                 SetEvent(event);
             }
         } else {
-            // A hidden launch (`hex start`, `hex restart`, a login launch)
+            // A hidden launch (`oolha start`, `oolha restart`, a login launch)
             // only yields, so nothing else records that it came and went:
             // say why here, or a lost relaunch leaves no trace at all.
             tracing::info!("Oolha is already running; this hidden launch exits");
