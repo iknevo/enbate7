@@ -14,6 +14,10 @@ on:
         description: The "Build Oolha" run with the Linux app
         required: false
         type: string
+      openings:
+        description: Instead of installing the Windows app, open it this many times on each of three computers, until it crashes
+        required: false
+        type: string
 
 permissions:
   actions: read
@@ -22,7 +26,7 @@ permissions:
 jobs:
   windows:
     name: Windows
-    if: inputs.windows != ''
+    if: inputs.windows != '' && inputs.openings == ''
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -96,6 +100,61 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Oolha-windows-crash
+          path: crash
+          if-no-files-found: ignore
+          retention-days: 7
+
+  openings:
+    name: Open on Windows (${{ matrix.computer }})
+    if: inputs.windows != '' && inputs.openings != ''
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        computer: [1, 2, 3]
+    steps:
+      - name: Get the finished build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download ${{ inputs.windows }} -R ${{ github.repository }} -n Oolha-windows-x64 -D dist
+      - name: Open it as if for the first time, again and again
+        shell: powershell
+        env:
+          OPENINGS: ${{ inputs.openings }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dumps = New-Item -ItemType Directory crash
+          $keep = New-Item -Force 'HKLM:/SOFTWARE/Microsoft/Windows/Windows Error Reporting/LocalDumps/Oolha.exe'
+          $keep | New-ItemProperty -Name DumpFolder -PropertyType ExpandString -Value $dumps.FullName | Out-Null
+          $keep | New-ItemProperty -Name DumpType -PropertyType DWord -Value 1 | Out-Null
+          $program = (Get-ChildItem dist -Recurse -Filter Oolha.exe | Select-Object -First 1).FullName
+          $data = "$env:LOCALAPPDATA/oolha"
+          foreach ($opening in 1..[int]$env:OPENINGS) {
+            $began = Get-Date
+            $opened = Start-Process $program -PassThru
+            $opened.Handle | Out-Null
+            if ($opened.WaitForExit(5000)) {
+              Write-Host ('Opening {0} ended after {1:N2} seconds with 0x{2:X8}' -f $opening, ($opened.ExitTime - $began).TotalSeconds, $opened.ExitCode)
+              Start-Sleep 10
+              Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $began } -ErrorAction SilentlyContinue |
+                Where-Object { $_.ProviderName -in 'Application Error', 'Windows Error Reporting' } |
+                Format-List TimeCreated, ProviderName, Id, Message | Out-String -Width 400 | Write-Host
+              Get-ChildItem crash | Format-Table Name, Length | Out-String | Write-Host
+              Get-ChildItem "$data/logs" -Filter *.log | ForEach-Object { Get-Content $_.FullName -Tail 60 }
+              throw "Oolha did not stay open, at opening $opening"
+            }
+            Stop-Process $opened.Id -Force
+            $opened.WaitForExit()
+            Start-Sleep -Milliseconds 300
+            Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue
+          }
+          Write-Host "Opened $env:OPENINGS times without a crash"
+      - name: Keep the crash dump
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Oolha-windows-crash-${{ matrix.computer }}
           path: crash
           if-no-files-found: ignore
           retention-days: 7
