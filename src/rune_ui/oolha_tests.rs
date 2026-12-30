@@ -95,19 +95,19 @@ fn oolha_fixes_a_word_from_a_dictation() {
     press(&mut rt, "fix-written/words#link-5");
     help(&rt, "Excel today");
     press(&mut rt, "fix-heard/words#link-2");
-    help(&rt, "استرسل");
+    help(&rt, "فيجما");
     press(&mut rt, "fix-written/words#link-4");
     help(&rt, "Excel");
-    typed(&mut rt, "Estarsel");
+    typed(&mut rt, "Figma");
     settle(&mut rt);
     tap(&mut rt, "fix-note");
-    typed(&mut rt, "a dictation app");
+    typed(&mut rt, "a design app");
     settle(&mut rt);
     tap(&mut rt, "fix-save");
     assert!(!rt.state.is_modal(Modal::FixWord));
     assert_eq!(
         written(&rt),
-        "I want to try Estarsel today, then send the report to Karim."
+        "I want to try Figma today, then send the report to Karim."
     );
     let saved = rt.state.settings.vocabulary.last().unwrap().clone();
     assert_eq!(
@@ -116,7 +116,7 @@ fn oolha_fixes_a_word_from_a_dictation() {
             saved.sounds_like.join(","),
             saved.note.as_str()
         ),
-        ("Estarsel", "Excel".into(), "a dictation app")
+        ("Figma", "Excel".into(), "a design app")
     );
     // The other sheet's copy has it too, so its next save keeps it.
     assert_eq!(rt.state.vocabulary.project(), rt.state.settings.vocabulary);
@@ -124,19 +124,14 @@ fn oolha_fixes_a_word_from_a_dictation() {
     // The word again shows what was saved, to change.
     press(&mut rt, "final#link-4");
     let shown = texts(&rt);
-    assert!(
-        shown.iter().any(|text| text == "a dictation app"),
-        "{shown:?}"
-    );
+    assert!(shown.iter().any(|text| text == "a design app"), "{shown:?}");
     tap(&mut rt, "fix-cancel");
 
     // The Words tab lists it with its note, and edits and removes it.
     tap(&mut rt, "history-tab-words");
     let shown = texts(&rt);
     assert!(
-        shown
-            .iter()
-            .any(|t| t == "a dictation app · Heard as Excel"),
+        shown.iter().any(|t| t == "a design app · Heard as Excel"),
         "{shown:?}"
     );
     assert!(
@@ -248,18 +243,15 @@ fn oolha_fixes_a_word_from_an_annotation() {
     rt.pointer_up(x, y);
     settle(&mut rt);
     assert!(rt.state.is_modal(Modal::FixWord));
-    typed(&mut rt, "Estarsel");
+    typed(&mut rt, "Figma");
     settle(&mut rt);
     tap(&mut rt, "fix-save");
     let words = &rt.state.captures.annotation(4).unwrap().words;
-    assert_eq!(
-        words,
-        "This button is too big, make it smaller in Estarsel."
-    );
+    assert_eq!(words, "This button is too big, make it smaller in Figma.");
     let saved = rt.state.settings.vocabulary.last().unwrap();
     assert_eq!(
         (saved.term.as_str(), saved.sounds_like.as_slice()),
-        ("Estarsel", &["Excel".to_owned()][..])
+        ("Figma", &["Excel".to_owned()][..])
     );
 }
 

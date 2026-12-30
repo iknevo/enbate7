@@ -1045,25 +1045,25 @@ mod tests {
         };
         let mut list = vec![entry("Hex", &["hacks", "excel"], "")];
         // The spelling moves to the word it was just said to be.
-        fix(&mut list, "Excel", " Estarsel ", "a dictation\napp").unwrap();
+        fix(&mut list, "Excel", " Figma ", "a design\napp").unwrap();
         assert_eq!(
             list,
             [
                 entry("Hex", &["hacks"], ""),
-                entry("Estarsel", &["Excel"], "a dictation app"),
+                entry("Figma", &["Excel"], "a design app"),
             ]
         );
-        assert_eq!(known(&list, "EXCEL").unwrap().term, "Estarsel");
+        assert_eq!(known(&list, "EXCEL").unwrap().term, "Figma");
         assert_eq!(known(&list, "hex").unwrap().term, "Hex");
         assert!(known(&list, "tea").is_none());
         // Fixing a saved word renames it; fixing only its case keeps it.
-        fix(&mut list, "Estarsel", "Astarsel", "an app").unwrap();
+        fix(&mut list, "Figma", "Figjam", "an app").unwrap();
         fix(&mut list, "hex", "HEX", "").unwrap();
         assert_eq!(
             list,
             [
                 entry("HEX", &["hacks"], ""),
-                entry("Astarsel", &["Estarsel", "Excel"], "an app"),
+                entry("Figjam", &["Figma", "Excel"], "an app"),
             ]
         );
         let before = list.clone();
@@ -1092,9 +1092,9 @@ mod tests {
     fn only_words_without_a_note_change_everywhere() {
         let entries = [
             VocabularyEntry {
-                term: "Estarsel".into(),
+                term: "Figma".into(),
                 sounds_like: vec!["excel".into()],
-                note: "a dictation app".into(),
+                note: "a design app".into(),
             },
             VocabularyEntry {
                 term: "Oolha".into(),

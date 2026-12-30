@@ -145,15 +145,15 @@ fn detail(ui: &Ui, p: Paint, id: u64) -> El {
     let body = col()
         .key("detail-body")
         .gap(20.0)
-        .child(field("word-term", "Word", "e.g. Estarsel", Field::Term))
+        .child(field("word-term", "Word", "The right word", Field::Term))
         .child(
-            field("word-note", "Note", "What it is", Field::Note).child(about(
+            field("word-note", "Note", "What it is, like a person or an app", Field::Note).child(about(
                 "about",
                 "With a note, it changes only where the sentence fits the note. Without one, it always changes.",
             )),
         )
         .child(
-            field("word-heard", "Heard as", "e.g. Excel", Field::Heard)
+            field("word-heard", "Heard as", "The wrong word", Field::Heard)
                 .child(about("about", "Put a comma between them if there are several.")),
         );
     let remove = ld::ghost_icon(

@@ -391,7 +391,7 @@ pub(in crate::rune_ui) fn modal(ui: &Ui, p: Paint) -> Option<[El; 2]> {
             "It should be",
             TextInput::new(&fix.to)
                 .label("It should be")
-                .placeholder("e.g. Estarsel")
+                .placeholder("The right word")
                 .width(None)
                 .on_edit(|ui: &mut Ui| field_of(ui, false))
                 .on_submit(|ui: &mut Ui, _| save(ui))
@@ -403,7 +403,7 @@ pub(in crate::rune_ui) fn modal(ui: &Ui, p: Paint) -> Option<[El; 2]> {
             "Note (optional)",
             TextInput::new(&fix.note)
                 .label("Note")
-                .placeholder("e.g. a dictation app for Mac")
+                .placeholder("What it is, like a person or an app")
                 .width(None)
                 .on_edit(|ui: &mut Ui| field_of(ui, true))
                 .on_submit(|ui: &mut Ui, _| save(ui))
@@ -473,14 +473,14 @@ pub(in crate::rune_ui) fn fixture(ui: &mut Ui) {
         ui.captures.entries.retain_mut(|entry| match entry {
             Listed::Annotated(annotation) => {
                 annotation.words = "This button is too big, make it smaller in Excel.".into();
-                annotation.heard = Some("الزرار ده كبير أوي، صغره في استرسل".into());
+                annotation.heard = Some("الزرار ده كبير أوي، صغره في فيجما".into());
                 true
             }
             Listed::Saved(_) => false,
         });
     }
     if let Some(entry) = ui.history.entries.iter_mut().find(|entry| entry.id == 2) {
-        entry.raw_text = "عايز أجرب استرسل النهارده وبعدين أبعت الـ report لكريم".into();
+        entry.raw_text = "عايز أجرب فيجما النهارده وبعدين أبعت الـ report لكريم".into();
         entry.final_text = "I want to try Excel today, then send the report to Karim.".into();
     }
     ui.settings.vocabulary = vec![
@@ -514,7 +514,7 @@ mod tests {
             read("Open “Excel”, don't — run feature/login-page."),
             ["Open", "Excel", "don't", "run", "feature/login-page"]
         );
-        assert_eq!(read("ليه، استرسل؟"), ["ليه", "استرسل"]);
+        assert_eq!(read("ليه، فيجما؟"), ["ليه", "فيجما"]);
         assert!(read(" … ").is_empty());
         assert_eq!(
             phrase("send it, to  Star Cell.", 3, 4).unwrap(),
@@ -526,12 +526,12 @@ mod tests {
     #[test]
     fn a_fix_changes_whole_words_only() {
         assert_eq!(
-            replaced("Excel, excel! Excellent (EXCEL)", "excel", "Estarsel"),
-            "Estarsel, Estarsel! Excellent (Estarsel)"
+            replaced("Excel, excel! Excellent (EXCEL)", "excel", "Figma"),
+            "Figma, Figma! Excellent (Figma)"
         );
         assert_eq!(
-            replaced("open star cell and star", "star cell", "Estarsel"),
-            "open Estarsel and star"
+            replaced("open star cell and star", "star cell", "Figma"),
+            "open Figma and star"
         );
         assert_eq!(replaced("nothing", "excel", "x"), "nothing");
     }
