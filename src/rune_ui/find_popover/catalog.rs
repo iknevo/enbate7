@@ -500,6 +500,16 @@ fn output(ui: &Ui, c: &mut Catalog) {
         "Removes ums and repeats, and writes numbers, emails, and links as text",
     ))
     .keywords("filler words ums cleanup format numbers emails");
+    if ui.pared_down && ui.records_shortcuts() {
+        c.add(
+            o,
+            "raw-dictation",
+            Some(tr("Without processing")),
+            tr_both("Dictate without processing"),
+        )
+        .about("Pastes your words as you said them, not in English")
+        .keywords("raw as spoken arabic no translation shortcut hotkey");
+    }
     if general::chinese::shown(ui) {
         c.add(
             o,

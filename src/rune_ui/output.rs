@@ -26,6 +26,7 @@ use crate::dictation::text_replacements::ReplacementSet;
 mod cleanup;
 pub(super) mod english;
 mod examples;
+pub(super) mod spoken;
 
 /// The narrowest the agent card's lead (spark and copy) gets before its
 /// actions wrap below it.
@@ -70,6 +71,8 @@ pub(super) struct OutputPane {
     pub(super) examples: examples::Moment,
     /// The order they show in.
     pub(super) order: examples::Order,
+    /// The keys Dictate without processing had when it was last turned off.
+    spoken_keys: Option<crate::app_settings::HotkeyBinding>,
     /// Oolha's English section shows.
     pub(super) english: bool,
 }
@@ -238,7 +241,11 @@ pub(super) fn pane(ui: &Ui, p: Paint, reduced: bool, layer: &mut Vec<El>) -> El 
         content = content.child(some_apps(ui, p, &processing.modes));
     }
     if ui.records_shortcuts() {
-        content = content.child(without_processing(ui, p));
+        content = content.child(if ui.pared_down {
+            spoken::spoken(ui, p)
+        } else {
+            without_processing(ui, p)
+        });
     }
     super::settings_body(p, "output-scroll", content)
 }

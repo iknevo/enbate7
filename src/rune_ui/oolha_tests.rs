@@ -363,3 +363,62 @@ fn oolhas_pages_show_nothing_from_labs_or_meetings() {
         }
     }
 }
+
+/// Dictate without processing is a switch: on gives it keys no other
+/// shortcut uses, shows them, and off and on again keeps the person's own.
+#[cfg(target_os = "macos")]
+#[test]
+fn dictate_without_processing_turns_on_with_keys_and_off_again() {
+    use crate::app_settings::{HotkeyBinding, HotkeyKey, HotkeyModifiers, ModifierSide};
+    let either = Some(ModifierSide::Either);
+    let mut rt = runtime("output-english");
+    rt.state.pared_down = true;
+    rt.state.settings.dictation_hotkey = HotkeyBinding {
+        modifiers: HotkeyModifiers {
+            option: either,
+            ..Default::default()
+        },
+        key: Some(HotkeyKey {
+            code: 10,
+            label: "§".into(),
+        }),
+    };
+    rt.update(|_, _| {});
+    settle(&mut rt);
+    let caps = |rt: &Runtime<Ui>| {
+        let keys = rt.state.settings.raw_dictation_hotkey.as_ref();
+        keys.map(HotkeyBinding::keycaps)
+    };
+    assert_eq!(caps(&rt), None);
+    assert!(!texts(&rt).iter().any(|t| t == "Shortcut"));
+
+    tap(&mut rt, "raw-dictation");
+    settle(&mut rt);
+    assert_eq!(caps(&rt).unwrap(), ["⌥", "⇧", "§"]);
+    assert!(texts(&rt).iter().any(|t| t == "Shortcut"));
+    let dictation = rt.state.settings.dictation_hotkey.clone();
+    let raw = rt.state.settings.raw_dictation_hotkey.clone().unwrap();
+    assert!(!raw.overlaps(&dictation), "each starts its own dictation");
+
+    // Its own keys survive a trip through off.
+    let mut own = raw.clone();
+    own.key = Some(HotkeyKey {
+        code: 11,
+        label: "B".into(),
+    });
+    rt.state.settings.raw_dictation_hotkey = Some(own.clone());
+    tap(&mut rt, "raw-dictation");
+    settle(&mut rt);
+    assert_eq!(caps(&rt), None);
+    tap(&mut rt, "raw-dictation");
+    settle(&mut rt);
+    assert_eq!(rt.state.settings.raw_dictation_hotkey, Some(own));
+
+    // A dictation shortcut without a key still gets a full one here.
+    rt.state.settings.raw_dictation_hotkey = None;
+    rt.state.output = Default::default();
+    rt.state.settings.dictation_hotkey.key = None;
+    tap(&mut rt, "raw-dictation");
+    settle(&mut rt);
+    assert_eq!(caps(&rt).unwrap(), ["⌥", "⇧", "D"]);
+}

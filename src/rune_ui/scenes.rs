@@ -309,6 +309,11 @@ pub(super) const SCENES: &[Scene] = &[
         *ui = portal_fixture();
         output::english::fixture(ui);
     }),
+    ("output-spoken", |ui| {
+        *ui = mac_fixture();
+        output::english::fixture(ui);
+        output::spoken::fixture(ui);
+    }),
     ("output-english-models", |ui| {
         *ui = portal_fixture();
         output::english::fixture(ui);
