@@ -15,7 +15,7 @@ const HEARD: &str = "heard.json";
 /// Writes the annotation at `bundle` in English, when dictations are too.
 pub(super) fn write(bundle: &Path) {
     let profiles = crate::dictation::config::dictation_profiles();
-    if !crate::app_paths::is_macos_test_build() || !profiles.rewrites_by_default() {
+    if !crate::app_paths::is_oolha() || !profiles.rewrites_by_default() {
         return;
     }
     if let Err(error) = write_with(bundle, |parts| profiles.rewrite_parts(parts)) {

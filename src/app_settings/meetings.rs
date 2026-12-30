@@ -439,7 +439,7 @@ impl MeetingSettings {
     /// otherwise once turned on, and never under a managed lock or in Oolha,
     /// which has no Meetings.
     pub fn available(&self) -> bool {
-        !crate::app_paths::is_macos_test_build()
+        !crate::app_paths::is_oolha()
             && !crate::policy::Policy::current().locks(crate::policy::Lock::Meetings)
             && (crate::DEVELOPER_FEATURES_ENABLED || self.enabled)
     }

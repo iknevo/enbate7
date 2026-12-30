@@ -147,7 +147,7 @@ impl HistoryPane {
                 .is_none()
                 .then(|| tr("History could not be loaded.").to_string()),
             store,
-            words: crate::app_paths::is_macos_test_build(),
+            words: crate::app_paths::is_oolha(),
             typing_wpm: crate::app_settings::DEFAULT_TYPING_WPM,
             ..Self::default()
         }

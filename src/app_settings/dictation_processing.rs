@@ -91,7 +91,7 @@ fn is_zero(words: &u32) -> bool {
 impl Default for DictationPostProcessing {
     /// Oolha writes English with Claude Code unless told otherwise.
     fn default() -> Self {
-        if crate::app_paths::is_macos_test_build() {
+        if crate::app_paths::is_oolha() {
             Self::oolha_english()
         } else {
             Self::hex_off()

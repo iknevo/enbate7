@@ -465,7 +465,7 @@ pub(crate) fn fixed_window() -> rune::WindowOptions {
 
 fn spec() -> AppSpec<Ui> {
     AppSpec {
-        title: if crate::app_paths::is_macos_test_build() {
+        title: if crate::app_paths::is_oolha() {
             "Oolha"
         } else {
             "Hex"
@@ -743,7 +743,7 @@ impl Ui {
             find: Default::default(),
             shortcuts: Default::default(),
             advanced: Vec::new(),
-            pared_down: crate::app_paths::is_macos_test_build(),
+            pared_down: crate::app_paths::is_oolha(),
             labs_open: false,
             #[cfg(hex_capture)]
             capture_folds: capture::Folds::default(),

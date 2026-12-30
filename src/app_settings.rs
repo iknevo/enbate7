@@ -627,7 +627,7 @@ impl KeyboardModelChoice {
 fn default_transcription() -> TranscriptionSelection {
     // Oolha is made for Egyptian Arabic mixed with English, whatever language
     // the Mac is in.
-    if crate::app_paths::is_macos_test_build() {
+    if crate::app_paths::is_oolha() {
         return crate::transcription::models::recommended_selection("ar");
     }
     crate::transcription::models::recommended_selection(&crate::desktop::i18n::preferred_language())
@@ -1088,7 +1088,7 @@ impl AppSettings {
         }
         self.migrate_screenshot_defaults();
         if !self.has_migration(OOLHA_ENGLISH_MIGRATION) {
-            if crate::app_paths::is_macos_test_build() {
+            if crate::app_paths::is_oolha() {
                 self.dictation_processing
                     .default_mode
                     .post_processing

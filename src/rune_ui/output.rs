@@ -82,7 +82,7 @@ impl OutputPane {
     pub(super) fn shuffled() -> Self {
         Self {
             order: examples::Order::shuffled(),
-            english: crate::app_paths::is_macos_test_build(),
+            english: crate::app_paths::is_oolha(),
             ..Self::default()
         }
     }

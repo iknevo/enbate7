@@ -40,7 +40,7 @@ pub(super) fn start(output: Output) -> u8 {
     }
     let arguments = open_arguments(
         installed_bundle().as_deref(),
-        crate::app_paths::is_macos_test_build(),
+        crate::app_paths::is_oolha(),
         std::env::vars_os(),
     );
     match std::process::Command::new("/usr/bin/open")

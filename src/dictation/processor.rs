@@ -268,7 +268,7 @@ impl Profile {
             }
         }
         profile.skip_under_words = settings.skip_under_words;
-        if crate::app_paths::is_macos_test_build() && settings.claude_backup {
+        if crate::app_paths::is_oolha() && settings.claude_backup {
             profile.backup = Some(crate::dictation::claude_code::default_model());
         }
         profile.deadline(Duration::from_secs(settings.deadline_seconds.max(1)))
@@ -854,7 +854,7 @@ impl Profiles {
             },
         );
         let text = text.map(|text| {
-            if crate::app_paths::is_macos_test_build() {
+            if crate::app_paths::is_oolha() {
                 crate::dictation::vocabulary::correct_rewrite(&text, &vocabulary)
             } else {
                 text
@@ -1297,7 +1297,7 @@ fn ranked_candidates_for(
 /// says to update it.
 pub fn load_model_catalog() -> Result<Option<ModelCatalog>> {
     let opencode = load_opencode_catalog();
-    if crate::app_paths::is_macos_test_build() {
+    if crate::app_paths::is_oolha() {
         with_claude_code(opencode, crate::dictation::claude_code::choices())
     } else {
         opencode
@@ -1589,8 +1589,7 @@ fn generate_cancellable(
     cancelled: &AtomicBool,
 ) -> Result<Generated> {
     if let Some(model) = model.filter(|model| {
-        crate::app_paths::is_macos_test_build()
-            && model.provider == crate::dictation::claude_code::PROVIDER
+        crate::app_paths::is_oolha() && model.provider == crate::dictation::claude_code::PROVIDER
     }) {
         let text = crate::dictation::claude_code::generate(prompt, &model.id, deadline, cancelled)?;
         return Ok(Generated {

@@ -154,7 +154,7 @@ pub(crate) fn hex_meter(p: Paint, key: &str, size: f32, progress: f32, closed: f
 /// The app's own small mark, as its menu bar icon: Oolha's qaf, or Hex's
 /// closed hexagon.
 pub(crate) fn app_mark(p: Paint, key: &str, size: f32) -> El {
-    if !crate::app_paths::is_macos_test_build() {
+    if !crate::app_paths::is_oolha() {
         return hex_meter(p, key, size, 1.0, 1.0);
     }
     canvas(oolha_logo(size, 0.0, |_| (1.0, 1.0), p.text()))
@@ -252,7 +252,7 @@ pub(crate) fn hex_logo(
         (1.0 + TRAVEL[i] * (1.0 - settle(t)), shown)
     };
 
-    if crate::app_paths::is_macos_test_build() {
+    if crate::app_paths::is_oolha() {
         return canvas(oolha_logo(size, pad, stage, p.text()))
             .key(key)
             .size(total, total)
@@ -337,7 +337,7 @@ fn oolha_logo(size: f32, pad: f32, stage: impl Fn(usize) -> (f32, f32), ink: run
 fn meter_shape(p: Paint, size: f32, progress: f32, closed: f32) -> Shape {
     let spec = ACTIVE_GLYPH;
     let w = spec.stroke_width(size);
-    let poly = if crate::app_paths::is_macos_test_build() {
+    let poly = if crate::app_paths::is_oolha() {
         ring_poly(size)
     } else {
         spec.poly(size, 1.0)

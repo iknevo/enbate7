@@ -12,20 +12,16 @@ pub fn is_local_build() -> bool {
     option_env!("HEX_LOCAL_BUILD") == Some("1")
 }
 
-/// Whether this is a macOS Oolha build (`HEX_TEST_BUILD=1`), which
-/// keeps its data, settings, and user config apart from the installed Hex.
-pub fn is_macos_test_build() -> bool {
-    cfg!(target_os = "macos") && option_env!("HEX_TEST_BUILD") == Some("1")
+/// Whether this is Oolha (`HEX_TEST_BUILD=1`), on any system. It keeps its
+/// data, settings, and user config apart from an installed Hex's.
+pub fn is_oolha() -> bool {
+    option_env!("HEX_TEST_BUILD") == Some("1")
 }
 
 /// The name menus show, so a test build running beside Hex reads as itself.
 #[cfg(target_os = "macos")]
 pub fn app_name() -> &'static str {
-    if is_macos_test_build() {
-        "Oolha"
-    } else {
-        "Hex"
-    }
+    if is_oolha() { "Oolha" } else { "Hex" }
 }
 
 pub fn support_dir() -> Result<PathBuf> {
@@ -34,12 +30,12 @@ pub fn support_dir() -> Result<PathBuf> {
     }
     let data =
         dirs::data_dir().ok_or_else(|| eyre!("application data directory is unavailable"))?;
-    let folder = if is_macos_test_build() {
-        "oolha"
-    } else {
-        "hex"
-    };
-    Ok(data.join(folder))
+    Ok(data.join(data_folder_name()))
+}
+
+/// This build's folder in the system's application data folders.
+pub fn data_folder_name() -> &'static str {
+    if is_oolha() { "oolha" } else { "hex" }
 }
 
 pub fn logs_dir() -> Result<PathBuf> {
@@ -91,7 +87,7 @@ fn local_support_dir() -> Option<PathBuf> {
     }
     std::env::var_os("LOCALAPPDATA")
         .filter(|value| !value.is_empty())
-        .map(|local| PathBuf::from(local).join("hex"))
+        .map(|local| PathBuf::from(local).join(data_folder_name()))
 }
 
 /// `local`, after moving `roaming` there if only `roaming` exists. A move that
@@ -209,7 +205,7 @@ pub fn personal_commands_workspace() -> Result<PathBuf> {
 /// The per-user config folder holding `hex.config.ts` on every OS: `~/.config/hex`, or `~/.config/oolha` for Oolha.
 fn user_config_dir() -> Result<PathBuf> {
     let home = home_dir().ok_or_else(|| eyre!("home directory is unavailable"))?;
-    Ok(user_config_dir_in(&home, is_macos_test_build()))
+    Ok(user_config_dir_in(&home, is_oolha()))
 }
 
 /// The home folder. On Windows `USERPROFILE` names it, as `HOME` does

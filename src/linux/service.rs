@@ -920,7 +920,13 @@ fn unit() -> String {
     std::env::var("HEX_SYSTEMD_UNIT")
         .ok()
         .filter(|unit| !unit.is_empty())
-        .unwrap_or_else(|| UNIT.into())
+        .unwrap_or_else(|| {
+            if crate::app_paths::is_oolha() {
+                "oolha.service".into()
+            } else {
+                UNIT.into()
+            }
+        })
 }
 
 /// Whether launches start Hex through its systemd user unit: the unit is
@@ -952,7 +958,7 @@ fn custom_root() -> bool {
 
 /// Whether `root` is the default data root under the user's data directory.
 fn default_root(root: &Path, data: Option<&Path>) -> bool {
-    data.is_some_and(|data| root == data.join("hex"))
+    data.is_some_and(|data| root == data.join(crate::app_paths::data_folder_name()))
 }
 
 fn systemctl(arguments: &[&str]) -> Result<()> {

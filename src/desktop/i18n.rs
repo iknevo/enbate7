@@ -288,7 +288,7 @@ fn primary_subtag(tag: &str) -> Option<String> {
 /// unchanged for English or for strings missing from the table, so dynamic
 /// values pass through safely.
 pub(crate) fn tr(english: &str) -> &str {
-    if !crate::app_paths::is_macos_test_build() {
+    if !crate::app_paths::is_oolha() {
         return translated(english);
     }
     // The rewrite is no longer OpenCode's alone.
@@ -306,7 +306,7 @@ pub(crate) fn tr(english: &str) -> &str {
 
 /// Untranslated `text` naming this app: Hex's name, or Oolha's in Oolha.
 pub(crate) fn own_name(text: &str) -> &str {
-    if crate::app_paths::is_macos_test_build() {
+    if crate::app_paths::is_oolha() {
         in_oolhas_name(text)
     } else {
         text

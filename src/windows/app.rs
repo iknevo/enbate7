@@ -115,7 +115,8 @@ const APP_INSTANCE_EVENT: &str = r"Local\anomaly.hex.app";
 fn custom_root() -> Option<std::path::PathBuf> {
     let canonical = |path: std::path::PathBuf| path.canonicalize().unwrap_or(path);
     let root = canonical(std::env::var_os("HEX_APPLICATION_SUPPORT_DIR")?.into());
-    let default = dirs::data_dir().map(|data| canonical(data.join("hex")));
+    let default =
+        dirs::data_dir().map(|data| canonical(data.join(crate::app_paths::data_folder_name())));
     (default.as_ref() != Some(&root)).then_some(root)
 }
 
@@ -126,6 +127,7 @@ fn custom_root() -> Option<std::path::PathBuf> {
 fn instance_event_name(custom_root: Option<&std::path::Path>) -> String {
     use sha2::{Digest, Sha256};
     match custom_root {
+        None if crate::app_paths::is_oolha() => r"Local\io.github.iknevo.oolha.app".into(),
         None => APP_INSTANCE_EVENT.into(),
         Some(root) => {
             // Windows paths compare without case.

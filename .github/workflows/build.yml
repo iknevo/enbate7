@@ -1,0 +1,171 @@
+name: Build Oolha
+
+# Oolha for macOS, Windows, and Linux, started by hand only: this repository is
+# private, so every minute counts against a monthly allowance, Mac minutes ten
+# times over and Windows ones twice. Unsigned, never published; each run's
+# downloads are kept for a few days.
+on:
+  workflow_dispatch:
+    inputs:
+      system:
+        description: Which system to build for
+        type: choice
+        options: [all, macos, windows, linux]
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}-${{ inputs.system }}
+  cancel-in-progress: true
+
+env:
+  HEX_TEST_BUILD: "1"
+
+jobs:
+  macos:
+    name: macOS (Apple silicon)
+    if: inputs.system == 'all' || inputs.system == 'macos'
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: mac-build
+          cache-on-failure: true
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - name: Install the Metal toolchain
+        run: xcrun --sdk macosx metal --version || xcodebuild -downloadComponent MetalToolchain
+      - name: Build the app
+        run: |
+          scripts/setup.sh
+          bundle=$(scripts/build-app.sh)
+          "$bundle/Contents/MacOS/hex" --version
+          scripts/smoke-macos-app.sh "$bundle"
+          mkdir -p dist
+          /usr/bin/ditto -c -k --keepParent "$bundle" dist/Oolha-macos-arm64.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Oolha-macos-arm64
+          path: dist/Oolha-macos-arm64.zip
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+
+  windows:
+    name: Windows (x64)
+    if: inputs.system == 'all' || inputs.system == 'windows'
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      HEX_WINDOWS_ARCH: x86_64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: windows-build
+          cache-on-failure: true
+      - name: Install the Vulkan SDK
+        uses: humbletim/install-vulkan-sdk@30ba978f977e81b72d091fc8888feb1fb26f9aff # v1.2
+        with:
+          version: 1.4.309.0
+          cache: true
+      - name: Install SPIRV-Headers for the Vulkan backend
+        shell: pwsh
+        run: |
+          vcpkg install spirv-headers:x64-windows
+          if ($LASTEXITCODE -ne 0) { throw "vcpkg install spirv-headers failed" }
+          $prefix = "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows" -replace '\\','/'
+          $combined = if ($env:CMAKE_PREFIX_PATH) { "$prefix;$env:CMAKE_PREFIX_PATH" } else { $prefix }
+          Add-Content $env:GITHUB_ENV "CMAKE_PREFIX_PATH=$combined"
+      - name: Build the app
+        shell: bash
+        run: |
+          export HEX_RELEASE_DIST="$(cygpath -u "$RUNNER_TEMP")/dist"
+          scripts/build-windows.sh
+          mkdir -p dist
+          cp "$HEX_RELEASE_DIST"/hex-*-windows-x64.exe dist/Oolha.exe
+          cp LICENSE THIRD_PARTY_NOTICES.md dist/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Oolha-windows-x64
+          path: dist/
+          retention-days: 3
+          if-no-files-found: error
+      - name: Check that it opens, as Oolha and not as Hex
+        shell: pwsh
+        run: |
+          $app = Start-Process dist/Oolha.exe -PassThru
+          Start-Sleep 15
+          $app.Refresh()
+          $log = Get-ChildItem "$env:LOCALAPPDATA/oolha/logs" -ErrorAction SilentlyContinue
+          $log | Where-Object Extension -eq '.log' | ForEach-Object { Get-Content $_.FullName -Tail 40 }
+          if ($app.HasExited) { throw "Oolha exited with $($app.ExitCode)" }
+          Stop-Process $app.Id
+          if (-not $log) { throw "Oolha wrote no logs in its own folder" }
+          if ((Test-Path "$env:APPDATA/hex") -or (Test-Path "$env:LOCALAPPDATA/hex")) { throw "Oolha used Hex's folder" }
+
+  linux:
+    name: Linux (x64)
+    if: inputs.system == 'all' || inputs.system == 'linux'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: linux-build-${{ hashFiles('packaging/linux/build.Dockerfile') }}
+          cache-on-failure: true
+      - name: Build the app
+        env:
+          HEX_RELEASE_DIST: ${{ runner.temp }}/dist
+          CARGO_BUILD_JOBS: 4
+          OPENSSL_NO_VENDOR: 1
+          CC: clang
+          CXX: clang++
+        run: |
+          executable=$(scripts/build-linux-release.sh)
+          mkdir -p dist/oolha
+          install -m755 "$executable" dist/oolha/oolha
+          cp LICENSE THIRD_PARTY_NOTICES.md dist/oolha/
+          # A tar keeps the program executable; the download's own zip doesn't.
+          tar -C dist -czf dist/oolha-linux-x64.tar.gz oolha
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Oolha-linux-x64
+          path: dist/oolha-linux-x64.tar.gz
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+      - name: Check that it opens, as Oolha and not as Hex
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libasound2t64 libvulkan1 mesa-vulkan-drivers libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 libfontconfig1 > /dev/null
+          export HOME="$RUNNER_TEMP/home"
+          unset XDG_DATA_HOME XDG_CONFIG_HOME
+          mkdir -p "$HOME"
+          status=0
+          timeout --signal=INT --kill-after=10 15 xvfb-run -a dist/oolha/oolha app || status=$?
+          find "$HOME" -maxdepth 5 -name '*.log' -exec tail -n 40 {} +
+          echo "stopped with status $status"
+          case "$status" in 0 | 124 | 137) ;; *) exit 1 ;; esac
+          test -d "$HOME/.local/share/oolha"
+          test ! -e "$HOME/.local/share/hex"

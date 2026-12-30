@@ -805,7 +805,7 @@ pub fn install() -> Result<Receiver<StatusItemAction>> {
 
     let update_managed = crate::updater::managed_by_policy();
     // Oolha has no releases to look for.
-    let no_updates = crate::app_paths::is_macos_test_build();
+    let no_updates = crate::app_paths::is_oolha();
     let capture_top = capture_menu::build_top(&menu, &target, mtm);
     let mut capture_section = None;
     let mut recent_captures = None;
@@ -890,7 +890,7 @@ pub fn install() -> Result<Receiver<StatusItemAction>> {
     let button = item
         .button(mtm)
         .ok_or_else(|| eyre!("status item button is unavailable"))?;
-    let (idle, recording) = if crate::app_paths::is_macos_test_build() {
+    let (idle, recording) = if crate::app_paths::is_oolha() {
         (OOLHA_IDLE_ICON_PNG, OOLHA_RECORDING_ICON_PNG)
     } else {
         (IDLE_ICON_PNG, RECORDING_ICON_PNG)
