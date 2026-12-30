@@ -509,6 +509,16 @@ fn output(ui: &Ui, c: &mut Catalog) {
         )
         .about("Pastes your words as you said them, not in English")
         .keywords("raw as spoken arabic no translation shortcut hotkey");
+        if ui.settings.raw_dictation_hotkey.is_some() {
+            c.add(
+                o,
+                "raw-dictation-shortcut",
+                Some(tr("Without processing")),
+                english_only("Shortcut"),
+            )
+            .about("Dictate without processing")
+            .keywords("raw as spoken arabic keys hotkey");
+        }
     }
     if general::chinese::shown(ui) {
         c.add(
