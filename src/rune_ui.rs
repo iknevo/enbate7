@@ -1207,6 +1207,7 @@ impl Ui {
         self.output.fix_copied = None;
         self.history.clear_armed = false;
         self.history.delete_armed = None;
+        history::words::leave(self);
         self.history.selection.delete_armed = false;
         self.meetings.delete_armed = None;
         self.meetings.selection.delete_armed = false;

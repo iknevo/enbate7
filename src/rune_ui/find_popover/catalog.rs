@@ -339,7 +339,7 @@ fn general(ui: &Ui, c: &mut Catalog) {
     if ui.history.words {
         c.add(
             Pane::History,
-            "history-words",
+            "history-tab-words",
             None,
             english_only("Saved words"),
         )

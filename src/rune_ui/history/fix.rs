@@ -276,22 +276,28 @@ pub(super) fn action(p: Paint, id: u64, in_row: bool) -> El {
 pub(super) fn hint(ui: &Ui, p: Paint, id: u64) -> El {
     match &ui.history.fixed {
         Some((fixed, term)) if *fixed == id => {
-            ld::meta_text(p, &format!("Saved. Oolha knows “{term}” from now on."))
+            ld::meta_text(p, &format!("Saved “{term}”. You can find it in Words."))
         }
         _ => ld::meta_text(p, "Wrong word? Press it to fix it."),
     }
     .key("fix-hint")
 }
 
-/// History's Saved words button: every fixed word, to change or remove.
-pub(super) fn saved_words(p: Paint) -> El {
-    button(
+/// The header's word action: Add word in the Words tab. A build without the
+/// tabs opens the Saved words sheet instead.
+pub(super) fn words_action(ui: &Ui, p: Paint) -> Option<El> {
+    #[cfg(hex_capture)]
+    if ui.history.unified.enabled {
+        return super::unified::shows_words(ui).then(|| super::words::add(p));
+    }
+    let _ = ui;
+    Some(button(
         p,
         "history-words",
         "Saved words",
         ButtonKind::Secondary,
         |ui: &mut Ui, _| crate::rune_ui::vocabulary::open(ui),
-    )
+    ))
 }
 
 pub(in crate::rune_ui) fn modal(ui: &Ui, p: Paint) -> Option<[El; 2]> {
@@ -417,6 +423,10 @@ fn field_of(ui: &mut Ui, note: bool) -> &mut TextEdit {
 /// A dictation in both languages, with words fixed before it.
 pub(in crate::rune_ui) fn fixture(ui: &mut Ui) {
     ui.history.words = true;
+    #[cfg(hex_capture)]
+    {
+        ui.history.unified.enabled = true;
+    }
     if let Some(entry) = ui.history.entries.iter_mut().find(|entry| entry.id == 2) {
         entry.raw_text = "عايز أجرب استرسل النهارده وبعدين أبعت الـ report لكريم".into();
         entry.final_text = "I want to try Excel today, then send the report to Karim.".into();

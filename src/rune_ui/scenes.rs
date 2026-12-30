@@ -126,12 +126,14 @@ pub(super) const SCENES: &[Scene] = &[
         history::fix::fixture(ui);
         history::fix::open(ui, 2, Some((history::fix::Side::Written, 4)));
     }),
+    #[cfg(hex_capture)]
     ("history-saved-words", |ui| {
         *ui = portal_fixture();
         ui.history = history::HistoryPane::fixture();
         ui.pane = Pane::History;
         history::fix::fixture(ui);
-        vocabulary::open(ui);
+        history::unified::show_words(ui);
+        ui.history.word = ui.vocabulary.saved_words().next().map(|word| word.id);
     }),
     // Labs › Dictation stats: the Stats button with its dialog open, the
     // year heatmap, and the hourly strip.

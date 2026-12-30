@@ -46,6 +46,22 @@ struct TermRow {
     note: TextEdit,
 }
 
+/// One of a row's three fields.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Field {
+    Term,
+    Heard,
+    Note,
+}
+
+/// A row as History's Words tab lists it.
+pub(super) struct SavedWord<'a> {
+    pub(super) id: u64,
+    pub(super) term: &'a str,
+    pub(super) heard: &'a str,
+    pub(super) note: &'a str,
+}
+
 /// What the last Import or Export did, under the rows.
 struct Status {
     message: String,
@@ -141,6 +157,32 @@ impl VocabularyEditor {
                 self.detached = TextEdit::default();
                 &mut self.detached
             }
+        }
+    }
+
+    pub(super) fn saved_words(&self) -> impl Iterator<Item = SavedWord<'_>> {
+        self.rows.iter().map(|row| SavedWord {
+            id: row.id,
+            term: &row.term.text,
+            heard: &row.sounds_like.text,
+            note: &row.note.text,
+        })
+    }
+
+    pub(super) fn value(&self, id: u64, field: Field) -> Option<&TextEdit> {
+        let row = self.rows.iter().find(|row| row.id == id)?;
+        Some(match field {
+            Field::Term => &row.term,
+            Field::Heard => &row.sounds_like,
+            Field::Note => &row.note,
+        })
+    }
+
+    pub(super) fn edit(&mut self, id: u64, field: Field) -> &mut TextEdit {
+        match field {
+            Field::Term => self.field(id, false),
+            Field::Heard => self.field(id, true),
+            Field::Note => self.note(id),
         }
     }
 
@@ -350,13 +392,19 @@ pub(super) fn close(ui: &mut Ui) {
 pub(super) fn on_close(ui: &mut Ui) {
     ui.vocabulary.added = None;
     ui.vocabulary.status = None;
+    settle(ui);
+}
+
+/// Saves what was typed and drops rows left blank.
+pub(super) fn settle(ui: &mut Ui) {
+    blur(ui);
     ui.flush_drafts();
     ui.vocabulary
         .rows
         .retain(|row| !row.term.text.trim().is_empty() || !row.sounds_like.text.trim().is_empty());
 }
 
-fn blur(ui: &mut Ui) {
+pub(super) fn blur(ui: &mut Ui) {
     for row in &mut ui.vocabulary.rows {
         row.term.focused = false;
         row.sounds_like.focused = false;
@@ -364,7 +412,7 @@ fn blur(ui: &mut Ui) {
     }
 }
 
-fn add_row(ui: &mut Ui) -> u64 {
+pub(super) fn add_row(ui: &mut Ui) -> u64 {
     blur(ui);
     let mut term = TextEdit::default();
     term.focused = true;
@@ -405,7 +453,7 @@ fn arrival() -> Transition {
 }
 
 /// Removes row `id`; a second press for a row already gone does nothing.
-fn remove_row(ui: &mut Ui, id: u64) {
+pub(super) fn remove_row(ui: &mut Ui, id: u64) {
     if let Some(index) = ui.vocabulary.rows.iter().position(|row| row.id == id) {
         ui.vocabulary.rows.remove(index);
         ui.vocabulary.drafts_dirty = true;

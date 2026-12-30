@@ -32,6 +32,7 @@ mod selection;
 mod stats;
 #[cfg(hex_capture)]
 pub(super) mod unified;
+pub(super) mod words;
 
 pub(super) use self::audio::AudioCopy;
 use self::audio::copy_audio;
@@ -47,6 +48,8 @@ pub(super) struct HistoryPane {
     /// from here instead of General.
     pub(super) words: bool,
     pub(super) fix: Option<fix::Fix>,
+    /// The Words tab's chosen row in the vocabulary editor.
+    pub(super) word: Option<u64>,
     /// The entry a word was just fixed in, and the word.
     pub(super) fixed: Option<(u64, String)>,
     pub(super) entries: Vec<HistoryEntry>,
@@ -902,7 +905,7 @@ fn header_actions(ui: &Ui, p: Paint) -> Vec<El> {
         ));
     }
     if ui.history.words {
-        actions.push(fix::saved_words(p));
+        actions.extend(fix::words_action(ui, p));
     }
     actions.push(
         button(

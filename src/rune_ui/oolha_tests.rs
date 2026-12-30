@@ -135,8 +135,51 @@ fn oolha_fixes_a_word_from_a_dictation() {
     );
     tap(&mut rt, "fix-cancel");
 
-    tap(&mut rt, "history-words");
-    assert!(rt.state.is_modal(Modal::Vocabulary));
+    // The Words tab lists it with its note, and edits and removes it.
+    tap(&mut rt, "history-tab-words");
+    let shown = texts(&rt);
+    assert!(
+        shown
+            .iter()
+            .any(|t| t == "a dictation app · Heard as Excel"),
+        "{shown:?}"
+    );
+    assert!(
+        rt.find("fix-hint").is_none(),
+        "no dictation beside the words"
+    );
+    let id = rt.state.vocabulary.saved_words().last().unwrap().id;
+    tap(&mut rt, &format!("history-word{id}"));
+    tap(&mut rt, "word-note");
+    typed(&mut rt, " for Mac");
+    tap(&mut rt, "history-tab-dictations");
+    let saved = rt.state.settings.vocabulary.last().unwrap();
+    assert!(saved.note.contains("for Mac"), "{saved:?}");
+    assert_eq!(saved.sounds_like, ["Excel"]);
+
+    // A new word left blank goes away; a removed one is gone for good.
+    tap(&mut rt, "history-tab-words");
+    let count = rt.state.settings.vocabulary.len();
+    tap(&mut rt, "history-add-word");
+    assert_eq!(rt.state.vocabulary.saved_words().count(), count + 1);
+    tap(&mut rt, "history-tab-all");
+    assert_eq!(rt.state.vocabulary.saved_words().count(), count);
+    tap(&mut rt, "history-tab-words");
+    tap(&mut rt, "history-add-word");
+    typed(&mut rt, "Oolha");
+    tap(&mut rt, "history-tab-all");
+    assert_eq!(rt.state.settings.vocabulary.last().unwrap().term, "Oolha");
+    tap(&mut rt, "history-tab-words");
+    tap(&mut rt, &format!("history-word{id}"));
+    tap(&mut rt, "history-remove-word");
+    let terms: Vec<_> = rt
+        .state
+        .settings
+        .vocabulary
+        .iter()
+        .map(|w| w.term.as_str())
+        .collect();
+    assert_eq!(terms, ["OpenCode", "Karim", "Oolha"]);
 }
 
 #[test]

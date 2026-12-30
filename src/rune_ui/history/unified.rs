@@ -36,6 +36,8 @@ pub(in crate::rune_ui) enum Filter {
     Annotations,
     Screenshots,
     Recordings,
+    /// Oolha: the saved words, which are no part of All.
+    Words,
 }
 impl Filter {
     fn key(self) -> &'static str {
@@ -45,6 +47,7 @@ impl Filter {
             Self::Annotations => "history-tab-annotations",
             Self::Screenshots => "history-tab-screenshots",
             Self::Recordings => "history-tab-recordings",
+            Self::Words => "history-tab-words",
         }
     }
     fn label(self) -> &'static str {
@@ -54,6 +57,7 @@ impl Filter {
             Self::Annotations => tr("Annotations"),
             Self::Screenshots => tr("Screenshots"),
             Self::Recordings => tr("Recordings"),
+            Self::Words => "Words",
         }
     }
     fn accepts(self, kind: Self) -> bool {
@@ -68,6 +72,7 @@ struct Counts {
     screenshots: usize,
     recordings: usize,
     annotations: usize,
+    words: usize,
 }
 impl Counts {
     fn get(self, kind: Filter) -> usize {
@@ -77,6 +82,7 @@ impl Counts {
             Filter::Screenshots => self.screenshots,
             Filter::Recordings => self.recordings,
             Filter::Annotations => self.annotations,
+            Filter::Words => self.words,
         }
     }
 }
@@ -89,8 +95,19 @@ struct Sources {
     days: Option<u32>,
 }
 
+/// Whether the Words tab is the one showing.
+pub(super) fn shows_words(ui: &Ui) -> bool {
+    active_filter(ui) == Filter::Words
+}
+
+/// Opens the Words tab.
+pub(in crate::rune_ui) fn show_words(ui: &mut Ui) {
+    filter(ui, Filter::Words);
+}
+
 fn kind_visible(ui: &Ui, kind: Filter) -> bool {
     match kind {
+        Filter::Words => ui.history.words,
         Filter::All | Filter::Dictations => true,
         Filter::Screenshots => cfg!(target_os = "macos") && ui.settings.capture_lab_on(),
         Filter::Recordings => ui.settings.capture_lab_on(),
@@ -335,6 +352,7 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui) -> bool {
 }
 
 fn filter(ui: &mut Ui, value: Filter) {
+    super::words::leave(ui);
     ui.captures.confirm_trash = None;
     ui.open = None;
     ui.history.unified.filter = value;
@@ -482,6 +500,7 @@ fn rows_with_counts<'a>(ui: &'a Ui) -> (Vec<Entry<'a>>, Counts) {
         .collect();
     let mut counts = Counts {
         dictations: ui.history.entries.len(),
+        words: ui.settings.vocabulary.len(),
         ..Default::default()
     };
     let active = active_filter(ui);
@@ -505,7 +524,7 @@ fn rows_with_counts<'a>(ui: &'a Ui) -> (Vec<Entry<'a>>, Counts) {
             Filter::Screenshots => counts.screenshots += 1,
             Filter::Recordings => counts.recordings += 1,
             Filter::Annotations => counts.annotations += 1,
-            Filter::All | Filter::Dictations => {}
+            Filter::All | Filter::Dictations | Filter::Words => {}
         }
         if active.accepts(kind) {
             matched.push(row);
@@ -752,6 +771,11 @@ pub(super) fn view(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> (Vec<El>, El) {
         };
         list = list.child(el.position_in_set(i + 1, n));
     }
+    let words = shows_words(ui).then(|| super::words::view(ui, p));
+    let (list, words) = match words {
+        Some((words, card)) => (words, Some(card)),
+        None => (list, None),
+    };
     let search = super::dispatch::search_field(ui, p);
     let rail = rail::filter_rail(ui, p, counts, tr("Filter"));
     let column = ld::list_column_with_rail(p, search, rail, "history-scroll", list);
@@ -764,6 +788,7 @@ pub(super) fn view(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> (Vec<El>, El) {
             .any(|row| matches!(row, Entry::Words(e) if e.id == id))
     });
     let detail = match picked {
+        _ if words.is_some() => words.unwrap_or_else(col),
         Some(entry) => file_detail(ui, p, entry),
         None if chosen => detail(ui, p, layer),
         // Nothing matches: said once, where a meeting search says it.

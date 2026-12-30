@@ -12,7 +12,8 @@ pub(super) fn filter_rail(ui: &Ui, p: Paint, counts: Counts, list_label: &str) -
     let screenshots = kind_visible(ui, Filter::Screenshots);
     let recordings = kind_visible(ui, Filter::Recordings);
     let annotations = kind_visible(ui, Filter::Annotations);
-    if !(annotations || recordings) {
+    let words = kind_visible(ui, Filter::Words);
+    if !(annotations || recordings || words) {
         return None;
     }
     let tabs: Vec<Filter> = [
@@ -21,6 +22,7 @@ pub(super) fn filter_rail(ui: &Ui, p: Paint, counts: Counts, list_label: &str) -
         screenshots.then_some(Filter::Screenshots),
         recordings.then_some(Filter::Recordings),
         annotations.then_some(Filter::Annotations),
+        words.then_some(Filter::Words),
     ]
     .into_iter()
     .flatten()
