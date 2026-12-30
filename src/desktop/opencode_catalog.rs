@@ -7,6 +7,7 @@ use std::thread;
 use std::time::Duration;
 
 use crate::desktop::i18n::tr;
+use crate::desktop::opencode_cli::{self, Trouble};
 use crate::dictation::processor::ModelCatalog;
 
 /// How often a stopped OpenCode service is looked for again while a pane
@@ -97,9 +98,18 @@ fn bounded_opencode_error(error: &str) -> String {
     format!("{}…", &error[..end])
 }
 
-pub(crate) fn start_model_catalog_load() -> Receiver<ModelCatalogState> {
+/// What a load found: the catalog, and why OpenCode's models are missing
+/// from it when Claude Code's are listed without them.
+pub(crate) type ModelCatalogLoad = (ModelCatalogState, Option<Trouble>);
+
+/// Loads the catalog, after starting OpenCode when `start_opencode`.
+pub(crate) fn start_model_catalog_load(start_opencode: bool) -> Receiver<ModelCatalogLoad> {
     let (sender, receiver) = sync_channel(1);
     thread::spawn(move || {
+        let failed = start_opencode
+            .then(|| opencode_cli::start().err())
+            .flatten()
+            .map(|error| Trouble::Failed(bounded_opencode_error(&format!("{error:#}"))));
         let state = match crate::dictation::processor::load_model_catalog() {
             Ok(Some(catalog)) => ModelCatalogState::Loaded(catalog),
             Ok(None) => ModelCatalogState::NotRunning,
@@ -109,7 +119,12 @@ pub(crate) fn start_model_catalog_load() -> Receiver<ModelCatalogState> {
                 ModelCatalogState::Failed(error)
             }
         };
-        let _ = sender.send(state);
+        let listed = matches!(&state, ModelCatalogState::Loaded(catalog)
+            if catalog.models.iter().any(|model| model.provider != crate::dictation::claude_code::PROVIDER));
+        let trouble = (crate::app_paths::is_oolha() && !listed)
+            .then(|| failed.or_else(opencode_cli::trouble))
+            .flatten();
+        let _ = sender.send((state, trouble));
     });
     receiver
 }

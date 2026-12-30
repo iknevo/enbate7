@@ -323,6 +323,10 @@ pub(super) const SCENES: &[Scene] = &[
         *ui = portal_fixture();
         output::english::backup_fixture(ui);
     }),
+    ("output-english-stopped", |ui| {
+        *ui = portal_fixture();
+        output::english::stopped_fixture(ui);
+    }),
     ("output-open", |ui| {
         *ui = portal_fixture();
         output::fixture(ui);

@@ -219,8 +219,8 @@ fn run(
     Err(eyre!("Claude Code failed: {reason}"))
 }
 
-/// A PATH for Claude Code itself: an npm install needs `node` on it.
-fn search_path(executable: &Path) -> Option<std::ffi::OsString> {
+/// A PATH for Claude Code or OpenCode itself: an npm install needs `node`.
+pub(crate) fn search_path(executable: &Path) -> Option<std::ffi::OsString> {
     let inherited = std::env::var_os("PATH");
     std::env::join_paths(
         executable

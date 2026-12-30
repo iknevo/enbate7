@@ -1646,7 +1646,7 @@ fn generation_service(
     if crate::policy::Policy::current().locks(lock) {
         return Err(eyre!(lock.refusal()));
     }
-    let service = crate::desktop::opencode_service::find_cancellable(
+    let service = crate::desktop::opencode_cli::find_or_start(
         remaining_generation_deadline(started, deadline)?,
         cancelled,
     );

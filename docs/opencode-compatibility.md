@@ -6,9 +6,16 @@ Oolha targets the OpenCode V2 HTTP service contract ([official V2 API reference]
 
 ## Integration Contract
 
-Oolha never runs an OpenCode executable, never starts or restarts the service,
-and never searches for or probes an installed CLI. It only talks to an already
-running service (`src/desktop/opencode_service.rs`):
+Oolha talks to OpenCode's background service, which a restart of the computer
+ends. When the service is stopped, `src/desktop/opencode_cli.rs` looks for the
+`opencode` command where its installers and the usual version managers put it,
+asks its version, and runs `opencode service start` in two cases: the person
+presses **Start OpenCode** on the Output page, or a dictation needs the OpenCode
+model they chose. OpenCode 1 is never started, and nothing about a dictation is
+in the command. Output says when OpenCode is stopped, too old or lists no models;
+when it isn't installed, Output says nothing about it.
+
+The rest only talks to a running service (`src/desktop/opencode_service.rs`):
 
 - It reads the bounded registration `service.json` (the stable, beta and dev
   channels), then other channels' `service-<channel>.json`, in
@@ -62,8 +69,8 @@ running service (`src/desktop/opencode_service.rs`):
   decoded, bounded to 16 MiB, and every wait observes the caller's deadline and
   cancellation. Credentials never reach diagnostics.
 
-When no service answers, features report "OpenCode isn't running" and link to
-the OpenCode docs; Oolha starts nothing.
+When no service answers, other features report "OpenCode isn't running" and
+link to the OpenCode docs; they start nothing.
 
 Oolha reads `/api/model` and `/api/model/default` through authenticated HTTP, avoiding
 large piped CLI responses. It supplies `x-opencode-directory` for its Application

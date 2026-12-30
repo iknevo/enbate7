@@ -19,10 +19,11 @@ use super::{Menu, Ui};
 use crate::app_settings::AppSettings;
 use crate::desktop::i18n::tr;
 use crate::desktop::opencode_catalog::{
-    ModelCatalogState, ModelDefault, OPENCODE_RETRY_INTERVAL, OpenCodeFeature, model_presentation,
-    model_variants, open_opencode_docs, opencode_unavailable_copy, provider_label,
-    start_model_catalog_load,
+    ModelCatalogLoad, ModelCatalogState, ModelDefault, OPENCODE_RETRY_INTERVAL, OpenCodeFeature,
+    model_presentation, model_variants, open_opencode_docs, opencode_unavailable_copy,
+    provider_label, start_model_catalog_load,
 };
+use crate::desktop::opencode_cli::Trouble;
 use crate::dictation::processor::{ModelCatalog, ModelChoice};
 
 const MODEL_FIELD_WIDTH: f32 = 240.0;
@@ -43,7 +44,11 @@ pub(super) const SUMMARY_AUTOMATIC: &str = "OpenCode's default model";
 
 pub(super) struct Models {
     state: ModelCatalogState,
-    receiver: Option<Receiver<ModelCatalogState>>,
+    /// Why OpenCode's models aren't among them.
+    trouble: Option<Trouble>,
+    receiver: Option<Receiver<ModelCatalogLoad>>,
+    /// Whether that load starts OpenCode first.
+    starting: bool,
     /// When to look for OpenCode next; `None` until a pane first wants it.
     retry_at: Option<Instant>,
     /// The model popover: open, its search, and its highlight.
@@ -57,7 +62,9 @@ impl Default for Models {
     fn default() -> Self {
         Self {
             state: ModelCatalogState::Loading,
+            trouble: None,
             receiver: None,
+            starting: false,
             retry_at: None,
             picker: ComboboxState::default(),
             picker_was_open: false,
@@ -68,7 +75,7 @@ impl Default for Models {
 impl Models {
     fn start_load(&mut self) {
         self.retry_at = Some(Instant::now() + OPENCODE_RETRY_INTERVAL);
-        self.receiver = Some(start_model_catalog_load());
+        self.receiver = Some(start_model_catalog_load(self.starting));
     }
 
     /// Opens the model popover with its search focused, as pressing the
@@ -91,16 +98,22 @@ impl Models {
             self.start_load();
         }
         if let Some(receiver) = &self.receiver {
-            let Ok(state) = receiver.try_recv() else {
+            let Ok((state, trouble)) = receiver.try_recv() else {
                 return false;
             };
             self.state = state;
+            self.trouble = trouble;
             self.receiver = None;
+            self.starting = false;
             return true;
         }
         let due = match self.retry_at {
             None => true,
-            Some(at) => matches!(self.state, ModelCatalogState::NotRunning) && Instant::now() >= at,
+            Some(at) => {
+                let missing =
+                    matches!(self.state, ModelCatalogState::NotRunning) || self.trouble.is_some();
+                missing && Instant::now() >= at
+            }
         };
         if wanted && due {
             self.start_load();
@@ -114,6 +127,37 @@ impl Models {
         }
         self.state = ModelCatalogState::Loading;
         self.start_load();
+    }
+
+    /// Starts OpenCode and reads the catalog again, keeping the models it
+    /// shows meanwhile. A load already under way is replaced.
+    pub(super) fn start_opencode(&mut self) {
+        if !self.starting {
+            self.starting = true;
+            self.start_load();
+        }
+    }
+
+    pub(super) fn starting(&self) -> bool {
+        self.starting
+    }
+
+    /// Why OpenCode's models are missing, when it is installed.
+    pub(super) fn trouble(&self) -> Option<&Trouble> {
+        self.trouble.as_ref()
+    }
+
+    /// Claude Code alone, beside an OpenCode with `trouble`.
+    pub(super) fn fixture_trouble(trouble: Trouble) -> Self {
+        let mut models = Self::fixture_claude_code();
+        if let ModelCatalogState::Loaded(catalog) = &mut models.state {
+            catalog
+                .models
+                .retain(|choice| choice.provider == crate::dictation::claude_code::PROVIDER);
+        }
+        models.trouble = Some(trouble);
+        models.retry_at = Some(Instant::now() + OPENCODE_RETRY_INTERVAL);
+        models
     }
 
     /// The search ended with no provider to pick a model from.

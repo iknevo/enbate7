@@ -459,3 +459,25 @@ fn oolha_checks_for_updates_from_the_sidebar() {
     assert!(shown.iter().any(|t| t == "Restart to update"), "{shown:?}");
     assert!(rt.find("update-check").is_none());
 }
+
+/// OpenCode that is installed but stopped is said, with a button to start it,
+/// instead of its models just missing from the list.
+#[test]
+fn a_stopped_opencode_is_said_beside_claude_codes_models() {
+    use crate::desktop::opencode_cli::Trouble;
+    let mut rt = runtime("output-english-stopped");
+    let has = |rt: &Runtime<Ui>, words: &str| texts(rt).iter().any(|t| t == words);
+    assert!(has(&rt, "OpenCode isn't running"), "{:?}", texts(&rt));
+    assert!(rt.find("start-opencode").is_some());
+
+    rt.state.models = models::Models::fixture_trouble(Trouble::Outdated);
+    rt.invalidate();
+    settle(&mut rt);
+    assert!(has(&rt, "OpenCode needs an update"));
+    assert!(rt.find("start-opencode").is_none());
+
+    rt.state.models = models::Models::fixture_claude_code();
+    rt.invalidate();
+    settle(&mut rt);
+    assert!(rt.find("opencode-trouble").is_none());
+}

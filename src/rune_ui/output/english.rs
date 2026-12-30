@@ -9,6 +9,7 @@ use super::super::controls::{ButtonKind, Paint, button, setting_row, toggle_row}
 use super::super::models::{self, Target};
 use super::super::modes::Selection;
 use super::section;
+use crate::desktop::opencode_cli::Trouble;
 
 /// Whether the pane shows it, and so needs the model list.
 pub(in crate::rune_ui) fn shown(ui: &Ui) -> bool {
@@ -66,7 +67,9 @@ pub(super) fn english(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
                 },
             ));
         }
-        if ui.models.nothing_found() {
+        if let Some(trouble) = ui.models.trouble() {
+            rows.push(opencode_trouble(ui, p, trouble));
+        } else if ui.models.nothing_found() {
             rows.push(setting_row(
                 p,
                 "no-ai-found",
@@ -83,6 +86,52 @@ pub(super) fn english(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
         }
     }
     section(p, "english", "English", rows)
+}
+
+/// Why OpenCode's models aren't in the list, and what to do about it.
+fn opencode_trouble(ui: &Ui, p: Paint, trouble: &Trouble) -> El {
+    let (title, why) = match trouble {
+        Trouble::Stopped => (
+            "OpenCode isn't running",
+            "Its models are listed while it runs in the background",
+        ),
+        Trouble::Outdated => (
+            "OpenCode needs an update",
+            "Oolha works with OpenCode 2. Update OpenCode, then check again",
+        ),
+        Trouble::NoModels => (
+            "OpenCode listed no models",
+            "Sign in to a provider in OpenCode, then check again",
+        ),
+        Trouble::Failed(error) => ("OpenCode didn't start", error.as_str()),
+    };
+    let control = if ui.models.starting() {
+        button(
+            p,
+            "start-opencode",
+            "Starting…",
+            ButtonKind::Secondary,
+            |_: &mut Ui, _| {},
+        )
+        .disabled(true)
+    } else if matches!(trouble, Trouble::Stopped | Trouble::Failed(_)) {
+        button(
+            p,
+            "start-opencode",
+            "Start OpenCode",
+            ButtonKind::Secondary,
+            |ui: &mut Ui, _| ui.models.start_opencode(),
+        )
+    } else {
+        button(
+            p,
+            "check-for-ai",
+            "Check again",
+            ButtonKind::Secondary,
+            |ui: &mut Ui, _| ui.models.reload(),
+        )
+    };
+    setting_row(p, "opencode-trouble", title, Some(why), control)
 }
 
 fn flip(ui: &mut Ui) {
@@ -115,4 +164,10 @@ pub(in crate::rune_ui) fn backup_fixture(ui: &mut Ui) {
         .default_mode
         .post_processing;
     rewrite.model = Some("example/paid".into());
+}
+
+/// Claude Code beside an OpenCode that is installed but stopped.
+pub(in crate::rune_ui) fn stopped_fixture(ui: &mut Ui) {
+    fixture(ui);
+    ui.models = models::Models::fixture_trouble(Trouble::Stopped);
 }

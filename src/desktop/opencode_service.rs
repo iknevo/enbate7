@@ -1,9 +1,9 @@
 //! The running OpenCode service, reached without starting anything: its
 //! owner-only registration names a loopback URL and password, `/api/info`
 //! confirms the registered process still answers, and requests are plain
-//! authenticated HTTP over `TcpStream`. Oolha never runs an OpenCode
-//! executable; when no service answers, OpenCode isn't running, and when
-//! one answers `/api/info` with 404 it predates the current OpenCode 2.
+//! authenticated HTTP over `TcpStream`. Nothing here runs an OpenCode
+//! executable (`opencode_cli` starts a stopped service); when no service
+//! answers, OpenCode isn't running, and when one answers `/api/info` with 404 it predates the current OpenCode 2.
 //!
 //! On Windows, with Labs › OpenCode in WSL on, a WSL service that answers
 //! is used ahead of a Windows one; the Windows registration is the fallback
