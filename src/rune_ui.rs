@@ -1372,7 +1372,9 @@ fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
     // Modes, or Meetings › Settings while OpenCode writes the summaries.
     changed |= ui.models.poll(
         ui.live()
-            && (ui.pane == Pane::Modes || platform_settings::summary_model_shown(ui))
+            && (ui.pane == Pane::Modes
+                || (ui.pane == Pane::Output && output::english::shown(ui))
+                || platform_settings::summary_model_shown(ui))
             && on_screen,
     );
     changed |= history::poll(ui);

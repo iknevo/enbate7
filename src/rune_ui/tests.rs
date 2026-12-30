@@ -1491,6 +1491,36 @@ fn choosing_an_opencode_model_saves_it() {
 }
 
 #[test]
+fn oolha_turns_english_off_and_changes_its_model_in_output() {
+    let rewrite = |rt: &Runtime<Ui>| {
+        let mode = &rt.state.settings.dictation_processing.default_mode;
+        (
+            mode.post_processing.enabled,
+            mode.post_processing.model.clone().unwrap_or_default(),
+        )
+    };
+    let mut rt = runtime("output-english", true, PANE_SIZE);
+    assert_eq!(rewrite(&rt), (true, "claude-code/sonnet".into()));
+    tap(&mut rt, "model-value");
+    assert!(rt.state.models.picker.is_open());
+    tap(&mut rt, "model-picker-option-1");
+    assert_eq!(rewrite(&rt), (true, "claude-code/opus".into()));
+    tap(&mut rt, "write-in-english");
+    assert_eq!(rewrite(&rt), (false, "claude-code/opus".into()));
+    assert!(rt.find("model-value").is_none(), "no model while off");
+    tap(&mut rt, "write-in-english");
+    assert_eq!(rewrite(&rt), (true, "claude-code/opus".into()));
+
+    rt.state.models = models::Models::fixture_not_running();
+    rt.invalidate();
+    settle(&mut rt);
+    assert!(rt.find("check-for-ai").is_some());
+
+    let rt = runtime("output", true, PANE_SIZE);
+    assert!(rt.find("write-in-english").is_none(), "Hex keeps its pane");
+}
+
+#[test]
 fn a_long_model_list_fits_the_window_and_follows_the_highlight() {
     let mut rt = runtime("modes", true, PANE_SIZE);
     rt.state.models = models::Models::fixture_long();

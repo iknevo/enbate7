@@ -117,6 +117,14 @@ impl Models {
         self.start_load();
     }
 
+    /// The search ended with no provider to pick a model from.
+    pub(super) fn nothing_found(&self) -> bool {
+        matches!(
+            self.state,
+            ModelCatalogState::NotRunning | ModelCatalogState::Failed(_)
+        )
+    }
+
     pub(super) fn available(&self) -> bool {
         matches!(self.state, ModelCatalogState::Loaded(_))
     }
@@ -203,6 +211,28 @@ impl Models {
             catalog.default_name = Some("Grok Code Fast".into());
         }
         models
+    }
+
+    /// Claude Code alone, with OpenCode not running.
+    pub(super) fn fixture_claude_code() -> Self {
+        let choice = |id: &str, name: &str| ModelChoice {
+            key: format!("claude-code/{id}"),
+            name: name.into(),
+            provider: "claude-code".into(),
+            variants: Vec::new(),
+        };
+        Self {
+            state: ModelCatalogState::Loaded(ModelCatalog {
+                models: vec![
+                    choice("sonnet", "Claude Sonnet"),
+                    choice("opus", "Claude Opus"),
+                ],
+                default_key: None,
+                default_name: None,
+                default_variant: None,
+            }),
+            ..Self::default()
+        }
     }
 
     pub(super) fn fixture_not_running() -> Self {

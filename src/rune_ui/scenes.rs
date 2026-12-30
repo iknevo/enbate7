@@ -273,6 +273,10 @@ pub(super) const SCENES: &[Scene] = &[
         output::fixture(ui);
         ui.pane = Pane::Output;
     }),
+    ("output-english", |ui| {
+        *ui = portal_fixture();
+        output::english::fixture(ui);
+    }),
     ("output-open", |ui| {
         *ui = portal_fixture();
         output::fixture(ui);

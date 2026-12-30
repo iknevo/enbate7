@@ -439,6 +439,31 @@ fn general(ui: &Ui, c: &mut Catalog) {
 
 fn output(ui: &Ui, c: &mut Catalog) {
     let o = Pane::Output;
+    if super::super::output::english::shown(ui) {
+        c.add(
+            o,
+            "write-in-english",
+            Some("English"),
+            english_only("Write in English"),
+        )
+        .about("Turns what you say into English")
+        .keywords("translate translation arabic ai rewrite");
+        if ui
+            .settings
+            .dictation_processing
+            .default_mode
+            .post_processing
+            .enabled
+        {
+            c.add(
+                o,
+                "opencode-model",
+                Some("English"),
+                tr_both("OpenCode model"),
+            )
+            .keywords("ai model claude code sonnet opus provider translate");
+        }
+    }
     c.add(
         o,
         "clean-up-what-i-say",

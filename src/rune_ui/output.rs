@@ -24,6 +24,7 @@ use crate::desktop::i18n::{tr, tr_fill};
 use crate::dictation::text_replacements::ReplacementSet;
 
 mod cleanup;
+pub(super) mod english;
 mod examples;
 
 /// The narrowest the agent card's lead (spark and copy) gets before its
@@ -69,6 +70,8 @@ pub(super) struct OutputPane {
     pub(super) examples: examples::Moment,
     /// The order they show in.
     pub(super) order: examples::Order,
+    /// Oolha's English section shows.
+    pub(super) english: bool,
 }
 
 impl OutputPane {
@@ -76,6 +79,7 @@ impl OutputPane {
     pub(super) fn shuffled() -> Self {
         Self {
             order: examples::Order::shuffled(),
+            english: crate::app_paths::is_macos_test_build(),
             ..Self::default()
         }
     }
@@ -210,6 +214,7 @@ pub(super) fn pane(ui: &Ui, p: Paint, reduced: bool, layer: &mut Vec<El>) -> El 
     ui.output.reduced.set(reduced);
     let processing = &ui.settings.dictation_processing;
     let mut content = page(p, "output-content")
+        .children(english::shown(ui).then(|| english::english(ui, p, layer)))
         .children(trust_card(ui, p))
         .child(agent_card(ui, p, reduced));
     // Labs › Dictation style writes every dictation after the corrections

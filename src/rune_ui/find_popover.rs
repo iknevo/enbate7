@@ -118,6 +118,14 @@ fn tr_both(english: &'static str) -> Words {
     }
 }
 
+/// Oolha's own text, which has no translations yet.
+fn english_only(english: &'static str) -> Words {
+    Words {
+        shown: english,
+        english,
+    }
+}
+
 mod catalog;
 mod palette;
 mod rank;
