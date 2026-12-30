@@ -29,6 +29,11 @@ sign() {
 }
 
 export MACOSX_DEPLOYMENT_TARGET=15.0
+# Compilers write source paths into the program, which would put this Mac's user
+# name in every copy.
+export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=/build"
+export CFLAGS="${CFLAGS:-} -ffile-prefix-map=$HOME=/build"
+export CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=$HOME=/build"
 # scrawl-helper, which Annotate decodes movies with, goes beside the app's own
 # executable. crates/capture/build.rs compiles it into target/release.
 SCRAWL_HELPER_PLIST="$root/packaging/macos/scrawl-helper-Info.plist" \

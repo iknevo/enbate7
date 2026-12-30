@@ -620,10 +620,10 @@ pub(super) const SCENES: &[Scene] = &[
     // the microphone released while idle, when no audio arrives.
     ("mac-settings-mic-level", |ui| {
         *ui = mac_fixture();
-        ui.mic_level = general::MicLevel::playing(std::path::Path::new(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/tests/fixtures/vocabulary/audio/term-opencode-2.wav"
-        )));
+        // From the checkout's folder: a full path would end up in the program.
+        ui.mic_level = general::MicLevel::playing(std::path::Path::new(
+            "tests/fixtures/vocabulary/audio/term-opencode-2.wav",
+        ));
     }),
     ("mac-settings-mic-released", |ui| {
         *ui = mac_fixture();

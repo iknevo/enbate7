@@ -495,8 +495,11 @@ fn compile_swift_bridge(
             .arg("-Xcc")
             .arg("-fblocks");
     }
+    // Swift writes the source path into the program as it is given here: a
+    // relative one keeps the builder's own folders out.
     let status = swift
-        .arg(&source)
+        .current_dir(&manifest_dir)
+        .arg(source.strip_prefix(&manifest_dir).unwrap_or(&source))
         .arg("-o")
         .arg(&object)
         .status()

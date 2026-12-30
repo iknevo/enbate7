@@ -1,0 +1,41 @@
+#!/bin/sh
+# Puts the files a release needs in dist/release: the Mac app built and signed
+# on this Mac, the Windows and Linux apps from two "Build Oolha" runs, and
+# SHA256SUMS, which the installers check. Publishes nothing.
+#
+#   scripts/make-release.sh <windows run id> <linux run id>
+#
+# The Mac app has to come from the Mac that holds the signing certificate:
+# with another signature, macOS would ask everyone for the microphone and
+# Accessibility again after each update.
+set -eu
+
+[ "$#" = 2 ] || { sed -n '2,10p' "$0" >&2; exit 1; }
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$root"
+[ -z "$(git status --porcelain)" ] || { echo "Commit your changes first." >&2; exit 1; }
+commit=$(git rev-parse HEAD)
+for run in "$1" "$2"; do
+  built=$(gh run view "$run" -R iknevo/oolha --json headSha,conclusion -q '.conclusion + " " + .headSha')
+  [ "$built" = "success $commit" ] || { echo "Run $run is \"$built\", not a success of $commit." >&2; exit 1; }
+done
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT HUP INT TERM
+out="$root/dist/release"
+mkdir -p "$out"
+rm -f "$out/Oolha-macos-arm64.zip" "$out/Oolha-windows-x64.zip" "$out/oolha-linux-x64.tar.gz" "$out/SHA256SUMS"
+
+app=$(OOLHA_LOCAL_SIGNING=1 scripts/build-app.sh)
+if grep -raqF "$HOME" "$app"; then
+  echo "The Mac app contains this Mac's home folder path." >&2
+  exit 1
+fi
+scripts/smoke-macos-app.sh "$app" >&2
+ditto -c -k --keepParent "$app" "$out/Oolha-macos-arm64.zip"
+
+gh run download "$1" -R iknevo/oolha -n Oolha-windows-x64 -D "$work/windows"
+(cd "$work/windows" && zip -qr "$out/Oolha-windows-x64.zip" .)
+gh run download "$2" -R iknevo/oolha -n Oolha-linux-x64 -D "$work/linux"
+cp "$work/linux/oolha-linux-x64.tar.gz" "$out/"
+(cd "$out" && shasum -a 256 Oolha-macos-arm64.zip Oolha-windows-x64.zip oolha-linux-x64.tar.gz > SHA256SUMS && cat SHA256SUMS)
