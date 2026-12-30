@@ -299,6 +299,7 @@ fn oolha_leaves_out_meetings_labs_whats_new_and_agent_cards() {
             "Labs",
             "What's new",
             "Voice Filter",
+            "Keep recordings",
             "Control with an agent",
             "Summarize my last meeting",
         ] {
@@ -306,11 +307,22 @@ fn oolha_leaves_out_meetings_labs_whats_new_and_agent_cards() {
         }
         let credit = general.iter().any(|t| t.starts_with("Built with"));
         assert_eq!(credit, !oolha, "{general:?}");
-        for kept in ["General", "Output", "History", "Dictation shortcut"] {
+        for kept in [
+            "General",
+            "Output",
+            "History",
+            "Dictation shortcut",
+            "Retention",
+        ] {
             assert!(has(&general, kept), "{kept}: {general:?}");
         }
         let found: Vec<_> = find_popover::entry_titles(&rt.state);
-        for gone in ["What's new", "Meetings", "Control with an agent"] {
+        for gone in [
+            "What's new",
+            "Meetings",
+            "Control with an agent",
+            "Keep recordings",
+        ] {
             assert_eq!(found.contains(&gone), !oolha, "{gone}: {found:?}");
         }
         rt.update(|ui, tx| ui.select_pane(Pane::Output, tx));
@@ -323,5 +335,31 @@ fn oolha_leaves_out_meetings_labs_whats_new_and_agent_cards() {
         rt.update(labs::open);
         settle(&mut rt);
         assert_eq!(rt.state.labs_open, !oolha);
+    }
+}
+
+/// No page Oolha keeps still shows a Labs option or speaks of meetings.
+#[cfg(all(hex_capture, target_os = "macos"))]
+#[test]
+fn oolhas_pages_show_nothing_from_labs_or_meetings() {
+    let mut rt = runtime("mac-annotate");
+    rt.state.pared_down = true;
+    rt.state.history.words = true;
+    assert_eq!(
+        labs::main_panes(&rt.state),
+        [Pane::General, Pane::Output, Pane::History, Pane::Annotate]
+    );
+    for pane in labs::main_panes(&rt.state) {
+        rt.update(|ui, tx| ui.select_pane(pane, tx));
+        settle(&mut rt);
+        let shown = texts(&rt);
+        assert!(shown.len() > 8, "{pane:?}: {shown:?}");
+        for text in &shown {
+            let labs = text.split(|c: char| !c.is_alphabetic()).any(|word| {
+                let word = word.to_lowercase();
+                ["lab", "labs", "meeting", "meetings"].contains(&word.as_str())
+            });
+            assert!(!labs, "{pane:?} still shows {text:?}");
+        }
     }
 }

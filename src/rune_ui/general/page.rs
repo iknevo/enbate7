@@ -36,9 +36,11 @@ pub(in crate::rune_ui) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
     settings_body(p, "general-scroll", content)
 }
 
-pub(in crate::rune_ui) fn shows_keep_audio() -> bool {
+pub(in crate::rune_ui) fn shows_keep_audio(ui: &Ui) -> bool {
     let feature = crate::labs::Feature::KeepRecordings;
-    feature.audience().reaches(crate::dev_build::is_dev_build()) && feature.managed().is_none()
+    !ui.pared_down
+        && feature.audience().reaches(crate::dev_build::is_dev_build())
+        && feature.managed().is_none()
 }
 
 /// History's settings: how long dictations are kept, Labs › Keep recordings
@@ -84,7 +86,7 @@ pub(super) fn history_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRo
         )
         .into(),
     ];
-    if shows_keep_audio() {
+    if shows_keep_audio(ui) {
         let keep_audio = crate::labs::Feature::KeepRecordings;
         let on = ui.settings.labs.keep_recordings;
         rows.push(
