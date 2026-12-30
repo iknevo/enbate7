@@ -77,7 +77,36 @@ fn is_zero(words: &u32) -> bool {
 }
 
 impl Default for DictationPostProcessing {
+    /// Oolha writes English with Claude Code unless told otherwise.
     fn default() -> Self {
+        if crate::app_paths::is_macos_test_build() {
+            Self::oolha_english()
+        } else {
+            Self::hex_off()
+        }
+    }
+}
+
+impl DictationPostProcessing {
+    fn oolha_english() -> Self {
+        Self {
+            enabled: true,
+            prompt: crate::dictation::claude_code::ENGLISH_PROMPT.into(),
+            model: Some(crate::dictation::claude_code::DEFAULT_KEY.into()),
+            deadline_seconds: 20,
+            ..Self::hex_off()
+        }
+    }
+
+    /// Settings saved before Oolha wrote English hold Hex's default, off.
+    /// Untouched ones take Oolha's; anything the person changed stays.
+    pub(super) fn adopt_oolha_english(&mut self) {
+        if *self == Self::hex_off() {
+            *self = Self::oolha_english();
+        }
+    }
+
+    fn hex_off() -> Self {
         Self {
             enabled: false,
             prompt: "Rewrite the transcript into clear, natural text while preserving the speaker's intended meaning.".into(),
@@ -92,6 +121,22 @@ impl Default for DictationPostProcessing {
 #[cfg(test)]
 mod tests {
     use super::DictationMode;
+
+    #[test]
+    fn only_an_untouched_rewrite_becomes_oolhas_english() {
+        use super::DictationPostProcessing;
+        let mut untouched = DictationPostProcessing::hex_off();
+        untouched.adopt_oolha_english();
+        assert!(untouched.enabled);
+        assert_eq!(untouched.model.as_deref(), Some("claude-code/sonnet"));
+        let edited = DictationPostProcessing {
+            prompt: "Mine".into(),
+            ..DictationPostProcessing::hex_off()
+        };
+        let mut kept = edited.clone();
+        kept.adopt_oolha_english();
+        assert_eq!(kept, edited);
+    }
 
     /// A mode saved before Labs › Neutral voice has no field, and loads with
     /// the stage off.

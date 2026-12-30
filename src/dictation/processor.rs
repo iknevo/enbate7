@@ -1044,7 +1044,7 @@ fn recommended_variant_for_choice(choice: &ModelChoice) -> Option<&str> {
 /// Providers that wrap a model in a local agent harness instead of calling
 /// its API directly. Each request pays that harness's startup, so they stay
 /// selectable but are never picked automatically (#1954).
-const AGENT_HARNESS_PROVIDERS: &[&str] = &["claude-agent"];
+const AGENT_HARNESS_PROVIDERS: &[&str] = &["claude-agent", crate::dictation::claude_code::PROVIDER];
 
 fn is_agent_harness_provider(provider: &str) -> bool {
     AGENT_HARNESS_PROVIDERS.contains(&provider)
@@ -1172,6 +1172,39 @@ fn ranked_candidates_for(
 /// `None` when OpenCode isn't running; an obsolete OpenCode is an error that
 /// says to update it.
 pub fn load_model_catalog() -> Result<Option<ModelCatalog>> {
+    let opencode = load_opencode_catalog();
+    if crate::app_paths::is_macos_test_build() {
+        with_claude_code(opencode, crate::dictation::claude_code::choices())
+    } else {
+        opencode
+    }
+}
+
+/// `opencode`'s catalog with Claude Code's models first. Claude Code alone is
+/// enough, so a stopped or failing OpenCode only leaves its own models out.
+fn with_claude_code(
+    opencode: Result<Option<ModelCatalog>>,
+    claude: Vec<ModelChoice>,
+) -> Result<Option<ModelCatalog>> {
+    if claude.is_empty() {
+        return opencode;
+    }
+    let mut catalog = opencode
+        .unwrap_or_else(|error| {
+            tracing::warn!(%error, "could not load the OpenCode models; listing Claude Code's");
+            None
+        })
+        .unwrap_or(ModelCatalog {
+            models: Vec::new(),
+            default_key: None,
+            default_name: None,
+            default_variant: None,
+        });
+    catalog.models.splice(0..0, claude);
+    Ok(Some(catalog))
+}
+
+fn load_opencode_catalog() -> Result<Option<ModelCatalog>> {
     use crate::desktop::opencode_service::Missing;
     let service = match crate::desktop::opencode_service::find() {
         Ok(service) => service,
@@ -1372,6 +1405,16 @@ fn generate_cancellable(
     deadline: Duration,
     cancelled: &AtomicBool,
 ) -> Result<Generated> {
+    if let Some(model) = model.filter(|model| {
+        crate::app_paths::is_macos_test_build()
+            && model.provider == crate::dictation::claude_code::PROVIDER
+    }) {
+        let text = crate::dictation::claude_code::generate(prompt, &model.id, deadline, cancelled)?;
+        return Ok(Generated {
+            text,
+            model: Some(model.clone()),
+        });
+    }
     let started = Instant::now();
     let service = generation_service(started, deadline, cancelled)?;
     generate_with_candidates(
@@ -1561,6 +1604,41 @@ mod tests {
         Profiles::new(Profile::new("default", "default prompt").ai_enabled(true))
             .application("Slack", Profile::new("slack", "slack prompt"))
             .browser_host("x.com", Profile::new("x", "x prompt"))
+    }
+
+    #[test]
+    fn claude_code_leads_the_catalog_with_or_without_opencode() {
+        let choice = |key: &str| ModelChoice {
+            key: key.into(),
+            name: key.into(),
+            provider: key.split_once('/').unwrap().0.into(),
+            variants: Vec::new(),
+        };
+        let opencode = || ModelCatalog {
+            models: vec![choice("opencode/free")],
+            default_key: Some("opencode/free".into()),
+            default_name: None,
+            default_variant: None,
+        };
+        let claude = || vec![choice("claude-code/sonnet")];
+        let keys = |result: Result<Option<ModelCatalog>>| -> Vec<String> {
+            let catalog = result.unwrap().unwrap();
+            catalog.models.into_iter().map(|model| model.key).collect()
+        };
+        assert_eq!(
+            keys(with_claude_code(Ok(Some(opencode())), claude())),
+            ["claude-code/sonnet", "opencode/free"]
+        );
+        for stopped in [Ok(None), Err(eyre!("failed"))] {
+            assert_eq!(
+                keys(with_claude_code(stopped, claude())),
+                ["claude-code/sonnet"]
+            );
+        }
+        assert!(with_claude_code(Ok(None), Vec::new()).unwrap().is_none());
+        // Automatic stays OpenCode's: Claude Code runs only when chosen.
+        let both = with_claude_code(Ok(None), vec![choice("claude-code/claude-haiku-4-5")]);
+        assert!(!both.unwrap().unwrap().automatic_default());
     }
 
     #[test]

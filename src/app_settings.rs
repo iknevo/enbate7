@@ -483,7 +483,10 @@ const MIGRATIONS: &[&str] = &[
     SCREENSHOT_TIMER_DEFAULT_MIGRATION,
     SCREENSHOT_FREEZE_MIGRATION,
     labs::SIDEBAR_SEARCH_MERGE_MIGRATION,
+    OOLHA_ENGLISH_MIGRATION,
 ];
+/// Oolha's first build pasted dictations as spoken; the next writes English.
+const OOLHA_ENGLISH_MIGRATION: &str = "oolha-english-default";
 /// Scrawl's settings were read into `capture` once; left out of `MIGRATIONS` so new settings import them too.
 #[cfg(hex_capture)]
 const SCRAWL_IMPORT_MIGRATION: &str = "scrawl-capture-settings";
@@ -1078,6 +1081,15 @@ impl AppSettings {
             self.migrations.push(ANNOTATE_DEFAULT_MIGRATION.into());
         }
         self.migrate_screenshot_defaults();
+        if !self.has_migration(OOLHA_ENGLISH_MIGRATION) {
+            if crate::app_paths::is_macos_test_build() {
+                self.dictation_processing
+                    .default_mode
+                    .post_processing
+                    .adopt_oolha_english();
+            }
+            self.migrations.push(OOLHA_ENGLISH_MIGRATION.into());
+        }
     }
 
     /// The two retired summary switches become `meetings.summaries` once.

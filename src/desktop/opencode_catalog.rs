@@ -237,6 +237,9 @@ pub(crate) fn provider_label(provider: &str) -> String {
     if provider.eq_ignore_ascii_case("opencode") {
         return "OpenCode".into();
     }
+    if provider == crate::dictation::claude_code::PROVIDER {
+        return "Claude Code".into();
+    }
     provider
         .split(['-', '_'])
         .filter(|part| !part.is_empty())

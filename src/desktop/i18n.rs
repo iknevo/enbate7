@@ -288,11 +288,17 @@ fn primary_subtag(tag: &str) -> Option<String> {
 /// unchanged for English or for strings missing from the table, so dynamic
 /// values pass through safely.
 pub(crate) fn tr(english: &str) -> &str {
-    let text = translated(english);
-    if crate::app_paths::is_macos_test_build() {
-        in_oolhas_name(text)
-    } else {
-        text
+    if !crate::app_paths::is_macos_test_build() {
+        return translated(english);
+    }
+    // The rewrite is no longer OpenCode's alone.
+    match english {
+        "Rewrite with OpenCode" => "Rewrite with AI",
+        "Sends the transcript to your OpenCode model" => {
+            "Turns what you say into English. Sends the text to the model below, never the audio."
+        }
+        "OpenCode model" => "AI model",
+        _ => in_oolhas_name(translated(english)),
     }
 }
 
