@@ -40,7 +40,7 @@ func rgb(_ hex: UInt32) -> CGColor {
 
 /// The app icon on macOS's grid: an 824-point tile in a 1024-point square.
 func appIcon(_ size: Int) -> Data {
-    let (top, bottom, ink): (UInt32, UInt32, UInt32) = (0x2BC4A8, 0x0B7A75, 0xFFFFFF)
+    let (top, bottom, ink): (UInt32, UInt32, UInt32) = (0x262626, 0x0D0D0D, 0xF5F5F5)
     return picture(size) { c in
         c.scaleBy(x: CGFloat(size) / 1024, y: CGFloat(size) / 1024)
         let tile = CGRect(x: 100, y: 100, width: 824, height: 824)
