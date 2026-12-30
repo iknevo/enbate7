@@ -876,6 +876,13 @@ impl Profiles {
                 "dictation post-processing failed; pasting the corrected transcript"
             ),
         }
+        if let Some(reason) = &observation.fallback
+            && crate::app_paths::is_oolha()
+            && is_dictation
+            && !cancelled.load(std::sync::atomic::Ordering::Acquire)
+        {
+            crate::rune_ui::live_text::show_failure(&pasted_as_heard(reason));
+        }
         with_style(
             Processed {
                 text: text.unwrap_or(corrected),
@@ -889,6 +896,15 @@ impl Profiles {
             tech_terms,
         )
     }
+}
+
+/// What the notice says when a dictation is pasted without its rewrite, so
+/// Arabic where English was expected comes with the reason.
+fn pasted_as_heard(reason: &str) -> String {
+    format!(
+        "Pasted as heard, not translated. {}.",
+        reason.trim().trim_end_matches('.')
+    )
 }
 
 fn with_style(
@@ -1739,6 +1755,19 @@ mod tests {
     use std::thread;
 
     use url::Url;
+
+    /// The notice names the reason once, with one full stop.
+    #[test]
+    fn a_dictation_pasted_as_heard_says_why() {
+        assert_eq!(
+            pasted_as_heard("Claude Code isn't installed"),
+            "Pasted as heard, not translated. Claude Code isn't installed."
+        );
+        assert_eq!(
+            pasted_as_heard("Claude Code failed: Please sign in. "),
+            "Pasted as heard, not translated. Claude Code failed: Please sign in."
+        );
+    }
 
     #[test]
     fn managed_locks_drop_the_rewrite_and_transformations() {

@@ -449,7 +449,13 @@ dictation rules:
   Oolha's entries from Settings › Keyboard › Global Shortcuts; Enable then asks
   you to approve them again. Oolha also removes the duplicate list that versions
   before `io.github.iknevo.oolha` left under the id `hex`.
-- **Hyprland** has the portal but takes every shortcut without a key, so
+- **Hyprland 0.57 and newer:** Oolha asks Hyprland for exactly the shortcuts
+  Settings records, and a change applies at once, with no config edit. Settings
+  says so when Hyprland refuses a key because another bind holds it. Omarchy's
+  own dictation holds Alt+Space and Right Alt while one is chosen in Setup ›
+  Defaults › Dictation, and starts that app, not Oolha. Binds to
+  `io.github.iknevo.oolha:…` names (below) are not used on these versions.
+- **Hyprland before 0.57** has the portal but takes every shortcut without a key, so
   nothing happens until you bind one in your config, and the key Settings
   records is not used. Oolha can't tell whether your config binds it. Prefer
   keys without modifiers, because Hyprland adds every modifier you still hold

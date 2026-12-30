@@ -45,9 +45,12 @@ pub(super) fn shortcuts(settings: &AppSettings) -> (LinuxHotkey, HotkeyOptions) 
         } else {
             None
         },
-        // Labs › Compositor shortcuts, off by default: off, Wayland binds
-        // through the shortcuts portal only.
-        compositor_shortcuts: crate::labs::Feature::CompositorShortcuts.saved_on(settings),
+        // Oolha always asks a compositor that can bind exact keys (Hyprland
+        // 0.57 and newer): through its portal, Hyprland ignores the key and
+        // a changed shortcut would do nothing. Elsewhere, Labs › Compositor
+        // shortcuts, off by default.
+        compositor_shortcuts: crate::app_paths::is_oolha()
+            || crate::labs::Feature::CompositorShortcuts.saved_on(settings),
         capture: settings
             .capture
             .enabled

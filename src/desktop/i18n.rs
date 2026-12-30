@@ -300,6 +300,11 @@ pub(crate) fn tr(english: &str) -> &str {
         "OpenCode model" => "AI model",
         // Oolha has no Labs to turn it on in.
         "Turn on Labs › Smaller model files to use it." => "Oolha can't use this kind of file.",
+        // Only Hyprland answers this way, and only before 0.57 offers Oolha
+        // its keys directly.
+        "Your desktop assigns this key itself, so Oolha can't confirm it" => {
+            "Changing this key does nothing here: Hyprland sets it in its own config. Update to Hyprland 0.57 or newer and Oolha sets it itself."
+        }
         _ => translated(english),
     }
 }
