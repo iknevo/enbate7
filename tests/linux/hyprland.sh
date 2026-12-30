@@ -42,8 +42,16 @@ sh /repo/site/install.sh
 install -m755 "$here/claude-stand-in.sh" ~/.local/bin/claude
 oolha=~/.local/bin/oolha
 "$oolha" --version
-"$oolha" app --hidden > "$out/app.log" 2>&1 &
+gdb -q -batch -ex "handle SIGPIPE nostop noprint pass" -ex run -ex "bt 40" -ex "info sharedlibrary" \
+  --args "$(readlink -f "$oolha")" app --hidden > "$out/app.log" 2>&1 &
+app=$!
 for _ in $(seq 150); do
+  if ! kill -0 $app 2> /dev/null; then
+    echo "Oolha stopped"
+    sed 's/\x1b\[[0-9;]*m//g' "$out/app.log" | grep -v "New Thread\|Thread .* exited" | cut -c1-220 | tail -90
+    cp ~/.local/share/oolha/logs/*.log "$out/"
+    exit 1
+  fi
   grep -qs "prewarmed local transcription" ~/.local/share/oolha/logs/*.log && break
   sleep 2
 done
