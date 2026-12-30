@@ -74,7 +74,7 @@ pub(crate) fn default_model() -> Model {
 pub(crate) fn note(key: &str) -> Option<&'static str> {
     match key {
         DEFAULT_KEY => Some("Default"),
-        "claude-code/haiku" => Some("Lightest on your plan"),
+        "claude-code/haiku" => Some("Lightest"),
         _ => None,
     }
 }

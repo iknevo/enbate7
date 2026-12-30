@@ -364,6 +364,7 @@ pub(super) fn rows(ui: &Ui, p: Paint, target: Target, layer: &mut Vec<El>) -> Ve
     for shadow in &p.k.elevation.button_neutral {
         field = field.box_shadow(*shadow);
     }
+    let is_default = model == Some(crate::dictation::claude_code::DEFAULT_KEY);
     field = match &presentation {
         Some(presentation) => field
             .child(
@@ -374,12 +375,13 @@ pub(super) fn rows(ui: &Ui, p: Paint, target: Target, layer: &mut Vec<El>) -> Ve
                     .grow(1.0)
                     .truncate(),
             )
-            .child(
+            // The default's badge takes the provider's place: both don't fit.
+            .children((!is_default).then(|| {
                 text(presentation.provider.clone())
                     .key("provider")
                     .font(p.k.ty.small)
-                    .color(p.muted()),
-            )
+                    .color(p.muted())
+            }))
             .children(presentation.default.map(|default| {
                 Badge::new(match default {
                     ModelDefault::Automatic => tr("Automatic"),
@@ -387,10 +389,7 @@ pub(super) fn rows(ui: &Ui, p: Paint, target: Target, layer: &mut Vec<El>) -> Ve
                 })
                 .build(p.k)
             }))
-            .children(
-                (model == Some(crate::dictation::claude_code::DEFAULT_KEY))
-                    .then(|| Badge::new(tr("Default")).build(p.k)),
-            ),
+            .children(is_default.then(|| Badge::new(tr("Default")).build(p.k))),
         None if meeting => field.child(
             text(tr(SUMMARY_AUTOMATIC))
                 .key("name")
