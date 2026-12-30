@@ -62,15 +62,10 @@ fn oolha_fixes_a_word_from_a_dictation() {
         let entry = entries.iter().find(|entry| entry.id == 2).unwrap();
         entry.final_text.clone()
     };
-    // The card's button opens it with nothing picked, so nothing saves.
-    tap(&mut rt, "history-fix");
-    assert!(rt.state.is_modal(Modal::FixWord));
-    typed(&mut rt, "Estarsel");
-    settle(&mut rt);
-    tap(&mut rt, "fix-save");
-    assert!(rt.state.is_modal(Modal::FixWord));
-    tap(&mut rt, "fix-cancel");
-    assert!(!rt.state.is_modal(Modal::FixWord));
+    // Pressing the word is the one way in: no button beside it does the same.
+    for key in ["history-fix", "row-fix"] {
+        assert!(rt.find(key).is_none(), "{key}");
+    }
 
     // Pressing Excel in the text opens it on that word, ready to type.
     let word = |rt: &Runtime<Ui>, key: &str| {
@@ -241,6 +236,7 @@ fn oolha_fixes_a_word_from_an_annotation() {
     for key in ["copy-words", "copy-picture"] {
         assert!(rt.find(key).is_some(), "no {key}");
     }
+    assert!(rt.find("history-fix").is_none());
     let excel = rt
         .elements()
         .into_iter()

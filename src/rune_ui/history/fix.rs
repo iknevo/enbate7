@@ -127,8 +127,8 @@ impl<'a> Subject<'a> {
     }
 }
 
-/// Opens the sheet for dictation or annotation `id`, on `word` when one was pressed.
-pub(in crate::rune_ui) fn open(ui: &mut Ui, id: u64, word: Option<(Side, usize)>) {
+/// Opens the sheet for dictation or annotation `id` on the word pressed.
+pub(in crate::rune_ui) fn open(ui: &mut Ui, id: u64, side: Side, index: usize) {
     if Subject::find(ui, id).is_none() {
         return;
     }
@@ -138,9 +138,7 @@ pub(in crate::rune_ui) fn open(ui: &mut Ui, id: u64, word: Option<(Side, usize)>
         id,
         ..Fix::default()
     });
-    if let Some((side, index)) = word {
-        pick(ui, side, index);
-    }
+    pick(ui, side, index);
 }
 
 pub(in crate::rune_ui) fn close(ui: &mut Ui) {
@@ -246,9 +244,8 @@ fn write(ui: &mut Ui, id: u64, heard: &str, term: &str) {
     }
 }
 
-/// A dictation's or annotation's text with each word pressable. In the card the words are no
-/// Tab stops, since Fix a word beside the text opens the same sheet, where
-/// they are.
+/// A dictation's or annotation's text with each word pressable. In the card
+/// the words are no Tab stops: a long text would take a hundred of them.
 pub(super) fn pressable(ui: &Ui, p: Paint, subject: &Subject, side: Side, in_sheet: bool) -> El {
     let body = subject.text(side);
     let id = subject.id;
@@ -292,7 +289,7 @@ pub(super) fn pressable(ui: &Ui, p: Paint, subject: &Subject, side: Side, in_she
         if in_sheet {
             pick(ui, side, index);
         } else {
-            open(ui, id, Some((side, index)));
+            open(ui, id, side, index);
         }
     })
 }
@@ -315,16 +312,6 @@ pub(super) fn card(ui: &Ui, p: Paint, id: u64) -> Vec<El> {
             .child(pressable(ui, p, &subject, Side::Heard, false).key("value"))
     });
     std::iter::once(written).chain(heard).collect()
-}
-
-/// Fix a word as an icon: a row's hover action, or the card's.
-pub(super) fn action(p: Paint, id: u64, in_row: bool) -> El {
-    let press = move |ui: &mut Ui, _: &mut Tx| open(ui, id, None);
-    if in_row {
-        ld::row_action(p, "row-fix", ld::EDIT_ICON, "Fix a word", press)
-    } else {
-        ld::ghost_icon(p, "history-fix", ld::EDIT_ICON, "Fix a word", press)
-    }
 }
 
 /// The line under a dictation: how to fix a word, then that it was saved.

@@ -927,12 +927,7 @@ fn header_actions(ui: &Ui, p: Paint) -> Vec<El> {
 
 /// What a dictation's row offers under the pointer.
 fn row_actions(ui: &Ui, p: Paint, id: u64) -> Vec<El> {
-    let mut actions = Vec::new();
-    if ui.history.words {
-        actions.push(fix::action(p, id, true));
-    }
-    actions.push(copy_action(ui, p, id, true));
-    actions
+    vec![copy_action(ui, p, id, true)]
 }
 
 /// Copy as an icon: a row's hover action, or the card's.
@@ -1151,9 +1146,6 @@ fn detail(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
                     };
                 },
             ));
-        }
-        if pane.words {
-            actions.push(fix::action(p, id, false));
         }
         actions.push(copy_action(ui, p, id, false));
         actions.push(ld::ghost_icon(

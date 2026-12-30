@@ -715,8 +715,8 @@ fn file_detail(ui: &Ui, p: Paint, entry: &Listed) -> El {
         .child(ld::card_scroll(p, "detail-scroll", body))
 }
 
-/// Fix a word, and the card's Copy in two: it takes the words and the picture
-/// together, and these take one, for an app that pastes only the other.
+/// The card's Copy takes the words and the picture together; these take one,
+/// for an app that pastes only the other.
 fn copy_parts(p: Paint, id: u64) -> El {
     let copy = |key: &'static str, label: &'static str, picture: bool| {
         button(
@@ -730,13 +730,6 @@ fn copy_parts(p: Paint, id: u64) -> El {
     row()
         .key("copy-parts")
         .gap(8.0)
-        .child(button(
-            p,
-            "history-fix",
-            "Fix a word",
-            ButtonKind::Secondary,
-            move |ui: &mut Ui, _| super::fix::open(ui, id, None),
-        ))
         .child(copy("copy-words", "Copy text", false))
         .child(copy("copy-picture", "Copy picture", true))
 }

@@ -124,7 +124,7 @@ pub(super) const SCENES: &[Scene] = &[
         ui.history = history::HistoryPane::fixture();
         ui.pane = Pane::History;
         history::fix::fixture(ui);
-        history::fix::open(ui, 2, Some((history::fix::Side::Written, 4)));
+        history::fix::open(ui, 2, history::fix::Side::Written, 4);
     }),
     #[cfg(hex_capture)]
     ("history-annotation", |ui| {
