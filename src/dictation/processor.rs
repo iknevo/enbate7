@@ -1502,7 +1502,7 @@ fn prompt(
 const PARTS_DEADLINE: Duration = Duration::from_secs(60);
 
 #[cfg(hex_capture)]
-const PARTS_PROMPT: &str = "The speaker is explaining something on their screen. The transcript is split into numbered parts, one for each picture that was showing. Return the same numbered parts: each starts on a new line with its number in square brackets, like [1], followed by its text. Keep every number, in order, and keep what was said in its own part. A sentence may run on from one part into the next, so read them all before you write. When nothing is left of a part, write only its number.";
+const PARTS_PROMPT: &str = "The speaker is explaining something on their screen. The transcript is split into numbered parts, one for each picture that was showing. Pictures are taken at every click, so the split often falls in the middle of a sentence. Return the same numbered parts: each starts on a new line with its number in square brackets, like [1], followed by its text. Keep every number, in order.\n\nRead all the parts first, and write whole sentences: never break one between two parts. Put each sentence in the part where the speaker starts it, and leave it out of the parts it runs on into. When nothing starts in a part, write only its number. For example, \"[1] open the menu and then\", \"[2] press\", \"[3] save. The colour is wrong\" becomes \"[1] Open the menu and then press save.\", \"[2]\", \"[3] The colour is wrong.\"";
 
 #[cfg(hex_capture)]
 fn parts_prompt(profile: &Profile, parts: &[String], vocabulary: &[VocabularyEntry]) -> String {
@@ -1811,45 +1811,63 @@ mod tests {
         assert!(prompt.contains("[1] واحد اتنين\n[2] تلاتة\n</transcript>"));
     }
 
-    /// Made-up narration, over the real Claude Code.
+    /// Made-up narration, over the real Claude Code: whole sentences, each in
+    /// the part where it starts.
     #[cfg(hex_capture)]
     #[test]
     #[ignore = "calls the real Claude Code"]
-    fn live_claude_code_writes_an_annotation_in_english() {
-        let parts = [
-            "بص الزرار ده كبير أوي، عايزه يبقى أصغر شوية",
-            "وبعدين الـ sidebar دي، لا لا مش الـ sidebar، الـ header",
-            "خليها sticky وانت بتعمل scroll",
-        ]
-        .map(str::to_owned);
-        let mut profile = Profile::new("Global", crate::dictation::claude_code::ENGLISH_PROMPT);
-        profile.vocabulary = vec![VocabularyEntry {
-            term: "Oolha".into(),
-            note: "a dictation app".into(),
-            ..VocabularyEntry::default()
-        }];
-        let prompt = parts_prompt(&profile, &parts, &profile.vocabulary);
-        for _ in 0..3 {
+    fn live_claude_code_writes_an_annotation_in_whole_sentences() {
+        let profile = Profile::new("Global", crate::dictation::claude_code::ENGLISH_PROMPT);
+        let ask = |parts: &[&str]| {
+            let parts: Vec<String> = parts.iter().map(|part| (*part).to_owned()).collect();
             let started = Instant::now();
             let text = crate::dictation::claude_code::generate(
-                &prompt,
+                &parts_prompt(&profile, &parts, &[]),
                 "sonnet",
                 Duration::from_secs(40),
                 &AtomicBool::new(false),
             )
             .unwrap();
             println!("{:?}\n{text}\n", started.elapsed());
-            let written = read_parts(&text, 3).expect("three parts");
-            assert!(
-                written[0].contains("button") && written[0].contains("smaller"),
-                "{text}"
-            );
-            assert!(
-                written[1].contains("header") && !written[1].contains("sidebar"),
-                "{text}"
-            );
-            assert!(written[2].contains("sticky"), "{text}");
-        }
+            let written = read_parts(&text, parts.len()).expect("every part");
+            for part in written.iter().filter(|part| !part.is_empty()) {
+                assert!(part.ends_with(['.', '?', '!']), "half a sentence: {text}");
+            }
+            written
+        };
+        std::thread::scope(|scope| {
+            for _ in 0..3 {
+                scope.spawn(|| {
+                    let cut = ask(&[
+                        "بص في صفحة الـ checkout لما بدوس على الصورة بتفتح بس كمان في",
+                        "زرار",
+                        "اسمه preview.",
+                        "أنا مش عايز، أنا",
+                        "حاسس إنه مكرر، فممكن نشيل الزرار",
+                    ]);
+                    assert!(cut[0].contains("preview"), "{cut:?}");
+                    assert!(cut[1].is_empty() && cut[2].is_empty(), "{cut:?}");
+                    assert!(cut[3..].concat().contains("remove"), "{cut:?}");
+                });
+                scope.spawn(|| {
+                    let whole = ask(&[
+                        "الزرار ده كبير أوي، عايزه يبقى أصغر شوية.",
+                        "وبعدين الـ sidebar دي، لا لا مش الـ sidebar، الـ header",
+                        "خليها sticky وانت بتعمل scroll. واللون هنا غلط",
+                    ]);
+                    assert!(whole[0].contains("smaller"), "{whole:?}");
+                    assert!(
+                        whole[1].contains("header") && whole[1].contains("sticky"),
+                        "{whole:?}"
+                    );
+                    assert!(!whole.concat().contains("sidebar"), "{whole:?}");
+                    assert!(
+                        whole[2].contains("color") || whole[2].contains("colour"),
+                        "{whole:?}"
+                    );
+                });
+            }
+        });
     }
 
     fn profiles() -> Profiles {

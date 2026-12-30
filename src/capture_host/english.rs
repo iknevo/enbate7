@@ -122,7 +122,13 @@ fn set_parts(bundle: &mut ScrawlBundle, parts: Vec<String>) {
     starts[0] = first;
     let (mut segments, mut timed) = (Vec::new(), Vec::new());
     for (index, part) in parts.iter().enumerate() {
-        let end = starts.get(index + 1).copied().unwrap_or(last);
+        // A sentence runs on over the parts left empty after it.
+        let end = parts
+            .iter()
+            .zip(&starts)
+            .skip(index + 1)
+            .find(|(part, _)| !part.trim().is_empty())
+            .map_or(last, |(_, start)| *start);
         let (more, words) = scrawl_capture::transcribe::spread_words(part, starts[index], end);
         segments.extend(more);
         timed.extend(words);
@@ -215,6 +221,23 @@ mod tests {
             "This switch is big. Make it smaller."
         );
         assert!(heard(&dir).is_some(), "what was heard stays");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// A sentence cut by a click is whole in the part it starts in, lasts
+    /// until the end, and the picture after it still says what was done.
+    #[test]
+    fn a_sentence_runs_on_over_the_next_picture() {
+        let dir = bundle("whole");
+        let whole = "This button is big, so make it smaller.";
+        write_with(&dir, |_| Ok(vec![whole.into(), String::new()])).unwrap();
+        let (_, written) = load_bundle_in(None, &dir).unwrap();
+        assert_eq!(written.transcript.text, whole);
+        assert_eq!(written.keyframes[0].said.as_deref(), Some(whole));
+        assert_eq!(written.keyframes[2].said, None);
+        assert_eq!(written.transcript.words.last().unwrap().t1, 6500);
+        let summary = std::fs::read_to_string(dir.join("summary.md")).unwrap();
+        assert!(summary.contains("#3 (0:05)"), "{summary}");
         let _ = std::fs::remove_dir_all(dir);
     }
 
