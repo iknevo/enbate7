@@ -43,54 +43,44 @@ you chose. The audio never does. With **Write in English** off, or with
 
 ## Install
 
-There are no public downloads yet. Get a build from this repository's
-[**Build Oolha**](https://github.com/iknevo/oolha/actions/workflows/build.yml)
-action: open the latest run and download the file for your system under
-**Artifacts**. Files are kept for 3 days; to make new ones, press **Run
-workflow**.
+> The public downloads aren't up yet, so these commands don't work for now. Until
+> then, take a build from the
+> [**Build Oolha**](https://github.com/iknevo/oolha/actions/workflows/build.yml)
+> action's **Artifacts**, kept for 3 days.
 
 To translate, you also need [Claude Code](https://claude.com/claude-code)
 installed and signed in, or [OpenCode](https://opencode.ai) with a model you can
-use.
+use. The first time, Oolha downloads its speech model, about 2.2 GB.
 
-| System | Download | State |
-| --- | --- | --- |
-| macOS 15 or later, Apple silicon | `Oolha-macos-arm64` | In daily use |
-| Windows, x64 | `Oolha-windows-x64` | Early: not yet tried with real speech |
-| Linux, x64 | `Oolha-linux-x64` | Early: not yet tried with real speech |
-
-The Windows and Linux builds need a processor with AVX2 (2013 or newer).
-
-### macOS
-
-1. Unzip the download until you have **Oolha**, and move it to Applications.
-2. The build isn't signed by a known developer, so macOS blocks it. Allow it
-   once:
-
-   ```sh
-   xattr -dr com.apple.quarantine /Applications/Oolha.app
-   ```
-
-3. Open Oolha and allow the microphone and Accessibility when it asks.
-
-macOS may ask for those permissions again after you install a newer download. A
-build made on your own Mac keeps them (see below).
-
-### Windows
-
-Unzip the download, keep `Oolha.exe` in a folder of its own, and open it. If
-Windows says it protected your PC, press **More info**, then **Run anyway**.
-
-### Linux
-
-Unzip the download, then:
+**macOS** 15 or later, on Apple silicon, and **Linux** x64 with glibc 2.36 or
+newer (Debian 12, Ubuntu 23.04, Fedora 37, or later):
 
 ```sh
-tar -xzf oolha-linux-x64.tar.gz
-./oolha/oolha
+curl -fsSL https://iknevo.github.io/oolha-downloads/install.sh | sh
 ```
 
-It needs glibc 2.36 or newer: Debian 12, Ubuntu 23.04, Fedora 37, or later.
+**Windows** x64, in PowerShell:
+
+```powershell
+irm https://iknevo.github.io/oolha-downloads/install.ps1 | iex
+```
+
+Run the same command again to update. Windows and Linux are early: neither has
+been tried with real speech, and both need a processor with AVX2 (2013 or newer).
+
+The Mac app can also be downloaded in a browser. It isn't signed by a developer
+Apple knows, so macOS blocks it the first time: open System Settings, Privacy &
+Security, and press **Open Anyway**.
+
+### Remove it
+
+On Windows, use Settings, Apps. On macOS and Linux:
+
+```sh
+curl -fsSL https://iknevo.github.io/oolha-downloads/install.sh | sh -s -- --uninstall
+```
+
+Your settings, history and models stay until you delete Oolha's own folder.
 
 ## Build it yourself on a Mac
 
