@@ -98,9 +98,6 @@ jobs:
           mkdir -p dist
           cp "$HEX_RELEASE_DIST"/hex-*-windows-x64.exe dist/Oolha.exe
           cp source/LICENSE source/THIRD_PARTY_NOTICES.md dist/
-          # What install.ps1 downloads: the same three files in one zip.
-          powershell -NoProfile -Command 'New-Item -ItemType Directory release | Out-Null; Compress-Archive dist/* release/Oolha-windows-x64.zip'
-          (cd release && sha256sum Oolha-windows-x64.zip > SHA256SUMS)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: Oolha-windows-x64
@@ -119,32 +116,6 @@ jobs:
           Stop-Process $app.Id
           if (-not $log) { throw "Oolha wrote no logs in its own folder" }
           if ((Test-Path "$env:APPDATA/hex") -or (Test-Path "$env:LOCALAPPDATA/hex")) { throw "Oolha used Hex's folder" }
-      - name: Check that install.ps1 installs, updates and removes it
-        # Windows PowerShell, which is what everyone has.
-        shell: powershell
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $server = Start-Process python -ArgumentList '-m', 'http.server', '8765', '--bind', '127.0.0.1', '--directory', 'release' -PassThru
-          try {
-            Start-Sleep 3
-            $env:OOLHA_DOWNLOADS = 'http://127.0.0.1:8765'
-            $program = "$env:LOCALAPPDATA/Programs/Oolha/Oolha.exe"
-            $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Oolha.lnk'
-            $key = 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/Oolha'
-            Get-Content -Raw source/site/install.ps1 | Invoke-Expression
-            Start-Sleep 15
-            if (-not (Get-Process Oolha -ErrorAction SilentlyContinue)) { throw 'Oolha did not open' }
-            if (-not (Test-Path $shortcut)) { throw 'No Start menu shortcut' }
-            # The update has to close the copy that is running.
-            $env:OOLHA_NO_OPEN = '1'
-            Get-Content -Raw source/site/install.ps1 | Invoke-Expression
-            if (Get-Process Oolha -ErrorAction SilentlyContinue) { throw 'The update left the old copy running' }
-            if (-not (Test-Path $program)) { throw 'The update removed Oolha' }
-            cmd /c (Get-ItemProperty $key).UninstallString
-            if ((Test-Path $program) -or (Test-Path $shortcut) -or (Test-Path $key)) { throw 'Something was left behind' }
-          } finally {
-            Stop-Process $server.Id
-          }
 
   linux:
     name: Linux (x64)
@@ -197,20 +168,3 @@ jobs:
           case "$status" in 0 | 124 | 137) ;; *) exit 1 ;; esac
           test -d "$HOME/.local/share/oolha"
           test ! -e "$HOME/.local/share/hex"
-      - name: Check that install.sh installs, updates and removes it
-        run: |
-          export HOME="$RUNNER_TEMP/person"
-          unset XDG_DATA_HOME XDG_CONFIG_HOME
-          mkdir -p "$HOME" release
-          cp dist/oolha-linux-x64.tar.gz release/
-          (cd release && sha256sum oolha-linux-x64.tar.gz > SHA256SUMS)
-          export OOLHA_DOWNLOADS="file://$PWD/release"
-          sh site/install.sh
-          "$HOME/.local/bin/oolha" --version
-          test -f "$HOME/.local/share/applications/io.github.iknevo.oolha.desktop"
-          sh site/install.sh
-          "$HOME/.local/bin/oolha" --version
-          sh site/install.sh --uninstall
-          test ! -e "$HOME/.local/opt/oolha"
-          test ! -e "$HOME/.local/bin/oolha"
-          test ! -e "$HOME/.local/share/applications/io.github.iknevo.oolha.desktop"

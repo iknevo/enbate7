@@ -1,0 +1,96 @@
+name: Check the installers
+
+# Installs, updates and removes Oolha with site/install.ps1 and site/install.sh,
+# from builds that "Build Oolha" already made.
+on:
+  workflow_dispatch:
+    inputs:
+      windows:
+        description: The "Build Oolha" run with the Windows app
+        required: false
+        type: string
+      linux:
+        description: The "Build Oolha" run with the Linux app
+        required: false
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  windows:
+    name: Windows
+    if: inputs.windows != ''
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Get the finished build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download ${{ inputs.windows }} -R ${{ github.repository }} -n Oolha-windows-x64 -D dist
+      - name: Check that install.ps1 installs, updates and removes it
+        # Windows PowerShell, which is what everyone has.
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The zip a release has, and its checksum.
+          New-Item -ItemType Directory release | Out-Null
+          Compress-Archive dist/* release/Oolha-windows-x64.zip
+          $sum = (Get-FileHash release/Oolha-windows-x64.zip -Algorithm SHA256).Hash.ToLower()
+          Set-Content release/SHA256SUMS "$sum  Oolha-windows-x64.zip"
+          $server = Start-Process python -ArgumentList '-m', 'http.server', '8765', '--bind', '127.0.0.1', '--directory', 'release' -PassThru
+          try {
+            Start-Sleep 3
+            $env:OOLHA_DOWNLOADS = 'http://127.0.0.1:8765'
+            $program = "$env:LOCALAPPDATA/Programs/Oolha/Oolha.exe"
+            $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Oolha.lnk'
+            $key = 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/Oolha'
+            Get-Content -Raw site/install.ps1 | Invoke-Expression
+            Start-Sleep 15
+            if (-not (Get-Process Oolha -ErrorAction SilentlyContinue)) { throw 'Oolha did not open' }
+            if (-not (Test-Path $shortcut)) { throw 'No Start menu shortcut' }
+            # The update has to close the copy that is running.
+            $env:OOLHA_NO_OPEN = '1'
+            Get-Content -Raw site/install.ps1 | Invoke-Expression
+            if (Get-Process Oolha -ErrorAction SilentlyContinue) { throw 'The update left the old copy running' }
+            if (-not (Test-Path $program)) { throw 'The update removed Oolha' }
+            cmd /c (Get-ItemProperty $key).UninstallString
+            if ((Test-Path $program) -or (Test-Path $shortcut) -or (Test-Path $key)) { throw 'Something was left behind' }
+          } finally {
+            Stop-Process $server.Id
+          }
+
+  linux:
+    name: Linux
+    if: inputs.linux != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Get the finished build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download ${{ inputs.linux }} -R ${{ github.repository }} -n Oolha-linux-x64 -D dist
+      - name: Check that install.sh installs, updates and removes it
+        run: |
+          export HOME="$RUNNER_TEMP/person"
+          unset XDG_DATA_HOME XDG_CONFIG_HOME
+          mkdir -p "$HOME" release
+          cp dist/oolha-linux-x64.tar.gz release/
+          (cd release && sha256sum oolha-linux-x64.tar.gz > SHA256SUMS)
+          export OOLHA_DOWNLOADS="file://$PWD/release"
+          sh site/install.sh
+          "$HOME/.local/bin/oolha" --version
+          test -f "$HOME/.local/share/applications/io.github.iknevo.oolha.desktop"
+          sh site/install.sh
+          "$HOME/.local/bin/oolha" --version
+          sh site/install.sh --uninstall
+          test ! -e "$HOME/.local/opt/oolha"
+          test ! -e "$HOME/.local/bin/oolha"
+          test ! -e "$HOME/.local/share/applications/io.github.iknevo.oolha.desktop"

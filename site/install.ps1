@@ -28,7 +28,8 @@ function Install-Oolha {
     Invoke-WebRequest -UseBasicParsing "$downloads/SHA256SUMS" -OutFile $sums
     $expected = Get-Content $sums | ForEach-Object {
       $hash, $name = $_ -split '\s+', 2
-      if ($name -eq $file) { $hash }
+      # Some tools mark a binary file with a star before its name.
+      if ($name -and $name.TrimStart('*') -eq $file) { $hash }
     }
     if (-not $expected -or (Get-FileHash $zip -Algorithm SHA256).Hash -ne $expected) {
       throw 'The download is damaged or is not the published file. Try again.'

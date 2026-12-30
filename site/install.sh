@@ -23,7 +23,7 @@ fetch() {
     fail "the download failed. Check your connection and try again."
   curl -fsSL --retry 3 -o "$work/SHA256SUMS" "$downloads/SHA256SUMS" ||
     fail "the list of checksums could not be downloaded."
-  expected=$(awk -v name="$1" '$2 == name { print $1 }' "$work/SHA256SUMS")
+  expected=$(awk -v name="$1" '$2 == name || $2 == "*" name { print $1 }' "$work/SHA256SUMS")
   if command -v sha256sum >/dev/null 2>&1; then
     actual=$(sha256sum "$work/$1" | awk '{ print $1 }')
   else
