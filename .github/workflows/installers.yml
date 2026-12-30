@@ -43,6 +43,12 @@ jobs:
           Compress-Archive dist/* release/Oolha-windows-x64.zip
           $sum = (Get-FileHash release/Oolha-windows-x64.zip -Algorithm SHA256).Hash.ToLower()
           Set-Content release/SHA256SUMS "$sum  Oolha-windows-x64.zip"
+          # Windows keeps a dump of an Oolha that crashes.
+          $dumps = New-Item -ItemType Directory crash
+          $keep = New-Item -Force 'HKLM:/SOFTWARE/Microsoft/Windows/Windows Error Reporting/LocalDumps/Oolha.exe'
+          $keep | New-ItemProperty -Name DumpFolder -PropertyType ExpandString -Value $dumps.FullName | Out-Null
+          $keep | New-ItemProperty -Name DumpType -PropertyType DWord -Value 1 | Out-Null
+          $began = Get-Date
           $server = Start-Process python -ArgumentList '-m', 'http.server', '8765', '--bind', '127.0.0.1', '--directory', 'release' -PassThru
           try {
             Start-Sleep 3
@@ -51,6 +57,9 @@ jobs:
             $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Oolha.lnk'
             $key = 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/Oolha'
             Get-Content -Raw site/install.ps1 | Invoke-Expression
+            # Its handle keeps the exit code after it is gone.
+            $opened = Get-Process Oolha -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($opened) { $opened.Handle | Out-Null }
             Start-Sleep 15
             if (-not (Get-Process Oolha -ErrorAction SilentlyContinue)) { throw 'Oolha did not open' }
             if (-not (Test-Path $shortcut)) { throw 'No Start menu shortcut' }
@@ -62,7 +71,14 @@ jobs:
             cmd /c (Get-ItemProperty $key).UninstallString
             if ((Test-Path $program) -or (Test-Path $shortcut) -or (Test-Path $key)) { throw 'Something was left behind' }
           } catch {
-            # Why: what Oolha is doing, what it answers, and its own log.
+            # Why: how it ended, what Windows says of a crash, what Oolha is
+            # doing, what it answers, and its own log.
+            if (-not $opened) { Write-Host 'Oolha was gone as soon as it was installed' }
+            elseif ($opened.HasExited) { Write-Host ('Oolha ended at {0:HH:mm:ss.fff} with 0x{1:X8}' -f $opened.ExitTime, $opened.ExitCode) }
+            Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $began } -ErrorAction SilentlyContinue |
+              Where-Object { $_.ProviderName -in 'Application Error', 'Windows Error Reporting', 'Application Hang' } |
+              Format-List TimeCreated, ProviderName, Id, Message | Out-String -Width 400 | Write-Host
+            Get-ChildItem crash | Format-Table Name, Length | Out-String | Write-Host
             Get-Process Oolha -ErrorAction SilentlyContinue | Format-Table Id, StartTime, CPU, Responding, Path | Out-String | Write-Host
             foreach ($ask in 'status', 'quit') {
               $clock = [Diagnostics.Stopwatch]::StartNew()
@@ -75,6 +91,14 @@ jobs:
           } finally {
             Stop-Process $server.Id
           }
+      - name: Keep the crash dump
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Oolha-windows-crash
+          path: crash
+          if-no-files-found: ignore
+          retention-days: 7
 
   linux:
     name: Linux
