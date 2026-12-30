@@ -111,6 +111,28 @@ pub(super) const SCENES: &[Scene] = &[
         ui.history = history::HistoryPane::fixture();
         ui.pane = Pane::History;
     }),
+    // Oolha: words that can be fixed, the sheet that fixes one, and the
+    // words saved so far.
+    ("history-words", |ui| {
+        *ui = portal_fixture();
+        ui.history = history::HistoryPane::fixture();
+        ui.pane = Pane::History;
+        history::fix::fixture(ui);
+    }),
+    ("history-fix-word", |ui| {
+        *ui = portal_fixture();
+        ui.history = history::HistoryPane::fixture();
+        ui.pane = Pane::History;
+        history::fix::fixture(ui);
+        history::fix::open(ui, 2, Some((history::fix::Side::Written, 4)));
+    }),
+    ("history-saved-words", |ui| {
+        *ui = portal_fixture();
+        ui.history = history::HistoryPane::fixture();
+        ui.pane = Pane::History;
+        history::fix::fixture(ui);
+        vocabulary::open(ui);
+    }),
     // Labs › Dictation stats: the Stats button with its dialog open, the
     // year heatmap, and the hourly strip.
     ("history-stats", |ui| {
@@ -750,6 +772,7 @@ pub(super) const SCENES: &[Scene] = &[
             .map(|n| crate::dictation::vocabulary::VocabularyEntry {
                 term: format!("Project codename {n}"),
                 sounds_like: Vec::new(),
+                note: String::new(),
             })
             .collect();
         ui.settings.vocabulary = entries;

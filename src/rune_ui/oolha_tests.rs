@@ -1,0 +1,186 @@
+//! Oolha's own screens, pressed as a person would. Hex's window tests run
+//! only on Linux, against its pictures; these run on every system.
+
+use super::*;
+use rune::text::TextSystem;
+use rune::{Env, Key, KeyEvent, Mods, Runtime};
+
+const PANE_SIZE: (f32, f32) = (980.0, 760.0);
+
+fn runtime(scene: &str) -> Runtime<Ui> {
+    let mut state = Ui::with(AppSettings::default(), Service::Fixture(Vec::new()));
+    let (_, apply) = SCENES
+        .iter()
+        .find(|(name, _)| *name == scene)
+        .unwrap_or_else(|| panic!("no scene {scene}"));
+    apply(&mut state);
+    let env = Env {
+        system_dark: true,
+        scale: 2.0,
+    };
+    let text = TextSystem::new(rune_theme_opencode::FONTS, rune_theme_opencode::FAMILIES);
+    let mut rt = crate::rune_ui::offscreen::runtime(state, view, PANE_SIZE, env, text);
+    rt.poll = Some(poll);
+    rt.on_key = Some(on_key);
+    rt.settle_all();
+    rt.frame(0.0);
+    rt
+}
+
+fn settle(rt: &mut Runtime<Ui>) {
+    for _ in 0..60 {
+        rt.frame(1.0 / 60.0);
+    }
+}
+
+fn tap(rt: &mut Runtime<Ui>, key: &str) {
+    let (x, y) = rt.find(key).unwrap_or_else(|| panic!("no element {key}"));
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    settle(rt);
+}
+
+fn typed(rt: &mut Runtime<Ui>, words: &str) {
+    rt.key(KeyEvent {
+        key: Key::Text(words.into()),
+        mods: Mods::default(),
+    });
+}
+
+fn texts(rt: &Runtime<Ui>) -> Vec<String> {
+    rt.elements().into_iter().filter_map(|e| e.text).collect()
+}
+
+/// Fix a word: press it in the dictation, say what it should be and what it
+/// is, and it is saved, put right here, and kept by the Saved words sheet.
+#[test]
+fn oolha_fixes_a_word_from_a_dictation() {
+    let mut rt = runtime("history-words");
+    assert!(rt.find("fix-hint").is_some());
+    let written = |rt: &Runtime<Ui>| {
+        let entries = &rt.state.history.entries;
+        let entry = entries.iter().find(|entry| entry.id == 2).unwrap();
+        entry.final_text.clone()
+    };
+    // The card's button opens it with nothing picked, so nothing saves.
+    tap(&mut rt, "history-fix");
+    assert!(rt.state.is_modal(Modal::FixWord));
+    typed(&mut rt, "Estarsel");
+    settle(&mut rt);
+    tap(&mut rt, "fix-save");
+    assert!(rt.state.is_modal(Modal::FixWord));
+    tap(&mut rt, "fix-cancel");
+    assert!(!rt.state.is_modal(Modal::FixWord));
+
+    // Pressing Excel in the text opens it on that word, ready to type.
+    let word = |rt: &Runtime<Ui>, key: &str| {
+        let suffix = format!("/{key}");
+        let word = rt
+            .elements()
+            .into_iter()
+            .find(|e| e.path.ends_with(&suffix));
+        let [x, y, w, h] = word.unwrap_or_else(|| panic!("no {key}")).rect;
+        (x + w / 2.0, y + h / 2.0)
+    };
+    let press = |rt: &mut Runtime<Ui>, key: &str| {
+        let (x, y) = word(rt, key);
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        settle(rt);
+    };
+    press(&mut rt, "final#link-4");
+    assert!(rt.state.is_modal(Modal::FixWord), "a word opens the sheet");
+    // The word beside it joins; one further away starts over.
+    let help = |rt: &Runtime<Ui>, words: &str| {
+        let shown = texts(rt);
+        let wanted = format!("Fixing “{words}”");
+        assert!(shown.iter().any(|t| t.starts_with(&wanted)), "{shown:?}");
+    };
+    help(&rt, "Excel");
+    press(&mut rt, "fix-written/words#link-5");
+    help(&rt, "Excel today");
+    press(&mut rt, "fix-heard/words#link-2");
+    help(&rt, "استرسل");
+    press(&mut rt, "fix-written/words#link-4");
+    help(&rt, "Excel");
+    typed(&mut rt, "Estarsel");
+    settle(&mut rt);
+    tap(&mut rt, "fix-note");
+    typed(&mut rt, "a dictation app");
+    settle(&mut rt);
+    tap(&mut rt, "fix-save");
+    assert!(!rt.state.is_modal(Modal::FixWord));
+    assert_eq!(
+        written(&rt),
+        "I want to try Estarsel today, then send the report to Karim."
+    );
+    let saved = rt.state.settings.vocabulary.last().unwrap().clone();
+    assert_eq!(
+        (
+            saved.term.as_str(),
+            saved.sounds_like.join(","),
+            saved.note.as_str()
+        ),
+        ("Estarsel", "Excel".into(), "a dictation app")
+    );
+    // The other sheet's copy has it too, so its next save keeps it.
+    assert_eq!(rt.state.vocabulary.project(), rt.state.settings.vocabulary);
+
+    // The word again shows what was saved, to change.
+    press(&mut rt, "final#link-4");
+    let shown = texts(&rt);
+    assert!(
+        shown.iter().any(|text| text == "a dictation app"),
+        "{shown:?}"
+    );
+    tap(&mut rt, "fix-cancel");
+
+    tap(&mut rt, "history-words");
+    assert!(rt.state.is_modal(Modal::Vocabulary));
+}
+
+#[test]
+fn oolha_turns_english_off_and_changes_its_model_in_output() {
+    let rewrite = |rt: &Runtime<Ui>| {
+        let mode = &rt.state.settings.dictation_processing.default_mode;
+        (
+            mode.post_processing.enabled,
+            mode.post_processing.model.clone().unwrap_or_default(),
+        )
+    };
+    let mut rt = runtime("output-english");
+    assert_eq!(rewrite(&rt), (true, "claude-code/sonnet".into()));
+    tap(&mut rt, "model-value");
+    assert!(rt.state.models.picker.is_open());
+    tap(&mut rt, "model-picker-option-1");
+    assert_eq!(rewrite(&rt), (true, "claude-code/haiku".into()));
+    tap(&mut rt, "write-in-english");
+    assert_eq!(rewrite(&rt), (false, "claude-code/haiku".into()));
+    assert!(rt.find("model-value").is_none(), "no model while off");
+    tap(&mut rt, "write-in-english");
+    assert_eq!(rewrite(&rt), (true, "claude-code/haiku".into()));
+
+    // Claude, then OpenCode's paid model, then its free one, which can't be
+    // picked. The backup switch comes with any model but Claude's.
+    assert!(rt.find("claude-backup").is_none());
+    tap(&mut rt, "model-value");
+    tap(&mut rt, "model-picker-option-4");
+    assert_eq!(rewrite(&rt), (true, "claude-code/haiku".into()));
+    tap(&mut rt, "model-picker-option-3");
+    assert_eq!(rewrite(&rt), (true, "example/paid".into()));
+    let backup = |rt: &Runtime<Ui>| {
+        let mode = &rt.state.settings.dictation_processing.default_mode;
+        mode.post_processing.claude_backup
+    };
+    assert!(backup(&rt));
+    tap(&mut rt, "claude-backup");
+    assert!(!backup(&rt));
+
+    rt.state.models = models::Models::fixture_not_running();
+    rt.invalidate();
+    settle(&mut rt);
+    assert!(rt.find("check-for-ai").is_some());
+
+    let rt = runtime("output");
+    assert!(rt.find("write-in-english").is_none(), "Hex keeps its pane");
+}

@@ -220,6 +220,13 @@ impl AppSettings {
         super::chinese::apply_chinese_output(settings.chinese_script, settings.cjk_spacing);
         super::dictation_defaults::apply_dictation_defaults(&settings);
         crate::dictation::vocabulary::apply(&settings.vocabulary, settings.vocabulary_boost);
+        crate::dictation::vocabulary::let_rewrite_judge_notes(
+            settings
+                .dictation_processing
+                .default_mode
+                .post_processing
+                .enabled,
+        );
         #[cfg(not(target_os = "macos"))]
         crate::transcription::local_transcriber::set_device(settings.transcription_device);
         Some(settings)

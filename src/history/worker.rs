@@ -263,6 +263,10 @@ impl History {
         self.synced().replace_text(id, transcript, now_ms())
     }
 
+    pub fn fix_text(&self, id: u64, text: &str) -> io::Result<bool> {
+        self.synced().fix_text(id, text)
+    }
+
     pub fn restore_version(&self, id: u64, index: usize) -> io::Result<bool> {
         self.synced().restore_version(id, index)
     }

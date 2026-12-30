@@ -10,6 +10,8 @@ pub(crate) enum Modal {
     Vocabulary,
     Calls,
     HistoryStats,
+    /// History's Fix a word (Oolha).
+    FixWord,
     /// General's Agent setup, from the Control with an agent card.
     AgentSetup,
     #[cfg(hex_capture)]

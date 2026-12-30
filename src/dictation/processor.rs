@@ -777,16 +777,11 @@ impl Profiles {
                 tech_terms,
             );
         }
-        let prompt = prompt(
-            profile,
-            &corrected,
-            context,
-            &crate::dictation::vocabulary::merged(
-                &profile.vocabulary,
-                &crate::dictation::vocabulary::entries(),
-            ),
-            source,
+        let vocabulary = crate::dictation::vocabulary::merged(
+            &profile.vocabulary,
+            &crate::dictation::vocabulary::entries(),
         );
+        let prompt = prompt(profile, &corrected, context, &vocabulary, source);
         let started = Instant::now();
         let (text, observation) = with_backup(
             profile.model.as_ref(),
@@ -798,6 +793,13 @@ impl Profiles {
                 generate_observed(&prompt, model, deadline, cancelled, &profile.name, started)
             },
         );
+        let text = text.map(|text| {
+            if crate::app_paths::is_macos_test_build() {
+                crate::dictation::vocabulary::correct_rewrite(&text, &vocabulary)
+            } else {
+                text
+            }
+        });
         let model = model_label(&observation);
         match &observation.fallback {
             None => tracing::info!(
@@ -1441,18 +1443,27 @@ fn vocabulary_lines(vocabulary: &[VocabularyEntry]) -> String {
     if vocabulary.is_empty() {
         return String::new();
     }
-    let terms = vocabulary
-        .iter()
-        .map(|entry| match entry.sounds_like.as_slice() {
-            [] => entry.term.clone(),
-            spellings => format!(
-                "{} (may be transcribed as {})",
-                entry.term,
-                spellings.join(", ")
-            ),
-        })
-        .collect::<Vec<_>>()
-        .join("; ");
+    let word = |entry: &VocabularyEntry| match entry.sounds_like.as_slice() {
+        [] => entry.term.clone(),
+        spellings => format!(
+            "{} (may be transcribed as {})",
+            entry.term,
+            spellings.join(", ")
+        ),
+    };
+    if vocabulary.iter().any(|entry| !entry.note.is_empty()) {
+        let lines = vocabulary
+            .iter()
+            .map(|entry| match entry.note.as_str() {
+                "" => format!("- {}\n", word(entry)),
+                note => format!("- {}: {note}\n", word(entry)),
+            })
+            .collect::<String>();
+        return format!(
+            "Vocabulary (spell these exactly when the speaker means them). Some say what the word is after a colon: use that word only when the sentence shows the speaker means it, and otherwise keep the word that was heard.\n{lines}\n"
+        );
+    }
+    let terms = vocabulary.iter().map(word).collect::<Vec<_>>().join("; ");
     format!("Vocabulary (spell these exactly when the speaker means them): {terms}\n\n")
 }
 
@@ -2080,10 +2091,12 @@ mod tests {
             VocabularyEntry {
                 term: "cappuccino".into(),
                 sounds_like: vec!["capuchin".into(), "cap a chino".into()],
+                note: String::new(),
             },
             VocabularyEntry {
                 term: "Rune".into(),
                 sounds_like: vec![],
+                note: String::new(),
             },
         ];
         let prompt = prompt(
@@ -2096,6 +2109,11 @@ mod tests {
         assert!(prompt.contains(
             "Vocabulary (spell these exactly when the speaker means them): cappuccino (may be \
              transcribed as capuchin, cap a chino); Rune\n\nForeground application: Slack"
+        ));
+        let mut noted = vocabulary.to_vec();
+        noted[0].note = "a coffee".into();
+        assert!(vocabulary_lines(&noted).ends_with(
+            "heard.\n- cappuccino (may be transcribed as capuchin, cap a chino): a coffee\n- Rune\n\n"
         ));
     }
 
@@ -2119,6 +2137,7 @@ mod tests {
         let vocabulary = [VocabularyEntry {
             term: "Rune".into(),
             sounds_like: vec!["roon".into()],
+            note: String::new(),
         }];
         let rewrite = Profile::new("Mode", "Keep it short.").ai_enabled(true);
         let request = voice_prompt_request(

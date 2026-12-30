@@ -10,7 +10,7 @@
 use std::cell::{Cell, RefCell};
 use std::io::Read as _;
 use std::path::Path;
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{OnceLock, RwLock};
 
 use serde::{Deserialize, Serialize};
@@ -25,6 +25,8 @@ pub(crate) const MAX_TERM_CHARS: usize = 64;
 /// Most entries in the list, and most "sounds like" spellings per entry.
 pub const MAX_ENTRIES: usize = 500;
 pub(crate) const MAX_SOUNDS_LIKE: usize = 16;
+/// Longest note, in characters.
+pub(crate) const MAX_NOTE_CHARS: usize = 200;
 /// Most terms one transcription is biased toward, first in list order: the
 /// engine's own cap (`k_vocab_max_terms` in transcribe.cpp), which keeps the
 /// biasing a bounded cost per decode.
@@ -38,6 +40,10 @@ pub struct VocabularyEntry {
     pub term: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sounds_like: Vec<String>,
+    /// What the word is, in the person's own words (History › Fix a word).
+    /// It tells a rewrite when a spelling means this word.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub note: String,
 }
 
 /// An entry as `settings.json` holds it: a plain term, or the term with its
@@ -50,6 +56,8 @@ enum SavedEntry {
         term: String,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         sounds_like: Vec<String>,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        note: String,
     },
 }
 
@@ -58,26 +66,35 @@ impl From<SavedEntry> for VocabularyEntry {
         match saved {
             SavedEntry::Term(term) => Self {
                 term,
-                sounds_like: Vec::new(),
+                ..Self::default()
             },
-            SavedEntry::Entry { term, sounds_like } => Self { term, sounds_like },
+            SavedEntry::Entry {
+                term,
+                sounds_like,
+                note,
+            } => Self {
+                term,
+                sounds_like,
+                note,
+            },
         }
     }
 }
 
 /// Writes a list for `settings.json`: a term with no "sounds like"
-/// spellings as a plain string. Either form loads.
+/// spellings and no note as a plain string. Either form loads.
 pub(crate) fn serialize_saved<S: serde::Serializer>(
     entries: &[VocabularyEntry],
     serializer: S,
 ) -> Result<S::Ok, S::Error> {
     serializer.collect_seq(entries.iter().map(|entry| {
-        if entry.sounds_like.is_empty() {
+        if entry.sounds_like.is_empty() && entry.note.is_empty() {
             SavedEntry::Term(entry.term.clone())
         } else {
             SavedEntry::Entry {
                 term: entry.term.clone(),
                 sounds_like: entry.sounds_like.clone(),
+                note: entry.note.clone(),
             }
         }
     }))
@@ -119,6 +136,9 @@ impl VocabularyBoost {
 }
 
 static SAVED: OnceLock<RwLock<Vec<VocabularyEntry>>> = OnceLock::new();
+/// Whether a rewrite reads the notes, and so decides where a noted word's
+/// spellings mean it. Without one they are replaced everywhere, as any other.
+static NOTES_JUDGED: AtomicBool = AtomicBool::new(false);
 static BOOST: AtomicU8 = AtomicU8::new(VocabularyBoost::Normal as u8);
 /// The focused app and page as last seen (macOS), whose mode's own terms a
 /// dictation hears with ahead of the shared list.
@@ -274,6 +294,7 @@ pub(crate) fn prioritize_screen(
             out.push(VocabularyEntry {
                 term,
                 sounds_like: Vec::new(),
+                note: String::new(),
             });
         }
     }
@@ -434,7 +455,30 @@ fn bias_for_with_screen(
 /// usable spelling.
 pub(crate) fn sounds_like_corrections() -> Option<SoundsLikeCorrections> {
     let boost = VocabularyBoost::from_index(BOOST.load(Ordering::Relaxed));
-    corrections_for_boost(boost, &transcription_entries())
+    let mut entries = transcription_entries();
+    if NOTES_JUDGED.load(Ordering::Relaxed) {
+        leave_noted_to_rewrite(&mut entries);
+    }
+    corrections_for_boost(boost, &entries)
+}
+
+/// Drops the spellings of words with a note. The words stay, so another
+/// entry's spelling still can't rewrite one.
+fn leave_noted_to_rewrite(entries: &mut [VocabularyEntry]) {
+    for entry in entries.iter_mut().filter(|entry| !entry.note.is_empty()) {
+        entry.sounds_like.clear();
+    }
+}
+
+/// A rewrite's text with the words that have no note put right, since those
+/// change wherever they are heard and a model may still miss one.
+pub(crate) fn correct_rewrite(text: &str, entries: &[VocabularyEntry]) -> String {
+    let mut entries = entries.to_vec();
+    leave_noted_to_rewrite(&mut entries);
+    corrections_for(&entries).map_or_else(
+        || text.to_owned(),
+        |corrections| corrections.phrases.replace(text),
+    )
 }
 
 /// `sounds_like_corrections` without the globals, with the boost check.
@@ -771,6 +815,11 @@ pub(crate) fn apply(entries: &[VocabularyEntry], boost: VocabularyBoost) {
     BOOST.store(boost as u8, Ordering::Relaxed);
 }
 
+/// Called beside [`apply`]: whether dictations go through a rewrite.
+pub(crate) fn let_rewrite_judge_notes(rewrites: bool) {
+    NOTES_JUDGED.store(rewrites, Ordering::Relaxed);
+}
+
 /// The entries saved in `root/settings.json`, read without loading
 /// `AppSettings` (which migrates and writes), for read-only commands. Empty
 /// when the file is missing or unreadable.
@@ -878,10 +927,64 @@ pub fn add(
             list.push(VocabularyEntry {
                 term,
                 sounds_like: merged,
+                note: String::new(),
             });
             Ok(true)
         }
     }
+}
+
+/// Saves that `heard` should have been `term`, with a note on what the word
+/// is. `heard` leaves any other word that listed it, and when it is itself a
+/// saved word, that word is renamed and keeps its spellings. Nothing changes
+/// on an error.
+pub(crate) fn fix(
+    list: &mut Vec<VocabularyEntry>,
+    heard: &str,
+    term: &str,
+    note: &str,
+) -> Result<(), String> {
+    let (heard, term, note) = (clean(heard), clean(term), clean(note));
+    if note.chars().count() > MAX_NOTE_CHARS {
+        return Err(format!(
+            "the note is longer than {MAX_NOTE_CHARS} characters"
+        ));
+    }
+    let mut next = list.clone();
+    let mut spellings = vec![heard.clone()];
+    next.retain_mut(|entry| {
+        if same(&entry.term, &term) {
+            return true;
+        }
+        if same(&entry.term, &heard) {
+            spellings.append(&mut entry.sounds_like);
+            return false;
+        }
+        entry.sounds_like.retain(|spelling| !same(spelling, &heard));
+        true
+    });
+    add(&mut next, &term, &spellings)?;
+    if let Some(entry) = next.iter_mut().find(|entry| same(&entry.term, &term)) {
+        entry.term = term;
+        entry.note = note;
+    }
+    *list = next;
+    Ok(())
+}
+
+/// The saved word `heard` is, or is a listed spelling of.
+pub(crate) fn known<'a>(list: &'a [VocabularyEntry], heard: &str) -> Option<&'a VocabularyEntry> {
+    let heard = clean(heard);
+    list.iter()
+        .find(|entry| same(&entry.term, &heard))
+        .or_else(|| {
+            list.iter().find(|entry| {
+                entry
+                    .sounds_like
+                    .iter()
+                    .any(|spelling| same(spelling, &heard))
+            })
+        })
 }
 
 /// Like [`add`], but keeps what fits instead of refusing: a long term is cut
@@ -929,7 +1032,85 @@ mod tests {
         VocabularyEntry {
             term: term.into(),
             sounds_like: sounds_like.iter().map(|&text| text.into()).collect(),
+            note: String::new(),
         }
+    }
+
+    #[test]
+    fn a_fix_saves_the_word_its_note_and_what_was_heard() {
+        let entry = |term: &str, sounds_like: &[&str], note: &str| VocabularyEntry {
+            term: term.into(),
+            sounds_like: sounds_like.iter().map(|s| (*s).into()).collect(),
+            note: note.into(),
+        };
+        let mut list = vec![entry("Hex", &["hacks", "excel"], "")];
+        // The spelling moves to the word it was just said to be.
+        fix(&mut list, "Excel", " Estarsel ", "a dictation\napp").unwrap();
+        assert_eq!(
+            list,
+            [
+                entry("Hex", &["hacks"], ""),
+                entry("Estarsel", &["Excel"], "a dictation app"),
+            ]
+        );
+        assert_eq!(known(&list, "EXCEL").unwrap().term, "Estarsel");
+        assert_eq!(known(&list, "hex").unwrap().term, "Hex");
+        assert!(known(&list, "tea").is_none());
+        // Fixing a saved word renames it; fixing only its case keeps it.
+        fix(&mut list, "Estarsel", "Astarsel", "an app").unwrap();
+        fix(&mut list, "hex", "HEX", "").unwrap();
+        assert_eq!(
+            list,
+            [
+                entry("HEX", &["hacks"], ""),
+                entry("Astarsel", &["Estarsel", "Excel"], "an app"),
+            ]
+        );
+        let before = list.clone();
+        assert!(fix(&mut list, "tea", " ", "").is_err());
+        assert!(fix(&mut list, "hex", "Tea", &"x".repeat(MAX_NOTE_CHARS + 1)).is_err());
+        assert_eq!(list, before);
+        // Notes survive saving, and a plain word still saves as a string.
+        #[derive(Serialize)]
+        struct Saved(#[serde(serialize_with = "saved")] Vec<VocabularyEntry>);
+        fn saved<S: serde::Serializer>(
+            entries: &[VocabularyEntry],
+            serializer: S,
+        ) -> Result<S::Ok, S::Error> {
+            serialize_saved(entries, serializer)
+        }
+        list.push(entry("Rune", &[], ""));
+        let json = serde_json::to_value(Saved(list.clone())).unwrap();
+        assert_eq!(json[2], "Rune");
+        assert_eq!(
+            serde_json::from_value::<Vec<VocabularyEntry>>(json).unwrap(),
+            list
+        );
+    }
+
+    #[test]
+    fn only_words_without_a_note_change_everywhere() {
+        let entries = [
+            VocabularyEntry {
+                term: "Estarsel".into(),
+                sounds_like: vec!["excel".into()],
+                note: "a dictation app".into(),
+            },
+            VocabularyEntry {
+                term: "Oolha".into(),
+                sounds_like: vec!["ulha".into(), "قولها".into()],
+                note: String::new(),
+            },
+        ];
+        assert_eq!(
+            correct_rewrite("Open Excel, then Ulha.", &entries),
+            "Open Excel, then Oolha."
+        );
+        assert_eq!(
+            correct_rewrite("افتح قولها دلوقتي", &entries),
+            "افتح Oolha دلوقتي"
+        );
+        assert_eq!(correct_rewrite("Nothing here", &[]), "Nothing here");
     }
 
     #[test]

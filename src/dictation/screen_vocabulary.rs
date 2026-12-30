@@ -971,14 +971,17 @@ mod tests {
             VocabularyEntry {
                 term: "git".into(),
                 sounds_like: Vec::new(),
+                note: String::new(),
             },
             VocabularyEntry {
                 term: "Jest".into(),
                 sounds_like: Vec::new(),
+                note: String::new(),
             },
             VocabularyEntry {
                 term: "OpenCode".into(),
                 sounds_like: Vec::new(),
+                note: String::new(),
             },
         ];
         assert_eq!(
@@ -1032,11 +1035,13 @@ mod tests {
             .map(|i| VocabularyEntry {
                 term: format!("SavedTerm{i}"),
                 sounds_like: Vec::new(),
+                note: String::new(),
             })
             .collect();
         saved.push(VocabularyEntry {
             term: "Abattoir".into(),
             sounds_like: vec!["a bat war".into()],
+            note: String::new(),
         });
         let extracted = extract_for_entries("Deploy Abattoir and Qdrant now.", &saved);
         assert_eq!(extracted, ["Qdrant"]);

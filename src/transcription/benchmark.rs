@@ -217,6 +217,7 @@ pub fn run(
             .map(|term| crate::dictation::vocabulary::VocabularyEntry {
                 term: term.clone(),
                 sounds_like: Vec::new(),
+                note: String::new(),
             })
             .collect();
         crate::dictation::vocabulary::apply(

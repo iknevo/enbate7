@@ -372,6 +372,7 @@ mod tests {
         VocabularyEntry {
             term: term.into(),
             sounds_like: sounds_like.iter().map(|&text| text.into()).collect(),
+            note: String::new(),
         }
     }
 

@@ -1174,6 +1174,7 @@ impl Ui {
             Modal::Explainer => {}
             Modal::SoundSets => sound_sets::on_close(self),
             Modal::Vocabulary => vocabulary::on_close(self),
+            Modal::FixWord => history::fix::on_close(self),
             Modal::Calls => calls::on_close(self),
             Modal::HistoryStats | Modal::AgentSetup => {}
             #[cfg(hex_capture)]
@@ -1616,6 +1617,7 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
         Some(Modal::Explainer) => layer.extend(explainer::modal(ui, cx, p)),
         Some(Modal::SoundSets) => layer.extend(sound_sets::modal(ui, p)),
         Some(Modal::Vocabulary) => layer.extend(vocabulary::modal(ui, p)),
+        Some(Modal::FixWord) => layer.extend(history::fix::modal(ui, p).into_iter().flatten()),
         Some(Modal::Calls) => layer.extend(calls::modal(ui, p)),
         Some(Modal::HistoryStats) => {
             layer.extend(history::stats_modal(ui, p, cx).into_iter().flatten());
@@ -1676,6 +1678,8 @@ fn window_focused(ui: &mut Ui, focused: bool, tx: &mut Tx) {
     }
 }
 
+#[cfg(test)]
+mod oolha_tests;
 #[cfg(all(test, target_os = "linux"))]
 mod tests;
 

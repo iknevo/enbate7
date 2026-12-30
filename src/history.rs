@@ -687,6 +687,15 @@ impl HistoryStore {
         })
     }
 
+    /// Writes `text` as entry `id`'s inserted text after a word in it was
+    /// fixed. Its transcript stays as it was heard.
+    pub fn fix_text(&mut self, id: u64, text: &str) -> io::Result<bool> {
+        self.change(id, |entry| {
+            entry.final_text = truncated(text, MAX_TEXT_BYTES);
+            true
+        })
+    }
+
     /// Bring entry `id`'s version `index` back as its text. Returns whether
     /// there was one.
     pub fn restore_version(&mut self, id: u64, index: usize) -> io::Result<bool> {

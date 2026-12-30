@@ -1464,10 +1464,12 @@ mod tests {
             VocabularyEntry {
                 term: "cappuccino".into(),
                 sounds_like: vec!["capuchin".into(), "cap a chino".into()],
+                note: String::new(),
             },
             VocabularyEntry {
                 term: "Rune".into(),
                 sounds_like: vec![],
+                note: String::new(),
             },
         ];
         assert_eq!(

@@ -998,6 +998,12 @@ impl AppSettings {
         chinese::apply_chinese_output(self.chinese_script, self.cjk_spacing);
         dictation_defaults::apply_dictation_defaults(self);
         crate::dictation::vocabulary::apply(&self.vocabulary, self.vocabulary_boost);
+        crate::dictation::vocabulary::let_rewrite_judge_notes(
+            self.dictation_processing
+                .default_mode
+                .post_processing
+                .enabled,
+        );
     }
 
     /// Mode activations saved while Finder showed filename extensions carry a
@@ -2009,6 +2015,7 @@ mod tests {
             vocabulary: vec![VocabularyEntry {
                 term: "Rune".into(),
                 sounds_like: vec!["rune's".into()],
+                note: String::new(),
             }],
             sound_effect_volume: 0.25,
             ..AppSettings::default()
@@ -2846,10 +2853,12 @@ mod tests {
                 VocabularyEntry {
                     term: "Cappuccino".into(),
                     sounds_like: vec!["capuchin".into(), "cap a chino".into()],
+                    note: String::new(),
                 },
                 VocabularyEntry {
                     term: "Rune".into(),
                     sounds_like: vec![],
+                    note: String::new(),
                 },
             ],
             ..settings

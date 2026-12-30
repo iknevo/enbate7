@@ -1750,6 +1750,7 @@ mod tests {
         let entry = |term: &str| VocabularyEntry {
             term: term.into(),
             sounds_like: Vec::new(),
+            note: String::new(),
         };
         let entries: Vec<_> = ["one", "two", "three", "four", "five", "six"]
             .into_iter()

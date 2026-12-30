@@ -861,6 +861,7 @@ mod tests {
         let entry = |term: &str, sounds_like: &[&str]| VocabularyEntry {
             term: term.into(),
             sounds_like: sounds_like.iter().map(|text| (*text).into()).collect(),
+            note: String::new(),
         };
         let mut settings = AppSettings {
             labs: LabsSettings {

@@ -2107,6 +2107,7 @@ mod tests {
                 entries: vec![VocabularyEntry {
                     term: "cappuccino".into(),
                     sounds_like: vec!["capuchin".into()],
+                    note: String::new(),
                 }],
             },
             ControlReply::ScrawlCapture(Box::new(ScrawlCaptureReport {

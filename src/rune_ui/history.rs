@@ -25,6 +25,7 @@ use crate::transcription::models::TranscriptionModelId;
 mod actions;
 mod audio;
 pub(super) mod dispatch;
+pub(super) mod fix;
 mod heatmap;
 mod ocr_prompt;
 mod selection;
@@ -42,6 +43,12 @@ pub(super) struct HistoryPane {
     #[cfg(hex_capture)]
     pub(super) unified: unified::Pane,
     store: Option<History>,
+    /// Oolha: dictations' words can be fixed here, and Saved words opens
+    /// from here instead of General.
+    pub(super) words: bool,
+    pub(super) fix: Option<fix::Fix>,
+    /// The entry a word was just fixed in, and the word.
+    pub(super) fixed: Option<(u64, String)>,
     pub(super) entries: Vec<HistoryEntry>,
     pub(super) search: TextEdit,
     /// The query the entries were loaded for.
@@ -137,6 +144,7 @@ impl HistoryPane {
                 .is_none()
                 .then(|| tr("History could not be loaded.").to_string()),
             store,
+            words: crate::app_paths::is_macos_test_build(),
             typing_wpm: crate::app_settings::DEFAULT_TYPING_WPM,
             ..Self::default()
         }
@@ -840,7 +848,7 @@ pub(super) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> (Vec<El>, El) {
                             meta,
                             meta_ink: None,
                             time: event_age(entry.timestamp_ms),
-                            hover: vec![copy_action(ui, p, id, true)],
+                            hover: row_actions(ui, p, id),
                             selected,
                         },
                         move |row| {
@@ -893,6 +901,9 @@ fn header_actions(ui: &Ui, p: Paint) -> Vec<El> {
             |ui: &mut Ui, _| ui.open_modal(Modal::HistoryStats),
         ));
     }
+    if ui.history.words {
+        actions.push(fix::saved_words(p));
+    }
     actions.push(
         button(
             p,
@@ -908,6 +919,16 @@ fn header_actions(ui: &Ui, p: Paint) -> Vec<El> {
         .label(tr("History retention"))
         .help(tr("History retention")),
     );
+    actions
+}
+
+/// What a dictation's row offers under the pointer.
+fn row_actions(ui: &Ui, p: Paint, id: u64) -> Vec<El> {
+    let mut actions = Vec::new();
+    if ui.history.words {
+        actions.push(fix::action(p, id, true));
+    }
+    actions.push(copy_action(ui, p, id, true));
     actions
 }
 
@@ -1043,6 +1064,14 @@ fn detail(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
     let mut body = col().key("detail-body").gap(20.0);
     if comparing {
         body = body.child(actions::compare(p, entry));
+    } else if pane.words {
+        body = body.child(
+            col()
+                .key("fixable")
+                .gap(8.0)
+                .child(fix::pressable(ui, p, entry, fix::Side::Written, false).key("final"))
+                .child(fix::hint(ui, p, id)),
+        );
     } else {
         body = body.child(
             text(entry.final_text.clone())
@@ -1058,13 +1087,15 @@ fn detail(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
                 .key("raw")
                 .gap(6.0)
                 .child(section_label(p, "label", tr("Raw transcript")))
-                .child(
+                .child(if pane.words {
+                    fix::pressable(ui, p, entry, fix::Side::Heard, false).key("value")
+                } else {
                     text(entry.raw_text.clone())
                         .key("value")
                         .font(p.k.ty.body)
                         .color(p.muted())
-                        .wrap(),
-                ),
+                        .wrap()
+                }),
         );
     }
     if let Some(prompt) = entry.ocr_prompt.as_deref() {
@@ -1125,6 +1156,9 @@ fn detail(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
                     };
                 },
             ));
+        }
+        if pane.words {
+            actions.push(fix::action(p, id, false));
         }
         actions.push(copy_action(ui, p, id, false));
         actions.push(ld::ghost_icon(

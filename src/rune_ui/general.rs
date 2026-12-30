@@ -775,24 +775,27 @@ fn dictation(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
     let vocabulary_note = vocabulary_note
         .as_deref()
         .or(v2.then(|| tr("Names and terms Hex should spell your way")));
-    rows.push(
-        icon_row(
-            p,
-            "vocabulary",
-            &BOOK,
-            tr("Vocabulary"),
-            vocabulary_note,
-            value_button(
+    // Oolha keeps saved words in History, beside the dictations they fix.
+    if !ui.history.words {
+        rows.push(
+            icon_row(
                 p,
-                "vocabulary-control",
+                "vocabulary",
+                &BOOK,
                 tr("Vocabulary"),
-                &super::vocabulary::summary(ui),
-                &rune_theme_opencode::icons::CHEVRON_RIGHT,
-                super::vocabulary::open,
-            ),
-        )
-        .into(),
-    );
+                vocabulary_note,
+                value_button(
+                    p,
+                    "vocabulary-control",
+                    tr("Vocabulary"),
+                    &super::vocabulary::summary(ui),
+                    &rune_theme_opencode::icons::CHEVRON_RIGHT,
+                    super::vocabulary::open,
+                ),
+            )
+            .into(),
+        );
+    }
     // Labs › Switch model with keyboard language: its mappings, while on,
     // under a row naming the lab, as Calendars heads the meetings under it.
     if ui.platform.caps.keyboard_model_switching {

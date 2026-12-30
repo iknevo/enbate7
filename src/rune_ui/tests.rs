@@ -1491,52 +1491,6 @@ fn choosing_an_opencode_model_saves_it() {
 }
 
 #[test]
-fn oolha_turns_english_off_and_changes_its_model_in_output() {
-    let rewrite = |rt: &Runtime<Ui>| {
-        let mode = &rt.state.settings.dictation_processing.default_mode;
-        (
-            mode.post_processing.enabled,
-            mode.post_processing.model.clone().unwrap_or_default(),
-        )
-    };
-    let mut rt = runtime("output-english", true, PANE_SIZE);
-    assert_eq!(rewrite(&rt), (true, "claude-code/sonnet".into()));
-    tap(&mut rt, "model-value");
-    assert!(rt.state.models.picker.is_open());
-    tap(&mut rt, "model-picker-option-1");
-    assert_eq!(rewrite(&rt), (true, "claude-code/haiku".into()));
-    tap(&mut rt, "write-in-english");
-    assert_eq!(rewrite(&rt), (false, "claude-code/haiku".into()));
-    assert!(rt.find("model-value").is_none(), "no model while off");
-    tap(&mut rt, "write-in-english");
-    assert_eq!(rewrite(&rt), (true, "claude-code/haiku".into()));
-
-    // Claude, then OpenCode's paid model, then its free one, which can't be
-    // picked. The backup switch comes with any model but Claude's.
-    assert!(rt.find("claude-backup").is_none());
-    tap(&mut rt, "model-value");
-    tap(&mut rt, "model-picker-option-4");
-    assert_eq!(rewrite(&rt), (true, "claude-code/haiku".into()));
-    tap(&mut rt, "model-picker-option-3");
-    assert_eq!(rewrite(&rt), (true, "example/paid".into()));
-    let backup = |rt: &Runtime<Ui>| {
-        let mode = &rt.state.settings.dictation_processing.default_mode;
-        mode.post_processing.claude_backup
-    };
-    assert!(backup(&rt));
-    tap(&mut rt, "claude-backup");
-    assert!(!backup(&rt));
-
-    rt.state.models = models::Models::fixture_not_running();
-    rt.invalidate();
-    settle(&mut rt);
-    assert!(rt.find("check-for-ai").is_some());
-
-    let rt = runtime("output", true, PANE_SIZE);
-    assert!(rt.find("write-in-english").is_none(), "Hex keeps its pane");
-}
-
-#[test]
 fn a_long_model_list_fits_the_window_and_follows_the_highlight() {
     let mut rt = runtime("modes", true, PANE_SIZE);
     rt.state.models = models::Models::fixture_long();
@@ -4664,6 +4618,7 @@ fn add_term_scrolls_the_new_row_into_view() {
         .map(|index| crate::dictation::vocabulary::VocabularyEntry {
             term: format!("term {index}"),
             sounds_like: Vec::new(),
+            note: String::new(),
         })
         .collect();
     rt.state.vocabulary = super::vocabulary::VocabularyEditor::new(&rt.state.settings.vocabulary);
@@ -4690,6 +4645,7 @@ fn the_wheel_scrolls_a_long_term_list() {
         .map(|index| crate::dictation::vocabulary::VocabularyEntry {
             term: format!("term {index}"),
             sounds_like: vec![format!("sound {index}")],
+            note: String::new(),
         })
         .collect();
     rt.state.vocabulary = super::vocabulary::VocabularyEditor::new(&rt.state.settings.vocabulary);

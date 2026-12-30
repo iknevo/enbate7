@@ -350,6 +350,7 @@ fn the_embedded_service_reads_the_saved_vocabulary() {
         [VocabularyEntry {
             term: "Rune".into(),
             sounds_like: Vec::new(),
+            note: String::new(),
         }]
     );
     let bias =
@@ -530,6 +531,7 @@ fn saved_keys_are_sorted_at_every_level() {
         vocabulary: vec![VocabularyEntry {
             term: "Cappuccino".into(),
             sounds_like: vec!["capuchin".into()],
+            note: String::new(),
         }],
         ..AppSettings::default()
     };

@@ -143,6 +143,7 @@ mod tests {
         let term = |term: &str| VocabularyEntry {
             term: term.into(),
             sounds_like: Vec::new(),
+            note: String::new(),
         };
         let settings = DictationProcessingSettings {
             modes: vec![DictationMode {

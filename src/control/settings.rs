@@ -1210,6 +1210,7 @@ mod tests {
             vocabulary: vec![crate::dictation::vocabulary::VocabularyEntry {
                 term: "Rune".into(),
                 sounds_like: vec!["roon".into()],
+                note: String::new(),
             }],
             meetings: crate::app_settings::MeetingSettings {
                 retention: Some(crate::app_settings::MeetingRetention::Day),
@@ -2116,6 +2117,7 @@ mod tests {
             vocabulary: vec![crate::dictation::vocabulary::VocabularyEntry {
                 term: "Rune".into(),
                 sounds_like: Vec::new(),
+                note: String::new(),
             }],
             ..Default::default()
         };

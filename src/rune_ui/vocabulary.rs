@@ -42,6 +42,8 @@ struct TermRow {
     id: u64,
     term: TextEdit,
     sounds_like: TextEdit,
+    /// What the word is; its field shows in Oolha's Saved words.
+    note: TextEdit,
 }
 
 /// What the last Import or Export did, under the rows.
@@ -52,7 +54,7 @@ struct Status {
 }
 
 struct CachedProjection {
-    inputs: Vec<(String, String)>,
+    inputs: Vec<(String, String, String)>,
     entries: Vec<VocabularyEntry>,
     clamped: bool,
 }
@@ -95,6 +97,7 @@ impl VocabularyEditor {
                 id,
                 term: TextEdit::new(entry.term.clone()),
                 sounds_like: TextEdit::new(entry.sounds_like.join(", ")),
+                note: TextEdit::new(entry.note.clone()),
             });
         }
         self.drafts_dirty = false;
@@ -116,6 +119,7 @@ impl VocabularyEditor {
             id,
             term,
             sounds_like,
+            note: TextEdit::default(),
         });
         id
     }
@@ -133,6 +137,18 @@ impl VocabularyEditor {
                     &mut row.term
                 }
             }
+            None => {
+                self.detached = TextEdit::default();
+                &mut self.detached
+            }
+        }
+    }
+
+    /// Row `id`'s note, as [`Self::field`] finds the others.
+    fn note(&mut self, id: u64) -> &mut TextEdit {
+        self.drafts_dirty = true;
+        match self.rows.iter_mut().find(|row| row.id == id) {
+            Some(row) => &mut row.note,
             None => {
                 self.detached = TextEdit::default();
                 &mut self.detached
@@ -167,14 +183,22 @@ impl VocabularyEditor {
                     .inputs
                     .iter()
                     .zip(&self.rows)
-                    .all(|((t, s), row)| *t == row.term.text && *s == row.sounds_like.text)
+                    .all(|((t, s, n), row)| {
+                        *t == row.term.text && *s == row.sounds_like.text && *n == row.note.text
+                    })
         });
         if !fresh {
             let (entries, clamped) = self.compute_projection();
             let inputs = self
                 .rows
                 .iter()
-                .map(|row| (row.term.text.clone(), row.sounds_like.text.clone()))
+                .map(|row| {
+                    (
+                        row.term.text.clone(),
+                        row.sounds_like.text.clone(),
+                        row.note.text.clone(),
+                    )
+                })
                 .collect();
             *self.cache.borrow_mut() = Some(CachedProjection {
                 inputs,
@@ -219,11 +243,17 @@ impl VocabularyEditor {
                     entries.push(VocabularyEntry {
                         term,
                         sounds_like: Vec::new(),
+                        note: String::new(),
                     });
                     by_term.insert(term_lower.clone(), (index, HashSet::new()));
                     index
                 }
             };
+            if entries[index].note.is_empty() {
+                let note = vocabulary::clean(&row.note.text);
+                clamped |= note.chars().count() > vocabulary::MAX_NOTE_CHARS;
+                entries[index].note = note.chars().take(vocabulary::MAX_NOTE_CHARS).collect();
+            }
             let (_, seen) = by_term.get_mut(&term_lower).expect("inserted above");
             for spelling in vocabulary::parse_sounds_like(&row.sounds_like.text) {
                 if spelling.chars().count() > vocabulary::MAX_TERM_CHARS {
@@ -330,6 +360,7 @@ fn blur(ui: &mut Ui) {
     for row in &mut ui.vocabulary.rows {
         row.term.focused = false;
         row.sounds_like.focused = false;
+        row.note.focused = false;
     }
 }
 
@@ -659,7 +690,7 @@ fn fail(ui: &mut Ui, message: String) {
     });
 }
 
-fn term_row(p: Paint, entry: &TermRow, added: bool) -> El {
+fn term_row(p: Paint, entry: &TermRow, added: bool, notes: bool) -> El {
     let id = entry.id;
     let term_row = row()
         .key(row_key(id))
@@ -668,9 +699,9 @@ fn term_row(p: Paint, entry: &TermRow, added: bool) -> El {
         .center_y()
         .child(
             TextInput::new(&entry.term)
-                .label(tr("Spell as"))
+                .label(term_label(notes))
                 .placeholder(tr("e.g. cappuccino"))
-                .width(Some(TERM_WIDTH))
+                .width(Some(term_width(notes)))
                 .on_edit(edit_access(move |ui: &mut Ui| {
                     ui.vocabulary.field(id, false)
                 }))
@@ -681,7 +712,7 @@ fn term_row(p: Paint, entry: &TermRow, added: bool) -> El {
         )
         .child(
             TextInput::new(&entry.sounds_like)
-                .label(tr("Misheard as"))
+                .label(heard_label(notes))
                 .placeholder(tr("e.g. capuchin, cap a chino"))
                 .width(None)
                 .on_edit(edit_access(move |ui: &mut Ui| {
@@ -692,6 +723,17 @@ fn term_row(p: Paint, entry: &TermRow, added: bool) -> El {
                 .grow(1.0)
                 .shrink(),
         )
+        .children(notes.then(|| {
+            TextInput::new(&entry.note)
+                .label("Note")
+                .placeholder("What it is")
+                .width(None)
+                .on_edit(edit_access(move |ui: &mut Ui| ui.vocabulary.note(id)))
+                .build(p.k)
+                .key("note")
+                .grow(1.0)
+                .shrink()
+        }))
         .child(remove_button(
             p,
             ControlSize::Regular,
@@ -704,26 +746,53 @@ fn term_row(p: Paint, entry: &TermRow, added: bool) -> El {
     }
 }
 
-/// The two columns' names, over the fields they name. They stay while rows
+/// Saved words (Oolha) says what each column is in plainer words, and makes
+/// room for the note.
+fn term_label(notes: bool) -> &'static str {
+    if notes { "Word" } else { tr("Spell as") }
+}
+
+fn heard_label(notes: bool) -> &'static str {
+    if notes { "Heard as" } else { tr("Misheard as") }
+}
+
+fn term_width(notes: bool) -> f32 {
+    if notes { 140.0 } else { TERM_WIDTH }
+}
+
+/// The columns' names, over the fields they name. They stay while rows
 /// are filled in, when no placeholder is left to say which column is which.
-fn column_labels(p: Paint) -> El {
+fn column_labels(p: Paint, notes: bool) -> El {
     let label = |key: &str, copy: &str, color| text(copy).key(key).font(p.label()).color(color);
-    row()
+    let labels = row()
         .key("columns")
         .pl(SIDE_ROOM)
         .mb(LABEL_GAP)
         .gap(8.0)
         .child(
-            label("term-label", tr("Spell as"), p.muted())
-                .w(TERM_WIDTH)
+            label("term-label", term_label(notes), p.muted())
+                .w(term_width(notes))
                 .shrink()
                 .min_w(120.0),
-        )
-        .child(label("sounds-like-label", tr("Misheard as"), p.muted()))
+        );
+    if notes {
+        // The remove button's place, so each name starts over its field.
+        return labels
+            .pr(METRICS.row_px + ROW_HEIGHT)
+            .child(
+                label("sounds-like-label", heard_label(notes), p.muted())
+                    .grow(1.0)
+                    .w(0.0),
+            )
+            .child(label("note-label", "Note", p.muted()).grow(1.0).w(0.0));
+    }
+    labels
+        .child(label("sounds-like-label", heard_label(notes), p.muted()))
         .child(label("optional", tr("optional"), p.faint()))
 }
 
 pub(super) fn modal(ui: &Ui, p: Paint) -> [El; 2] {
+    let notes = ui.history.words;
     let rows = col()
         .key("terms")
         .pl(SIDE_ROOM)
@@ -732,7 +801,7 @@ pub(super) fn modal(ui: &Ui, p: Paint) -> [El; 2] {
             ui.vocabulary
                 .rows
                 .iter()
-                .map(|entry| term_row(p, entry, ui.vocabulary.added == Some(entry.id))),
+                .map(|entry| term_row(p, entry, ui.vocabulary.added == Some(entry.id), notes)),
         );
     let height = ui.vocabulary.rows.len() as f32 * ROW_HEIGHT + FADES.0 + FADES.1;
     // The list reaches the panel's card edge on the right, so its scroll bar
@@ -742,7 +811,7 @@ pub(super) fn modal(ui: &Ui, p: Paint) -> [El; 2] {
         .shrink()
         .min_h(0.0)
         .pl(METRICS.row_px - SIDE_ROOM)
-        .child(column_labels(p))
+        .child(column_labels(p, notes))
         .child(
             col()
                 .key("term-list")
@@ -754,7 +823,7 @@ pub(super) fn modal(ui: &Ui, p: Paint) -> [El; 2] {
     let mut footer = vec![button(
         p,
         "add-term",
-        tr("Add term"),
+        if notes { "Add word" } else { tr("Add term") },
         ButtonKind::Secondary,
         add_term,
     )];
@@ -793,9 +862,11 @@ pub(super) fn modal(ui: &Ui, p: Paint) -> [El; 2] {
         .mt(4.0 - MODAL.gap)
         .gap(4.0)
         .child(
-            text(tr(
-                "Names and words Hex should spell right. Phrases match only when said in full.",
-            ))
+            text(if notes {
+                "Words you fixed in History. With a note, a word changes only where the sentence fits it."
+            } else {
+                tr("Names and words Hex should spell right. Phrases match only when said in full.")
+            })
             .key("description")
             .font(p.description())
             .color(p.muted())
@@ -831,7 +902,11 @@ pub(super) fn modal(ui: &Ui, p: Paint) -> [El; 2] {
     let panel = modal_panel(
         p,
         "vocabulary",
-        tr("Vocabulary"),
+        if notes {
+            "Saved words"
+        } else {
+            tr("Vocabulary")
+        },
         ModalWidth::Wide,
         body,
         footer,
@@ -949,6 +1024,7 @@ mod tests {
         ui.settings.vocabulary = vec![VocabularyEntry {
             term: "Rune".into(),
             sounds_like: vec!["roon".into()],
+            note: String::new(),
         }];
         ui.vocabulary = VocabularyEditor::new(&ui.settings.vocabulary);
         open_new_term(&mut ui, &mut Tx::default());
@@ -982,6 +1058,7 @@ mod tests {
         let mut editor = VocabularyEditor::new(&[VocabularyEntry {
             term: "cappuccino".into(),
             sounds_like: vec!["capuchin".into(), "cap a chino".into()],
+            note: String::new(),
         }]);
         assert_eq!(editor.rows[0].sounds_like.text, "capuchin, cap a chino");
         editor.push(TextEdit::default(), TextEdit::new("ignored"));
@@ -1000,10 +1077,12 @@ mod tests {
                         "cap a chino".into(),
                         "cap you chino".into()
                     ],
+                    note: String::new(),
                 },
                 VocabularyEntry {
                     term: "Rune".into(),
                     sounds_like: vec!["roon".into()],
+                    note: String::new(),
                 },
             ]
         );
@@ -1108,6 +1187,7 @@ mod tests {
             .map(|n| VocabularyEntry {
                 term: format!("A longer project name {n}"),
                 sounds_like: Vec::new(),
+                note: String::new(),
             })
             .collect();
         ui.vocabulary = VocabularyEditor::new(&entries);
@@ -1139,6 +1219,7 @@ mod tests {
         ui.vocabulary = VocabularyEditor::new(&[VocabularyEntry {
             term: "Wealthsimple".into(),
             sounds_like: vec!["well simple".into()],
+            note: String::new(),
         }]);
         for model in [
             TranscriptionModelId::CohereTranscribe2,
@@ -1179,10 +1260,12 @@ mod tests {
                 VocabularyEntry {
                     term: "Rune".into(),
                     sounds_like: vec!["roon".into()],
+                    note: String::new(),
                 },
                 VocabularyEntry {
                     term: "open code".into(),
                     sounds_like: Vec::new(),
+                    note: String::new(),
                 },
             ]
         );
@@ -1206,6 +1289,7 @@ mod tests {
         ui.settings.vocabulary = vec![VocabularyEntry {
             term: "Rune".into(),
             sounds_like: vec!["roon".into()],
+            note: String::new(),
         }];
         ui.vocabulary.reload(&ui.settings.vocabulary);
         assert_eq!(
@@ -1236,10 +1320,12 @@ mod tests {
             VocabularyEntry {
                 term: "Rune".into(),
                 sounds_like: vec!["roon".into(), "ruin".into()],
+                note: String::new(),
             },
             VocabularyEntry {
                 term: "Dax, Inc.".into(),
                 sounds_like: Vec::new(),
+                note: String::new(),
             },
         ]);
         let scratch = Scratch::new("export");
@@ -1312,6 +1398,7 @@ mod tests {
         ui.vocabulary.reload(&[VocabularyEntry {
             term: "Rune".into(),
             sounds_like: vec!["roon".into()],
+            note: String::new(),
         }]);
         ui.vocabulary.field(ids[0], false).text = "late".into();
         assert_eq!(terms(&ui), ["Rune"]);
@@ -1352,6 +1439,7 @@ mod tests {
             .map(|i| VocabularyEntry {
                 term: format!("Term{i}"),
                 sounds_like: vec![format!("sound {i}")],
+                note: String::new(),
             })
             .collect();
         ui.vocabulary.reload(&ui.settings.vocabulary);

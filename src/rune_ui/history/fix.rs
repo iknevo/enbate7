@@ -1,0 +1,476 @@
+//! Oolha's Fix a word: every word of a dictation can be pressed, in what was
+//! written or in what was heard, to say what it should have been and what
+//! that word is. It saves to the vocabulary, so it needs no list of
+//! spellings to fill in, and puts the word right in this dictation too.
+
+use std::ops::Range;
+
+use rune::{Direction, El, Link, LinkPaint, Span, TextEdit, Tx, col, el, text};
+use rune_kit::TextInput;
+
+use crate::desktop::i18n::tr;
+use crate::dictation::vocabulary::{self, VocabularyEntry};
+use crate::history::HistoryEntry;
+use crate::rune_ui::controls::{
+    ButtonKind, METRICS, ModalWidth, Paint, button, modal_panel, modal_sheet, note,
+};
+use crate::rune_ui::list_detail as ld;
+use crate::rune_ui::lists::section_label;
+use crate::rune_ui::{Modal, Ui};
+
+/// How many words of one text can be pressed.
+const MAX_WORDS: usize = 1_000;
+/// The dictation scrolls past this height in the sheet.
+const TEXT_HEIGHT: f32 = 220.0;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(in crate::rune_ui) enum Side {
+    /// The text that was pasted.
+    Written,
+    /// The transcript before the AI wrote it.
+    Heard,
+}
+
+/// The open sheet: one dictation, the words picked in it, and the fields.
+#[derive(Default)]
+pub(in crate::rune_ui) struct Fix {
+    id: u64,
+    /// The first and last picked word.
+    picked: Option<(Side, usize, usize)>,
+    to: TextEdit,
+    note: TextEdit,
+    /// What the fields were filled with for a word that is already saved, so
+    /// picking another replaces that but never what was typed.
+    filled: (String, String),
+    /// The picked words are themselves a saved word.
+    saved: bool,
+    error: Option<String>,
+}
+
+/// Where each word is, without the punctuation around it.
+fn words(body: &str) -> Vec<Range<usize>> {
+    const EDGE: &[char] = &[
+        '.', ',', ';', ':', '!', '?', '(', ')', '[', ']', '{', '}', '<', '>', '"', '\'', '`', '*',
+        '“', '”', '‘', '’', '«', '»', '…', '—', '–', '-', '،', '؛', '؟',
+    ];
+    body.split_whitespace()
+        .filter_map(|part| {
+            let word = part.trim_matches(EDGE);
+            let start = word.as_ptr() as usize - body.as_ptr() as usize;
+            (!word.is_empty()).then(|| start..start + word.len())
+        })
+        .take(MAX_WORDS)
+        .collect()
+}
+
+fn phrase(body: &str, first: usize, last: usize) -> Option<String> {
+    let words = words(body);
+    Some(vocabulary::clean(
+        &body[words.get(first)?.start..words.get(last)?.end],
+    ))
+}
+
+/// `body` with every occurrence of `from` as whole words written as `to`.
+fn replaced(body: &str, from: &str, to: &str) -> String {
+    let words = words(body);
+    let count = from.split_whitespace().count().max(1);
+    let (mut out, mut at, mut index) = (String::new(), 0, 0);
+    while index + count <= words.len() {
+        let range = words[index].start..words[index + count - 1].end;
+        if vocabulary::same(&vocabulary::clean(&body[range.clone()]), from) {
+            out.push_str(&body[at..range.start]);
+            out.push_str(to);
+            at = range.end;
+            index += count;
+        } else {
+            index += 1;
+        }
+    }
+    out + &body[at..]
+}
+
+fn side_text(entry: &HistoryEntry, side: Side) -> &str {
+    match side {
+        Side::Written => &entry.final_text,
+        Side::Heard => &entry.raw_text,
+    }
+}
+
+/// Opens the sheet for dictation `id`, on `word` when one was pressed.
+pub(in crate::rune_ui) fn open(ui: &mut Ui, id: u64, word: Option<(Side, usize)>) {
+    if ui.history.entry(id).is_none() {
+        return;
+    }
+    ui.open_modal(Modal::FixWord);
+    ui.history.fixed = None;
+    ui.history.fix = Some(Fix {
+        id,
+        ..Fix::default()
+    });
+    if let Some((side, index)) = word {
+        pick(ui, side, index);
+    }
+}
+
+pub(in crate::rune_ui) fn close(ui: &mut Ui) {
+    ui.close_modal_if(Modal::FixWord);
+}
+
+pub(in crate::rune_ui) fn on_close(ui: &mut Ui) {
+    ui.history.fix = None;
+}
+
+/// Picks a word. One beside the picked words joins them, for a name heard as
+/// two; any other word starts over.
+fn pick(ui: &mut Ui, side: Side, index: usize) {
+    let Some(fix) = &ui.history.fix else { return };
+    let picked = match fix.picked {
+        Some((from, first, last)) if from == side && index + 1 == first => (side, index, last),
+        Some((from, first, last)) if from == side && index == last + 1 => (side, first, index),
+        _ => (side, index, index),
+    };
+    let known = ui
+        .history
+        .entry(fix.id)
+        .and_then(|entry| phrase(side_text(entry, side), picked.1, picked.2))
+        .and_then(|heard| {
+            vocabulary::known(&ui.settings.vocabulary, &heard)
+                .map(|word| (word.clone(), vocabulary::same(&word.term, &heard)))
+        });
+    let Some(fix) = &mut ui.history.fix else {
+        return;
+    };
+    fix.picked = Some(picked);
+    fix.error = None;
+    fix.saved = known.as_ref().is_some_and(|(_, itself)| *itself);
+    if fix.to.text == fix.filled.0 && fix.note.text == fix.filled.1 {
+        fix.filled = known
+            .map(|(word, _)| (word.term, word.note))
+            .unwrap_or_default();
+        fix.to = TextEdit::new(fix.filled.0.clone());
+        fix.note = TextEdit::new(fix.filled.1.clone());
+    }
+    fix.note.focused = false;
+    fix.to.focused = true;
+}
+
+/// The picked words and what they should be, once both are there.
+fn ready(ui: &Ui) -> Option<(u64, Side, String, String)> {
+    let fix = ui.history.fix.as_ref()?;
+    let (side, first, last) = fix.picked?;
+    let entry = ui.history.entry(fix.id)?;
+    let heard = phrase(side_text(entry, side), first, last)?;
+    let term = vocabulary::clean(&fix.to.text);
+    (!term.is_empty()).then_some((fix.id, side, heard, term))
+}
+
+fn save(ui: &mut Ui) {
+    let Some((id, side, heard, term)) = ready(ui) else {
+        return;
+    };
+    let note = ui
+        .history
+        .fix
+        .as_ref()
+        .map(|fix| fix.note.text.clone())
+        .unwrap_or_default();
+    let mut list: Vec<VocabularyEntry> = ui.drafted().vocabulary;
+    let saved = vocabulary::fix(&mut list, &heard, &term, &note).and_then(|()| {
+        ui.update(|settings| settings.vocabulary = list)
+            .then_some(())
+            .ok_or_else(|| ui.error.clone().unwrap_or_default())
+    });
+    if let Err(error) = saved {
+        if let Some(fix) = &mut ui.history.fix {
+            fix.error = Some(error);
+        }
+        return;
+    }
+    // The Saved words sheet edits its own copy, which would undo this.
+    ui.vocabulary.reload(&ui.settings.vocabulary);
+    if side == Side::Written {
+        write(ui, id, &heard, &term);
+    }
+    ui.history.fixed = Some((id, term));
+    close(ui);
+}
+
+/// Puts the word right in the dictation it was picked from.
+fn write(ui: &mut Ui, id: u64, heard: &str, term: &str) {
+    let Some(entry) = ui.history.entry(id) else {
+        return;
+    };
+    let body = replaced(&entry.final_text, heard, term);
+    if let Some(store) = &ui.history.store {
+        if let Err(error) = store.fix_text(id, &body) {
+            ui.history.error = Some(error.to_string());
+        }
+        ui.history.reload(ui.settings.labs.history_stats);
+    } else if let Some(entry) = ui.history.entries.iter_mut().find(|entry| entry.id == id) {
+        entry.final_text = body;
+    }
+}
+
+/// A dictation's text with each word pressable. In the card the words are no
+/// Tab stops, since Fix a word beside the text opens the same sheet, where
+/// they are.
+pub(super) fn pressable(ui: &Ui, p: Paint, entry: &HistoryEntry, side: Side, in_sheet: bool) -> El {
+    let body = side_text(entry, side);
+    let id = entry.id;
+    let words = words(body);
+    let picked = ui
+        .history
+        .fix
+        .as_ref()
+        .filter(|_| in_sheet)
+        .and_then(|fix| fix.picked)
+        .filter(|(from, ..)| *from == side)
+        .and_then(|(_, first, last)| Some(words.get(first)?.start..words.get(last)?.end));
+    let look = LinkPaint::default().bg(p.k.c.pressed).underline(p.accent());
+    let mut words_el = text(body.to_owned())
+        .font(p.k.ty.body)
+        .color(match side {
+            Side::Written => p.text(),
+            Side::Heard => p.muted(),
+        })
+        .dir(Direction::Auto)
+        .wrap();
+    if !in_sheet {
+        words_el = words_el.focusable(false);
+    }
+    if let Some(range) = picked {
+        words_el = words_el.spans(vec![
+            Span::new(range.start, range.end)
+                .color(p.accent())
+                .underline(p.accent()),
+        ]);
+    }
+    for (index, range) in words.into_iter().enumerate() {
+        words_el = words_el.link(
+            Link::new(range, index.to_string())
+                .role("button")
+                .hover(look),
+        );
+    }
+    words_el.on_link(move |ui: &mut Ui, index: &str, _: &mut Tx| {
+        let Ok(index) = index.parse() else { return };
+        if in_sheet {
+            pick(ui, side, index);
+        } else {
+            open(ui, id, Some((side, index)));
+        }
+    })
+}
+
+/// Fix a word as an icon: a row's hover action, or the card's.
+pub(super) fn action(p: Paint, id: u64, in_row: bool) -> El {
+    let press = move |ui: &mut Ui, _: &mut Tx| open(ui, id, None);
+    if in_row {
+        ld::row_action(p, "row-fix", ld::EDIT_ICON, "Fix a word", press)
+    } else {
+        ld::ghost_icon(p, "history-fix", ld::EDIT_ICON, "Fix a word", press)
+    }
+}
+
+/// The line under a dictation: how to fix a word, then that it was saved.
+pub(super) fn hint(ui: &Ui, p: Paint, id: u64) -> El {
+    match &ui.history.fixed {
+        Some((fixed, term)) if *fixed == id => {
+            ld::meta_text(p, &format!("Saved. Oolha knows “{term}” from now on."))
+        }
+        _ => ld::meta_text(p, "Wrong word? Press it to fix it."),
+    }
+    .key("fix-hint")
+}
+
+/// History's Saved words button: every fixed word, to change or remove.
+pub(super) fn saved_words(p: Paint) -> El {
+    button(
+        p,
+        "history-words",
+        "Saved words",
+        ButtonKind::Secondary,
+        |ui: &mut Ui, _| crate::rune_ui::vocabulary::open(ui),
+    )
+}
+
+pub(in crate::rune_ui) fn modal(ui: &Ui, p: Paint) -> Option<[El; 2]> {
+    let fix = ui.history.fix.as_ref()?;
+    let entry = ui.history.entry(fix.id)?;
+    let side = |key: &'static str, label: &str, side| {
+        col()
+            .key(key)
+            .gap(6.0)
+            .child(section_label(p, "label", label))
+            .child(pressable(ui, p, entry, side, true).key("words"))
+    };
+    let mut texts = col()
+        .key("fix-texts")
+        .px(METRICS.row_px)
+        .gap(16.0)
+        .child(side("fix-written", "What was written", Side::Written));
+    if entry.raw_text.trim() != entry.final_text.trim() {
+        texts = texts.child(side("fix-heard", "What Oolha heard", Side::Heard));
+    }
+    let picked = fix
+        .picked
+        .and_then(|(side, first, last)| phrase(side_text(entry, side), first, last));
+    let help = match &picked {
+        None => "Press the word that came out wrong".to_owned(),
+        Some(_) if fix.saved => "You saved this word before. Saving changes it.".to_owned(),
+        Some(heard) => {
+            format!("Fixing “{heard}”. Press the word next to it to add it too.")
+        }
+    };
+    let field = |key: &'static str, label: &str, input: El| {
+        col()
+            .key(key)
+            .px(METRICS.row_px)
+            .gap(6.0)
+            .child(section_label(p, "label", label))
+            .child(input)
+    };
+    let mut body = vec![
+        note("fix-help", &help, p.muted()).py(0.0),
+        col()
+            .key("fix-text")
+            .max_h(TEXT_HEIGHT)
+            .shrink()
+            .min_h(0.0)
+            .child(ld::fit_scroll_body(p.k, "fix-scroll", texts)),
+        field(
+            "fix-to-field",
+            "It should be",
+            TextInput::new(&fix.to)
+                .label("It should be")
+                .placeholder("e.g. Estarsel")
+                .width(None)
+                .on_edit(|ui: &mut Ui| field_of(ui, false))
+                .on_submit(|ui: &mut Ui, _| save(ui))
+                .build(p.k)
+                .key("fix-to"),
+        ),
+        field(
+            "fix-note-field",
+            "Note (optional)",
+            TextInput::new(&fix.note)
+                .label("Note")
+                .placeholder("e.g. a dictation app for Mac")
+                .width(None)
+                .on_edit(|ui: &mut Ui| field_of(ui, true))
+                .on_submit(|ui: &mut Ui, _| save(ui))
+                .build(p.k)
+                .key("fix-note"),
+        )
+        .child(
+            text(
+                "With a note, it changes only where the sentence fits the note. Without one, it always changes.",
+            )
+            .key("about")
+            .font(p.description())
+            .color(p.muted())
+            .wrap(),
+        ),
+    ];
+    if let Some(error) = &fix.error {
+        body.push(note("fix-error", error, p.danger()));
+    }
+    let can_save = ready(ui).is_some();
+    let mut save_button = button(
+        p,
+        "fix-save",
+        tr("Save"),
+        ButtonKind::Primary,
+        |ui: &mut Ui, _| save(ui),
+    );
+    if !can_save {
+        save_button = save_button.disabled(true).opacity(0.45);
+    }
+    let footer = vec![
+        el().key("spacer").grow(1.0),
+        button(
+            p,
+            "fix-cancel",
+            tr("Cancel"),
+            ButtonKind::Secondary,
+            |ui: &mut Ui, _| close(ui),
+        ),
+        save_button,
+    ];
+    let panel = modal_panel(
+        p,
+        "fix-word",
+        "Fix a word",
+        ModalWidth::Medium,
+        body,
+        footer,
+    );
+    Some(modal_sheet(p, "fix-word", panel, close))
+}
+
+/// The sheet's field; once it is gone, a late edit lands in one never read.
+fn field_of(ui: &mut Ui, note: bool) -> &mut TextEdit {
+    let fix = ui.history.fix.get_or_insert_with(Fix::default);
+    if note { &mut fix.note } else { &mut fix.to }
+}
+
+/// A dictation in both languages, with words fixed before it.
+pub(in crate::rune_ui) fn fixture(ui: &mut Ui) {
+    ui.history.words = true;
+    if let Some(entry) = ui.history.entries.iter_mut().find(|entry| entry.id == 2) {
+        entry.raw_text = "عايز أجرب استرسل النهارده وبعدين أبعت الـ report لكريم".into();
+        entry.final_text = "I want to try Excel today, then send the report to Karim.".into();
+    }
+    ui.settings.vocabulary = vec![
+        VocabularyEntry {
+            term: "OpenCode".into(),
+            sounds_like: vec!["open code".into()],
+            note: "an AI coding app".into(),
+        },
+        VocabularyEntry {
+            term: "Karim".into(),
+            sounds_like: vec!["Kareem".into()],
+            note: String::new(),
+        },
+    ];
+    ui.vocabulary.reload(&ui.settings.vocabulary);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn words_leave_out_the_punctuation_around_them() {
+        let read = |body: &str| -> Vec<String> {
+            words(body)
+                .into_iter()
+                .map(|w| body[w].to_owned())
+                .collect()
+        };
+        assert_eq!(
+            read("Open “Excel”, don't — run feature/login-page."),
+            ["Open", "Excel", "don't", "run", "feature/login-page"]
+        );
+        assert_eq!(read("ليه، استرسل؟"), ["ليه", "استرسل"]);
+        assert!(read(" … ").is_empty());
+        assert_eq!(
+            phrase("send it, to  Star Cell.", 3, 4).unwrap(),
+            "Star Cell"
+        );
+        assert_eq!(phrase("one", 0, 1), None);
+    }
+
+    #[test]
+    fn a_fix_changes_whole_words_only() {
+        assert_eq!(
+            replaced("Excel, excel! Excellent (EXCEL)", "excel", "Estarsel"),
+            "Estarsel, Estarsel! Excellent (Estarsel)"
+        );
+        assert_eq!(
+            replaced("open star cell and star", "star cell", "Estarsel"),
+            "open Estarsel and star"
+        );
+        assert_eq!(replaced("nothing", "excel", "x"), "nothing");
+    }
+}

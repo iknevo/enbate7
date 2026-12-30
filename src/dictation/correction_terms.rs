@@ -566,6 +566,7 @@ mod tests {
                 .iter()
                 .map(|spelling| (*spelling).into())
                 .collect(),
+            note: String::new(),
         }
     }
 

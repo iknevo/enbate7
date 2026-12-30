@@ -336,8 +336,19 @@ fn general(ui: &Ui, c: &mut Catalog) {
         .keywords("permission browser tab pause media system audio");
     }
     let dictation = Some(tr("Dictation"));
-    c.add(g, "vocabulary", dictation, tr_both("Vocabulary"))
-        .keywords("words names spelling dictionary custom terms replacements");
+    if ui.history.words {
+        c.add(
+            Pane::History,
+            "history-words",
+            None,
+            english_only("Saved words"),
+        )
+        .about("Words you fixed in your dictations")
+        .keywords("vocabulary names spelling dictionary fix note misheard");
+    } else {
+        c.add(g, "vocabulary", dictation, tr_both("Vocabulary"))
+            .keywords("words names spelling dictionary custom terms replacements");
+    }
     if caps.keyboard_model_switching && ui.settings.keyboard_model_switching.enabled {
         c.add(
             g,

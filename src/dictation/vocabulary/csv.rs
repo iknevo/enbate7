@@ -216,6 +216,7 @@ pub(crate) fn merge(list: &mut Vec<VocabularyEntry>, imported: &[ImportedTerm]) 
                 list.push(VocabularyEntry {
                     term: term.clone(),
                     sounds_like,
+                    note: String::new(),
                 });
                 added_terms.push(term);
                 summary.added += 1;
@@ -291,6 +292,7 @@ mod tests {
         VocabularyEntry {
             term: term.into(),
             sounds_like: sounds_like.iter().map(|&text| text.into()).collect(),
+            note: String::new(),
         }
     }
 
