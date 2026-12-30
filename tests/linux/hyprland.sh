@@ -25,8 +25,13 @@ fi
 HYPRLAND_INSTANCE_SIGNATURE=$(ls "$XDG_RUNTIME_DIR/hypr" | head -1)
 export WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE
 dbus-update-activation-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE XDG_SESSION_TYPE
-sleep 2
-hyprctl version | head -1
+sleep 3
+if ! hyprctl version | grep -i "^hyprland"; then
+  echo "Hyprland stopped"
+  cat "$XDG_RUNTIME_DIR"/hypr/*/hyprland.log "$out/hyprland.log" 2> /dev/null | grep -iE "err|crit|fail|warn|drm|render" | tail -50
+  find ~/.cache/hyprland -type f -exec head -60 {} + 2> /dev/null
+  exit 1
+fi
 hyprctl monitors | head -2
 
 pulseaudio --start --exit-idle-time=-1

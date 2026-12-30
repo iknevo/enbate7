@@ -8,12 +8,14 @@ if [ "${GITHUB_ACTIONS:-}" != true ] || [ ! -e /.dockerenv ]; then
 fi
 pacman -Syu --noconfirm --needed hyprland xdg-desktop-portal xdg-desktop-portal-hyprland seatd mesa \
   wtype wl-clipboard grim jq pulseaudio pulseaudio-alsa alsa-lib vulkan-icd-loader vulkan-swrast \
-  libxkbcommon-x11 openblas dbus > /tmp/pacman.log 2>&1 || { tail -20 /tmp/pacman.log; exit 1; }
+  libxkbcommon-x11 openblas openssl-3 dbus > /tmp/pacman.log 2>&1 || { tail -20 /tmp/pacman.log; exit 1; }
 pacman -Q hyprland aquamarine
 useradd -m -G video,render,input,seat tester 2> /dev/null || useradd -m -G video,render,input tester
 mkdir -p /run/user/1000 /results
 chown tester /run/user/1000 /results
 chmod 700 /run/user/1000
+# The container's groups have other numbers than the machine's.
+chmod 666 /dev/dri/* || true
 ls -l /dev/dri || true
 SEATD_VTBOUND=0 seatd -u tester > /results/seatd.log 2>&1 &
 sleep 1
