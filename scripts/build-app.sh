@@ -104,8 +104,12 @@ url_scheme=hex
 # Camera access by the helper is attributed to Hex, its responsible process;
 # cover the optional recording overlay and cabled iPhone mirroring.
 plutil -replace NSCameraUsageDescription -string "Hex uses your camera when you add it to a screen recording. Camera access also lets Hex mirror and record a connected iPhone's screen." "$bundle/Contents/Info.plist"
-# actool ships only with Xcode; without it the app gets the generic icon.
-if xcrun --find actool >/dev/null 2>&1; then
+# Oolha's icon is already packed (app/oolha/draw.swift), so it needs no Xcode.
+# actool ships only with Xcode; without it Hex gets the generic icon.
+if [ "$app_name" = Oolha ]; then
+  cp "$root/app/oolha/AppIcon.icns" "$bundle/Contents/Resources/"
+  plutil -remove CFBundleIconName "$bundle/Contents/Info.plist"
+elif xcrun --find actool >/dev/null 2>&1; then
   rm -rf "$icon_output"
   mkdir -p "$icon_output"
   xcrun actool "$root/app/AppIcon.icon" \

@@ -38,6 +38,9 @@ use vocabulary_menu::refresh_vocabulary;
 
 const IDLE_ICON_PNG: &[u8] = include_bytes!("../../assets/icons/menubar-idle@2x.png");
 const RECORDING_ICON_PNG: &[u8] = include_bytes!("../../assets/icons/menubar-recording@2x.png");
+const OOLHA_IDLE_ICON_PNG: &[u8] = include_bytes!("../../assets/icons/oolha-menubar-idle@2x.png");
+const OOLHA_RECORDING_ICON_PNG: &[u8] =
+    include_bytes!("../../assets/icons/oolha-menubar-recording@2x.png");
 const STATUS_ICON_POINTS: f64 = 18.0;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -882,8 +885,14 @@ pub fn install() -> Result<Receiver<StatusItemAction>> {
     let button = item
         .button(mtm)
         .ok_or_else(|| eyre!("status item button is unavailable"))?;
-    let symbol = status_bar_icon(IDLE_ICON_PNG, "Hex")?;
-    let recording_symbol = status_bar_icon(RECORDING_ICON_PNG, "Hex is recording a meeting")?;
+    let (idle, recording) = if crate::app_paths::is_macos_test_build() {
+        (OOLHA_IDLE_ICON_PNG, OOLHA_RECORDING_ICON_PNG)
+    } else {
+        (IDLE_ICON_PNG, RECORDING_ICON_PNG)
+    };
+    let name = crate::app_paths::app_name();
+    let symbol = status_bar_icon(idle, name)?;
+    let recording_symbol = status_bar_icon(recording, &format!("{name} is recording a meeting"))?;
     button.setImage(Some(&symbol));
     button.setImagePosition(NSCellImagePosition::ImageLeading);
     // SAFETY: the target answers `menuNeedsUpdate:` and outlives the menu's
@@ -1781,6 +1790,8 @@ mod tests {
         for (png, description) in [
             (IDLE_ICON_PNG, "Hex"),
             (RECORDING_ICON_PNG, "Hex is recording a meeting"),
+            (OOLHA_IDLE_ICON_PNG, "Oolha"),
+            (OOLHA_RECORDING_ICON_PNG, "Oolha is recording a meeting"),
         ] {
             let icon = status_bar_icon(png, description).unwrap();
             assert!(icon.isTemplate());
