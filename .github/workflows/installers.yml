@@ -60,6 +60,17 @@ jobs:
             if (-not (Test-Path $program)) { throw 'The update removed Oolha' }
             cmd /c (Get-ItemProperty $key).UninstallString
             if ((Test-Path $program) -or (Test-Path $shortcut) -or (Test-Path $key)) { throw 'Something was left behind' }
+          } catch {
+            # Why: what Oolha is doing, what it answers, and its own log.
+            Get-Process Oolha -ErrorAction SilentlyContinue | Format-Table Id, StartTime, CPU, Responding, Path | Out-String | Write-Host
+            foreach ($ask in 'status', 'quit') {
+              $clock = [Diagnostics.Stopwatch]::StartNew()
+              $answer = Start-Process $program $ask -PassThru -WindowStyle Hidden -RedirectStandardOutput "$ask.txt" -RedirectStandardError "$ask-error.txt"
+              if (-not $answer.WaitForExit(30000)) { Write-Host "$ask gave no answer in 30 seconds"; Stop-Process $answer.Id }
+              Write-Host "$ask after $($clock.Elapsed.TotalSeconds) seconds:" (Get-Content "$ask.txt", "$ask-error.txt" -Raw)
+            }
+            Get-ChildItem "$env:LOCALAPPDATA/oolha/logs" -Filter *.log | ForEach-Object { Get-Content $_.FullName -Tail 60 }
+            throw
           } finally {
             Stop-Process $server.Id
           }
