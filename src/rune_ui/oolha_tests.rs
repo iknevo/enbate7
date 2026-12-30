@@ -317,7 +317,9 @@ fn oolha_leaves_out_meetings_labs_whats_new_and_agent_cards() {
         settle(&mut rt);
         let output = texts(&rt).join(" | ");
         assert_eq!(output.contains("Tell your agent"), !oolha, "{output}");
+        assert_eq!(output.contains("Every dictation"), !oolha, "{output}");
         assert!(output.contains("Clean up what I say"), "{output}");
+        assert!(output.contains("Dictate without processing"), "{output}");
         rt.update(labs::open);
         settle(&mut rt);
         assert_eq!(rt.state.labs_open, !oolha);

@@ -226,7 +226,10 @@ pub(super) fn pane(ui: &Ui, p: Paint, reduced: bool, layer: &mut Vec<El>) -> El 
     if super::general::chinese::shown(ui) {
         content = content.child(chinese_spacing(ui, p));
     }
-    content = content.child(every_dictation(ui, p, &processing.default_mode));
+    // Oolha's one step is the English section above.
+    if !ui.pared_down {
+        content = content.child(every_dictation(ui, p, &processing.default_mode));
+    }
     #[cfg(target_os = "linux")]
     if ui.settings.labs.typed_text {
         content = content.child(typed_text(ui, p));
