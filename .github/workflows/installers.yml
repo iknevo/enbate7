@@ -128,7 +128,17 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           irm https://iknevo.github.io/oolha-downloads/install.ps1 | iex
-          Start-Sleep 10
-          if (-not (Get-Process Oolha -ErrorAction SilentlyContinue)) { throw 'Oolha did not open' }
           $program = "$env:LOCALAPPDATA/Programs/Oolha/Oolha.exe"
+          # Seen once a second, so a crash after opening is told from never opening.
+          $seen = @(1..25 | ForEach-Object { Start-Sleep 1; [int][bool](Get-Process Oolha -ErrorAction SilentlyContinue) })
+          "Running, second by second: $($seen -join '')"
+          if ($seen[-1] -eq 0) {
+            Get-ChildItem "$env:LOCALAPPDATA/oolha/logs", "$env:APPDATA/oolha/logs" -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { "== $($_.FullName)"; Get-Content $_.FullName -Tail 40 }
+            Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 1, 2; StartTime = (Get-Date).AddMinutes(-5) } -ErrorAction SilentlyContinue | Select-Object -First 5 | Format-List TimeCreated, ProviderName, Message
+            "== run directly"
+            $run = Start-Process $program -PassThru -RedirectStandardError err.txt -RedirectStandardOutput out.txt
+            if ($run.WaitForExit(15000)) { "It exited with $($run.ExitCode)" } else { 'It kept running' }
+            Get-Content out.txt, err.txt -Tail 40
+            throw 'Oolha did not stay open'
+          }
           if (Get-Item $program -Stream Zone.Identifier -ErrorAction SilentlyContinue) { throw 'Windows marked the program as downloaded' }
