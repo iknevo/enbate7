@@ -713,7 +713,7 @@ pub fn classify_tccutil_reset(code: Option<i32>, stderr: &str) -> TccResetOutcom
 /// unavailable (such as a loose binary).
 pub fn default_mac_bundle_id(test_build: Option<&str>) -> &'static str {
     if test_build == Some("1") {
-        "anomaly.hex.test"
+        "io.github.iknevo.oolha"
     } else {
         "anomaly.hex"
     }
@@ -2544,7 +2544,7 @@ mod tests {
         );
         assert_eq!(default_mac_bundle_id(None), "anomaly.hex");
         assert_eq!(default_mac_bundle_id(Some("0")), "anomaly.hex");
-        assert_eq!(default_mac_bundle_id(Some("1")), "anomaly.hex.test");
+        assert_eq!(default_mac_bundle_id(Some("1")), "io.github.iknevo.oolha");
 
         assert_eq!(
             own_tcc_services(PermissionKind::Accessibility),

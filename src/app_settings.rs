@@ -622,6 +622,11 @@ impl KeyboardModelChoice {
 /// A new install starts with the model recommended for the person's
 /// language, so first-run setup can download it without asking.
 fn default_transcription() -> TranscriptionSelection {
+    // Oolha is made for Egyptian Arabic mixed with English, whatever language
+    // the Mac is in.
+    if crate::app_paths::is_macos_test_build() {
+        return crate::transcription::models::recommended_selection("ar");
+    }
     crate::transcription::models::recommended_selection(&crate::desktop::i18n::preferred_language())
 }
 

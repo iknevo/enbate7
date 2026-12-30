@@ -260,7 +260,7 @@ pub(crate) fn choices_for_runtime(language: &str) -> Vec<ModelChoice> {
     use TranscriptionModelId::{
         CohereTranscribe2, GigaAmV3, IvritWhisperLargeV3Turbo, KbWhisperMedium, KoAsrNano450M,
         NbWhisperMedium, ParakeetUnifiedEnglish, ParakeetV3, Qwen3Asr06B, Qwen3Asr17B,
-        WhisperLargeV3Turbo,
+        QwenCleoAsr17B, WhisperLargeV3Turbo,
     };
     let choices: &[(TranscriptionModelId, Recommendation)] = match language {
         AUTO_LANGUAGE => &[(WhisperLargeV3Turbo, Recommended), (Qwen3Asr06B, Fastest)],
@@ -290,9 +290,11 @@ pub(crate) fn choices_for_runtime(language: &str) -> Vec<ModelChoice> {
         ],
         "fi" | "da" => &[(WhisperLargeV3Turbo, Recommended), (ParakeetV3, Fastest)],
         "mt" => &[(ParakeetV3, Recommended)],
+        // Egyptian Arabic mixed with English: the only model here trained for it.
         "ar" => &[
-            (WhisperLargeV3Turbo, Recommended),
+            (QwenCleoAsr17B, Recommended),
             (CohereTranscribe2, MostAccurate),
+            (WhisperLargeV3Turbo, Vocabulary),
         ],
         "tr" | "ms" | "fil" | "fa" | "mk" => &[(WhisperLargeV3Turbo, Recommended)],
         // FLEURS Hebrew test: 18.45% WER against stock Whisper's 29.69%.
@@ -1691,7 +1693,7 @@ mod tests {
     fn weak_qwen_and_parakeet_languages_route_to_stronger_shipped_models() {
         use Recommendation::{Fastest, MostAccurate, Recommended, Vocabulary};
         use TranscriptionModelId::{
-            CohereTranscribe2, ParakeetV3, Qwen3Asr06B, WhisperLargeV3Turbo,
+            CohereTranscribe2, ParakeetV3, Qwen3Asr06B, QwenCleoAsr17B, WhisperLargeV3Turbo,
         };
         assert_eq!(
             routing("el"),
@@ -1706,8 +1708,9 @@ mod tests {
         assert_eq!(
             routing("ar"),
             [
-                (WhisperLargeV3Turbo, Recommended),
-                (CohereTranscribe2, MostAccurate)
+                (QwenCleoAsr17B, Recommended),
+                (CohereTranscribe2, MostAccurate),
+                (WhisperLargeV3Turbo, Vocabulary)
             ]
         );
         for language in ["fi", "da"] {

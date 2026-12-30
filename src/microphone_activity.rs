@@ -271,7 +271,7 @@ pub(crate) struct OutputProcess {
 pub(crate) fn is_hex_bundle(bundle_id: &str) -> bool {
     let bundle_id = bundle_id.to_ascii_lowercase();
     bundle_id == "anomaly.hex"
-        || bundle_id == "anomaly.hex.test"
+        || bundle_id == "io.github.iknevo.oolha"
         || crate::desktop::onboarding::LEGACY_MAC_BUNDLE_IDS
             .iter()
             .any(|legacy| legacy.eq_ignore_ascii_case(&bundle_id))
@@ -1430,7 +1430,7 @@ mod tests {
     fn hex_is_never_an_app_a_meeting_records() {
         for bundle_id in [
             "anomaly.hex",
-            "anomaly.hex.test",
+            "io.github.iknevo.oolha",
             "COM.KITLANGTON.HEX2",
             "com.kitlangton.Hex",
             "com.kitlangton.Hex.debug",

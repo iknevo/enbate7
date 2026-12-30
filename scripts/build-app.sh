@@ -3,9 +3,11 @@ set -eu
 
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 . "$root/scripts/macos-signing.sh"
-# HEX_TEST_BUILD=1 builds the CI test app: ad-hoc signed, under its own
-# name and bundle ID so it installs beside the released Hex and never
-# touches its permissions; it never checks for updates.
+# HEX_TEST_BUILD=1 builds Oolha: under its own name, bundle ID and data folder,
+# so it installs beside the released Hex and never touches its permissions; it
+# never checks for updates. OOLHA_LOCAL_SIGNING=1 signs it with this Mac's own
+# certificate (scripts/oolha-signing.sh), so macOS keeps its permissions across
+# rebuilds; otherwise it is ad-hoc signed.
 # HEX_LOCAL_BUILD=1 marks a build made from a checkout for its owner's own
 # machine (Developer ID signed as usual): it shows "Local build · updates off"
 # with its commit and never checks for or offers updates.
@@ -20,8 +22,14 @@ if [ "${HEX_RELEASE_UNSIGNED:-}" = 1 ]; then
 elif [ "${HEX_TEST_BUILD:-}" = 1 ]; then
   team_id=
   identity=-
-  app_name="Hex Test"
-  bundle_id=anomaly.hex.test
+  app_name=Oolha
+  bundle_id=io.github.iknevo.oolha
+  if [ "${OOLHA_LOCAL_SIGNING:-}" = 1 ]; then
+    . "$root/scripts/oolha-signing.sh"
+    oolha_signing_setup
+    local_identity=$(oolha_signing_identity)
+    [ -n "$local_identity" ] || { echo "The local signing certificate is unavailable." >&2; exit 1; }
+  fi
 else
   team_id=${HEX_TEAM_ID:?Set HEX_TEAM_ID to the Apple Developer signing team}
   identity=$(hex_codesign_identity "$team_id")
@@ -43,7 +51,9 @@ bundle="$root/target/app/$bundle_name"
 executable="$bundle/Contents/MacOS/$executable_name"
 
 sign() {
-  if [ "$identity" = - ]; then
+  if [ -n "${local_identity:-}" ]; then
+    codesign --force --sign "$local_identity" --keychain "$oolha_keychain" "$@"
+  elif [ "$identity" = - ]; then
     codesign --force --sign - "$@"
   else
     codesign --force --timestamp --options runtime --sign "$identity" "$@"
@@ -88,7 +98,7 @@ plutil -replace CFBundleDisplayName -string "$app_name" "$bundle/Contents/Info.p
 # Links into the playground (src/rune_ui/story_link.rs); a test build's own
 # scheme never opens the installed Hex.
 url_scheme=hex
-[ "${HEX_TEST_BUILD:-}" = 1 ] && url_scheme=hex-test
+[ "${HEX_TEST_BUILD:-}" = 1 ] && url_scheme=oolha
 /usr/libexec/PlistBuddy -c "Set :CFBundleURLTypes:0:CFBundleURLName $bundle_id" "$bundle/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleURLTypes:0:CFBundleURLSchemes:0 $url_scheme" "$bundle/Contents/Info.plist"
 # Camera access by the helper is attributed to Hex, its responsible process;
@@ -111,6 +121,11 @@ if xcrun --find actool >/dev/null 2>&1; then
   cp "$icon_output/AppIcon.icns" "$icon_output/Assets.car" "$bundle/Contents/Resources/"
 else
   echo "actool is not installed: building without the app icon" >&2
+fi
+
+# macOS shows these sentences in its permission prompts.
+if [ "$app_name" = Oolha ]; then
+  /usr/bin/sed -i '' '/UsageDescription<\/key>/,/<\/string>/ s/Hex/Oolha/g' "$bundle/Contents/Info.plist"
 fi
 
 sign "$bundle/Contents/Library/HexMicrophone.driver"

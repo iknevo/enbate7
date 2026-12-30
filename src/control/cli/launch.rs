@@ -279,7 +279,7 @@ fn open_arguments(
         None => arguments.extend([
             "-b".into(),
             if test_build {
-                "anomaly.hex.test"
+                "io.github.iknevo.oolha"
             } else {
                 "anomaly.hex"
             }
@@ -337,7 +337,7 @@ mod tests {
         );
         assert_eq!(
             strings(open_arguments(None, true, [])),
-            ["-b", "anomaly.hex.test"]
+            ["-b", "io.github.iknevo.oolha"]
         );
     }
 }

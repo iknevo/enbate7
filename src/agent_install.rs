@@ -589,7 +589,7 @@ pub(crate) mod cli {
     /// Runs [`auto_install`] for this launch on a thread of its own, so the
     /// window never waits on it, and logs what it did. Only a Hex.app's own
     /// executable gets as far as the thread: cargo run, tests, and headless
-    /// renders stop at the first line. A Hex Test.app and a launch with its
+    /// renders stop at the first line. An Oolha.app and a launch with its
     /// own data folder (`HEX_APPLICATION_SUPPORT_DIR`: a benchmark, a
     /// rehearsal) leave PATH alone too.
     #[cfg(target_os = "macos")]
