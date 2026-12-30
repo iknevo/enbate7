@@ -33,7 +33,6 @@ mod screenshots;
 #[cfg(target_os = "linux")]
 pub(crate) use persistence::LaunchLoad;
 pub(crate) use persistence::LaunchNote;
-#[cfg(test)]
 mod shortcut_repair;
 mod slots;
 mod typing_speed;
