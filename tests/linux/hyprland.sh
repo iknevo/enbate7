@@ -88,7 +88,18 @@ wtype -M alt -P d -s 2500 -p d -m alt &
 sleep 1.5
 "$oolha" status | grep -i capture | sed 's/^/    while held: /'
 wait $!
-echo "== 4. hyprctl"
+echo "== 4. press once, press again"
+"$oolha" settings set shortcut_mode toggle
+sleep 3
+rm -f "$out/claude-heard.txt"
+wtype -M ctrl -k F9 -m ctrl
+sleep 1
+paplay "$here/arabic.wav"
+"$oolha" status | grep -i capture | sed 's/^/    keys up, still speaking: /'
+wtype -M ctrl -k F9 -m ctrl
+for _ in $(seq 40); do [ -s "$out/claude-heard.txt" ] && break; sleep 1; done
+echo "    Claude was given: [$(tr '\n' ' ' < "$out/claude-heard.txt" 2> /dev/null | tail -c 200)]"
+echo "== 5. hyprctl"
 hyprctl globalshortcuts
 echo "== log"
 sed 's/\x1b\[[0-9;]*m//g' ~/.local/share/oolha/logs/*.log | grep -iE "compositor|desktop assigns|shortcut|refus|WARN|ERROR" | cut -c1-220 | tail -25

@@ -45,6 +45,6 @@ if ! git diff --cached --quiet; then
 fi
 [ "${1:-}" != --site ] || exit 0
 gh release create "v$version" -R "$repo" --target main --title "Oolha $version" \
-  --notes "Install or update with the command on [Oolha's site](https://iknevo.github.io/oolha-downloads/). Windows and Linux are early: neither has been tried with real speech yet." \
+  --notes "Install or update with the command on [Oolha's site](https://iknevo.github.io/oolha-downloads/). Windows and Linux are early." \
   "$files/Oolha-macos-arm64.zip" "$files/Oolha-windows-x64.zip" \
   "$files/oolha-linux-x64.tar.gz" "$files/SHA256SUMS"
