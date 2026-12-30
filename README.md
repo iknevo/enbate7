@@ -98,12 +98,11 @@ You need [Rust](https://rustup.rs), CMake, and Apple's Command Line Tools
 (`xcode-select --install`). Xcode isn't needed.
 
 ```sh
-HEX_TEST_BUILD=1 HEX_NO_APPLE_INTELLIGENCE=1 OOLHA_LOCAL_SIGNING=1 \
+HEX_NO_APPLE_INTELLIGENCE=1 OOLHA_LOCAL_SIGNING=1 \
   scripts/build-app.sh
 ```
 
-The app is then at `target/app/Oolha.app`. `HEX_TEST_BUILD=1` is what makes the
-build Oolha. `OOLHA_LOCAL_SIGNING=1` signs it with a certificate made for your
+The app is then at `target/app/Oolha.app`. `OOLHA_LOCAL_SIGNING=1` signs it with a certificate made for your
 Mac, so your permissions survive the next build.
 
 ## Licence

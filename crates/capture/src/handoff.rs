@@ -981,10 +981,10 @@ mod tests {
     #[test]
     fn copied_summary_names_the_folder_the_server_sees() {
         let directory = Path::new("/captures/a.hexannotation");
-        let summary = "[hex-annotate 0:09 · App · /captures/a.hexannotation]\n- #1 “hi”\n";
+        let summary = "[oolha-annotate 0:09 · App · /captures/a.hexannotation]\n- #1 “hi”\n";
         assert_eq!(
             with_server_folder(summary, directory, Some("/mnt/c/captures/a.hexannotation")),
-            "[hex-annotate 0:09 · App · /captures/a.hexannotation]\n\
+            "[oolha-annotate 0:09 · App · /captures/a.hexannotation]\n\
              Open the folder at /mnt/c/captures/a.hexannotation.\n- #1 “hi”\n"
         );
         assert_eq!(with_server_folder(summary, directory, None), summary);

@@ -11,13 +11,6 @@ node_modules/
 __pycache__/
 *.py[cod]
 *.rmeta
-/ios/*DerivedData
-/ios/build
-/ios/HEXMobile.xcodeproj
-/ios/HEXMobile/Feedback.local.xcconfig
-/result
-/result-*
 /perf/seeds/.generated/
 /.render
 /captures
-/ios/scripts/.build-german-capitals/

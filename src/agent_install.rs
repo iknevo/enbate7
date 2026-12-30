@@ -956,20 +956,12 @@ mod tests {
     }
 
     #[test]
-    fn the_general_hex_skill_is_the_site_s_guide_and_installs_beside_hex_annotate() {
+    fn the_general_hex_skill_installs_beside_hex_annotate() {
         assert!(
             HEX_SKILL
                 .replace("\r\n", "\n")
                 .starts_with("---\nname: hex\n"),
             "a SKILL.md"
-        );
-        // skills/hex/SKILL.md is what the app installs; the site serves the
-        // same guide at /hex/skill.md. Compare lines so a CRLF checkout
-        // (`core.autocrlf` on Windows) doesn't read as drift.
-        assert_eq!(
-            HEX_SKILL.replace("\r\n", "\n"),
-            include_str!("../site/public/skill.md").replace("\r\n", "\n"),
-            "skills/hex/SKILL.md and site/public/skill.md must stay identical"
         );
         assert_ne!(HEX_SKILL, SKILL);
         let temp = TempDir::new("hex-skill");

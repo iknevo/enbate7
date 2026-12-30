@@ -653,32 +653,11 @@ fn grantable(state: PermissionState) -> bool {
     )
 }
 
-/// Bundle identifiers of older macOS Hex releases (2.3.1 and the Swift app)
-/// whose stale TCC rows can shadow or confuse grants for `anomaly.hex`.
-pub const LEGACY_MAC_BUNDLE_IDS: [&str; 3] = [
-    "com.kitlangton.hex2",
-    "com.kitlangton.Hex",
-    "com.kitlangton.Hex.debug",
-];
-
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum TccResetOutcome {
     Cleared,
     NothingToClear,
     Failed,
-}
-
-/// TCC services cleared for retired Hex bundle IDs when `kind` is missing.
-/// Both screen and system-audio lists live on the same System Settings pane, so
-/// clearing both leaves no duplicate Hex rows on either list.
-pub const fn legacy_tcc_services(kind: PermissionKind) -> &'static [&'static str] {
-    match kind {
-        PermissionKind::Accessibility => &["Accessibility"],
-        PermissionKind::SystemAudio | PermissionKind::ScreenRecording => {
-            &["ScreenCapture", "AudioCapture"]
-        }
-        PermissionKind::Microphone => &[],
-    }
 }
 
 /// TCC services reset for the running Hex bundle on `"Still grey? Fix it"`.
@@ -711,13 +690,7 @@ pub fn classify_tccutil_reset(code: Option<i32>, stderr: &str) -> TccResetOutcom
 
 /// Fallback bundle identifier when `NSBundle.mainBundle.bundleIdentifier` is
 /// unavailable (such as a loose binary).
-pub fn default_mac_bundle_id(test_build: Option<&str>) -> &'static str {
-    if test_build == Some("1") {
-        "io.github.iknevo.oolha"
-    } else {
-        "anomaly.hex"
-    }
-}
+pub const DEFAULT_MAC_BUNDLE_ID: &str = "io.github.iknevo.oolha";
 
 /// How long after returning from System Settings an asked permission must stay
 /// untrusted before Hex offers `"Still grey? Fix it"`.
@@ -2516,7 +2489,7 @@ mod tests {
         assert_eq!(
             classify_tccutil_reset(
                 Some(64),
-                "tccutil: No such bundle identifier \"com.kitlangton.hex2\": \
+                "tccutil: No such bundle identifier \"com.example.app\": \
                  The operation couldn’t be completed. (OSStatus error -10814.)"
             ),
             TccResetOutcome::NothingToClear
@@ -2533,19 +2506,7 @@ mod tests {
     }
 
     #[test]
-    fn tcc_services_scope_own_resets_narrowly_and_legacy_cleanup_across_shared_pane() {
-        assert_eq!(
-            LEGACY_MAC_BUNDLE_IDS,
-            [
-                "com.kitlangton.hex2",
-                "com.kitlangton.Hex",
-                "com.kitlangton.Hex.debug"
-            ]
-        );
-        assert_eq!(default_mac_bundle_id(None), "anomaly.hex");
-        assert_eq!(default_mac_bundle_id(Some("0")), "anomaly.hex");
-        assert_eq!(default_mac_bundle_id(Some("1")), "io.github.iknevo.oolha");
-
+    fn tcc_services_scope_own_resets_narrowly() {
         assert_eq!(
             own_tcc_services(PermissionKind::Accessibility),
             ["Accessibility"]
@@ -2559,20 +2520,6 @@ mod tests {
             ["ScreenCapture"]
         );
         assert!(own_tcc_services(PermissionKind::Microphone).is_empty());
-
-        assert_eq!(
-            legacy_tcc_services(PermissionKind::Accessibility),
-            ["Accessibility"]
-        );
-        assert_eq!(
-            legacy_tcc_services(PermissionKind::SystemAudio),
-            ["ScreenCapture", "AudioCapture"]
-        );
-        assert_eq!(
-            legacy_tcc_services(PermissionKind::ScreenRecording),
-            ["ScreenCapture", "AudioCapture"]
-        );
-        assert!(legacy_tcc_services(PermissionKind::Microphone).is_empty());
     }
 
     #[test]

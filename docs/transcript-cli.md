@@ -2,7 +2,7 @@
 
 `hex` reads retained dictations and recorded meetings directly from disk on
 macOS, Windows, and Linux without starting or contacting a running app. On macOS,
-use `/Applications/Hex.app/Contents/MacOS/hex` if `hex` is not on your PATH.
+use `/Applications/Oolha.app/Contents/MacOS/oolha` if `hex` is not on your PATH.
 
 ```sh
 hex history --since 3d --app 'OpenCode Beta' --grep problems --json
@@ -30,7 +30,7 @@ hex meetings tags remove 1790000500000-1002 Kickoff
 `history` returns successful retained results, including Send and Voice Action.
 Each result has a timestamp, application, recorded processing mode if present,
 and final text. `--raw` adds the stored pre-processing transcript. Older entries
-may have no app or mode; Hex does not infer missing metadata. With Labs › Keep
+may have no app or mode; Oolha does not infer missing metadata. With Labs › Keep
 recordings on, an entry whose WAV is still beside the store adds its absolute
 path as `recording` in JSON; every other entry omits it.
 
@@ -193,7 +193,7 @@ rewrite that meeting's `manifest.json` (and its exported Markdown) on disk
 without contacting the app, which shows the change on its next rescan.
 `meetings delete <id>`, `meetings retranscribe <id>`,
 `meetings restore-transcript <id>`, and `meetings import <file>` go through
-the running Hex over `/control`
+the running Oolha over `/control`
 ([`cli.md`](cli.md#commands)). A meeting transcribed again in another language
 carries `transcript_language` in its manifest.
 
@@ -298,7 +298,7 @@ type MeetingShow = {
     start_ms: number // relative to the meeting start
     end_ms: number
     text: string
-    speaker?: string // a speakers[].id on a remote entry; omitted when Hex is not sure who spoke
+    speaker?: string // a speakers[].id on a remote entry; omitted when Oolha is not sure who spoke
   }[]
 }
 type Chapter = {
@@ -338,14 +338,14 @@ type MeetingChapters = {
 ## Reads never start or change the app
 
 These commands dispatch before logging, instance locking,
-local API startup, permissions, GUI, and Hex Microphone. They open no microphone,
+local API startup, permissions, GUI, and Oolha Microphone. They open no microphone,
 load no model, make no network request, and create no files or directories.
 History reads one file descriptor, so an atomic replacement yields a complete
 old or new snapshot. Malformed history produces an error without recovery writes.
 
-Data comes from `~/Library/Application Support/hex`. `HEX_APPLICATION_SUPPORT_DIR` overrides the
-root for fixtures or a mirrored copy (`%APPDATA%\hex` on Windows,
-`~/.local/share/hex` or `$XDG_DATA_HOME/hex` on Linux). These commands are
+Data comes from `~/Library/Application Support/oolha`. `HEX_APPLICATION_SUPPORT_DIR` overrides the
+root for fixtures or a mirrored copy (`%APPDATA%\oolha` on Windows,
+`~/.local/share/oolha` or `$XDG_DATA_HOME/hex` on Linux). These commands are
 available on every OS.
 
 ## Retention stays bounded in one store

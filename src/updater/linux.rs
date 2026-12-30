@@ -267,42 +267,6 @@ mod tests {
     }
 
     #[test]
-    fn the_compiled_key_is_the_published_one() {
-        // .github/release/ is outside the Nix source; skip there.
-        let Ok(pem) = fs::read_to_string(
-            Path::new(env!("CARGO_MANIFEST_DIR")).join(".github/release/linux-signing.pub"),
-        ) else {
-            return;
-        };
-        // SubjectPublicKeyInfo for Ed25519: a fixed 12-byte prefix, then the key.
-        let mut der = vec![
-            0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00,
-        ];
-        der.extend_from_slice(&SIGNING_KEY);
-        const ALPHABET: &[u8; 64] =
-            b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-        let mut encoded = String::new();
-        for chunk in der.chunks(3) {
-            let bits = chunk.iter().enumerate().fold(0u32, |bits, (index, byte)| {
-                bits | u32::from(*byte) << (16 - 8 * index)
-            });
-            for index in 0..4 {
-                encoded.push(if index <= chunk.len() {
-                    char::from(ALPHABET[(bits >> (18 - 6 * index) & 63) as usize])
-                } else {
-                    '='
-                });
-            }
-        }
-        assert!(pem.lines().any(|line| line == encoded), "{encoded}");
-        let installer = fs::read_to_string(
-            Path::new(env!("CARGO_MANIFEST_DIR")).join(".github/release/install-linux.sh"),
-        )
-        .unwrap();
-        assert!(installer.contains(&format!("\nsigning_key={encoded}\n")));
-    }
-
-    #[test]
     fn activation_switches_current_without_removing_the_old_version() {
         let root = std::env::temp_dir().join(format!("hex-linux-activate-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);

@@ -1,13 +1,13 @@
 # Live transcription streams (`/streams`)
 
-`/streams` lets another app on this computer transcribe its own audio live on Hex's
+`/streams` lets another app on this computer transcribe its own audio live on Oolha's
 loaded dictation model. The app records the microphone (or anything else) and
-pushes 16 kHz mono samples; Hex sends partial text while it listens, one final
+pushes 16 kHz mono samples; Oolha sends partial text while it listens, one final
 segment per window, and the final text when the app finishes.
 
 This is the API of the planned shared engine service (`ROADMAP.md`, "Shared
-engine service"). Today the running Hex app serves it; later a launchd service
-(`anomaly.hex.engine`) will serve the same routes and the Hex UI will become
+engine service"). Today the running Oolha app serves it; later a launchd service
+(`io.github.iknevo.oolha.engine`) will serve the same routes and the Oolha UI will become
 one more client. Clients written against this document should not need to
 change.
 
@@ -16,7 +16,7 @@ The code is `src/local_api/streams.rs` (routes) and `src/transcription/stream.rs
 
 ## Availability
 
-- The running Hex app on macOS, Linux, and Windows, with a GGUF model loaded
+- The running Oolha app on macOS, Linux, and Windows, with a GGUF model loaded
   by dictation (on Linux and Windows, once the listener is on, even while it
   waits for a microphone).
 - `hex service` (including `--embedded`) has no dictation engine: it reports
@@ -32,15 +32,15 @@ The code is `src/local_api/streams.rs` (routes) and `src/transcription/stream.rs
 
 ## Discovery and auth
 
-Read the owner-only discovery file `local-api.json` in Hex's data folder
-(`~/Library/Application Support/hex` on macOS, `$XDG_DATA_HOME/hex` or
-`~/.local/share/hex` on Linux, `%APPDATA%\hex` on Windows) (`port`, `token`,
+Read the owner-only discovery file `local-api.json` in Oolha's data folder
+(`~/Library/Application Support/oolha` on macOS, `$XDG_DATA_HOME/hex` or
+`~/.local/share/oolha` on Linux, `%APPDATA%\oolha` on Windows) (`port`, `token`,
 `apiVersion`), then call `http://127.0.0.1:<port>` with:
 
 | Header | On | Value |
 | --- | --- | --- |
 | `Authorization` | every request | `Bearer <token>` from discovery |
-| `X-Hex-Stream-Token` | every `/streams/{id}/…` request | the stream's `ownerToken` |
+| `X-Oolha-Stream-Token` | every `/streams/{id}/…` request | the stream's `ownerToken` |
 | `Content-Type` | create / audio | `application/json` / `application/octet-stream` |
 | `Content-Length` | every request with a body | required; chunked bodies are refused |
 
@@ -103,7 +103,7 @@ comments every 15 s. Each subscriber gets every segment from the start, then
 live events, then the end, and the response closes. A newer subscriber
 replaces an older one. Events stay readable after the stream ends, until the
 next stream is created. A response that closes without `final`, `error`, or
-`cancelled` was replaced or cut off (Hex quit), never a complete transcript;
+`cancelled` was replaced or cut off (Oolha quit), never a complete transcript;
 the TypeScript SDK's `events()` throws `invalid-response` then.
 
 ```text
@@ -135,7 +135,7 @@ Transcribes what's left and answers with the final, as the `final` event:
 { "text": "…", "segments": [{ "segment": 0, "startMs": 0, "endMs": 7420, "text": "…" }], "durationMs": 31250 }
 ```
 
-`?process=global` (Labs › Process API transcripts) adds the text after Hex's
+`?process=global` (Labs › Process API transcripts) adds the text after Oolha's
 Global-mode output processing, exactly as a paste with no matching app or
 website mode gets it: global replacements, Global mode corrections, the
 optional OpenCode rewrite, and Global's selected transformations. `true` and
@@ -191,7 +191,7 @@ every few seconds. The lease doesn't run while finishing.
 
 ## Scheduling: dictation always comes first
 
-Hex's dictation shares the engine, and the hotkey must never wait for a
+Oolha's dictation shares the engine, and the hotkey must never wait for a
 stream. So:
 
 - Audio is cut into windows at pauses (at most 25 s). Each window is fed to
@@ -226,7 +226,7 @@ has no body.
 | 400 | `invalid-request` | Create body isn't the JSON above, or `process` is not `global`, `true`, or `1` (or is repeated). |
 | 400 | `unsupported-sample-rate` | `sampleRate` isn't 16000. |
 | 400 | `unsupported-sample-format` | Not `f32le` or `s16le`. |
-| 400 | `unknown-model` | `model` isn't a Hex model id. |
+| 400 | `unknown-model` | `model` isn't a Oolha model id. |
 | 400 | `invalid-audio` | Partial sample or non-finite float. |
 | 401 | (no body) | Missing or wrong bearer token. |
 | 403 | `processing-disabled` | `process` was asked for with a processor installed but Labs › Process API transcripts off. |
@@ -243,13 +243,13 @@ has no body.
 | 415 | `unsupported-content-type` | Wrong `Content-Type`. |
 | 429 | `queue-full` | A processing run is already under way; retry after it ends. |
 | 429 | `stream-backlog-full` | 120 s not yet transcribed; slow down or wait. |
-| 503 | `engine-unavailable` | Hex's dictation engine isn't running. |
+| 503 | `engine-unavailable` | Oolha's dictation engine isn't running. |
 | 503 | `model-not-loaded` | Dictation holds no GGUF model (for example Apple Speech). |
-| 503 | `shutting-down` | Hex is quitting. |
+| 503 | `shutting-down` | Oolha is quitting. |
 | 504 | `stream-finish-timeout` | `finish` waited 120 s; the stream continues. |
 
 `model-changed` means the user switched dictation's model during the stream;
-start a new one. `hex-quitting` means Hex quit.
+start a new one. `hex-quitting` means Oolha quit.
 
 ## Meeting finished events (`GET /meetings/events`)
 
@@ -260,7 +260,7 @@ and recovery paths publish once a Complete meeting is kept.
 
 Server-sent events with `: keep-alive` comments every 15 s. Once per meeting,
 after its final transcript and Markdown are written and its manifest reads
-`complete` (a Stop, or the final pass of a meeting Hex quit while recording):
+`complete` (a Stop, or the final pass of a meeting Oolha quit while recording):
 
 ```text
 data: {"type":"meeting.finished","id":"1730700000000-4242"}
@@ -272,7 +272,7 @@ second answers `409 subscriber-busy`. Nothing is queued while nobody listens,
 so a client that reconnects should list meetings to catch up. A meeting whose
 final transcript fails sends nothing, and neither does a meeting that finishes
 with no speech: it is moved to the Trash instead of being published. The
-stream ends when Hex quits or the toggle turns off. `hex service` serves the route but records no meetings, so
+stream ends when Oolha quits or the toggle turns off. `hex service` serves the route but records no meetings, so
 it never sends one.
 
 ### Lifecycle events (Labs › Meeting events for other apps)
@@ -297,7 +297,7 @@ data: {"type":"meeting.failed","id":"1730700000000-4242"}
 
 `starting` has no id yet; `stopping` and `failed` omit it when the recorder
 had not assigned one (a stop or failure while it was still starting). A
-meeting Hex quits while recording sends no ending; its `finished` comes from
+meeting Oolha quits while recording sends no ending; its `finished` comes from
 the next launch's final pass. These are hints like `finished`, so the
 catch-up below still applies. As
 with `finished`, only the id is sent: no title, path, error text, transcript,
@@ -331,7 +331,7 @@ Limits:
 - `--since`/`--until` include every meeting whose recording overlaps the
   range, so the meeting at the cursor comes back; the dedupe handles it.
 - A meeting retention already removed is gone and can't be caught up.
-- A meeting Hex quit while recording reads `interrupted` until its final
+- A meeting Oolha quit while recording reads `interrupted` until its final
   pass on the next launch with Meetings on; then it reads `complete` and the
   event is sent.
 - There is no separate transcript revision id; the meeting id is the key.

@@ -15,7 +15,7 @@ import { pathToFileURL } from "node:url"
 import { dictationSeed, SILENCE_MS, speechMs } from "./seeds/dictation"
 
 const home = dictationSeed()
-if (!home) throw new Error("dictation.bench.ts needs Hex's English model installed and a text-to-speech voice")
+if (!home) throw new Error("dictation.bench.ts needs Oolha's English model installed and a text-to-speech voice")
 
 const SPEECH_MS = speechMs(home)
 /** The fixture's length: it loops. */
@@ -140,7 +140,7 @@ export default bench({
     released: native("hex-dictation-released", { args, home, window: false }),
     // Released and idle between dictations. ggml keeps a Metal model's
     // memory wired for 3 minutes after its last use; 2 s lets a run see what
-    // an idle Hex does once that has run out.
+    // an idle Oolha does once that has run out.
     idle: native("hex-dictation-released", { args, home, window: false, env: { GGML_METAL_RESIDENCY_KEEP_ALIVE_S: "2" } }),
   },
   // The model loads and the listener starts; one dictation then warms the

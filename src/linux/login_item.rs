@@ -1,7 +1,7 @@
 //! Launch at login on Linux: the XDG autostart entry
-//! `~/.config/autostart/anomaly.hex.desktop`, named for Hex's app id, the
+//! `~/.config/autostart/io.github.iknevo.oolha.desktop`, named for Hex's app id, the
 //! same managed file the installer writes. Hex only replaces or removes an entry that carries its
-//! `X-Hex-Managed=true` mark; the file on disk is the only state.
+//! `X-Oolha-Managed=true` mark; the file on disk is the only state.
 
 use std::fs;
 use std::io::{ErrorKind, Write};
@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use color_eyre::eyre::{Result, WrapErr, bail, eyre};
 
-const MANAGED_MARK: &str = "X-Hex-Managed=true";
+const MANAGED_MARK: &str = "X-Oolha-Managed=true";
 
 fn autostart_dir() -> Result<PathBuf> {
     let config = dirs::config_dir().ok_or_else(|| eyre!("the config directory is unavailable"))?;
@@ -439,7 +439,7 @@ mod tests {
     fn the_entry_starts_hex_with_a_quoted_path() {
         let entry = entry(Path::new("/home/a b/100%/hex$"));
         assert!(entry.contains("Exec=\"/home/a b/100%%/hex\\\\$\" start\n"));
-        assert!(entry.contains("X-Hex-Managed=true\n"));
+        assert!(entry.contains("X-Oolha-Managed=true\n"));
         assert!(starts(&entry));
     }
 
@@ -470,9 +470,13 @@ mod tests {
         let root = std::env::temp_dir().join(format!("hex-login-link-{}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
         let target = root.join("target.desktop");
-        fs::write(&target, "[Desktop Entry]\nX-XDP-Autostart=anomaly.hex\n").unwrap();
+        fs::write(
+            &target,
+            "[Desktop Entry]\nX-XDP-Autostart=io.github.iknevo.oolha\n",
+        )
+        .unwrap();
         assert!(ours(&read(&target).unwrap().unwrap()));
-        let link = root.join("anomaly.hex.desktop");
+        let link = root.join("io.github.iknevo.oolha.desktop");
         std::os::unix::fs::symlink(&target, &link).unwrap();
         assert!(!ours(&read(&link).unwrap().unwrap()));
         assert_eq!(read(&root.join("missing.desktop")).unwrap(), None);
@@ -488,10 +492,10 @@ mod tests {
         let directory = std::env::temp_dir().join(format!("hex-autostart-{unique}"));
         fs::create_dir_all(&directory).unwrap();
         let legacy = directory.join("hex.desktop");
-        let entry = directory.join("anomaly.hex.desktop");
+        let entry = directory.join("io.github.iknevo.oolha.desktop");
         fs::write(
             &legacy,
-            "[Desktop Entry]\nExec=hex start\nX-Hex-Managed=true\n",
+            "[Desktop Entry]\nExec=hex start\nX-Oolha-Managed=true\n",
         )
         .unwrap();
         move_legacy_entry_in(&directory).unwrap();
@@ -507,14 +511,14 @@ mod tests {
         fs::remove_file(&legacy).unwrap();
         fs::write(
             &entry,
-            "[Desktop Entry]\nIcon=audio-input-microphone\nX-Hex-Managed=true\n",
+            "[Desktop Entry]\nIcon=audio-input-microphone\nX-Oolha-Managed=true\n",
         )
         .unwrap();
         refresh_in(&directory, Path::new("/bin/sh")).unwrap();
         assert!(
             fs::read_to_string(&entry)
                 .unwrap()
-                .contains("\nIcon=anomaly.hex\n")
+                .contains("\nIcon=io.github.iknevo.oolha\n")
         );
         fs::remove_dir_all(directory).unwrap();
     }
@@ -533,7 +537,7 @@ mod tests {
         fs::create_dir_all(&directory).unwrap();
         let launcher = directory.join("hex");
         fs::write(&launcher, "").unwrap();
-        let path = directory.join("anomaly.hex.desktop");
+        let path = directory.join("io.github.iknevo.oolha.desktop");
         // A downloaded binary that has since moved.
         fs::write(&path, entry(&directory.join("Downloads/hex"))).unwrap();
         refresh_in(&directory, &launcher).unwrap();

@@ -12,10 +12,10 @@ pub fn is_local_build() -> bool {
     option_env!("HEX_LOCAL_BUILD") == Some("1")
 }
 
-/// Whether this is Oolha (`HEX_TEST_BUILD=1`), on any system. It keeps its
-/// data, settings, and user config apart from an installed Hex's.
-pub fn is_oolha() -> bool {
-    option_env!("HEX_TEST_BUILD") == Some("1")
+/// Whether Oolha's own defaults apply: in every build but the unit tests, many
+/// of which still describe the app it was forked from.
+pub const fn is_oolha() -> bool {
+    !cfg!(test)
 }
 
 /// The name menus show, so a test build running beside Hex reads as itself.

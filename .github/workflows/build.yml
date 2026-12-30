@@ -20,9 +20,6 @@ concurrency:
   group: build-${{ github.ref }}-${{ inputs.system }}
   cancel-in-progress: true
 
-env:
-  HEX_TEST_BUILD: "1"
-
 jobs:
   macos:
     name: macOS (Apple silicon)
@@ -40,14 +37,12 @@ jobs:
         with:
           key: mac-build
           cache-on-failure: true
-      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
       - name: Install the Metal toolchain
         run: xcrun --sdk macosx metal --version || xcodebuild -downloadComponent MetalToolchain
       - name: Build the app
         run: |
-          scripts/setup.sh
           bundle=$(scripts/build-app.sh)
-          "$bundle/Contents/MacOS/hex" --version
+          "$bundle/Contents/MacOS/oolha" --version
           scripts/smoke-macos-app.sh "$bundle"
           mkdir -p dist
           /usr/bin/ditto -c -k --keepParent "$bundle" dist/Oolha-macos-arm64.zip

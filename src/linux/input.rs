@@ -2249,7 +2249,7 @@ mod tests {
         );
     }
 
-    /// A config written for 3.3 binds `anomaly.hex:dictation-ALT-space`;
+    /// A config written for 3.3 binds `io.github.iknevo.oolha:dictation-ALT-space`;
     /// Hex binds that name too, for the key it was written for.
     #[test]
     fn hyprland_keeps_the_names_3_3_bound() {

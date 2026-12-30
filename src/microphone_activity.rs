@@ -264,17 +264,12 @@ pub(crate) struct OutputProcess {
     pub(crate) running_output: bool,
 }
 
-/// Whether a bundle id is Hex itself, including the identifiers a retired
-/// Hex build still reports: a meeting's tap never includes Hex's own audio,
+/// Whether a bundle id is this app: a meeting's tap never includes Hex's own audio,
 /// and its pane never lists Hex.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn is_hex_bundle(bundle_id: &str) -> bool {
     let bundle_id = bundle_id.to_ascii_lowercase();
-    bundle_id == "anomaly.hex"
-        || bundle_id == "io.github.iknevo.oolha"
-        || crate::desktop::onboarding::LEGACY_MAC_BUNDLE_IDS
-            .iter()
-            .any(|legacy| legacy.eq_ignore_ascii_case(&bundle_id))
+    bundle_id == "anomaly.hex" || bundle_id == "io.github.iknevo.oolha"
 }
 
 /// The process objects a meeting taps for the app `id`: every process of

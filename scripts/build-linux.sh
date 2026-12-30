@@ -1,9 +1,6 @@
 #!/bin/sh
 # Build the Linux release executable for this machine's architecture,
-# dist/hex-<version>-linux-<x64|arm64>, with portable CPU kernels. The
-# Release workflow publishes it as the linux-<x64|arm64> target of the
-# release service (docs/plans/release-service.md), and
-# scripts/package-linux.sh wraps it in the .deb and .rpm packages.
+# dist/hex-<version>-linux-<x64|arm64>, with portable CPU kernels.
 set -eu
 
 script_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
@@ -36,7 +33,6 @@ if [ -n "$(git -C "$root" status --porcelain)" ]; then
 fi
 
 # Only the executable's path goes to stdout.
-"$script_root/scripts/test-install-linux-release.sh" >&2
 "$script_root/scripts/set-crate-version.sh" "$root" "$version" >&2
 mkdir -p "$dist"
 # Portable native code: ggml otherwise tunes its CPU kernels to the build

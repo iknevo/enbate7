@@ -108,11 +108,14 @@ mod tests {
     #[test]
     fn gsettings_string_lists_round_trip() {
         assert_eq!(
-            string_list("['hex', 'anomaly.hex']"),
-            ["hex", "anomaly.hex"]
+            string_list("['hex', 'io.github.iknevo.oolha']"),
+            ["hex", "io.github.iknevo.oolha"]
         );
         assert!(string_list("@as []").is_empty());
-        assert_eq!(string_list_text(&["anomaly.hex"]), "['anomaly.hex']");
+        assert_eq!(
+            string_list_text(&["io.github.iknevo.oolha"]),
+            "['io.github.iknevo.oolha']"
+        );
         assert_eq!(string_list_text(&[]), "@as []");
     }
 

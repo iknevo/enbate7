@@ -16,12 +16,10 @@ fn main() {
     {
         println!("cargo::rustc-cfg=hex_live_knobs");
     }
-    // `hex_dev_onboarding`: the first run's replay strip, in debug and
-    // `HEX_TEST_BUILD=1` builds only.
+    // `hex_dev_onboarding`: the first run's replay strip, in debug
+    // builds only.
     println!("cargo::rustc-check-cfg=cfg(hex_dev_onboarding)");
-    if std::env::var_os("CARGO_CFG_DEBUG_ASSERTIONS").is_some()
-        || std::env::var("HEX_TEST_BUILD").as_deref() == Ok("1")
-    {
+    if std::env::var_os("CARGO_CFG_DEBUG_ASSERTIONS").is_some() {
         println!("cargo::rustc-cfg=hex_dev_onboarding");
     }
     // `hex_capture`: the `capture` experiment's code, in every macOS, Linux,
@@ -290,16 +288,12 @@ fn build_version() -> String {
     version
 }
 
-/// Test builds keep their short badge label; local builds can identify the
+/// Builds name their commit in the footer; local builds can identify the
 /// exact checkout without starting the app (`hex --version`).
 fn build_commit(version: &str) {
     println!("cargo:rerun-if-env-changed=HEX_BUILD_CHANNEL");
-    println!("cargo:rerun-if-env-changed=HEX_TEST_BUILD");
     println!("cargo:rerun-if-env-changed=HEX_LOCAL_BUILD");
     let local = std::env::var("HEX_LOCAL_BUILD").as_deref() == Ok("1");
-    if !local && std::env::var("HEX_TEST_BUILD").as_deref() != Ok("1") {
-        return;
-    }
     let git = |args: &[&str]| {
         Command::new("git")
             .args(args)
@@ -343,13 +337,13 @@ fn build_commit(version: &str) {
     }
 }
 
-/// Gives the executable its icon and the "Hex" name Explorer and Task
+/// Gives the executable its icon and the "Oolha" name Explorer and Task
 /// Manager show, whatever the file is called.
 #[cfg(windows)]
 fn embed_windows_resources() {
     let manifest_dir = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap());
     let output_dir = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
-    let icon = manifest_dir.join("resources/windows/hex.ico");
+    let icon = manifest_dir.join("resources/windows/oolha.ico");
     println!("cargo:rerun-if-changed={}", icon.display());
     let version = std::env::var("CARGO_PKG_VERSION").unwrap();
     let numeric = version
@@ -373,12 +367,12 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "FileDescription", "Hex"
-      VALUE "ProductName", "Hex"
+      VALUE "FileDescription", "Oolha"
+      VALUE "ProductName", "Oolha"
       VALUE "FileVersion", "{version}"
       VALUE "ProductVersion", "{version}"
-      VALUE "OriginalFilename", "hex.exe"
-      VALUE "InternalName", "hex"
+      VALUE "OriginalFilename", "Oolha.exe"
+      VALUE "InternalName", "oolha"
     END
   END
   BLOCK "VarFileInfo"
@@ -394,7 +388,7 @@ END
         &manifest,
         r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity type="win32" name="Anomaly.Hex" version="1.0.0.0" processorArchitecture="*"/>
+  <assemblyIdentity type="win32" name="Oolha" version="1.0.0.0" processorArchitecture="*"/>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>

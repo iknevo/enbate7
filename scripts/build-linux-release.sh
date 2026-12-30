@@ -35,6 +35,6 @@ docker run --rm --user "$(id -u):$(id -g)" \
   --volume "$toolchain:$toolchain:ro" \
   --env PATH="$toolchain:$cargo_home/bin:/usr/local/bin:/usr/bin:/bin" \
   --env HEX_RELEASE_DIST="$dist" \
-  --env HEX_VERSION --env HEX_BUILD_CHANNEL --env HEX_TEST_BUILD \
+  --env HEX_VERSION --env HEX_BUILD_CHANNEL \
   --env CARGO_BUILD_JOBS --env OPENSSL_NO_VENDOR --env CC --env CXX \
   --workdir "$root" "$image" scripts/build-linux.sh

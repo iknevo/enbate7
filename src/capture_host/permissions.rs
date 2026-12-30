@@ -223,8 +223,6 @@ pub fn report_text_permission() {
 }
 
 fn report_asked(need: CaptureNeed, asked_by: AskedBy) {
-    #[cfg(target_os = "macos")]
-    crate::desktop::permission_guide::clear_legacy_entries_async(need.kind());
     if let Some(show) = HELPER.get() {
         show(need, asked_by);
     }

@@ -23,8 +23,8 @@
       "kind": "native",
       "exe": {
         "windows": "target/release/hex.exe",
-        "macos": "/Applications/Hex.app/Contents/MacOS/hex",
-        "linux": "~/.local/share/hex/current/hex"
+        "macos": "/Applications/Oolha.app/Contents/MacOS/oolha",
+        "linux": "~/.local/share/oolha/current/hex"
       },
       "args": ["app"],
       "env": {
@@ -33,7 +33,7 @@
         "HF_HUB_CACHE": "{home}/.cache/huggingface/hub"
       },
       "unset": ["HEX_*", "WGPU_*", "RUNE_*", "HF_HOME", "HF_ENDPOINT", "RUST_LOG"],
-      "moved": ["~/Library/Application Support/hex"],
+      "moved": ["~/Library/Application Support/oolha"],
       "files": {
         "hex-data/onboarding-complete": "",
         "hex-data/settings.json": {
@@ -43,12 +43,12 @@
         }
       },
       "guard": [
-        { "os": "windows", "file": "%APPDATA%/hex/local-api.json", "pid": "pid" },
-        { "os": "windows", "file": "%APPDATA%/hex/settings.json" },
-        { "os": "macos", "file": "~/Library/Application Support/hex/local-api.json", "pid": "pid" },
-        { "os": "macos", "file": "~/Library/Application Support/hex/settings.json" },
-        { "os": "linux", "file": "~/.local/share/hex/local-api.json", "pid": "pid" },
-        { "os": "linux", "file": "~/.local/share/hex/settings.json" }
+        { "os": "windows", "file": "%APPDATA%/oolha/local-api.json", "pid": "pid" },
+        { "os": "windows", "file": "%APPDATA%/oolha/settings.json" },
+        { "os": "macos", "file": "~/Library/Application Support/oolha/local-api.json", "pid": "pid" },
+        { "os": "macos", "file": "~/Library/Application Support/oolha/settings.json" },
+        { "os": "linux", "file": "~/.local/share/oolha/local-api.json", "pid": "pid" },
+        { "os": "linux", "file": "~/.local/share/oolha/settings.json" }
       ]
     },
     "hex-listening": {

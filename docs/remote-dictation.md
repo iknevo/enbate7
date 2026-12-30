@@ -120,17 +120,17 @@ to remote requests.
 ### Custom API (`custom`)
 
 Custom API is configured on Card 1 of the Remote dictation dialog (backend
-`custom`), powered by the `opencode-ai` crate over Hex's `src/net` stack
+`custom`), powered by the `opencode-ai` crate over Oolha's `src/net` stack
 (platform roots and system proxy behavior are preserved). Its provider and
-model picker uses Hex's static, bundled models.dev v2 snapshot
+model picker uses Oolha's static, bundled models.dev v2 snapshot
 (`src/models_dev/snapshot.json.gz` plus built-in ASR providers, embedded at
 compile time and offline-only: no network, disk cache, or hot-update runs in
-Hex; maintainers regenerate the snapshot with `scripts/update-models-dev.py`).
+Oolha; maintainers regenerate the snapshot with `scripts/update-models-dev.py`).
 A manual **Custom provider** mode covers custom endpoints. Both `http://` and
 `https://` base URLs are allowed; other schemes are rejected. Loopback hosts
 (`localhost`,
 `127.0.0.0/8`, `::1`) bypass the proxy. Redirects are not followed, the
-connect timeout stays 15 seconds, and the exchange itself has no Hex-imposed
+connect timeout stays 15 seconds, and the exchange itself has no Oolha-imposed
 deadline (responses are capped at 64 MiB).
 
 Eight protocols are supported:
@@ -176,7 +176,7 @@ OpenCode requests are disabled.
 ### OpenCode (local) (`opencode`)
 
 Reuses an already-running OpenCode server discovered through the existing
-`service*.json` loopback/WSL discovery; Hex never launches, probes, or
+`service*.json` loopback/WSL discovery; Oolha never launches, probes, or
 searches for an OpenCode binary. If no compatible server is running, the
 backend fails explicitly.
 
@@ -201,7 +201,7 @@ and optional prompt. It supports both ASR models and audio-chat models.
 A user-supplied OpenCode V2 server, configured with `base_url` in the Remote
 Dictation card. Both `http://` and `https://` URLs are allowed; other schemes
 are rejected. Loopback hosts (`localhost`, `127.0.0.0/8`, `::1`) bypass the
-proxy; other hosts use Hex's `src/net` platform roots and system proxy
+proxy; other hosts use Oolha's `src/net` platform roots and system proxy
 behavior. Redirects are not followed, connecting keeps the 15-second cap, and
 the base URL may include a path prefix (trailing slashes are stripped).
 
@@ -234,7 +234,7 @@ reload it when needed. Output processing, personal transforms, History, and
 paste are unchanged. Remote jobs share one serial worker queue (two waiting
 jobs plus one active; excess work fails safely). Queue wait and the exchange
 have no fixed overall deadline; connecting is still bounded by the same
-15-second cap as other Hex requests. A panicking or stopped worker fails its
+15-second cap as other Oolha requests. A panicking or stopped worker fails its
 waiter; there is no automatic retry.
 
 Programmatic `/dictations` captures are Service jobs: never processed or pasted, and

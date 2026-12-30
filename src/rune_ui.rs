@@ -1707,6 +1707,3 @@ mod keyboard_model_tests;
 
 #[cfg(test)]
 mod settings_rows_tests;
-
-#[cfg(test)]
-mod dmg_keycap;

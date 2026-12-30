@@ -1,182 +1,115 @@
 <!doctype html>
-<html lang="en" class="scheme-only-dark">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#070707" />
-    <meta
-      name="description"
-      content="Hex is private, local voice dictation for Mac, Windows, and Linux. Hold a shortcut, speak, and Hex types what you said wherever your cursor is."
-    />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="Hex: local voice dictation" />
-    <meta
-      property="og:description"
-      content="Private, local voice dictation for Mac, Windows, Linux, iOS, and Android."
-    />
-    <meta property="og:site_name" content="Hex" />
-    <meta property="og:locale" content="en_US" />
-    <meta property="og:url" content="__ORIGIN__/" />
-    <meta property="og:image" content="__ORIGIN__/og.png?v=6" />
-    <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="The Hex app icon beside the words: Hex. Local voice dictation for Mac, Windows, Linux, iOS, and Android." />
-    <meta property="og:video" content="__ORIGIN__/og.mp4?v=1" />
-    <meta property="og:video:secure_url" content="__ORIGIN__/og.mp4?v=1" />
-    <meta property="og:video:type" content="video/mp4" />
-    <meta property="og:video:width" content="1200" />
-    <meta property="og:video:height" content="630" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Hex: local voice dictation" />
-    <meta
-      name="twitter:description"
-      content="Private, local voice dictation for Mac, Windows, Linux, iOS, and Android."
-    />
-    <meta name="twitter:image" content="__ORIGIN__/og.png?v=6" />
-    <meta name="twitter:image:alt" content="The Hex app icon beside the words: Hex. Local voice dictation for Mac, Windows, Linux, iOS, and Android." />
-    <link rel="canonical" href="__ORIGIN__/" />
-    <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml" />
-    <link rel="alternate" type="text/markdown" href="%BASE_URL%llms.txt" title="llms.txt" />
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "SoftwareApplication",
-            "@id": "__ORIGIN__/#app",
-            "name": "Hex",
-            "description": "Free, open-source, local voice dictation and no-bot meeting transcription for Mac, Windows, and Linux.",
-            "url": "__ORIGIN__/",
-            "downloadUrl": "__ORIGIN__/download/macos-arm64-dmg",
-            "applicationCategory": "UtilitiesApplication",
-            "applicationSubCategory": "Voice dictation",
-            "operatingSystem": "macOS 15, Windows 10, Windows 11, Linux, iOS 18, Android 12",
-            "softwareVersion": "__HEX_VERSION__",
-            "inLanguage": "en",
-            "isAccessibleForFree": true,
-            "license": "https://github.com/anomalyco/hex/blob/dev/LICENSE",
-            "screenshot": "__ORIGIN__/og.png",
-            "featureList": [
-              "Local voice dictation with Parakeet and Whisper models",
-              "Offline meeting transcription without a bot",
-              "Annotate screenshots, windows, regions, and a connected iPhone",
-              "Deterministic transforms in hex.config.ts",
-              "Command line control and a read-only MCP server (hex mcp)"
-            ],
-            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-            "sameAs": ["https://github.com/anomalyco/hex"],
-            "author": { "@type": "Person", "name": "Kit Langton" },
-            "publisher": { "@id": "__ORIGIN__/#org" }
-          },
-          {
-            "@type": "Organization",
-            "@id": "__ORIGIN__/#org",
-            "name": "Anomaly",
-            "url": "https://anoma.ly"
-          },
-          {
-            "@type": "WebSite",
-            "@id": "__ORIGIN__/#site",
-            "name": "Hex",
-            "url": "__ORIGIN__/",
-            "inLanguage": "en",
-            "publisher": { "@id": "__ORIGIN__/#org" }
-          },
-          {
-            "@type": "VideoObject",
-            "name": "Hex: local voice dictation",
-            "description": "A short demo of Hex turning speech into text on the machine it runs on.",
-            "thumbnailUrl": "__ORIGIN__/og.png",
-            "contentUrl": "__ORIGIN__/og.mp4",
-            "uploadDate": "2026-10-21T12:14:56-07:00",
-            "publisher": { "@id": "__ORIGIN__/#org" }
-          },
-          {
-            "@type": "FAQPage",
-            "@id": "__ORIGIN__/#faq",
-            "mainEntity": [
-              {
-                "@type": "Question",
-                "name": "Is Hex free?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Yes. Hex is free and open source under the MIT license, with no account, subscription, or word limit."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Does Hex work offline?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Yes. After a one-time model download, dictation and meeting transcription run entirely on your machine."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Which speech models does Hex run?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Local Parakeet and Whisper models, Apple Speech on the Mac, or your own GGUF model."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Does a bot join my meetings?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "No. Hex records your microphone and system audio itself, so there is no bot in the call."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Can my coding agent read my meetings?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Yes. hex mcp is a read-only MCP server for OpenCode, Claude Code, Claude Desktop, and Cursor."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Where does my data go?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Nowhere. Audio, transcripts, and history stay on your machine."
-                }
-              }
-            ]
-          }
-        ]
-      }
-    </script>
-    <title>Hex: voice dictation for Mac, Windows, and Linux</title>
-    <!-- Scripting off: the hero's platform line is only the page's first guess,
-         and the install switcher's tabs and its architecture and package
-         switches are buttons that cannot work. Name every platform and show
-         every installer at once instead; src/styles.css keeps .hero__any and
-         .install__plain hidden while scripts run. The build puts its stylesheet
-         after this block, hence !important on the display switches. -->
-    <noscript>
-      <style>
-        .keycap,
-        .install__os,
-        .install__panels,
-        .hero__device {
-          display: none !important;
-        }
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oolha: speak Egyptian Arabic, type English</title>
+<meta name="description" content="Oolha is dictation for people who speak Egyptian Arabic mixed with English. Hold a key, speak, and clean English is typed where your cursor is. For macOS, Windows and Linux.">
+<meta name="theme-color" content="#0d0d0d">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:dark;--bg:#0d0d0d;--raised:#181818;--line:#2c2c2c;--ink:#f5f5f5;--soft:#a8a8a8}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif;overflow-x:clip}
+a{color:inherit;text-underline-offset:4px}
+a:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:4px}
+img{max-width:100%;height:auto;display:block}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(38px,6vw,64px);line-height:1.04;letter-spacing:-.03em;font-weight:700;text-wrap:balance}
+h2{font-size:clamp(27px,3.4vw,38px);line-height:1.12;letter-spacing:-.02em;text-wrap:balance}
+h3{font-size:18px;line-height:1.35}
+p{max-width:62ch}
+.wrap{width:min(1160px,100%);margin-inline:auto;padding-inline:max(20px,4vw)}
+header .wrap{display:flex;align-items:center;gap:12px;padding-block:20px}
+header img{width:36px}
+header b{font-size:19px}
+nav{margin-left:auto;display:flex;gap:4px}
+nav a{padding:10px 12px;text-decoration:none;color:var(--soft)}
+nav a:hover{color:var(--ink)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:center;padding-block:clamp(36px,6vw,88px) clamp(56px,8vw,112px)}
+.hero h1+p{margin-top:22px;font-size:20px;line-height:1.5;color:var(--soft)}
+.button{display:inline-block;margin-top:30px;padding:13px 22px;border-radius:12px;background:var(--ink);color:#0d0d0d;font-weight:600;text-decoration:none}
+.button:hover{background:#fff}
+.say{display:grid;gap:14px}
+.key{justify-self:start;padding:9px 16px 11px;border-radius:12px;background:linear-gradient(#333,#222);box-shadow:inset 0 1px #4b4b4b,0 4px 0 #050505;font-weight:600}
+.said,.typed{border-radius:20px;padding:22px 24px;font-size:clamp(19px,2.1vw,24px);line-height:1.5}
+.said{background:var(--raised);color:var(--soft)}
+.typed{background:var(--ink);color:#0d0d0d}
+.typed::after{content:"";display:inline-block;width:2px;height:1.1em;margin-left:3px;vertical-align:-.18em;background:#0d0d0d}
+small{display:block;font-size:14px;color:var(--soft)}
+section{border-top:1px solid var(--line);padding-block:clamp(52px,7vw,96px)}
+section h2+p{margin-top:14px;color:var(--soft)}
+ol,ul{list-style:none;margin:36px 0 0;padding:0;display:grid;gap:28px 40px}
+ol{grid-template-columns:repeat(3,minmax(0,1fr))}
+ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+li p{margin-top:6px;color:var(--soft)}
+.shot{margin-top:44px;border-radius:14px;border:1px solid var(--line)}
+.systems{grid-template-columns:repeat(3,minmax(0,1fr))}
+.systems li{background:var(--raised);border-radius:18px;padding:24px}
+footer{border-top:1px solid var(--line);color:var(--soft);padding-block:28px 44px;font-size:15px}
+@media(max-width:820px){.hero,ol,ul,.systems{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){nav a{padding-inline:8px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <img src="icon.svg" alt="" width="36" height="36"><b>Oolha</b>
+  <nav aria-label="Page"><a href="#how">How it works</a><a href="#privacy">Privacy</a><a href="#systems">Systems</a></nav>
+</div></header>
 
-        .hero__any {
-          display: block !important;
-        }
+<main>
+<div class="wrap hero">
+  <div>
+    <h1>Speak Egyptian Arabic. Type English.</h1>
+    <p>Hold a key and talk the way you talk, Arabic and English mixed. Oolha types clean English wherever your cursor is.</p>
+    <a class="button" href="#how">See how it works</a>
+  </div>
+  <div class="say">
+    <span class="key">⌥ option</span>
+    <p class="said" lang="ar" dir="rtl">ممكن نأجل الـ meeting لبكرة؟ لسه محتاج أخلص الـ design.</p>
+    <p class="typed">Can we move the meeting to tomorrow? I still need to finish the design.</p>
+    <small>An example of what you say, and what is typed.</small>
+  </div>
+</div>
 
-        .install__plain {
-          display: flex !important;
-        }
-      </style>
-    </noscript>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<section id="how"><div class="wrap">
+  <h2>How it works</h2>
+  <ol>
+    <li><h3>Hold the key and speak</h3><p>It works in any app you can type in. Let go when you're done.</p></li>
+    <li><h3>Your computer writes it down</h3><p>A speech model made for Egyptian Arabic mixed with English turns your voice into words, on your own machine.</p></li>
+    <li><h3>It arrives in English</h3><p>The AI model you already use, through Claude Code or OpenCode, writes it as clean English, and Oolha pastes it.</p></li>
+  </ol>
+  <img class="shot" src="output.png" width="1960" height="1030" loading="lazy" alt="Oolha's Output page: Write in English, the AI model, cleanup, and dictating without processing">
+</div></section>
+
+<section><div class="wrap">
+  <h2>Made for how you really talk</h2>
+  <ul>
+    <li><h3>Keep it in Arabic when you want</h3><p>A second shortcut pastes your words exactly as you said them.</p></li>
+    <li><h3>Teach it your words</h3><p>Correct a name once in History and it's remembered. A note tells Oolha when the word applies.</p></li>
+    <li><h3>Choose the model</h3><p>Claude by default, or any model you have in OpenCode. Oolha has no subscription of its own.</p></li>
+    <li><h3>Show and tell</h3><p>Annotate records your screen while you talk and draw, then copies it for you to paste.</p></li>
+  </ul>
+</div></section>
+
+<section id="privacy"><div class="wrap">
+  <h2>Your voice stays on your computer</h2>
+  <p>Only the text of what you said goes to the AI model you chose, so it can be written in English. The audio is never sent. Turn off Write in English and the text isn't sent either.</p>
+</div></section>
+
+<section id="systems"><div class="wrap">
+  <h2>macOS, Windows and Linux</h2>
+  <p>There are no public downloads yet.</p>
+  <ul class="systems">
+    <li><h3>macOS</h3><p>macOS 15 or later, on Apple silicon.</p></li>
+    <li><h3>Windows</h3><p>64-bit x64. Early: not yet tried with real speech.</p></li>
+    <li><h3>Linux</h3><p>64-bit x64. Early: not yet tried with real speech.</p></li>
+  </ul>
+</div></section>
+</main>
+
+<footer><div class="wrap">Oolha (قولها) means “say it”. MIT licensed.</div></footer>
+</body>
 </html>

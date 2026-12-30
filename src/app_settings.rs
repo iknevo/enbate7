@@ -34,7 +34,6 @@ mod screenshots;
 pub(crate) use persistence::LaunchLoad;
 pub(crate) use persistence::LaunchNote;
 #[cfg(test)]
-pub(crate) use persistence::sort_keys;
 mod shortcut_repair;
 mod slots;
 mod typing_speed;

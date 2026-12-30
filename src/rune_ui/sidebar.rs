@@ -853,7 +853,7 @@ fn build_kind() -> BuildKind {
             version: crate::VERSION,
             commit: option_env!("HEX_COMMIT"),
         }
-    } else if option_env!("HEX_TEST_BUILD") == Some("1") {
+    } else if crate::app_paths::is_oolha() {
         BuildKind::Test
     } else {
         BuildKind::Release
