@@ -14,7 +14,8 @@
 //! - The listener (`recognition::listen`), the meeting controller, and the
 //!   local API keep their own threads.
 //!
-//! Closing the window hides it; Quit (menu bar, ⌘Q, `oolha quit`, `oolha restart`
+//! Closing the window hides it, and so do ⌘Q and the Dock's Quit while it is
+//! open ([`quit`](mod@quit)). Quit (menu bar, `oolha quit`, `oolha restart`
 //! and the onboarding relaunch after scheduling the new copy, or Ctrl-C) ends
 //! the loop, then stops and joins everything and ends the process with
 //! `_exit` ([`crate::desktop::process_exit`]). AppKit's own terminate
@@ -60,6 +61,7 @@ mod activation;
 mod control;
 mod launch;
 mod main_menu;
+mod quit;
 mod request;
 mod runtime;
 pub(crate) mod status_item;
@@ -826,6 +828,7 @@ fn start_main_thread() {
             andEventID: REOPEN_APPLICATION,
         ];
     }
+    quit::handle_quit_events(&target);
     pump.runtime.subscribe(Arc::new(wake_pump));
     let pace = pump.pace(&indicator);
     let timer = start_pump_timer(pace);
@@ -992,6 +995,7 @@ impl Pump {
 
     fn status_action(&mut self, action: StatusItemAction) {
         match action {
+            StatusItemAction::OpenWindow => bring_forward(&self.window),
             StatusItemAction::OpenSettings => show(&self.window, Destination::Settings),
             StatusItemAction::OpenModels => show(&self.window, Destination::Models),
             // Labs › Vocabulary menu: Settings' Vocabulary sheet, with a
@@ -1348,6 +1352,16 @@ objc2::define_class!(
         #[unsafe(method(quitHex:))]
         fn quit_hex(&self, _sender: Option<&AnyObject>) {
             with_window(|window| window.quit());
+        }
+
+        #[unsafe(method(closeToMenuBar:))]
+        fn close_to_menu_bar(&self, _sender: Option<&AnyObject>) {
+            quit::by_hand();
+        }
+
+        #[unsafe(method(handleQuit:withReplyEvent:))]
+        fn handle_quit(&self, event: Option<&AnyObject>, _reply: Option<&AnyObject>) {
+            quit::answer(event, self.mtm());
         }
 
         #[unsafe(method(closeWindow:))]

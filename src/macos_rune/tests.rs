@@ -53,6 +53,15 @@ fn switching_to_hex_opens_its_closed_window() {
     assert!(!reopen_on_activation(true, false, true));
 }
 
+/// ⌘Q and the Dock's Quit close an open window, but quit when there is none
+/// to close or no menu bar icon to open it from again.
+#[test]
+fn quitting_by_hand_keeps_a_menu_bar_oolha() {
+    assert!(quit::stays_in_menu_bar(true, true));
+    assert!(!quit::stays_in_menu_bar(false, true));
+    assert!(!quit::stays_in_menu_bar(true, false));
+}
+
 /// Setup or a missing menu-bar item always opens the window; otherwise a
 /// shown Dock icon opens it unless macOS started Oolha at login (#1321), and a
 /// hidden one never does. `oolha app --hidden` opens it only without the

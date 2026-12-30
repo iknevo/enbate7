@@ -450,6 +450,7 @@ pub(super) const TRANSLATIONS: &[(&str, &str)] = &[
     ("Pause Oolha", "Oolha pauzeren"),
     ("Resume Oolha", "Oolha hervatten"),
     ("Restore last capture", "Laatste opname herstellen"),
+    ("Open {}", "{} openen"),
     ("Quit {}", "{} afsluiten"),
     ("No downloaded models", "Geen gedownloade modellen"),
     ("Preparing {}…", "{} voorbereiden…"),

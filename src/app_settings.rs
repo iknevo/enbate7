@@ -482,9 +482,13 @@ const MIGRATIONS: &[&str] = &[
     SCREENSHOT_FREEZE_MIGRATION,
     labs::SIDEBAR_SEARCH_MERGE_MIGRATION,
     OOLHA_ENGLISH_MIGRATION,
+    OOLHA_MENU_BAR_MIGRATION,
 ];
 /// Oolha's first build pasted dictations as spoken; the next writes English.
 const OOLHA_ENGLISH_MIGRATION: &str = "oolha-english-default";
+/// Oolha kept its Dock icon, and opened its window at every launch, by default;
+/// it now opens in the menu bar.
+const OOLHA_MENU_BAR_MIGRATION: &str = "oolha-menu-bar-default";
 /// Scrawl's settings were read into `capture` once; left out of `MIGRATIONS` so new settings import them too.
 #[cfg(hex_capture)]
 const SCRAWL_IMPORT_MIGRATION: &str = "scrawl-capture-settings";
@@ -542,7 +546,8 @@ impl Default for AppSettings {
             model_switch_hotkey: None,
             extra_dictation_hotkeys: Vec::new(),
             terminal_paste_hotkey: None,
-            show_dock_icon: true,
+            // Oolha opens in the menu bar, and is in the Dock while its window is open.
+            show_dock_icon: !crate::app_paths::is_oolha(),
             transcription: default_transcription(),
             chinese_script: ChineseScript::default(),
             cjk_spacing: chinese::default_cjk_spacing(),
@@ -1093,6 +1098,12 @@ impl AppSettings {
                     .adopt_oolha_english();
             }
             self.migrations.push(OOLHA_ENGLISH_MIGRATION.into());
+        }
+        if !self.has_migration(OOLHA_MENU_BAR_MIGRATION) {
+            if crate::app_paths::is_oolha() {
+                self.show_dock_icon = false;
+            }
+            self.migrations.push(OOLHA_MENU_BAR_MIGRATION.into());
         }
     }
 

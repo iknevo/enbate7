@@ -450,6 +450,7 @@ pub(super) const TRANSLATIONS: &[(&str, &str)] = &[
     ("Pause Oolha", "Metti in pausa Oolha"),
     ("Resume Oolha", "Riprendi Oolha"),
     ("Restore last capture", "Ripristina ultima acquisizione"),
+    ("Open {}", "Apri {}"),
     ("Quit {}", "Esci da {}"),
     ("No downloaded models", "Nessun modello scaricato"),
     ("Preparing {}…", "Preparazione di {}…"),

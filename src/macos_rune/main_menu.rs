@@ -13,7 +13,7 @@ use super::MenuTarget;
 pub(super) fn install_main_menu(target: &MenuTarget, mtm: MainThreadMarker) {
     let main = NSMenu::new(mtm);
     let name = crate::app_paths::app_name();
-    let (hide, quit) = (format!("Hide {name}"), format!("Quit {name}"));
+    let (hide, quit) = (format!("Hide {name}"), format!("Quit {name} Completely"));
     let mut application = vec![];
     if !crate::updater::managed_by_policy() && !crate::app_paths::is_oolha() {
         application.push(Some(("Check for Updates…", sel!(checkForUpdates:), "")));
@@ -24,7 +24,9 @@ pub(super) fn install_main_menu(target: &MenuTarget, mtm: MainThreadMarker) {
         None,
         Some((hide.as_str(), sel!(hideHex:), "h")),
         None,
-        Some((quit.as_str(), sel!(quitHex:), "q")),
+        // ⌘Q leaves Oolha listening in the menu bar; see `quit`.
+        Some(("Close to Menu Bar", sel!(closeToMenuBar:), "q")),
+        Some((quit.as_str(), sel!(quitHex:), "")),
     ]);
     let menus = [
         (name, application),

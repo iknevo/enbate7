@@ -45,6 +45,8 @@ const STATUS_ICON_POINTS: f64 = 18.0;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum StatusItemAction {
+    /// The window on the page it last showed.
+    OpenWindow,
     OpenSettings,
     OpenModels,
     /// Labs › Vocabulary menu: the Vocabulary sheet, with a new focused term
@@ -105,6 +107,11 @@ objc2::define_class!(
     unsafe impl NSObjectProtocol for StatusItemTarget {}
 
     impl StatusItemTarget {
+        #[unsafe(method(openWindow:))]
+        fn open_window(&self, _sender: &AnyObject) {
+            let _ = self.ivars().actions.try_send(StatusItemAction::OpenWindow);
+        }
+
         #[unsafe(method(openSettings:))]
         fn open_settings(&self, _sender: &AnyObject) {
             let _ = self.ivars().actions.try_send(StatusItemAction::OpenSettings);
@@ -442,6 +449,7 @@ enum Row {
     /// Labs › Vocabulary menu: hidden until the menu opens with it on.
     Vocabulary,
     Separator,
+    Open,
     Settings,
     Update,
     Quit,
@@ -450,7 +458,7 @@ enum Row {
 /// How many upcoming meetings the menu lists at most.
 const UPCOMING_ROWS: usize = crate::calendar_menu::MAX_ROWS;
 
-const ROWS: [Row; 27] = [
+const ROWS: [Row; 28] = [
     Row::UpcomingHeader,
     Row::UpcomingSlot,
     Row::UpcomingSlot,
@@ -475,6 +483,7 @@ const ROWS: [Row; 27] = [
     Row::SpeechModel,
     Row::Vocabulary,
     Row::Separator,
+    Row::Open,
     Row::Settings,
     Row::Update,
     Row::Quit,
@@ -514,6 +523,7 @@ impl Row {
             ),
             Row::SpeechModel => label("Speech Model", tr("Speech model")),
             Row::Vocabulary => label("Vocabulary", tr("Vocabulary")),
+            Row::Open => tr_fill("Open {}", crate::app_paths::app_name()),
             Row::Settings => label("Settings…", tr("Settings")),
             Row::Update => update_title(&crate::desktop::host::DesktopUpdateStatus::Checking),
             Row::Quit => tr_fill("Quit {}", crate::app_paths::app_name()),
@@ -547,6 +557,7 @@ impl Row {
             Row::PasteLast => sel!(pasteLast:),
             Row::CopyLastDictationAudio => sel!(copyLastDictationAudio:),
             Row::CopyLastMeetingTranscript => sel!(copyLastMeetingTranscript:),
+            Row::Open => sel!(openWindow:),
             Row::Settings => sel!(openSettings:),
             Row::Update => sel!(checkForUpdates:),
             Row::Quit => sel!(quit:),
@@ -596,7 +607,7 @@ impl Row {
         )
     }
 
-    /// Selective SF Symbol for this row; Settings, Update, and Quit stay
+    /// Selective SF Symbol for this row; Open, Settings, Update, and Quit stay
     /// icon-free.
     fn icon(self) -> Option<MenuIcon> {
         Some(match self {
@@ -1590,6 +1601,7 @@ mod tests {
                 "Speech Model".into(),
                 "Vocabulary".into(),
                 "—".into(),
+                format!("Open {}", crate::app_paths::app_name()),
                 "Settings…".into(),
                 "Check for Updates…".into(),
                 format!("Quit {}", crate::app_paths::app_name()),
