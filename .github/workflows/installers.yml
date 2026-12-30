@@ -2,6 +2,7 @@ name: Check the installers
 
 # Installs, updates and removes Oolha with site/install.ps1 and site/install.sh,
 # from builds that "Build Oolha" already made.
+# With neither run given, it tries the site's own commands instead.
 on:
   workflow_dispatch:
     inputs:
@@ -105,3 +106,29 @@ jobs:
           test ! -e "$HOME/.local/opt/oolha"
           test ! -e "$HOME/.local/bin/oolha"
           test ! -e "$HOME/.local/share/applications/io.github.iknevo.oolha.desktop"
+
+  public:
+    name: Public commands (${{ matrix.system }})
+    if: inputs.windows == '' && inputs.linux == ''
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 10
+    steps:
+      - name: Install with the site's Linux command
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL https://iknevo.github.io/oolha-downloads/install.sh | sh
+          ~/.local/bin/oolha --version
+      - name: Install with the site's Windows command
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          irm https://iknevo.github.io/oolha-downloads/install.ps1 | iex
+          Start-Sleep 10
+          if (-not (Get-Process Oolha -ErrorAction SilentlyContinue)) { throw 'Oolha did not open' }
+          $program = "$env:LOCALAPPDATA/Programs/Oolha/Oolha.exe"
+          if (Get-Item $program -Stream Zone.Identifier -ErrorAction SilentlyContinue) { throw 'Windows marked the program as downloaded' }
