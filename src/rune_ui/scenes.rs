@@ -127,6 +127,14 @@ pub(super) const SCENES: &[Scene] = &[
         history::fix::open(ui, 2, Some((history::fix::Side::Written, 4)));
     }),
     #[cfg(hex_capture)]
+    ("history-annotation", |ui| {
+        *ui = portal_fixture();
+        ui.history = history::HistoryPane::fixture();
+        ui.pane = Pane::History;
+        history::fix::fixture(ui);
+        history::unified::show_annotation(ui, 4);
+    }),
+    #[cfg(hex_capture)]
     ("history-saved-words", |ui| {
         *ui = portal_fixture();
         ui.history = history::HistoryPane::fixture();

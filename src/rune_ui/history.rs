@@ -1068,13 +1068,7 @@ fn detail(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
     if comparing {
         body = body.child(actions::compare(p, entry));
     } else if pane.words {
-        body = body.child(
-            col()
-                .key("fixable")
-                .gap(8.0)
-                .child(fix::pressable(ui, p, entry, fix::Side::Written, false).key("final"))
-                .child(fix::hint(ui, p, id)),
-        );
+        body = body.children(fix::card(ui, p, id));
     } else {
         body = body.child(
             text(entry.final_text.clone())
@@ -1084,21 +1078,19 @@ fn detail(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
                 .wrap(),
         );
     }
-    if changed && !comparing {
+    if changed && !comparing && !pane.words {
         body = body.child(
             col()
                 .key("raw")
                 .gap(6.0)
                 .child(section_label(p, "label", tr("Raw transcript")))
-                .child(if pane.words {
-                    fix::pressable(ui, p, entry, fix::Side::Heard, false).key("value")
-                } else {
+                .child(
                     text(entry.raw_text.clone())
                         .key("value")
                         .font(p.k.ty.body)
                         .color(p.muted())
-                        .wrap()
-                }),
+                        .wrap(),
+                ),
         );
     }
     if let Some(prompt) = entry.ocr_prompt.as_deref() {

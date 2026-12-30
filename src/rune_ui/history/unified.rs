@@ -100,6 +100,15 @@ pub(super) fn shows_words(ui: &Ui) -> bool {
     active_filter(ui) == Filter::Words
 }
 
+/// Opens annotation `id`'s card.
+pub(in crate::rune_ui) fn show_annotation(ui: &mut Ui, id: u64) {
+    let key = ui.captures.entries.iter().find(|entry| entry.id() == id);
+    if let Some(key) = key.map(listed_key) {
+        filter(ui, Filter::Annotations);
+        pick(ui, key);
+    }
+}
+
 /// Opens the Words tab.
 pub(in crate::rune_ui) fn show_words(ui: &mut Ui) {
     filter(ui, Filter::Words);
@@ -669,7 +678,12 @@ fn file_detail(ui: &Ui, p: Paint, entry: &Listed) -> El {
         );
     }
     let title = entry.title();
-    if !title.trim().is_empty() && title != entry_kind_label(entry) {
+    let annotated = matches!(entry, Listed::Annotated(a) if !a.words.is_empty());
+    if ui.history.words && annotated {
+        body = body
+            .children(super::fix::card(ui, p, id))
+            .child(copy_parts(p, id));
+    } else if !title.trim().is_empty() && title != entry_kind_label(entry) {
         body = body.child(
             text(title)
                 .key("words")
@@ -699,6 +713,32 @@ fn file_detail(ui: &Ui, p: Paint, entry: &Listed) -> El {
         ))
         .children(confirm)
         .child(ld::card_scroll(p, "detail-scroll", body))
+}
+
+/// Fix a word, and the card's Copy in two: it takes the words and the picture
+/// together, and these take one, for an app that pastes only the other.
+fn copy_parts(p: Paint, id: u64) -> El {
+    let copy = |key: &'static str, label: &'static str, picture: bool| {
+        button(
+            p,
+            key,
+            label,
+            ButtonKind::Secondary,
+            move |ui: &mut Ui, _| captures::copy_part(ui, id, picture),
+        )
+    };
+    row()
+        .key("copy-parts")
+        .gap(8.0)
+        .child(button(
+            p,
+            "history-fix",
+            "Fix a word",
+            ButtonKind::Secondary,
+            move |ui: &mut Ui, _| super::fix::open(ui, id, None),
+        ))
+        .child(copy("copy-words", "Copy text", false))
+        .child(copy("copy-picture", "Copy picture", true))
 }
 
 /// The kind a capture row's card titles itself with, as the list's meta

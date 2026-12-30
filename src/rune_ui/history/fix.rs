@@ -10,7 +10,8 @@ use rune_kit::TextInput;
 
 use crate::desktop::i18n::tr;
 use crate::dictation::vocabulary::{self, VocabularyEntry};
-use crate::history::HistoryEntry;
+#[cfg(hex_capture)]
+use crate::rune_ui::captures::Listed;
 use crate::rune_ui::controls::{
     ButtonKind, METRICS, ModalWidth, Paint, button, modal_panel, modal_sheet, note,
 };
@@ -89,16 +90,46 @@ fn replaced(body: &str, from: &str, to: &str) -> String {
     out + &body[at..]
 }
 
-fn side_text(entry: &HistoryEntry, side: Side) -> &str {
-    match side {
-        Side::Written => &entry.final_text,
-        Side::Heard => &entry.raw_text,
+/// The dictation or annotation a word is fixed in.
+pub(super) struct Subject<'a> {
+    id: u64,
+    written: &'a str,
+    heard: &'a str,
+}
+
+impl<'a> Subject<'a> {
+    pub(super) fn find(ui: &'a Ui, id: u64) -> Option<Self> {
+        if let Some(entry) = ui.history.entry(id) {
+            return Some(Self {
+                id,
+                written: &entry.final_text,
+                heard: &entry.raw_text,
+            });
+        }
+        let annotation = ui.captures.annotation(id)?;
+        Some(Self {
+            id,
+            written: &annotation.words,
+            heard: annotation.heard.as_deref().unwrap_or(&annotation.words),
+        })
+    }
+
+    fn text(&self, side: Side) -> &'a str {
+        match side {
+            Side::Written => self.written,
+            Side::Heard => self.heard,
+        }
+    }
+
+    /// Whether what was heard says something else.
+    pub(super) fn rewritten(&self) -> bool {
+        self.written.trim() != self.heard.trim()
     }
 }
 
-/// Opens the sheet for dictation `id`, on `word` when one was pressed.
+/// Opens the sheet for dictation or annotation `id`, on `word` when one was pressed.
 pub(in crate::rune_ui) fn open(ui: &mut Ui, id: u64, word: Option<(Side, usize)>) {
-    if ui.history.entry(id).is_none() {
+    if Subject::find(ui, id).is_none() {
         return;
     }
     ui.open_modal(Modal::FixWord);
@@ -129,10 +160,8 @@ fn pick(ui: &mut Ui, side: Side, index: usize) {
         Some((from, first, last)) if from == side && index == last + 1 => (side, first, index),
         _ => (side, index, index),
     };
-    let known = ui
-        .history
-        .entry(fix.id)
-        .and_then(|entry| phrase(side_text(entry, side), picked.1, picked.2))
+    let known = Subject::find(ui, fix.id)
+        .and_then(|subject| phrase(subject.text(side), picked.1, picked.2))
         .and_then(|heard| {
             vocabulary::known(&ui.settings.vocabulary, &heard)
                 .map(|word| (word.clone(), vocabulary::same(&word.term, &heard)))
@@ -158,8 +187,7 @@ fn pick(ui: &mut Ui, side: Side, index: usize) {
 fn ready(ui: &Ui) -> Option<(u64, Side, String, String)> {
     let fix = ui.history.fix.as_ref()?;
     let (side, first, last) = fix.picked?;
-    let entry = ui.history.entry(fix.id)?;
-    let heard = phrase(side_text(entry, side), first, last)?;
+    let heard = phrase(Subject::find(ui, fix.id)?.text(side), first, last)?;
     let term = vocabulary::clean(&fix.to.text);
     (!term.is_empty()).then_some((fix.id, side, heard, term))
 }
@@ -195,9 +223,16 @@ fn save(ui: &mut Ui) {
     close(ui);
 }
 
-/// Puts the word right in the dictation it was picked from.
+/// Puts the word right in the dictation or annotation it was picked from.
 fn write(ui: &mut Ui, id: u64, heard: &str, term: &str) {
     let Some(entry) = ui.history.entry(id) else {
+        #[cfg(hex_capture)]
+        if let Err(error) = ui
+            .captures
+            .fix_annotation(id, |body| replaced(body, heard, term))
+        {
+            ui.history.error = Some(format!("{error:#}"));
+        }
         return;
     };
     let body = replaced(&entry.final_text, heard, term);
@@ -211,12 +246,12 @@ fn write(ui: &mut Ui, id: u64, heard: &str, term: &str) {
     }
 }
 
-/// A dictation's text with each word pressable. In the card the words are no
+/// A dictation's or annotation's text with each word pressable. In the card the words are no
 /// Tab stops, since Fix a word beside the text opens the same sheet, where
 /// they are.
-pub(super) fn pressable(ui: &Ui, p: Paint, entry: &HistoryEntry, side: Side, in_sheet: bool) -> El {
-    let body = side_text(entry, side);
-    let id = entry.id;
+pub(super) fn pressable(ui: &Ui, p: Paint, subject: &Subject, side: Side, in_sheet: bool) -> El {
+    let body = subject.text(side);
+    let id = subject.id;
     let words = words(body);
     let picked = ui
         .history
@@ -262,6 +297,26 @@ pub(super) fn pressable(ui: &Ui, p: Paint, entry: &HistoryEntry, side: Side, in_
     })
 }
 
+/// A card's words to press, and what was heard under them when it differs.
+pub(super) fn card(ui: &Ui, p: Paint, id: u64) -> Vec<El> {
+    let Some(subject) = Subject::find(ui, id) else {
+        return Vec::new();
+    };
+    let written = col()
+        .key("fixable")
+        .gap(8.0)
+        .child(pressable(ui, p, &subject, Side::Written, false).key("final"))
+        .child(hint(ui, p, id));
+    let heard = subject.rewritten().then(|| {
+        col()
+            .key("raw")
+            .gap(6.0)
+            .child(section_label(p, "label", tr("Raw transcript")))
+            .child(pressable(ui, p, &subject, Side::Heard, false).key("value"))
+    });
+    std::iter::once(written).chain(heard).collect()
+}
+
 /// Fix a word as an icon: a row's hover action, or the card's.
 pub(super) fn action(p: Paint, id: u64, in_row: bool) -> El {
     let press = move |ui: &mut Ui, _: &mut Tx| open(ui, id, None);
@@ -302,25 +357,25 @@ pub(super) fn words_action(ui: &Ui, p: Paint) -> Option<El> {
 
 pub(in crate::rune_ui) fn modal(ui: &Ui, p: Paint) -> Option<[El; 2]> {
     let fix = ui.history.fix.as_ref()?;
-    let entry = ui.history.entry(fix.id)?;
+    let subject = Subject::find(ui, fix.id)?;
     let side = |key: &'static str, label: &str, side| {
         col()
             .key(key)
             .gap(6.0)
             .child(section_label(p, "label", label))
-            .child(pressable(ui, p, entry, side, true).key("words"))
+            .child(pressable(ui, p, &subject, side, true).key("words"))
     };
     let mut texts = col()
         .key("fix-texts")
         .px(METRICS.row_px)
         .gap(16.0)
         .child(side("fix-written", "What was written", Side::Written));
-    if entry.raw_text.trim() != entry.final_text.trim() {
+    if subject.rewritten() {
         texts = texts.child(side("fix-heard", "What Oolha heard", Side::Heard));
     }
     let picked = fix
         .picked
-        .and_then(|(side, first, last)| phrase(side_text(entry, side), first, last));
+        .and_then(|(side, first, last)| phrase(subject.text(side), first, last));
     let help = match &picked {
         None => "Press the word that came out wrong".to_owned(),
         Some(_) if fix.saved => "You saved this word before. Saving changes it.".to_owned(),
@@ -426,6 +481,16 @@ pub(in crate::rune_ui) fn fixture(ui: &mut Ui) {
     #[cfg(hex_capture)]
     {
         ui.history.unified.enabled = true;
+        // Never the person's own annotations.
+        ui.captures = crate::rune_ui::captures::CapturesPane::fixture();
+        ui.captures.entries.retain_mut(|entry| match entry {
+            Listed::Annotated(annotation) => {
+                annotation.words = "This button is too big, make it smaller in Excel.".into();
+                annotation.heard = Some("الزرار ده كبير أوي، صغره في استرسل".into());
+                true
+            }
+            Listed::Saved(_) => false,
+        });
     }
     if let Some(entry) = ui.history.entries.iter_mut().find(|entry| entry.id == 2) {
         entry.raw_text = "عايز أجرب استرسل النهارده وبعدين أبعت الـ report لكريم".into();

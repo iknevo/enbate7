@@ -489,6 +489,66 @@ impl Profiles {
             || (profile.prompt_rewrite && crate::dictation::prompt_rewrite::runs_here())
     }
 
+    /// Whether the mode used when no app has its own rewrites.
+    #[cfg(hex_capture)]
+    pub(crate) fn rewrites_by_default(&self) -> bool {
+        self.default.ai_enabled
+    }
+
+    /// Oolha: that mode's rewrite of an annotation, whose words come in one
+    /// part for each picture. Every part comes back in its place, or none do.
+    #[cfg(hex_capture)]
+    pub(crate) fn rewrite_parts(&self, parts: &[String]) -> Result<Vec<String>, String> {
+        let profile = &self.default;
+        let labs = DictationLabs::current();
+        let heard: Vec<String> = parts
+            .iter()
+            .map(|part| self.corrected(profile, part, "auto", Source::Dictation, labs))
+            .collect();
+        let vocabulary = crate::dictation::vocabulary::merged(
+            &profile.vocabulary,
+            &crate::dictation::vocabulary::entries(),
+        );
+        let prompt = parts_prompt(profile, &heard, &vocabulary);
+        // A long recording takes longer to write than a dictation.
+        let letters: usize = heard.iter().map(|part| part.chars().count()).sum();
+        let deadline =
+            (profile.deadline + Duration::from_millis(letters as u64 * 10)).min(PARTS_DEADLINE);
+        let cancelled = AtomicBool::new(false);
+        let started = Instant::now();
+        let mut written = None;
+        let (_, observation) = with_backup(
+            profile.model.as_ref(),
+            profile.backup.as_ref(),
+            deadline,
+            started,
+            &cancelled,
+            |model, deadline| {
+                let (text, mut observation) =
+                    generate_observed(&prompt, model, deadline, &cancelled, &profile.name, started);
+                if let Some(text) = &text {
+                    written = read_parts(text, heard.len());
+                    if written.is_none() {
+                        observation.fallback = Some("the parts came back mixed up".into());
+                    }
+                }
+                (text, observation)
+            },
+        );
+        tracing::info!(
+            latency_ms = observation.latency_ms,
+            model = %model_label(&observation),
+            parts = heard.len(),
+            fallback = observation.fallback.as_deref(),
+            "annotation rewrite finished"
+        );
+        let written = written.ok_or_else(|| observation.fallback.unwrap_or_default())?;
+        Ok(written
+            .iter()
+            .map(|part| crate::dictation::vocabulary::correct_rewrite(part, &vocabulary))
+            .collect())
+    }
+
     fn corrected(
         &self,
         profile: &Profile,
@@ -1437,6 +1497,55 @@ fn prompt(
     )
 }
 
+/// The longest an annotation waits to be written before it is copied as heard.
+#[cfg(hex_capture)]
+const PARTS_DEADLINE: Duration = Duration::from_secs(60);
+
+#[cfg(hex_capture)]
+const PARTS_PROMPT: &str = "The speaker is explaining something on their screen. The transcript is split into numbered parts, one for each picture that was showing. Return the same numbered parts: each starts on a new line with its number in square brackets, like [1], followed by its text. Keep every number, in order, and keep what was said in its own part. A sentence may run on from one part into the next, so read them all before you write. When nothing is left of a part, write only its number.";
+
+#[cfg(hex_capture)]
+fn parts_prompt(profile: &Profile, parts: &[String], vocabulary: &[VocabularyEntry]) -> String {
+    let transcript = parts
+        .iter()
+        .enumerate()
+        .map(|(index, part)| {
+            let part = part.split_whitespace().collect::<Vec<_>>().join(" ");
+            format!("[{}] {part}\n", index + 1)
+        })
+        .collect::<String>();
+    format!(
+        "{PROTOCOL_PROMPT}\n\nProfile instructions:\n{}\n\n{PARTS_PROMPT}\n\n{}Foreground application: a screen recording\n\nRaw transcript:\n<transcript>\n{transcript}</transcript>",
+        profile.prompt,
+        vocabulary_lines(vocabulary)
+    )
+}
+
+/// The `count` numbered parts in `text`, or `None` unless each is there once
+/// and in order.
+#[cfg(hex_capture)]
+fn read_parts(text: &str, count: usize) -> Option<Vec<String>> {
+    let mut parts: Vec<String> = Vec::new();
+    for line in text.lines().map(str::trim).filter(|line| !line.is_empty()) {
+        let numbered = line
+            .strip_prefix('[')
+            .and_then(|line| line.split_once(']'))
+            .and_then(|(number, rest)| Some((number.trim().parse::<usize>().ok()?, rest)));
+        match numbered {
+            Some((number, rest)) if number == parts.len() + 1 => parts.push(rest.trim().to_owned()),
+            Some(_) => return None,
+            None => {
+                let part = parts.last_mut()?;
+                if !part.is_empty() {
+                    part.push(' ');
+                }
+                part.push_str(line);
+            }
+        }
+    }
+    (parts.len() == count).then_some(parts)
+}
+
 /// The vocabulary as prompt lines, so a rewrite spells its terms right;
 /// nothing when it is empty (or its experiment is off).
 fn vocabulary_lines(vocabulary: &[VocabularyEntry]) -> String {
@@ -1671,6 +1780,75 @@ mod tests {
             caret_text: None,
             bundle_name: None,
             mode: None,
+        }
+    }
+
+    #[cfg(hex_capture)]
+    #[test]
+    fn an_annotations_parts_come_back_in_their_places() {
+        let read = |text: &str| read_parts(text, 2);
+        let both = Some(vec!["One.".to_owned(), "Two.".to_owned()]);
+        assert_eq!(read("[1] One.\n[2] Two."), both);
+        assert_eq!(read("[1]\nOne.\n\n[2]\nTwo.\n"), both);
+        assert_eq!(
+            read("[1]\n[2] Two."),
+            Some(vec![String::new(), "Two.".into()])
+        );
+        for wrong in [
+            "One. Two.",
+            "[1] One.",
+            "[2] Two.\n[1] One.",
+            "[1] a\n[2] b\n[3] c",
+            "",
+        ] {
+            assert_eq!(read(wrong), None, "{wrong}");
+        }
+        let prompt = parts_prompt(
+            &Profile::new("Global", "Write English."),
+            &["واحد\nاتنين".into(), "تلاتة".into()],
+            &[],
+        );
+        assert!(prompt.contains("[1] واحد اتنين\n[2] تلاتة\n</transcript>"));
+    }
+
+    /// Made-up narration, over the real Claude Code.
+    #[cfg(hex_capture)]
+    #[test]
+    #[ignore = "calls the real Claude Code"]
+    fn live_claude_code_writes_an_annotation_in_english() {
+        let parts = [
+            "بص الزرار ده كبير أوي، عايزه يبقى أصغر شوية",
+            "وبعدين الـ sidebar دي، لا لا مش الـ sidebar، الـ header",
+            "خليها sticky وانت بتعمل scroll",
+        ]
+        .map(str::to_owned);
+        let mut profile = Profile::new("Global", crate::dictation::claude_code::ENGLISH_PROMPT);
+        profile.vocabulary = vec![VocabularyEntry {
+            term: "Oolha".into(),
+            note: "a dictation app".into(),
+            ..VocabularyEntry::default()
+        }];
+        let prompt = parts_prompt(&profile, &parts, &profile.vocabulary);
+        for _ in 0..3 {
+            let started = Instant::now();
+            let text = crate::dictation::claude_code::generate(
+                &prompt,
+                "sonnet",
+                Duration::from_secs(40),
+                &AtomicBool::new(false),
+            )
+            .unwrap();
+            println!("{:?}\n{text}\n", started.elapsed());
+            let written = read_parts(&text, 3).expect("three parts");
+            assert!(
+                written[0].contains("button") && written[0].contains("smaller"),
+                "{text}"
+            );
+            assert!(
+                written[1].contains("header") && !written[1].contains("sidebar"),
+                "{text}"
+            );
+            assert!(written[2].contains("sticky"), "{text}");
         }
     }
 

@@ -35,6 +35,8 @@ pub struct Annotation {
     pub app: Option<String>,
     /// What was said over it.
     pub words: String,
+    /// Oolha: what was heard, when the words were rewritten in English.
+    pub heard: Option<String>,
     pub timed: Vec<CaptureWord>,
     /// The session it was sent to.
     pub sent_to: Option<String>,
@@ -95,6 +97,7 @@ pub(crate) fn from_manifest(
         duration_ms: manifest.duration_ms,
         app: manifest.target.app,
         words: manifest.transcript.text.trim().to_owned(),
+        heard: crate::capture_host::english::heard(bundle),
         timed: manifest
             .transcript
             .words

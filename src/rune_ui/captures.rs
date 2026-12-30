@@ -135,6 +135,35 @@ impl CapturesPane {
         changed
     }
 
+    /// Annotation `id`, with its words.
+    pub(super) fn annotation(&self, id: u64) -> Option<&Annotation> {
+        match self.entry(id)? {
+            Listed::Annotated(annotation) => Some(annotation),
+            Listed::Saved(_) => None,
+        }
+    }
+
+    /// Puts a word right in annotation `id`, in its files and in the list.
+    #[cfg(hex_capture)]
+    pub(super) fn fix_annotation(
+        &mut self,
+        id: u64,
+        replace: impl Fn(&str) -> String,
+    ) -> anyhow::Result<()> {
+        let fixture = self.fixture;
+        let Some(Listed::Annotated(annotation)) =
+            self.entries.iter_mut().find(|entry| entry.id() == id)
+        else {
+            return Ok(());
+        };
+        if !fixture {
+            crate::capture_host::english::fix(&annotation.bundle, &replace)?;
+        }
+        annotation.words = replace(&annotation.words);
+        self.entries_version += 1;
+        Ok(())
+    }
+
     fn entry(&self, id: u64) -> Option<&Listed> {
         self.entries.iter().find(|entry| entry.id() == id)
     }
@@ -168,6 +197,7 @@ impl CapturesPane {
             duration_ms: 18_000,
             app: Some("Brave Browser".into()),
             words: "The send button overlaps the counter once the list scrolls.".into(),
+            heard: None,
             timed: Vec::new(),
             sent_to: Some("Hex".into()),
             expired: false,
@@ -399,6 +429,35 @@ pub(super) fn copy(ui: &mut Ui, id: u64) {
     }
 }
 
+/// Copies only annotation `id`'s words, or only its picture, for an app that
+/// takes one thing from a full copy.
+#[cfg(hex_capture)]
+pub(super) fn copy_part(ui: &mut Ui, id: u64, picture: bool) {
+    let Some(annotation) = ui.captures.annotation(id) else {
+        return;
+    };
+    let bundle = annotation.bundle.clone();
+    if ui.captures.fixture {
+        return;
+    }
+    let spawned = std::thread::Builder::new()
+        .name("hex-capture-copy".into())
+        .spawn(move || {
+            let copied = if picture {
+                scrawl_capture::handoff::copy_picture(&bundle)
+            } else {
+                scrawl_capture::handoff::copy_words(&bundle)
+            };
+            if let Err(error) = copied {
+                tracing::warn!(error = format!("{error:#}"), "could not copy the capture");
+                crate::feedback::play(crate::feedback::Tone::Error);
+            }
+        });
+    if let Err(error) = spawned {
+        tracing::warn!(%error, "could not copy the capture");
+    }
+}
+
 /// A shot's picture and file, a recording's file, or an annotation's
 /// summary on the clipboard, as the Mac's cards and Annotate copy them.
 #[cfg(target_os = "macos")]
@@ -407,9 +466,7 @@ fn copy_entry(entry: &Listed) -> anyhow::Result<()> {
         Listed::Saved(saved) => {
             crate::screenshots::save::copy_saved(&saved.file, saved.kind == CaptureKind::Recording)
         }
-        Listed::Annotated(annotation) => objc2::rc::autoreleasepool(|_| {
-            scrawl_capture::handoff::copy_bundle_to_clipboard(&annotation.bundle)
-        }),
+        Listed::Annotated(annotation) => crate::capture_host::copy_to_clipboard(&annotation.bundle),
     }
 }
 

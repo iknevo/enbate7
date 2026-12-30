@@ -73,6 +73,7 @@ pub use delivery::on_clip_written;
 #[cfg(target_os = "macos")]
 pub(crate) use delivery::{ClipHandoff, ClipPresented};
 pub(crate) mod drawing;
+pub(crate) mod english;
 mod features;
 use features::Features;
 mod handoff;
@@ -123,7 +124,6 @@ pub use outcomes::{CaptureSnapshot, SettledCapture, watch};
 #[cfg(test)]
 pub use outcomes::{FinishingCapture, RecordingCapture};
 
-#[cfg(not(target_os = "macos"))]
 pub(crate) use handoff::copy_to_clipboard;
 #[cfg(target_os = "linux")]
 pub(crate) use handoff::with_linux_paster;

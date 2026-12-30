@@ -168,6 +168,7 @@ pub(super) fn finish_captures(
                     missing_transcript = written.missing_transcript.as_deref(),
                     "capture finished"
                 );
+                super::english::write(&bundle);
                 let copy_error = copy_bundle(&bundle).err().map(|error| format!("{error:#}"));
                 // Routing exists only while Annotate is on; if it was
                 // turned off while this capture finished, leave it unrouted

@@ -227,3 +227,42 @@ fn oolha_turns_english_off_and_changes_its_model_in_output() {
     let rt = runtime("output");
     assert!(rt.find("write-in-english").is_none(), "Hex keeps its pane");
 }
+
+/// An annotation's words are fixed the way a dictation's are.
+#[cfg(hex_capture)]
+#[test]
+fn oolha_fixes_a_word_from_an_annotation() {
+    let mut rt = runtime("history-annotation");
+    let shown = texts(&rt);
+    assert!(
+        shown.iter().any(|t| t.contains("الزرار ده كبير")),
+        "{shown:?}"
+    );
+    for key in ["copy-words", "copy-picture"] {
+        assert!(rt.find(key).is_some(), "no {key}");
+    }
+    let excel = rt
+        .elements()
+        .into_iter()
+        .find(|e| e.path.contains("final#link-9"))
+        .expect("the word Excel");
+    let [x, y, w, h] = excel.rect;
+    let (x, y) = (x + w / 2.0, y + h / 2.0);
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    settle(&mut rt);
+    assert!(rt.state.is_modal(Modal::FixWord));
+    typed(&mut rt, "Estarsel");
+    settle(&mut rt);
+    tap(&mut rt, "fix-save");
+    let words = &rt.state.captures.annotation(4).unwrap().words;
+    assert_eq!(
+        words,
+        "This button is too big, make it smaller in Estarsel."
+    );
+    let saved = rt.state.settings.vocabulary.last().unwrap();
+    assert_eq!(
+        (saved.term.as_str(), saved.sounds_like.as_slice()),
+        ("Estarsel", &["Excel".to_owned()][..])
+    );
+}

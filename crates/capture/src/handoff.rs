@@ -210,6 +210,89 @@ pub fn copy_file_to_pasteboard(
     Ok(())
 }
 
+/// What was said, one part for each picture that has words.
+#[cfg(target_os = "macos")]
+fn spoken_parts(bundle: &ScrawlBundle) -> Vec<&str> {
+    let said: Vec<&str> = bundle
+        .keyframes
+        .iter()
+        .filter_map(|frame| frame.said.as_deref())
+        .map(str::trim)
+        .filter(|said| !said.is_empty())
+        .collect();
+    let text = bundle.transcript.text.trim();
+    if said.is_empty() && !text.is_empty() {
+        return vec![text];
+    }
+    said
+}
+
+/// One copy that suits whatever it is pasted into: a terminal or a plain text
+/// box takes `summary`, which names the folder for a coding agent; an email or
+/// a document takes the words with the picture under them; and an app that
+/// only takes pictures gets the picture.
+#[cfg(target_os = "macos")]
+pub fn copy_words_and_picture(
+    pasteboard: &objc2_app_kit::NSPasteboard,
+    summary: &str,
+    parts: &[&str],
+    png: &[u8],
+) -> Result<()> {
+    use objc2_app_kit::{NSPasteboardTypeHTML, NSPasteboardTypePNG, NSPasteboardTypeString};
+    use objc2_foundation::{NSArray, NSData, NSDataBase64EncodingOptions, NSString};
+
+    let data = NSData::with_bytes(png);
+    let picture = data.base64EncodedStringWithOptions(NSDataBase64EncodingOptions(0));
+    let html = NSString::from_str(&words_and_picture_html(parts, &picture.to_string()));
+    let text = NSString::from_str(summary);
+    unsafe {
+        let types = NSArray::from_slice(&[
+            NSPasteboardTypeString,
+            NSPasteboardTypeHTML,
+            NSPasteboardTypePNG,
+        ]);
+        pasteboard.clearContents();
+        pasteboard.declareTypes_owner(&types, None);
+        ensure!(
+            pasteboard.setString_forType(&text, NSPasteboardTypeString)
+                && pasteboard.setString_forType(&html, NSPasteboardTypeHTML)
+                && pasteboard.setData_forType(Some(&data), NSPasteboardTypePNG),
+            "Could not copy the words and the picture"
+        );
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn words_and_picture_html(parts: &[&str], picture: &str) -> String {
+    let words: String = parts
+        .iter()
+        .map(|part| {
+            let part = part
+                .replace('&', "&amp;")
+                .replace('<', "&lt;")
+                .replace('>', "&gt;");
+            format!("<p dir=\"auto\">{part}</p>")
+        })
+        .collect();
+    format!(
+        "<meta charset=\"utf-8\">{words}<p><img src=\"data:image/png;base64,{picture}\"></p>"
+    )
+}
+
+/// The words alone, for an app that takes only the picture from a full copy.
+pub fn copy_words(bundle_dir: &Path) -> Result<()> {
+    let (_, bundle) = load_bundle(bundle_dir)?;
+    copy_string_to_clipboard(bundle.transcript.text.trim())
+}
+
+/// The picture alone: every frame of the annotation on one sheet.
+pub fn copy_picture(bundle_dir: &Path) -> Result<()> {
+    let (directory, bundle) = load_bundle(bundle_dir)?;
+    let png = crate::contact_sheet::read_png(&directory.join(&bundle.contact_sheet))?;
+    copy_png_to_clipboard(&png)
+}
+
 #[cfg(target_os = "windows")]
 pub fn copy_string_to_clipboard(content: &str) -> Result<()> {
     crate::win::clipboard::set_text(content)
@@ -232,6 +315,22 @@ fn copy_loaded_bundle_to_clipboard(
     bundle: &crate::model::ScrawlBundle,
 ) -> Result<()> {
     let summary = clipboard_summary(bundle, directory);
+    #[cfg(target_os = "macos")]
+    if experiment("clipboardImage")
+        && !bundle.keyframes.is_empty()
+        && let Ok(image) = crate::contact_sheet::read_png(&directory.join(&bundle.contact_sheet))
+        && objc2::rc::autoreleasepool(|_| {
+            copy_words_and_picture(
+                &objc2_app_kit::NSPasteboard::generalPasteboard(),
+                &summary,
+                &spoken_parts(bundle),
+                &image,
+            )
+        })
+        .is_ok()
+    {
+        return Ok(());
+    }
     #[cfg(target_os = "windows")]
     if experiment("clipboardImage")
         && !bundle.keyframes.is_empty()
@@ -854,6 +953,29 @@ mod tests {
     use scrawl_router::bundle::newest_bundle;
 
     use super::*;
+
+    /// On a pasteboard of its own, never the person's clipboard.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_copy_holds_the_words_and_the_picture() {
+        use objc2_app_kit::{
+            NSPasteboard, NSPasteboardTypeHTML, NSPasteboardTypePNG, NSPasteboardTypeString,
+        };
+        let pasteboard = NSPasteboard::pasteboardWithUniqueName();
+        copy_words_and_picture(&pasteboard, "summary", &["Is a < b?", "Make it blue."], b"png")
+            .unwrap();
+        let read = |kind| pasteboard.stringForType(kind).map(|text| text.to_string());
+        unsafe {
+            assert_eq!(read(NSPasteboardTypeString).as_deref(), Some("summary"));
+            let html = read(NSPasteboardTypeHTML).unwrap();
+            assert!(html.contains("<p dir=\"auto\">Is a &lt; b?</p>"), "{html}");
+            assert!(html.contains("<p dir=\"auto\">Make it blue.</p>"), "{html}");
+            assert!(html.contains("data:image/png;base64,cG5n"), "{html}");
+            let picture = pasteboard.dataForType(NSPasteboardTypePNG).unwrap();
+            assert_eq!(picture.to_vec(), b"png");
+        }
+        pasteboard.clearContents();
+    }
     use std::sync::atomic::{AtomicU64, Ordering};
 
     #[test]

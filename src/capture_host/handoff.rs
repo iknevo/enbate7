@@ -160,6 +160,12 @@ pub(crate) fn copy_to_clipboard(bundle: &Path) -> anyhow::Result<()> {
         return Ok(());
     }
     #[cfg(target_os = "macos")]
+    if crate::app_paths::is_macos_test_build() {
+        static WORDS_AND_PICTURE: std::sync::Once = std::sync::Once::new();
+        WORDS_AND_PICTURE
+            .call_once(|| scrawl_capture::handoff::enable_experiment("clipboardImage"));
+    }
+    #[cfg(target_os = "macos")]
     let copied =
         objc2::rc::autoreleasepool(|_| scrawl_capture::handoff::copy_bundle_to_clipboard(bundle));
     #[cfg(target_os = "linux")]
