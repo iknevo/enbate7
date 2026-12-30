@@ -94,19 +94,24 @@ url_scheme=hex
 # Camera access by the helper is attributed to Hex, its responsible process;
 # cover the optional recording overlay and cabled iPhone mirroring.
 plutil -replace NSCameraUsageDescription -string "Hex uses your camera when you add it to a screen recording. Camera access also lets Hex mirror and record a connected iPhone's screen." "$bundle/Contents/Info.plist"
-rm -rf "$icon_output"
-mkdir -p "$icon_output"
-xcrun actool "$root/app/AppIcon.icon" \
-  --compile "$icon_output" \
-  --platform macosx \
-  --minimum-deployment-target 15.0 \
-  --app-icon AppIcon \
-  --standalone-icon-behavior all \
-  --output-partial-info-plist "$icon_info" \
-  --output-format human-readable-text \
-  --warnings \
-  --notices >&2
-cp "$icon_output/AppIcon.icns" "$icon_output/Assets.car" "$bundle/Contents/Resources/"
+# actool ships only with Xcode; without it the app gets the generic icon.
+if xcrun --find actool >/dev/null 2>&1; then
+  rm -rf "$icon_output"
+  mkdir -p "$icon_output"
+  xcrun actool "$root/app/AppIcon.icon" \
+    --compile "$icon_output" \
+    --platform macosx \
+    --minimum-deployment-target 15.0 \
+    --app-icon AppIcon \
+    --standalone-icon-behavior all \
+    --output-partial-info-plist "$icon_info" \
+    --output-format human-readable-text \
+    --warnings \
+    --notices >&2
+  cp "$icon_output/AppIcon.icns" "$icon_output/Assets.car" "$bundle/Contents/Resources/"
+else
+  echo "actool is not installed: building without the app icon" >&2
+fi
 
 sign "$bundle/Contents/Library/HexMicrophone.driver"
 # The camera entitlement belongs to Hex as the helper's responsible process.
