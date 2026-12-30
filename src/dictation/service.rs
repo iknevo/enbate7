@@ -192,6 +192,7 @@ pub(crate) use owner::{DictationQueue, Effect, ServiceDictations};
 
 #[cfg(any(test, target_os = "linux", target_os = "windows"))]
 mod owner {
+    use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::mpsc::{self, Receiver};
     use std::sync::{Arc, Mutex};
 
@@ -206,6 +207,17 @@ mod owner {
         controls: Arc<Mutex<Receiver<DictationControl>>>,
         queries: Arc<Mutex<Receiver<SyncSender<crate::control::CaptureSnapshot>>>>,
         query: SyncSender<SyncSender<crate::control::CaptureSnapshot>>,
+        /// Listeners in their capture loop, the only place audio is recorded.
+        listening: Arc<AtomicUsize>,
+    }
+
+    /// A listener's capture loop, from [`DictationQueue::listening`].
+    pub(crate) struct Listening(Arc<AtomicUsize>);
+
+    impl Drop for Listening {
+        fn drop(&mut self) {
+            self.0.fetch_sub(1, Ordering::AcqRel);
+        }
     }
 
     impl From<Receiver<DictationControl>> for DictationQueue {
@@ -215,6 +227,7 @@ mod owner {
                 controls: Arc::new(Mutex::new(receiver)),
                 queries: Arc::new(Mutex::new(queries)),
                 query,
+                listening: Arc::default(),
             }
         }
     }
@@ -236,13 +249,25 @@ mod owner {
                 .collect()
         }
 
-        /// Ask the audio owner, never the event log. An absent or stalled
-        /// listener must not look idle to an unforced quit.
+        /// Marks the capture loop as running, until the mark is dropped.
+        #[cfg_attr(not(any(target_os = "linux", target_os = "windows")), allow(dead_code))]
+        pub(crate) fn listening(&self) -> Listening {
+            self.listening.fetch_add(1, Ordering::AcqRel);
+            Listening(self.listening.clone())
+        }
+
+        /// Ask the audio owner, never the event log. A stalled listener must
+        /// not look idle to an unforced quit. One still loading its model or
+        /// waiting for a first microphone, which can take minutes, has
+        /// recorded nothing and is idle.
         #[cfg_attr(not(any(target_os = "linux", target_os = "windows")), allow(dead_code))]
         pub(crate) fn snapshot(
             &self,
             wake: impl FnOnce(),
         ) -> Result<crate::control::CaptureSnapshot, crate::control::ControlError> {
+            if self.listening.load(Ordering::Acquire) == 0 {
+                return Ok(Default::default());
+            }
             let (reply, answer) = mpsc::sync_channel(1);
             self.query.try_send(reply).map_err(|_| {
                 crate::control::ControlError::new("busy", "the listener's query queue is full")
@@ -940,6 +965,10 @@ mod tests {
     #[test]
     fn recording_query_requires_an_owner_answer_and_recovers_after_timeout() {
         let queue = DictationQueue::default();
+        // Still loading the model: nothing records, so quitting needs no answer.
+        let loading = queue.snapshot(|| panic!("asked a listener that isn't there"));
+        assert!(loading.unwrap().recording.is_none());
+        let listening = queue.listening();
         assert!(queue.snapshot(|| {}).is_err());
         let owner = ServiceDictations::default();
         let answer = queue
@@ -955,6 +984,8 @@ mod tests {
             .unwrap();
         assert!(idle.recording.is_none());
         assert_eq!(idle.pending_jobs, 0);
+        drop(listening);
+        assert!(queue.snapshot(|| {}).is_ok(), "the listener ended");
     }
 
     #[test]

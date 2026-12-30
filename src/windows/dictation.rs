@@ -435,6 +435,7 @@ pub fn run(
     // The window in front when the loop last looked: switching windows ends
     // a paste continuation, as a context change does on macOS.
     let mut foreground_window = crate::windows::input::foreground_window();
+    let _listening = dictations.listening();
     while !shutdown.load(Ordering::Relaxed) {
         let window = crate::windows::input::foreground_window();
         if window != foreground_window {

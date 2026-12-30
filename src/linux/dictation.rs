@@ -385,6 +385,7 @@ pub(crate) fn run(
             )?;
         };
     }
+    let _listening = dictations.listening();
     while !shutdown.load(Ordering::Relaxed) {
         // No microphone could be opened (none connected, or the default
         // went away): record why while it keeps retrying in the background.

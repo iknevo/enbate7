@@ -55,7 +55,7 @@ quit_running() {
   tries=0
   while running "$1"; do
     tries=$((tries + 1))
-    [ "$tries" -lt 20 ] || fail "it is still open. Quit it, then try again."
+    [ "$tries" -lt 40 ] || fail "it is still open. Quit it, then try again."
     sleep 1
   done
 }

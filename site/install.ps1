@@ -38,11 +38,12 @@ function Install-Oolha {
     Expand-Archive $zip $new
     if (-not (Test-Path (Join-Path $new 'Oolha.exe'))) { throw 'The downloaded file is not what was expected.' }
 
+    # Quitting while the speech model loads can take 20 seconds.
     # Only the copy being replaced; one running from elsewhere is left alone.
     if (Get-Process | Where-Object { $_.Path -eq $program }) {
       Write-Host 'Closing the running Oolha...'
       Start-Process $program 'quit' -Wait -WindowStyle Hidden
-      for ($i = 0; $i -lt 20 -and (Get-Process | Where-Object { $_.Path -eq $program }); $i++) { Start-Sleep 1 }
+      for ($i = 0; $i -lt 40 -and (Get-Process | Where-Object { $_.Path -eq $program }); $i++) { Start-Sleep 1 }
       if (Get-Process | Where-Object { $_.Path -eq $program }) {
         throw 'Oolha is still open. Quit it from the tray, then try again.'
       }
@@ -64,7 +65,7 @@ $folder = Split-Path -Parent $MyInvocation.MyCommand.Path
 $program = Join-Path $folder 'Oolha.exe'
 if (Get-Process | Where-Object { $_.Path -eq $program }) {
   Start-Process $program 'quit' -Wait -WindowStyle Hidden
-  for ($i = 0; $i -lt 20 -and (Get-Process | Where-Object { $_.Path -eq $program }); $i++) { Start-Sleep 1 }
+  for ($i = 0; $i -lt 40 -and (Get-Process | Where-Object { $_.Path -eq $program }); $i++) { Start-Sleep 1 }
   if (Get-Process | Where-Object { $_.Path -eq $program }) {
     Write-Host 'Quit Oolha from the tray, then try again.'
     Start-Sleep 5
