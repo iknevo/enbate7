@@ -1,0 +1,50 @@
+name: Mac build
+
+# Oolha's own build, started by hand only: Mac minutes are the most expensive
+# part of a private repository's monthly allowance. Unsigned, never published.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: macOS arm64
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      HEX_TEST_BUILD: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: mac-build
+          cache-on-failure: true
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - name: Install the Metal toolchain
+        run: xcrun --sdk macosx metal --version || xcodebuild -downloadComponent MetalToolchain
+      - name: Build the app
+        run: |
+          scripts/setup.sh
+          bundle=$(scripts/build-app.sh)
+          "$bundle/Contents/MacOS/hex" --version
+          scripts/smoke-macos-app.sh "$bundle"
+          mkdir -p dist
+          /usr/bin/ditto -c -k --keepParent "$bundle" dist/mac-app.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: mac-app
+          path: dist/mac-app.zip
+          retention-days: 2
+          compression-level: 0
+          if-no-files-found: error
