@@ -2,9 +2,9 @@
 
 One page with no build step: open `index.html` in a browser. `output.png` is the
 top of `docs/images/output.png`. The
-pixel art is `room.png`, `street.png`, `letter.png` and `man.png`, to edit in any
-pixel editor. `man.png` holds nine pictures of him, 64 by 27 pixels each: down,
-his leg back, up and out; across, quiet, talking and with his mouth open.
+pixel art is `room.png`, `street.png`, `letter.png` and `sleeper.png`, to edit in
+any pixel editor. `sleeper.png` holds nine pictures of him, 64 by 34 pixels
+each: down, his leg back, up and out; across, asleep, talking and open-mouthed.
 `app/enbate7/draw.swift` writes `icon.svg`.
 
 The typefaces hold only the characters the page uses, so new text may need them

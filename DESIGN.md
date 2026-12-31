@@ -57,9 +57,9 @@ components:
 
 ## Overview
 
-One room, seen two ways. **The site and the icon** are an old Egyptian film: a man
+One room, seen two ways. **The site and the icon** are an old Egyptian film: a cat
 in his living room at night, in pixel art. **The app** is the same room with
-nobody in it: its colours and its lamp, but no pixels, no man and no film
+nobody in it: its colours and its lamp, but no pixels, no cat and no film
 lettering, because settings are for reading. Only the first-run pages show the
 light itself, as a grainy gradient.
 
@@ -100,7 +100,7 @@ typeface.
 ## The Film
 
 The site (`:root` in `site/index.html` holds its colours) is one film. He talks
-in Arabic, and English appears underneath, which is what the app does.
+in his sleep, in Arabic, and English appears underneath, which is what the app does.
 
 - **Subtitle yellow** is only for English that has been typed and for the action.
 - **Wall green, wine, night and lamplight** are the set. Each part of the page is
@@ -113,14 +113,16 @@ in Arabic, and English appears underneath, which is what the app does.
   and a whole number of the screen's. Light is dithered between flat colours,
   never a smooth gradient. Buttons and keys have notched corners to match; the
   letters stay smooth.
-- The man is always lying on his front: bald, no glasses, one full beard with the
-  moustache in it, striped pyjamas, slippers. The stripes follow his back.
-- Motion is his: his leg swings, his mouth moves and his hand goes down while the
-  key is held, and the subtitle types itself. Reduce Motion stops all of it.
+- He is always lying on his front, asleep: an orange tabby cat's head on a
+  man's body in striped pyjamas and slippers. He never has a person's face. The
+  stripes follow his back, and his hands and feet are orange.
+- Motion is his: his leg swings, he lets out z's, his mouth moves and his hand goes
+  down while the key is held, and the subtitle types itself. Reduce Motion stops all
+  of it.
 
 The icon is the same scene, 64 pixels square (`app/enbate7/icon.png`). At 48
-pixels and under it is only his face (`icon-small.png`), and in the menu bar the
-one-colour face in 16.
+pixels and under it is only his head (`icon-small.png`), and in the menu bar the
+one-colour head in 16.
 
 ## Elevation & Depth
 

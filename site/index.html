@@ -34,21 +34,21 @@ p{text-wrap:pretty}
 
 /* Pixel art: --p is one of its pixels, a whole number of the screen's. */
 .film{--p:max(100vw/200,min(100vw/120,var(--h)/65));position:relative;height:var(--h);overflow:hidden;background:var(--wall)}
-.stage,.man,.street,.letter{image-rendering:pixelated;background-size:100% 100%}
+.stage,.sleeper,.street,.letter{image-rendering:pixelated;background-size:100% 100%}
 .stage{position:absolute;left:calc(50% - var(--p)*100);bottom:calc(var(--p)*-18);width:calc(var(--p)*200);height:calc(var(--p)*150);background-image:url(room.png)}
 .film::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0b090899,#0b090800 22%,#0b090800 70%,#0b090899)}
-/* Him: three poses of his leg down the sheet; quiet, talking and open-mouthed across it. */
-.man{position:absolute;width:calc(var(--p)*64);height:calc(var(--p)*27);background:url(man.png) 0 50%/300% 300%;pointer-events:none;animation:sway 4.4s step-end infinite}
-.stage .man{z-index:2;left:calc(var(--p)*68);top:calc(var(--p)*84)}
-@keyframes sway{0%,100%{background-position-y:50%}30%{background-position-y:100%}50%{background-position-y:50%}80%{background-position-y:0}}
-.film[data-state=speaking] .man{background-position-x:50%;animation:sway 4.4s step-end infinite,talk .3s step-end infinite}
+/* Him: three poses of his leg down the sheet; asleep, talking and open-mouthed across it. */
+.sleeper{position:absolute;width:calc(var(--p)*64);height:calc(var(--p)*34);background:url(sleeper.png) 0 100%/300% 300%;pointer-events:none;animation:sway 4.4s step-end infinite}
+.stage .sleeper{z-index:2;left:calc(var(--p)*68);top:calc(var(--p)*77)}
+@keyframes sway{0%,100%{background-position-y:100%}34%{background-position-y:50%}50%{background-position-y:0}75%{background-position-y:50%}}
+.film[data-state=speaking] .sleeper{background-position-x:50%;animation:sway 4.4s step-end infinite,talk .3s step-end infinite}
 @keyframes talk{0%{background-position-x:50%}50%{background-position-x:100%}}
 header{position:absolute;z-index:3;inset:0 0 auto}
 header .wrap{display:flex;align-items:baseline;gap:clamp(18px,2.6vw,38px);width:auto;margin-inline:var(--side);padding-top:26px}
 header b{margin-right:auto;font:700 clamp(30px,3vw,42px)/1.2 Ruqaa,serif}
 header a{padding:8px 0;font-weight:700;font-size:18px;text-decoration:none}
 header a:hover{text-decoration:underline}
-.say{position:absolute;z-index:2;right:calc(50% - var(--p)*39);bottom:calc(var(--p)*39);width:calc(var(--p)*46);font-size:clamp(24px,calc(var(--p)*3.4),46px);line-height:1.55;text-shadow:0 2px 10px #0b0908cc}
+.say{position:absolute;z-index:2;right:calc(50% - var(--p)*41);bottom:calc(var(--p)*39);width:calc(var(--p)*46);font-size:clamp(24px,calc(var(--p)*3.4),46px);line-height:1.55;text-shadow:0 2px 10px #0b0908cc}
 .say span{transition:opacity .25s}.say .unsaid{opacity:0}
 .line{position:absolute;z-index:2;left:0;right:0;bottom:clamp(20px,calc(var(--h)*.036),34px);display:grid;justify-items:center;align-items:end;text-align:center;padding-inline:16px;pointer-events:none}
 .line>*{grid-area:1/1;max-width:26ch;font-size:clamp(34px,min(4.7vw,calc(var(--h)*.084)),74px)}
@@ -88,7 +88,7 @@ kbd{display:inline-grid;place-items:center;min-width:42px;height:40px;margin-inl
 #privacy{position:relative;padding:0;background:var(--night);overflow:hidden}
 #privacy .wrap{position:relative;z-index:1;padding-top:clamp(84px,9vw,130px)}
 .street{--p:calc(100vw/180);position:relative;left:calc(50% - var(--p)*90);width:calc(var(--p)*180);height:calc(var(--p)*80);margin-top:clamp(20px,3vw,44px);background-image:url(street.png)}
-.street .man{left:calc(var(--p)*12);top:calc(var(--p)*22)}
+.street .sleeper{left:calc(var(--p)*12);top:calc(var(--p)*15)}
 .letter{position:absolute;left:calc(var(--p)*85);top:calc(var(--p)*39);width:calc(var(--p)*56);height:calc(var(--p)*24);background-image:url(letter.png)}
 .street dl{display:contents}
 .street dl div{position:absolute;width:calc(var(--p)*43)}
@@ -119,7 +119,7 @@ kbd{display:inline-grid;place-items:center;min-width:42px;height:40px;margin-inl
 footer{position:relative;background:var(--black);text-align:center;overflow:hidden}
 footer .wrap{padding-block:clamp(70px,8vw,120px) 44px}
 .end{font-size:clamp(104px,19vw,270px)!important;line-height:1.35!important;color:var(--cream)}
-footer .man{--p:8px;position:static;margin:clamp(10px,2vw,28px) auto 0}
+footer .sleeper{--p:8px;position:static;margin:clamp(16px,3vw,44px) auto 0}
 footer p{max-width:62ch;margin:44px auto 0;color:var(--soft);font-size:17px}
 footer p [lang]{font-size:1.25em;line-height:1}
 .js .pane[hidden]{display:none}
@@ -152,12 +152,12 @@ html:not(.js) .tabs,html:not(.js) .hold{display:none}
   .line .typed{font-size:24px}
   .keys{display:block;margin:6px 0 10px -6px}
   .street{--p:4px;background-position-x:calc(50vw - var(--p)*44)}
-  .street .man{left:calc(50vw - var(--p)*32)}
+  .street .sleeper{left:calc(50vw - var(--p)*32)}
   .letter{display:none}
-  footer .man{--p:5px}
+  footer .sleeper{--p:5px}
 }
 @supports(width:round(up,1px,1px)){@media(max-width:600px){.film{--p:round(nearest,100vw/72,1px)}}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.man,.film[data-state=speaking] .man{animation:none}.say span{transition:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.sleeper,.film[data-state=speaking] .sleeper{animation:none}.say span{transition:none}}
 </style>
 <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -166,7 +166,7 @@ html:not(.js) .tabs,html:not(.js) .hold{display:none}
   <header><div class="wrap"><b>Enbate7 · <span lang="ar" dir="rtl">انبطح</span></b><nav aria-label="Page" style="display:contents"><a class="optional" href="#how">How it works</a><a class="optional" href="#privacy">Privacy</a><a href="#download">Download</a></nav></div></header>
   <div class="stage">
     <button class="hold" type="button" aria-label="Hold to see how Enbate7 works"><span class="key" aria-hidden="true">⌥ option</span><small>Hold it</small></button>
-    <div class="man" role="img" aria-label="A bald man with a full beard, in striped pyjamas, lies on his front on a sofa at night"></div>
+    <div class="sleeper" role="img" aria-label="An orange cat in striped pyjamas sleeps on his front on a sofa at night"></div>
   </div>
   <p class="say" lang="ar" dir="rtl">ممكن نأجل الـ meeting لبكرة؟ لسه محتاج أخلص الـ design.</p>
   <div class="line"><h1 class="sub">Speak Egyptian Arabic.<br>Type English.</h1><p class="sub typed" aria-hidden="true">Can we move the meeting to tomorrow? I still need to finish the design.</p></div>
@@ -197,7 +197,7 @@ html:not(.js) .tabs,html:not(.js) .hold{display:none}
 
 <section id="privacy">
   <div class="wrap"><h2>Your voice stays on your computer</h2><p class="local"><b class="sub">With Gemma 4 on a Mac, so does your text.</b> Turn off “Use Claude if it fails” in Output, and nothing you say is sent anywhere.</p></div>
-  <div class="street"><div class="man"></div><div class="letter"></div>
+  <div class="street"><div class="sleeper"></div><div class="letter"></div>
     <dl><div class="stays"><dt>Your voice stays here</dt><dd>Turned into words on your own machine. The audio is never sent.</dd></div><div class="goes"><dt>With Claude, the text goes out</dt><dd>Only what you said, as text, so Claude can write it in English. Turn off Write in English and it isn't sent either.</dd></div></dl>
   </div>
 </section>
@@ -226,7 +226,7 @@ html:not(.js) .tabs,html:not(.js) .hold{display:none}
 
 <footer><div class="wrap">
   <p class="end" lang="ar" dir="rtl" style="margin:0 auto;max-width:none">النهاية</p>
-  <div class="man"></div>
+  <div class="sleeper"></div>
   <p><span lang="ar" dir="rtl">انبطح</span> (Enbate7) means submit to the AI and turn off your mind. MIT licensed. Enbate7 isn't made or endorsed by Anthropic or Google.</p>
 </div></footer>
 

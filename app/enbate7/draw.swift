@@ -2,8 +2,8 @@
 // first-run pages. After a change, from the repository root:
 //   swift app/enbate7/draw.swift .
 // The art is two pictures to edit in any pixel editor: app/enbate7/icon.png, a
-// bald man with a full beard lying flat on his sofa, and icon-small.png, only his
-// face, for icons of 48 pixels and under. The one-colour logo is written below.
+// orange cat in striped pyjamas asleep on his sofa, and icon-small.png, only his
+// head, for icons of 48 pixels and under. The one-colour logo is written below.
 // From them come app/enbate7/AppIcon.icns, assets/icons/enbate7-menubar-*@2x.png,
 // resources/windows/, resources/linux/, packaging/linux/icons/ and site/icon.svg;
 // the gradient is assets/onboarding/backdrop-*.jpg. They are committed, so building
@@ -14,24 +14,24 @@ import AppKit
 guard CommandLine.arguments.count == 2 else { fatalError("usage: draw.swift <repository root>") }
 let root = URL(fileURLWithPath: CommandLine.arguments[1])
 
-/// The one-colour logo: his head's outline, his beard (b) and his eyes (e).
+/// The one-colour logo: the cat's head (#), his nose and mouth (b) and his shut eyes (e).
 let mark = """
-.....######.....
-...##......##...
-..##........##..
-..#..........#..
-..#..........#..
-..#..........#..
-..#..ee..ee..#..
-..#..ee..ee..#..
-..#..........#..
-..bb........bb..
-..bbbbbbbbbbbb..
-..bbbb....bbbb..
-..bbbbb..bbbbb..
-...bbbbbbbbbb...
-....bbbbbbbb....
-......bbbb......
+.##..........##.
+.###........###.
+.####......####.
+.#..########..#.
+.#............#.
+#..............#
+#..............#
+#..eee....eee..#
+#..............#
+#......bb......#
+#...b..bb..b...#
+#....bb..bb....#
+.#............#.
+.##..........##.
+...##########...
+................
 """.split(separator: "\n").map(Array.init)
 
 func art(_ name: String) -> CGImage {

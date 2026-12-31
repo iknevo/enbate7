@@ -1,27 +1,27 @@
-//! Enbate7's one-colour logo, as the menu bar icon has it: a bald man with a
-//! full beard, in pixels. `app/enbate7/draw.swift` draws the same ones.
+//! Enbate7's one-colour logo, as the menu bar icon has it: a sleeping
+//! cat's head, in pixels. `app/enbate7/draw.swift` draws the same ones.
 
 use rune::shape::{FillRule, Path};
 use rune::{Color, Shape};
 
-/// His head's outline, his beard (`b`) and his eyes (`e`).
+/// The cat's head (`#`), his nose and mouth (`b`) and his shut eyes (`e`).
 const PIXELS: [&str; 16] = [
-    ".....######.....",
-    "...##......##...",
-    "..##........##..",
-    "..#..........#..",
-    "..#..........#..",
-    "..#..........#..",
-    "..#..ee..ee..#..",
-    "..#..ee..ee..#..",
-    "..#..........#..",
-    "..bb........bb..",
-    "..bbbbbbbbbbbb..",
-    "..bbbb....bbbb..",
-    "..bbbbb..bbbbb..",
-    "...bbbbbbbbbb...",
-    "....bbbbbbbb....",
-    "......bbbb......",
+    ".##..........##.",
+    ".###........###.",
+    ".####......####.",
+    ".#..########..#.",
+    ".#............#.",
+    "#..............#",
+    "#..............#",
+    "#..eee....eee..#",
+    "#..............#",
+    "#......bb......#",
+    "#...b..bb..b...#",
+    "#....bb..bb....#",
+    ".#............#.",
+    ".##..........##.",
+    "...##########...",
+    "................",
 ];
 /// What each of the three steps draws.
 const STEPS: [u8; 3] = [b'#', b'b', b'e'];
@@ -43,8 +43,8 @@ fn pixels(step: u8) -> Path {
     Path::from_svg(&d)
 }
 
-/// Him in `ink`, `size` points across with `pad` around, built in three steps:
-/// his head, his beard, then his eyes. `stage` gives each step's scale and
+/// The logo in `ink`, `size` points across with `pad` around, built in three steps:
+/// his head, his nose and mouth, then his eyes. `stage` gives each step's scale and
 /// how far it has appeared.
 pub(super) fn logo(size: f32, pad: f32, stage: impl Fn(usize) -> (f32, f32), ink: Color) -> Shape {
     let mut shape = Shape::new();
@@ -68,7 +68,7 @@ mod tests {
 
     /// The pixels are written twice, in Swift for the icons and here.
     #[test]
-    fn the_icons_and_the_window_draw_the_same_man() {
+    fn the_icons_and_the_window_draw_the_same_logo() {
         let swift = include_str!("../../../app/enbate7/draw.swift");
         assert!(swift.contains(&PIXELS.join("\n")));
     }
