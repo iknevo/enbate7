@@ -95,14 +95,17 @@ pub fn blocked() -> Option<&'static str> {
 }
 
 pub fn method() -> Method {
+    let Ok(executable) = std::env::current_exe().and_then(|path| path.canonicalize()) else {
+        return Method::Unknown;
+    };
+    if executable.starts_with("/nix/store") {
+        return Method::Package("nix");
+    }
     if crate::app_paths::is_enbate7() {
         return super::install::method();
     }
     // geteuid has no preconditions and does not mutate process state.
     let user = unsafe { libc::geteuid() };
-    let Ok(executable) = std::env::current_exe().and_then(|path| path.canonicalize()) else {
-        return Method::Unknown;
-    };
     if let Some((support, version_dir)) = installed_layout(&executable, user) {
         if version_dir.join(SOURCE_MARKER).exists() {
             return Method::Source;
@@ -111,9 +114,6 @@ pub fn method() -> Method {
             Some(channel) => Method::Direct { channel },
             None => Method::Unknown,
         };
-    }
-    if executable.starts_with("/nix/store") {
-        return Method::Package("nix");
     }
     if fs::metadata(&executable).is_ok_and(|metadata| metadata.uid() != user)
         && let Some((_, _, kind)) = PACKAGES.iter().find(|(manager, arguments, _)| {
