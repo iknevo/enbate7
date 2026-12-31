@@ -83,7 +83,7 @@ cat > "$work/flake/flake.nix" <<'FLAKE'
         inherit system;
         builder = "/bin/sh";
         PATH = "/usr/bin:/bin";
-        args = [ "-c" ''. ${./build.sh} "$out" "$version"'' ];
+        args = [ "-c" ''exec /bin/sh ${./build.sh} "$out" "$version"'' ];
         version = builtins.replaceStrings [ "\n" ] [ "" ] (builtins.readFile ./version);
       };
     }) [ "x86_64-linux" "aarch64-linux" ]);
