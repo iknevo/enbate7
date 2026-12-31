@@ -33,7 +33,7 @@ impl DesktopActivity {
         }
     }
 
-    #[cfg(target_os = "linux")]
+    #[cfg(not(target_os = "macos"))]
     pub(crate) fn state_label(&self) -> Option<crate::desktop::host::ListenerStatus> {
         use crate::desktop::host::ListenerStatus;
         self.state.map(|state| match state {
