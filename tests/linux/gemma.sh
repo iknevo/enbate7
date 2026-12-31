@@ -20,7 +20,7 @@ alone() {
 }
 
 echo "== the tests that need no download"
-cargo test --locked --bin hex -- local_model
+cargo test --locked --bin hex -- dictation::local_model
 echo "== download it"
 live tests::live_download_gets_ready
 server=$(find "$data" -name llama-server -type f)
