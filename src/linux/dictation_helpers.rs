@@ -133,16 +133,6 @@ pub(crate) fn initialize_feedback(settings: &crate::app_settings::AppSettings) {
     }
 }
 
-pub(super) fn start_capture(
-    capture: &mut DictationCapture,
-    pressed_at: CaptureInstant,
-    pre_roll: Duration,
-    play: impl FnOnce(),
-) {
-    capture.start_at_press(pressed_at, pre_roll);
-    play();
-}
-
 /// Starts a client's dictation, which counts at once (no hold threshold),
 /// and answers its start. A client that already gave up gets no recording.
 pub(super) fn start_service_capture(

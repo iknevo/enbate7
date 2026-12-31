@@ -134,6 +134,8 @@ pub(super) fn open(path: &Path) -> Result<AudioInput> {
         last_delivery: Mutex::new(Instant::now()),
         reported_period: AtomicBool::new(false),
         replay: Mutex::default(),
+        #[cfg(target_os = "linux")]
+        open: std::sync::Arc::default(),
     })
 }
 

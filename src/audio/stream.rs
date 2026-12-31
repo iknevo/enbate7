@@ -84,6 +84,10 @@ pub struct AudioInput {
     /// Chunks already read before the stream was installed (Labs › Backup
     /// microphone's check), delivered again ahead of the stream's own.
     pub(super) replay: Mutex<VecDeque<(Vec<f32>, CaptureInstant)>>,
+    /// Held while the stream lives, so moving it to the picked microphone in
+    /// the background stops once it closes.
+    #[cfg(target_os = "linux")]
+    pub(super) open: std::sync::Arc<()>,
 }
 
 /// A running stream delivers audio every few milliseconds, even silence. One
@@ -198,6 +202,8 @@ impl AudioInput {
                 last_delivery: Mutex::new(Instant::now()),
                 reported_period: AtomicBool::new(false),
                 replay: Mutex::default(),
+                #[cfg(target_os = "linux")]
+                open: std::sync::Arc::default(),
             },
             sender,
         )
@@ -360,6 +366,8 @@ impl AudioInput {
             last_delivery: Mutex::new(Instant::now()),
             reported_period: AtomicBool::new(false),
             replay: Mutex::default(),
+            #[cfg(target_os = "linux")]
+            open: std::sync::Arc::default(),
         })
     }
 
@@ -393,6 +401,8 @@ impl AudioInput {
             last_delivery: Mutex::new(Instant::now()),
             reported_period: AtomicBool::new(false),
             replay: Mutex::default(),
+            #[cfg(target_os = "linux")]
+            open: std::sync::Arc::default(),
         }
     }
 

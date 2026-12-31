@@ -14,6 +14,7 @@
 //! server and none of this can move it (#3970). Enbate7 notices when the sound
 //! server lists microphones but never its stream, and Settings says so.
 
+use std::sync::Weak;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
@@ -204,6 +205,15 @@ pub(crate) struct PinnedSource {
     index: u32,
 }
 
+impl PinnedSource {
+    pub(crate) fn warn_not_moved(&self) {
+        tracing::warn!(
+            selected = %self.description,
+            "could not move the microphone to the saved one; recording from the system default"
+        );
+    }
+}
+
 /// The sound server's microphone named `selected`, or `None` when it names
 /// none (an ALSA device, or no sound server to ask).
 pub(crate) fn pinned_source(selected: &str) -> Option<PinnedSource> {
@@ -228,7 +238,14 @@ fn pinned_in(selected: &str, sources: &[Source]) -> Option<PinnedSource> {
 /// them records from `pinned`: ALSA's default device is the only one that
 /// records through the sound server, so until then Enbate7 records from another
 /// source. Called from the open, which never runs on the capture callback.
-pub(crate) fn route_streams_to(pinned: &PinnedSource, wait_for_stream: bool) -> Routed {
+///
+/// The wait ends early once `still_open` says the stream closed, which proves
+/// nothing about where it recorded.
+pub(crate) fn route_streams_to(
+    pinned: &PinnedSource,
+    wait_for_stream: bool,
+    still_open: impl Fn() -> bool,
+) -> Routed {
     let pid = std::process::id();
     let deadline = if wait_for_stream {
         STREAM_DEADLINE
@@ -244,6 +261,9 @@ pub(crate) fn route_streams_to(pinned: &PinnedSource, wait_for_stream: bool) -> 
     };
     loop {
         let own = own_streams(pid);
+        if !still_open() {
+            return Routed::Elsewhere;
+        }
         if own.as_ref().is_some_and(|own| !own.is_empty()) {
             set_default_bypasses_sound_server(false);
         }
@@ -275,6 +295,30 @@ pub(crate) fn route_streams_to(pinned: &PinnedSource, wait_for_stream: bool) -> 
             };
         }
         std::thread::sleep(STREAM_POLL);
+    }
+}
+
+/// Moves a just-opened stream to `pinned` without holding its audio back: the
+/// move takes several `pactl` calls, and up to two seconds when the stream
+/// never reaches the sound server. `open` lives as long as the stream.
+pub(crate) fn route_new_stream_in_background(pinned: PinnedSource, open: Weak<()>) {
+    let spawned = std::thread::Builder::new()
+        .name("input-route".into())
+        .spawn(move || {
+            let still_open = || open.strong_count() > 0;
+            let started = Instant::now();
+            let routed = route_streams_to(&pinned, true, still_open);
+            tracing::debug!(
+                ?routed,
+                took_ms = started.elapsed().as_millis() as u64,
+                "moved the microphone to the saved one"
+            );
+            if routed == Routed::Elsewhere && still_open() {
+                pinned.warn_not_moved();
+            }
+        });
+    if let Err(error) = spawned {
+        tracing::warn!(%error, "could not start moving the microphone to the saved one");
     }
 }
 

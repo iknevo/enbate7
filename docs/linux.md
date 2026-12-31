@@ -307,7 +307,10 @@ belong to its sandbox's proxy rather than the browser; its calls are offered
 the same way.
 
 **Turn off the mic when not dictating** (General) releases the microphone between dictations; it then opens
-on the shortcut press without pre-roll. **While dictating** can mute the default
+on the shortcut press without pre-roll. The start sound and the HUD answer the
+press at once; recording and the HUD's level begin with the microphone's first
+audio, and the log says how long that took (`the microphone opened for a press`).
+**While dictating** can mute the default
 output through `wpctl` (PipeWire) or `pactl` (PulseAudio), or pause playing
 MPRIS media players over D-Bus, once the hold passes 300 ms, so shortcut chords
 and short taps never do; Enbate7 restores only what it changed.
@@ -578,7 +581,8 @@ On X11, Enbate7 grabs Escape only while Annotate draws, where it stops drawing. 
 another application holds it, drawing goes on and Enbate7 logs it once.
 
 Recording sounds are enabled at 50% volume by default, including when upgrading
-older settings. A start sound is queued immediately when the shortcut starts capture,
+older settings. A start sound is queued immediately when the shortcut is pressed, even while a
+microphone that was turned off is still opening,
 a stop sound marks the end of a retained recording (not completed transcription
 or paste), and a cancel sound acknowledges cancellation of an active capture.
 Brief taps still play the start sound, but recordings shorter than 300 ms remain

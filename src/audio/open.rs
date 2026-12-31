@@ -462,7 +462,9 @@ fn open_pinned_source(
     default: Option<&Device>,
     default_name: Option<&str>,
 ) -> Option<Result<Opened>> {
-    use crate::linux::input::route::{Routed, pinned_source, route_streams_to};
+    use crate::linux::input::route::{
+        Routed, pinned_source, route_new_stream_in_background, route_streams_to,
+    };
 
     if request.device_override.is_some() || request.call_input.is_some() {
         return None;
@@ -478,14 +480,11 @@ fn open_pinned_source(
     }
     let pinned = pinned_source(selected)?;
     let routed = |first: bool| {
-        match route_streams_to(&pinned, first) {
+        match route_streams_to(&pinned, first, || true) {
             Routed::Pinned => return Selection::InUse,
             // The bypass itself is logged once when it is found.
             Routed::Bypassed => {}
-            Routed::Elsewhere if first => tracing::warn!(
-                selected = %pinned.description,
-                "could not move the microphone to the saved one; recording from the system default"
-            ),
+            Routed::Elsewhere if first => pinned.warn_not_moved(),
             Routed::Elsewhere => tracing::debug!(
                 selected = %pinned.description,
                 "the saved microphone still isn't recording"
@@ -509,7 +508,19 @@ fn open_pinned_source(
     Some(
         input
             .map(|mut input| {
-                input.selection = routed(true);
+                input.selection = if request.fallback == SelectedFallback::AfterRetries {
+                    // A press may be waiting for this stream, which already
+                    // runs: hand it over at once and move it meanwhile. It
+                    // counts as standing in until the next look finds it
+                    // there.
+                    route_new_stream_in_background(
+                        pinned.clone(),
+                        std::sync::Arc::downgrade(&input.open),
+                    );
+                    Selection::Unopenable
+                } else {
+                    routed(true)
+                };
                 Opened::Input(Box::new(input))
             })
             .map_err(crate::linux::input::route::explain_default_open_failure),

@@ -1000,7 +1000,8 @@ pub fn retract_start() {
 
 /// Opens the output ahead of a tone expected soon, without playing anything.
 /// macOS never warms it: a cold press waits for the microphone first (#3127).
-#[cfg_attr(target_os = "macos", allow(dead_code))]
+/// Linux plays the start tone at the press, which opens it.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub fn prepare() {
     if sounds_enabled() {
         dispatch(Request::Prepare);

@@ -61,7 +61,7 @@ use super::dictation_helpers::begin_finishing;
 pub(crate) use super::dictation_helpers::initialize_feedback;
 use super::dictation_helpers::{
     Finishing, OutputWorker, PendingRelease, active_state, emit_state, enter_finishing, fail,
-    microphone_input, readiness_message, reconcile_idle_microphone, released_label, start_capture,
+    microphone_input, readiness_message, reconcile_idle_microphone, released_label,
     start_service_capture, start_service_capture_after_burst, stream_when_due,
 };
 use finish::{Salvaged, salvage_capture, submit_capture};
@@ -784,15 +784,16 @@ pub(crate) fn run(
                     // Live typing starts at the hold threshold (or the Toggle
                     // press), before the stream opens so it can demand text.
                     typing::cancel(&mut active_typing);
+                    // The sound answers the press, as the HUD does, even
+                    // while a closed microphone is still opening.
+                    feedback::play_provisional_start();
                     let pressed_at = clock
                         .at(Instant::now())
                         .filter(|_| audio_ready && !input.is_recovering() && !input.is_stalled());
                     if let Some(pressed_at) = pressed_at {
                         let pre_roll =
                             crate::dictation::hotkey_pre_roll(settings.recording_audio_behavior);
-                        start_capture(&mut capture, pressed_at, pre_roll, || {
-                            feedback::play_provisional_start();
-                        });
+                        capture.start_at_press(pressed_at, pre_roll);
                         if recording_remote.is_none() {
                             typing::begin(
                                 &capture,
@@ -812,7 +813,6 @@ pub(crate) fn run(
                         if !audio_ready {
                             input.request_open();
                         }
-                        feedback::prepare();
                     }
                     events.dictation(DictationPhase::Started, "")?;
                     emit_state(&mut events, VoiceState::Dictating, &device_label)?;
@@ -843,6 +843,9 @@ pub(crate) fn run(
                     recording_remote = None;
                     recording_ocr = None;
                     typing::cancel(&mut active_typing);
+                    if action == HotkeyEvent::Cancel {
+                        feedback::retract_start();
+                    }
                     if let Some(print) = print.take() {
                         print.send(PrintedTranscript::NoSpeech);
                     }
@@ -1110,6 +1113,13 @@ pub(crate) fn run(
                 }
                 let has_hw_pre_roll = input.has_hardware_pre_roll();
                 let pre_roll_burst = start_pending && has_hw_pre_roll;
+                if start_pending && let Some(pressed) = pending_pressed {
+                    tracing::info!(
+                        waited_ms =
+                            CaptureInstant::now().duration_since(pressed).as_millis() as u64,
+                        "the microphone opened for a press"
+                    );
+                }
                 let service_burst =
                     service.is_starting() && !capture.is_recording() && has_hw_pre_roll;
                 if start_pending && !pre_roll_burst {
@@ -1128,9 +1138,7 @@ pub(crate) fn run(
                     } else {
                         // The stream's first chunk arrived while the shortcut is
                         // held: recording starts here, without pre-roll.
-                        start_capture(&mut capture, captured_through, Duration::ZERO, || {
-                            feedback::play_provisional_start();
-                        });
+                        capture.start_at_press(captured_through, Duration::ZERO);
                     }
                 }
                 if service.is_starting() && !capture.is_recording() && !service_burst {
@@ -1176,12 +1184,7 @@ pub(crate) fn run(
                     let pressed = pending_pressed.take().unwrap_or(captured_through);
                     let pre_roll =
                         crate::dictation::hotkey_pre_roll(settings.recording_audio_behavior);
-                    let already_released = pending_release.is_some();
-                    start_capture(&mut capture, pressed, pre_roll, || {
-                        if !already_released {
-                            feedback::play_provisional_start();
-                        }
-                    });
+                    capture.start_at_press(pressed, pre_roll);
                     if let Some(rel) = pending_release.take() {
                         let mut finished = enter_finishing(
                             &mut capture,
@@ -1297,15 +1300,15 @@ pub(crate) fn run(
                 } else if capture.is_recording() && finishing.is_none() {
                     let tentative = capture.tentative_start().is_some();
                     typing::cancel(&mut active_typing);
-                    feedback::retract_start();
                     suppressor.restore();
                     if tentative {
                         // A capture that has not passed the hold threshold
                         // would be discarded as a short tap anyway: reopen for
-                        // the same press.
+                        // the same press, which keeps its start sound.
                         capture.cancel();
                         start_pending = true;
                     } else {
+                        feedback::retract_start();
                         // The audio heard before the loss is kept (#3939):
                         // transcribed, kept in History and Paste last
                         // dictation, and copied instead of pasted. Only a
@@ -1343,6 +1346,7 @@ pub(crate) fn run(
                     }
                 }
                 if discard_pending {
+                    feedback::retract_start();
                     events.dictation(DictationPhase::Discarded, "")?;
                     // The reopened stream never delivered, so the press
                     // never started: report it as lost, not as a quiet
@@ -1388,6 +1392,9 @@ pub(crate) fn run(
                 }
                 // An on-demand open failed (device busy or unplugged): report
                 // it and stay released rather than stopping the listener.
+                if start_pending {
+                    feedback::retract_start();
+                }
                 start_pending = false;
                 pending_pressed = None;
                 service_started_at = None;
@@ -1496,7 +1503,7 @@ mod tests {
         seconds: u64,
     ) -> CaptureInstant {
         let start = capture_time();
-        start_capture(capture, start, PRE_ROLL, || {});
+        capture.start_at_press(start, PRE_ROLL);
         stream_when_due(capture, engine, toggle);
         let mut through = start;
         for _ in 0..seconds * 10 {
@@ -1522,7 +1529,7 @@ mod tests {
         // Pressed 800 ms after a 1 s chunk arrived: none of it is pre-roll.
         let pressed = clock.at(received + Duration::from_millis(800)).unwrap();
         assert_eq!(pressed, through + Duration::from_millis(800));
-        start_capture(&mut capture, pressed, PRE_ROLL, || {});
+        capture.start_at_press(pressed, PRE_ROLL);
         assert!(capture.recorded_from(0).is_empty());
         capture.ingest(&[2.0; 16_000], through + Duration::from_secs(1));
         assert_eq!(capture.recorded_from(0).len(), 7_200 + 3_200);
@@ -1538,7 +1545,7 @@ mod tests {
     fn a_short_microphone_gap_is_padded_into_a_finished_clip() {
         let mut capture = DictationCapture::new(16_000);
         let start = capture_time();
-        start_capture(&mut capture, start, PRE_ROLL, || {});
+        capture.start_at_press(start, PRE_ROLL);
         let first_through = start + Duration::from_secs(1);
         capture.ingest(&[0.1; 16_000], first_through);
         // This chunk starts 100 ms after the last one ended.
@@ -1575,7 +1582,7 @@ mod tests {
         let (jobs, queued) = mpsc::sync_channel(2);
         let mut capture = DictationCapture::new(16_000);
         let start = capture_time();
-        start_capture(&mut capture, start, PRE_ROLL, || {});
+        capture.start_at_press(start, PRE_ROLL);
         let released = start + Duration::from_secs(1);
         capture.ingest(&[0.0; 16_000], released);
         let mut pending = 0;
@@ -1670,17 +1677,13 @@ mod tests {
     }
 
     #[test]
-    fn start_sound_precedes_audio_and_does_not_change_short_tap_discard() {
+    fn a_short_tap_records_and_is_discarded() {
         let mut capture = DictationCapture::new(16_000);
         let started_at = capture_time();
-        let mut sounds = Vec::new();
 
-        start_capture(&mut capture, started_at, PRE_ROLL, || {
-            sounds.push(Tone::DictationStart)
-        });
+        capture.start_at_press(started_at, PRE_ROLL);
 
         assert!(capture.is_recording());
-        assert_eq!(sounds, [Tone::DictationStart]);
         assert!(matches!(
             capture.finish(started_at + Duration::from_millis(100)),
             Finish::Discard
@@ -1693,7 +1696,7 @@ mod tests {
             let (engine, commands) = TranscriptionEngine::for_test();
             let mut capture = DictationCapture::new(16_000);
             let start = capture_time();
-            start_capture(&mut capture, start, PRE_ROLL, || {});
+            capture.start_at_press(start, PRE_ROLL);
             stream_when_due(&mut capture, &engine, toggle);
             assert_eq!(capture.is_streaming(), toggle);
             capture.ingest(&[0.1; 1_600], start + Duration::from_millis(100));
@@ -1819,7 +1822,7 @@ mod tests {
         // A silent capture has nothing worth keeping.
         let mut silent = DictationCapture::new(16_000);
         let start = capture_time();
-        start_capture(&mut silent, start, PRE_ROLL, || {});
+        silent.start_at_press(start, PRE_ROLL);
         let through = start + Duration::from_secs(2);
         silent.ingest(&[0.0; 32_000], through);
         silent.become_intentional(through);
@@ -1843,7 +1846,7 @@ mod tests {
 
         let mut short = DictationCapture::new(16_000);
         let start = capture_time();
-        start_capture(&mut short, start, PRE_ROLL, || {});
+        short.start_at_press(start, PRE_ROLL);
         stream_when_due(&mut short, &engine, true);
         short.ingest(&[0.1; 1_600], start + Duration::from_millis(100));
         // A printing stop of a short tap prints nothing and says why.
