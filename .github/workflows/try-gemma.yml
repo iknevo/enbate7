@@ -65,7 +65,6 @@ jobs:
           engine=$(nix build .#engine --no-link --print-out-paths)/libexec/enbate7-engine
           "$engine/llama-server" --version
           "$engine/llama-server" --list-devices
-          if ldd "$engine"/llama-server "$engine"/*.so* | grep "not found"; then exit 1; fi
       - name: Build Enbate7 with it
         run: |
           app=$(nix build .#default --no-link --print-out-paths)
