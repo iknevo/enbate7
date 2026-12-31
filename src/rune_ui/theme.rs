@@ -143,6 +143,9 @@ fn paint_light(kit: &mut Kit) {
     c.info.fg = Color::srgb(COBALT);
     c.info.border = Color::srgb(0xb9_cdec);
     c.info.icon = Color::srgb(COBALT);
+    // The kit's amber and green are too pale for text on a light ground.
+    c.warning.fg = Color::srgb(0x80_5711);
+    c.success.fg = Color::srgb(0x14_7336);
     c.surface_base = Color::srgb(0xf4_f5f0);
     c.surface_weak = Color::srgb(0xe2_e5e2);
     c.surface_raised_base = Color::srgb(0xf0_f1ec);
@@ -199,6 +202,8 @@ mod tests {
                 ("text_weak", c.text_weak),
                 ("std_text", c.std_text),
                 ("danger", c.danger.fg),
+                ("warning", c.warning.fg),
+                ("success", c.success.fg),
             ];
             for (on, ground) in grounds {
                 for (name, text) in texts {
@@ -227,15 +232,14 @@ mod tests {
     #[test]
     fn meanings_keep_their_colours() {
         for dark in [false, true] {
-            let (ours, kit) = (&oolha(dark).c, &rune_theme_opencode::kit(dark).c);
-            let states = [
-                (&ours.danger, &kit.danger),
-                (&ours.success, &kit.success),
-                (&ours.warning, &kit.warning),
-            ];
-            for (ours, kit) in states {
-                assert_eq!((ours.bg, ours.fg), (kit.bg, kit.fg));
-                assert_eq!((ours.border, ours.icon), (kit.border, kit.icon));
+            let c = &oolha(dark).c;
+            let (danger, warning, success) = (c.danger.fg, c.warning.fg, c.success.fg);
+            assert!(danger.r > danger.g && danger.r > danger.b, "red");
+            assert!(warning.r > warning.g && warning.g > warning.b, "amber");
+            assert!(success.g > success.r && success.g > success.b, "green");
+            for state in [&c.danger, &c.warning, &c.success, &c.info] {
+                let ratio = contrast(state.fg, state.bg);
+                assert!(ratio >= 4.5, "a badge, dark {dark}: {ratio:.2}");
             }
         }
     }
