@@ -10,9 +10,11 @@ each: down, his leg back, up and out; across, asleep, talking and open-mouthed.
 The typefaces hold only the characters the page uses, so new text may need them
 cut again with `pyftsubset` from the full ones at
 [Google Fonts](https://github.com/google/fonts): `ruqaa.woff2` is Aref Ruqaa
-Bold, for titles and Arabic, and `subtitles-500.woff2` and `subtitles-700.woff2`
-are Encode Sans Semi Condensed Medium and Bold. The last two are renamed inside,
-as their licence asks. Each has its licence beside it.
+Bold, for titles, the name and the end; `spoken.woff2` is IBM Plex Sans Arabic
+Bold, for the Arabic he says, and holds no English letters; and
+`subtitles-500.woff2` and `subtitles-700.woff2` are Encode Sans Semi Condensed
+Medium and Bold. All but Aref Ruqaa are renamed inside, as their licences ask.
+Each has its licence beside it.
 
 `install.sh` (macOS and Linux) and `install.ps1` (Windows) are the install
 commands the page shows. They download the latest release, check it against its

@@ -37,6 +37,11 @@ typography:
     fontSize: "74px"
     fontWeight: 700
     lineHeight: 1.14
+  film-speech:
+    fontFamily: "IBM Plex Sans Arabic"
+    fontSize: "46px"
+    fontWeight: 700
+    lineHeight: 1.55
   film-body:
     fontFamily: "Encode Sans Semi Condensed"
     fontSize: "19px"
@@ -107,8 +112,9 @@ in his sleep, in Arabic, and English appears underneath, which is what the app d
   one of them from edge to edge, with no cards.
 - **Film black** is the strip under the picture and the end; **cream** is the
   text on all of them but lamplight, which takes film ink.
-- **Aref Ruqaa** letters the Arabic and the titles. **Encode Sans Semi
-  Condensed** sets subtitles and text.
+- **Aref Ruqaa** letters the titles, the name انبطح and النهاية. **IBM Plex Sans
+  Arabic** sets the Arabic he says, so it reads quickly. **Encode Sans Semi
+  Condensed** sets subtitles, text and the English words he mixes in.
 - **Pixel art** draws him and his world. In one scene every pixel is the same size
   and a whole number of the screen's. Light is dithered between flat colours,
   never a smooth gradient. Buttons and keys have notched corners to match; the

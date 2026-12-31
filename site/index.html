@@ -8,9 +8,11 @@
 <meta name="theme-color" content="#0b0908">
 <link rel="icon" href="icon.svg">
 <link rel="preload" href="ruqaa.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="spoken.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="subtitles-700.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Ruqaa;src:url(ruqaa.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Spoken;src:url(spoken.woff2) format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:Subtitles;src:url(subtitles-500.woff2) format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:Subtitles;src:url(subtitles-700.woff2) format("woff2");font-weight:700;font-display:swap}
 :root{--black:#0b0908;--ink:#15100a;--cream:#f3ead0;--soft:#d9cdae;--sub:#ffe65a;--amber:#f2b445;--wall:#14504b;--deep:#0d3834;--wine:#5e1621;--night:#14224a;--side:clamp(20px,4vw,64px);--h:clamp(540px,min(100svh - 124px,72vw),1000px)}
@@ -26,6 +28,8 @@ h2,.title{font-family:Ruqaa,serif;font-size:clamp(38px,5.2vw,74px);line-height:1
 h3{font-size:25px;line-height:1.25}
 p{text-wrap:pretty}
 [lang=ar]{font-family:Ruqaa,"Geeza Pro",serif;font-weight:700;line-height:1.65}
+/* What he says. Spoken holds only Arabic, so his English words are in Subtitles. */
+.say,.heard,#talk [lang=ar]{font-family:Spoken,Subtitles,"Geeza Pro",sans-serif}
 .wrap{width:min(1280px,100% - 2*var(--side));margin-inline:auto}
 .button{--c:var(--sub);display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;margin:4px;padding:0 24px;border:0;background:var(--c);box-shadow:0 -4px var(--c),0 4px var(--c),-4px 0 var(--c),4px 0 var(--c);color:var(--ink);font-weight:700;font-size:20px;text-decoration:none;white-space:nowrap}
 .button:hover{--c:#fff3a3}.button:active{--c:var(--amber)}
@@ -147,7 +151,7 @@ html:not(.js) .tabs,html:not(.js) .hold{display:none}
   :root{--h:clamp(470px,calc(100svh - 250px),620px)}
   .film{--p:max(4px,100vw/76)}
   .stage{bottom:calc(var(--p)*-4)}
-  .say{left:20px;right:20px;bottom:calc(var(--p)*66);width:auto;font-size:27px;text-align:center}
+  .say{left:20px;right:20px;bottom:calc(var(--p)*70);width:auto;font-size:min(27px,7vw);text-align:center}
   .strip .wrap{flex-direction:column;align-items:stretch;padding-block:26px 30px}
   .line .typed{font-size:24px}
   .keys{display:block;margin:6px 0 10px -6px}
