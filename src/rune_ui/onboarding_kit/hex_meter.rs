@@ -151,13 +151,13 @@ pub(crate) fn hex_meter(p: Paint, key: &str, size: f32, progress: f32, closed: f
         .label(format!("{}%", (progress.clamp(0.0, 1.0) * 100.0).round()))
 }
 
-/// The app's own small mark, as its menu bar icon: Oolha's qaf, or Oolha's
+/// The app's own small mark, as its menu bar icon: Oolha's man, or Oolha's
 /// closed hexagon.
 pub(crate) fn app_mark(p: Paint, key: &str, size: f32) -> El {
     if !crate::app_paths::is_oolha() {
         return hex_meter(p, key, size, 1.0, 1.0);
     }
-    canvas(oolha_logo(size, 0.0, |_| (1.0, 1.0), p.text()))
+    canvas(super::logo::logo(size, 0.0, |_| (1.0, 1.0), p.text()))
         .key(key)
         .size(size, size)
         .label("Oolha")
@@ -253,7 +253,7 @@ pub(crate) fn hex_logo(
     };
 
     if crate::app_paths::is_oolha() {
-        return canvas(oolha_logo(size, pad, stage, p.text()))
+        return canvas(super::logo::logo(size, pad, stage, p.text()))
             .key(key)
             .size(total, total)
             .label("Oolha");
@@ -286,52 +286,6 @@ fn ring_poly(size: f32) -> Vec<Point> {
             [half + 0.88 * half * a.sin(), half - 0.88 * half * a.cos()]
         })
         .collect()
-}
-
-/// Oolha's mark, the qaf of `app/oolha/draw.swift`, built in three steps as
-/// Oolha's logo is: its bowl, its loop, then its dots.
-fn oolha_logo(size: f32, pad: f32, stage: impl Fn(usize) -> (f32, f32), ink: rune::Color) -> Shape {
-    let at = |x: f32, y: f32, scale: f32| -> Point {
-        let s = size / 100.0 * scale;
-        let c = pad + size * 0.5;
-        [c + (x - 48.0) * s, c - (y - 53.0) * s]
-    };
-    let line = 12.0 * size / 100.0;
-    let curve = |from: Point, a: Point, b: Point, to: Point| {
-        (0..=24).map(move |i| {
-            let t = i as f32 / 24.0;
-            let u = 1.0 - t;
-            let (p, q, r, s) = (u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t);
-            [
-                p * from[0] + q * a[0] + r * b[0] + s * to[0],
-                p * from[1] + q * a[1] + r * b[1] + s * to[1],
-            ]
-        })
-    };
-    let (scale, shown) = stage(0);
-    let bowl = curve([79.0, 58.0], [79.0, 29.0], [67.0, 13.0], [47.0, 13.0])
-        .chain(curve([47.0, 13.0], [28.0, 13.0], [17.0, 26.0], [17.0, 45.0]).skip(1))
-        .map(|[x, y]| at(x, y, scale))
-        .collect::<Vec<_>>();
-    let mut shape = Shape::new().stroke_with(bowl, false, line, LineCap::Round, ink.alpha(shown));
-    let (scale, shown) = stage(1);
-    if shown > 0.0 {
-        let around = (0..48)
-            .map(|i| {
-                let a = i as f32 / 48.0 * std::f32::consts::TAU;
-                at(63.0 + 16.0 * a.cos(), 58.0 + 16.0 * a.sin(), scale)
-            })
-            .collect::<Vec<_>>();
-        shape = shape.stroke_with(around, true, line, LineCap::Round, ink.alpha(shown));
-    }
-    let (scale, shown) = stage(2);
-    if shown > 0.0 {
-        for x in [51.5, 74.5] {
-            let dot = disc_points(at(x, 92.0, scale), 7.5 * size / 100.0);
-            shape = shape.fill(dot, ink.alpha(shown));
-        }
-    }
-    shape
 }
 
 fn meter_shape(p: Paint, size: f32, progress: f32, closed: f32) -> Shape {

@@ -1,29 +1,112 @@
-// Draws Oolha's icons: the letter qaf of قولها, whose loop is the O of Oolha
-// and whose bowl smiles. After a change, from the repository root:
+// Draws Oolha's logo, a bald man with glasses and a short beard, and the
+// gradient behind him. After a change, from the repository root:
 //   swift app/oolha/draw.swift .
-// It writes the icons of all three systems: app/oolha/AppIcon.icns,
-// assets/icons/oolha-menubar-*@2x.png, resources/windows/ and
-// packaging/linux/icons/. They are committed, so building needs neither this file nor Xcode.
+// It writes the icons of all three systems and of the site, and the pictures of
+// the gradient: app/oolha/AppIcon.icns, assets/icons/oolha-menubar-*@2x.png,
+// assets/onboarding/backdrop-*.jpg, resources/windows/, resources/linux/,
+// packaging/linux/icons/ and site/. They are committed, so building needs
+// neither this file nor Xcode. The first-run pages draw the one-colour logo
+// themselves, in src/rune_ui/onboarding_kit/logo.rs: change it there too.
 import AppKit
 
-/// The mark in a 100-unit square, y up.
-func mark(_ c: CGContext, in r: CGRect, line: CGFloat, dot: CGFloat) {
-    c.saveGState()
-    c.translateBy(x: r.minX, y: r.minY)
-    c.scaleBy(x: r.width / 100, y: r.height / 100)
-    c.setLineWidth(line)
+// Him, as SVG paths in a 200-unit square, y down. Everything but his ears,
+// glasses and brows is drawn whole; those are his right one, mirrored.
+let skull = "M100 18C70 18 49 38 48 70C48 82 50 92 51 104C53 128 62 146 76 156C84 161 92 163 100 163C108 163 116 161 124 156C138 146 147 128 149 104C150 92 152 82 152 70C151 38 130 18 100 18Z"
+let ear = "M53 88C46 80 37 83 37 95C37 107 43 118 52 117Z"
+let beard = "M48.6 94C49 122 56 144 71 155.5C80 162.5 90 165.5 100 165.5C110 165.5 120 162.5 129 155.5C144 144 151 122 151.4 94C149.5 106 148 117 143 125C139 131 133 133 126 131C117 128 108 125 100 125C92 125 83 128 74 131C67 133 61 131 57 125C52 117 50.5 106 48.6 94Z"
+let moustache = "M100 121.5C96 115.5 88 115 82 119C76 123 71 126 64 124.5C67 132 78 135.5 88 132.5C94 130.5 98 129 100 127.5Z"
+let smile = "M90 137.5C96 140 104 140 110 137.5C107 143.5 104 145 100 145C96 145 93 143.5 90 137.5Z"
+let brow = "M60 74C65 66 78 64 90 69C93 71 92 76 88 75C78 72 68 72 61 77C59 77 59 76 60 74Z"
+let lens = "M60 83C68 81 82 81 91 83C94 84 95 86 94.5 90C93 101 88 107 77 107C65 107 60 100 58.5 90C58 86 58 84 60 83Z"
+let browline = "M52 79C64 76 82 76 93 79C97.5 80.4 102.5 80.4 107 79C118 76 136 76 148 79C149 84 146 87 142 88C132 83.5 117 83.5 107.5 87C103 85.4 97 85.4 92.5 87C83 83.5 68 83.5 58 88C54 87 51 84 52 79Z"
+// The one-colour logo's own parts, bolder for the menu bar.
+let markLens = "M63 78L88 78C92 78 94 80 93 85C92 96 87 101 77 101C66 101 62 95 60 85C59 80 60 78 63 78Z"
+let markBridge = "M90 83L110 83"
+let markSmile = "M88 139C95 142.5 105 142.5 112 139C109 147 105 149 100 149C95 149 91 147 88 139Z"
+
+/// An SVG path of M, L, C and Z, as numbers and letters.
+func pieces(_ d: String) -> [Substring] {
+    d.map { "MLCZ".contains($0) ? " \($0) " : String($0) }.joined().split(separator: " ").map { $0 }
+}
+
+func path(_ d: String) -> CGPath {
+    let p = CGMutablePath()
+    var rest = pieces(d)[...]
+    func point() -> CGPoint { CGPoint(x: Double(rest.removeFirst())!, y: Double(rest.removeFirst())!) }
+    while let command = rest.popFirst() {
+        switch command {
+        case "M": p.move(to: point())
+        case "L": p.addLine(to: point())
+        case "C":
+            let (a, b) = (point(), point())
+            p.addCurve(to: point(), control1: a, control2: b)
+        default: p.closeSubpath()
+        }
+    }
+    return p
+}
+
+/// `d` and its mirror image in the middle of his face.
+func both(_ d: String) -> String {
+    var across = false
+    return d + pieces(d).map { piece in
+        guard let number = Double(piece) else { across = false; return String(piece) }
+        across.toggle()
+        return across ? String(format: "%g ", 200 - number) : "\(piece) "
+    }.joined()
+}
+
+func fill(_ c: CGContext, _ d: String, _ colour: UInt32) {
+    c.addPath(path(d))
+    c.setFillColor(rgb(colour))
+    c.fillPath()
+}
+
+func line(_ c: CGContext, _ d: String, _ width: CGFloat, _ colour: UInt32) {
+    c.addPath(path(d))
+    c.setStrokeColor(rgb(colour))
+    c.setLineWidth(width)
     c.setLineCap(.round)
     c.setLineJoin(.round)
-    c.addEllipse(in: CGRect(x: 47, y: 42, width: 32, height: 32))
-    c.move(to: CGPoint(x: 79, y: 58))
-    c.addCurve(to: CGPoint(x: 47, y: 13), control1: CGPoint(x: 79, y: 29), control2: CGPoint(x: 67, y: 13))
-    c.addCurve(to: CGPoint(x: 17, y: 45), control1: CGPoint(x: 28, y: 13), control2: CGPoint(x: 17, y: 26))
     c.strokePath()
-    for x in [CGFloat(51.5), 74.5] {
-        c.fillEllipse(in: CGRect(x: x - dot, y: 92 - dot, width: dot * 2, height: dot * 2))
+}
+
+let (ink, navy, paper, pale): (UInt32, UInt32, UInt32, UInt32) = (0x101318, 0x14235A, 0xF1F1EA, 0xC9D8EA)
+
+/// His face in colour. `points` is how large the icon is: a small one leaves out
+/// what would only blur, and thickens the glasses.
+func face(_ c: CGContext, points: CGFloat) {
+    fill(c, both(ear), pale)
+    fill(c, skull, paper)
+    fill(c, beard, navy)
+    if points > 32 {
+        fill(c, both(moustache), navy)
+        fill(c, both(brow), navy)
+    } else {
+        line(c, "M78 126C88 120 112 120 122 126", 8, navy)
     }
+    if points > 64 { fill(c, smile, paper) }
+    line(c, both(lens), points > 32 ? 5.2 : 8, ink)
+    if points > 32 { fill(c, browline, ink) } else { line(c, "M94 87C97 83.5 103 83.5 106 87", 8, ink) }
+}
+
+/// The one-colour logo, in a square `r`.
+func mark(_ c: CGContext, in r: CGRect, _ colour: UInt32) {
+    c.saveGState()
+    c.translateBy(x: r.minX, y: r.maxY)
+    c.scaleBy(x: r.width / 200, y: -r.height / 200)
+    c.concatenate(markPlace)
+    line(c, skull, 11, colour)
+    c.addPath(path(beard + markSmile))
+    c.setFillColor(rgb(colour))
+    c.fillPath(using: .evenOdd)
+    fill(c, both(markLens), colour)
+    line(c, both(markLens), 5, colour)
+    line(c, markBridge, 10, colour)
     c.restoreGState()
 }
+/// He fills the square, a little more than in the colour icon.
+let markPlace = CGAffineTransform(a: 1.18, b: 0, c: 0, d: 1.18, tx: -18, ty: -11)
 
 func picture(_ size: Int, _ draw: (CGContext) -> Void) -> Data {
     let c = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
@@ -88,8 +171,7 @@ func jpeg(_ image: CGImage, _ quality: Double) -> Data {
 /// The app icon on macOS's grid: an 824-point tile in a 1024-point square.
 /// Windows and Linux have no such grid, so there the tile fills the square.
 func appIcon(_ size: Int, filling: Bool = false) -> Data {
-    let (top, bottom, ink): (UInt32, UInt32, UInt32) = (0x262626, 0x0D0D0D, 0xF5F5F5)
-    return picture(size) { c in
+    picture(size) { c in
         let unit = CGFloat(size) / (filling ? 824 : 1024)
         c.scaleBy(x: unit, y: unit)
         if filling { c.translateBy(x: -100, y: -100) }
@@ -99,30 +181,44 @@ func appIcon(_ size: Int, filling: Bool = false) -> Data {
         c.setShadow(offset: CGSize(width: 0, height: -10 * CGFloat(size) / 1024), blur: 24 * CGFloat(size) / 1024,
                     color: CGColor(gray: 0, alpha: 0.3))
         c.addPath(shape)
-        c.setFillColor(rgb(bottom))
+        c.setFillColor(rgb(night[1]))
         c.fillPath()
         c.restoreGState()
         c.saveGState()
         c.addPath(shape)
         c.clip()
-        let colors = [rgb(top), rgb(bottom)] as CFArray
-        c.drawLinearGradient(CGGradient(colorsSpace: nil, colors: colors, locations: [0, 1])!,
-                             start: CGPoint(x: 300, y: 924), end: CGPoint(x: 724, y: 100), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+        // Dark above his head and light behind his beard.
+        let points = 824 * unit
+        let side = Int(points.rounded(.up))
+        c.draw(gradient(side, side, ramp: night, lights: [
+            Light(x: 0.5, y: 0.5, reachX: 1e6, reachY: 1e6, strength: 0.10),
+            Light(x: 0.10, y: 1.14, reachX: 0.62, reachY: 0.56, strength: 0.80),
+            Light(x: 0.92, y: 1.12, reachX: 0.60, reachY: 0.46, strength: 0.58),
+            Light(x: 1.12, y: 0.05, reachX: 0.42, reachY: 0.42, strength: 0.52),
+        ], grain: points >= 128 ? 6.5 : 0), in: tile)
+        if points >= 128 {
+            c.setShadow(offset: CGSize(width: 0, height: -points * 0.012), blur: points * 0.05,
+                        color: CGColor(srgbRed: 0.02, green: 0.04, blue: 0.09, alpha: 0.45))
+        }
+        c.beginTransparencyLayer(auxiliaryInfo: nil)
+        c.translateBy(x: tile.minX, y: tile.maxY)
+        c.scaleBy(x: tile.width / 200, y: -tile.height / 200)
+        let zoom: CGFloat = points > 32 ? 1.08 : 1.2
+        c.translateBy(x: 100, y: 101)
+        c.scaleBy(x: zoom, y: zoom)
+        c.translateBy(x: -100, y: -95)
+        face(c, points: points)
+        c.endTransparencyLayer()
         c.restoreGState()
-        c.setStrokeColor(rgb(ink))
-        c.setFillColor(rgb(ink))
-        // Small sizes need a heavier line to stay readable.
-        mark(c, in: CGRect(x: 262, y: 235, width: 520, height: 520), line: size <= 64 ? 14 : 12, dot: size <= 64 ? 8.5 : 7.5)
     }
 }
 
 /// The menu bar's 18-point template at 2x; recording adds a dot in a gap.
 func menuBar(recording: Bool) -> Data {
     picture(36) { c in
-        c.setStrokeColor(CGColor(gray: 0, alpha: 1))
-        c.setFillColor(CGColor(gray: 0, alpha: 1))
-        mark(c, in: CGRect(x: 2.5, y: 1, width: 32, height: 32), line: 11.5, dot: 7)
+        mark(c, in: CGRect(x: 0, y: 0, width: 36, height: 36), 0)
         if recording {
+            c.setFillColor(CGColor(gray: 0, alpha: 1))
             c.setBlendMode(.clear)
             c.fillEllipse(in: CGRect(x: 20, y: 0, width: 16, height: 16))
             c.setBlendMode(.normal)
@@ -202,11 +298,48 @@ try (ico + pictures.reduce(Data(), +)).write(to: windows.appendingPathComponent(
 let tray = CGContext(data: nil, width: 32, height: 32, bitsPerComponent: 8, bytesPerRow: 128,
                      space: CGColorSpace(name: CGColorSpace.sRGB)!,
                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-tray.setStrokeColor(rgb(0xFFFFFF))
-tray.setFillColor(rgb(0xFFFFFF))
-mark(tray, in: CGRect(x: 1, y: 0, width: 30, height: 30), line: 11.5, dot: 7)
+mark(tray, in: CGRect(x: 0, y: 0, width: 32, height: 32), 0xFFFFFF)
 var pixels = Data(bytes: tray.data!, count: 32 * 32 * 4)
 for i in stride(from: 0, to: pixels.count, by: 4) where pixels[i + 3] > 0 {
     pixels.replaceSubrange(i..<i + 3, with: [255, 255, 255])
 }
 try pixels.write(to: windows.appendingPathComponent("tray-32.rgba"))
+
+// The Linux tray's symbolic icon, and the site's icon.
+func hex(_ colour: UInt32) -> String { String(format: "#%06x", colour) }
+let round = "stroke-linecap=\"round\" stroke-linejoin=\"round\""
+try """
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <!--
+    Oolha's tray mark as a symbolic icon drawn in the panel's text color.
+    app/oolha/draw.swift writes this file.
+
+    Plasma 6 loads this icon name with the panel's own palette and recolors it
+    through KDE's current-color-scheme stylesheet. GNOME's AppIndicator
+    extension and Waybar recolor it because its name ends in -symbolic, not
+    through that stylesheet. Hosts that do not recolor it show this default,
+    chosen like the tray pixmap from the desktop's color-scheme preference.
+
+    X-Oolha-Managed=true
+  -->
+  <style id="current-color-scheme" type="text/css">.ColorScheme-Text { color:#ffffff; }</style>
+  <g class="ColorScheme-Text" transform="matrix(0.1888 0 0 0.1888 -2.88 -1.76)" \(round)>
+    <path fill="none" stroke="currentColor" stroke-width="11" d="\(skull)"/>
+    <path fill="currentColor" fill-rule="evenodd" d="\(beard)\(markSmile)"/>
+    <path fill="currentColor" stroke="currentColor" stroke-width="5" d="\(both(markLens))"/>
+    <path fill="none" stroke="currentColor" stroke-width="10" d="\(markBridge)"/>
+  </g>
+</svg>
+
+""".write(to: root.appendingPathComponent("resources/linux/tray-symbolic.svg"), atomically: true, encoding: .utf8)
+try """
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="g" x2="0" y2="1">\
+<stop stop-color="\(hex(night[1]))"/><stop offset=".35" stop-color="\(hex(night[2]))"/>\
+<stop offset=".62" stop-color="\(hex(night[4]))"/><stop offset=".84" stop-color="\(hex(night[6]))"/>\
+<stop offset="1" stop-color="\(hex(night[7]))"/></linearGradient></defs>\
+<rect width="200" height="200" rx="45" fill="url(#g)"/><g transform="matrix(1.08 0 0 1.08 -8 -1.6)">\
+<path fill="\(hex(pale))" d="\(both(ear))"/><path fill="\(hex(paper))" d="\(skull)"/>\
+<g fill="\(hex(navy))"><path d="\(beard)"/><path d="\(both(moustache))"/><path d="\(both(brow))"/></g><path fill="\(hex(paper))" d="\(smile)"/>\
+<path fill="none" stroke="\(hex(ink))" stroke-width="5.2" d="\(both(lens))"/><path fill="\(hex(ink))" d="\(browline)"/></g></svg>
+
+""".write(to: root.appendingPathComponent("site/icon.svg"), atomically: true, encoding: .utf8)

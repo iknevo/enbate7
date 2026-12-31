@@ -40,6 +40,7 @@ mod hud_stage;
 mod inbox;
 mod keyboard;
 mod landing;
+mod logo;
 pub(super) mod live;
 mod login;
 mod mic;
