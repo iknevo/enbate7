@@ -138,10 +138,21 @@ impl CaptureSettings {
             .unwrap_or_else(|| crate::app_paths::annotations_dir().unwrap_or_default())
     }
 
+    /// The folders Enbate7 itself wrote captures to: where new ones go, and
+    /// with no chosen folder the default up to 4.0.0.
+    pub fn owned_annotation_roots(&self) -> Vec<PathBuf> {
+        let former = self
+            .folder
+            .is_none()
+            .then(crate::app_paths::former_annotations_dir)
+            .flatten();
+        std::iter::once(self.captures_dir()).chain(former).collect()
+    }
+
     /// Only discovery gets the old default as well. A custom data root (a
     /// fixture or a test build) must never enumerate the user's library.
     pub fn annotation_roots(&self) -> Vec<PathBuf> {
-        let mut roots = vec![self.captures_dir()];
+        let mut roots = self.owned_annotation_roots();
         if self.folder.is_none()
             && !cfg!(test)
             && !crate::app_paths::is_enbate7()

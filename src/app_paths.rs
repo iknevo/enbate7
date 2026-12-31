@@ -52,10 +52,44 @@ pub fn models_dir() -> Result<PathBuf> {
 }
 
 /// Where Enbate7 Annotate writes new `.hexannotation` packages by default:
-/// `<support>/annotations`, except on Windows without an explicit
-/// `HEX_APPLICATION_SUPPORT_DIR`, where `%LOCALAPPDATA%\hex\annotations` keeps
-/// large screen-recording media out of Roaming Profiles.
+/// `Enbate7/annotations` in the system's application data folder (`enbate7` on
+/// Linux; `%LOCALAPPDATA%` on Windows, which keeps large screen recordings out
+/// of Roaming Profiles). With `HEX_APPLICATION_SUPPORT_DIR` it is
+/// `<support>/annotations`.
 pub fn annotations_dir() -> Result<PathBuf> {
+    if !is_enbate7() || std::env::var_os("HEX_APPLICATION_SUPPORT_DIR").is_some() {
+        return support_annotations_dir();
+    }
+    let data = if cfg!(windows) {
+        std::env::var_os("LOCALAPPDATA")
+            .filter(|value| !value.is_empty())
+            .map(PathBuf::from)
+            .or_else(dirs::data_local_dir)
+    } else {
+        dirs::data_dir()
+    }
+    .ok_or_else(|| eyre!("application data directory is unavailable"))?;
+    Ok(named_annotations_dir(&data))
+}
+
+fn named_annotations_dir(data: &Path) -> PathBuf {
+    let name = if cfg!(target_os = "linux") {
+        "enbate7"
+    } else {
+        "Enbate7"
+    };
+    data.join(name).join("annotations")
+}
+
+/// Where annotations went by default up to 4.0.0, when that isn't
+/// [`annotations_dir`]. They are read and expire there and never move: each
+/// one's receipt and the paths already copied from it name that folder.
+pub fn former_annotations_dir() -> Option<PathBuf> {
+    let former = support_annotations_dir().ok()?;
+    (annotations_dir().ok()? != former).then_some(former)
+}
+
+fn support_annotations_dir() -> Result<PathBuf> {
     let roaming = support_dir()?.join("annotations");
     Ok(match local_support_dir() {
         Some(local) => move_once(&roaming, &local.join("annotations")),
@@ -372,6 +406,16 @@ mod tests {
             user_config_dir_in(home, true),
             home.join(".config").join("oolha")
         );
+    }
+
+    #[test]
+    fn annotations_go_to_a_folder_named_enbate7() {
+        let dir = named_annotations_dir(Path::new("data"));
+        let name = dir.parent().and_then(Path::file_name).unwrap();
+        assert!(name.eq_ignore_ascii_case("enbate7"), "{}", dir.display());
+        assert!(dir.ends_with("annotations"));
+        // Unit tests keep the support folder, so there is no former one.
+        assert_eq!(former_annotations_dir(), None);
     }
 
     #[test]

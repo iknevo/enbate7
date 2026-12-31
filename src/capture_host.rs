@@ -1371,13 +1371,14 @@ impl CaptureHost {
                         continue;
                     }
                     let settings = crate::app_settings::capture_settings();
-                    let captures = settings.captures_dir();
-                    if captures.is_dir() {
-                        scrawl_capture::retention::clean_annotations(
-                            &captures,
-                            &settings.retention(),
-                            &Self::retention_trasher,
-                        );
+                    for captures in settings.owned_annotation_roots() {
+                        if captures.is_dir() {
+                            scrawl_capture::retention::clean_annotations(
+                                &captures,
+                                &settings.retention(),
+                                &Self::retention_trasher,
+                            );
+                        }
                     }
                     wait = RETENTION_EVERY;
                 }
