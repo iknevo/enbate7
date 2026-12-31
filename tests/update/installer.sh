@@ -1,0 +1,195 @@
+#!/bin/bash
+# Checks site/install.sh with small stand-ins for the app: the finished app, the
+# Nix flake, going from one to the other, and removing both.
+#
+# On Linux with Nix it uses that Nix. Anywhere else, such as on a Mac, it
+# pretends to be Linux and to have Nix.
+#
+#   installer.sh [another install.sh to check]
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+installer=$(realpath "${1:-$here/../../site/install.sh}")
+work=$(mktemp -d)
+work=$(realpath "$work")
+sleeper=
+trap '[ -z "$sleeper" ] || kill "$sleeper" 2>/dev/null || true; chmod -R u+w "$work"; rm -rf "$work"' EXIT
+path=$PATH
+mkdir "$work/tools" "$work/downloads" "$work/flake"
+
+fail() {
+  echo "FAILED: $*"
+  cat "$work/output" || true
+  ls -laR "$HOME/.local" || true
+  exit 1
+}
+tool() { cat > "$work/tools/$1"; chmod +x "$work/tools/$1"; }
+
+if [ "$(uname -s)" != Linux ]; then
+  tool uname <<< $'#!/bin/sh\nif [ "$1" = -m ]; then echo x86_64; else echo Linux; fi'
+  tool getconf <<< $'#!/bin/sh\necho glibc 2.39'
+fi
+if ! command -v nix >/dev/null; then
+  echo "Nix is not installed: using a stand-in"
+  # Only what install.sh asks of it. Each version is one folder in the store.
+  tool nix <<'NIX'
+#!/bin/bash
+set -eu
+[ "$1 $3" = "--extra-experimental-features build" ] || { echo "unexpected: nix $*" >&2; exit 1; }
+shift 3
+print= profile=
+while [ $# -gt 1 ]; do
+  case "$1" in
+    --refresh|--no-link) ;;
+    --print-out-paths) print=1 ;;
+    --profile) profile=$2; shift ;;
+    *) echo "unexpected: $1" >&2; exit 1 ;;
+  esac
+  shift
+done
+case "$1" in
+  path:*)
+    flake=${1#path:}
+    [ -e "$flake/flake.nix" ] || { echo "error: no flake" >&2; exit 1; }
+    built="$STORE/$(cat "$flake/version")-enbate7"
+    mkdir -p "$built"
+    sh "$flake/build.sh" "$built" "$(cat "$flake/version")" ;;
+  *) built=$1 ;;
+esac
+if [ -n "$profile" ]; then
+  number=$(($(find "$(dirname "$profile")" -name 'profile-*-link' | wc -l) + 1))
+  ln -s "$built" "$profile-$number-link"
+  ln -sfn "profile-$number-link" "$profile"
+fi
+[ -z "$print" ] || echo "$built"
+NIX
+  export STORE="$work/store"
+fi
+export PATH="$work/tools:$path"
+
+# The flake, laid out as flake.nix does.
+cat > "$work/flake/build.sh" <<'BUILD'
+mkdir -p "$1/bin" "$1/libexec/enbate7"
+printf '#!/bin/sh\necho "enbate7 %s"\n' "$2" > "$1/libexec/enbate7/enbate7"
+printf '#!/bin/sh\nexec "%s/libexec/enbate7/enbate7" "$@"\n' "$1" > "$1/bin/enbate7"
+chmod +x "$1/bin/enbate7" "$1/libexec/enbate7/enbate7"
+BUILD
+cat > "$work/flake/flake.nix" <<'FLAKE'
+{
+  outputs = { self }: {
+    packages = builtins.listToAttrs (map (system: {
+      name = system;
+      value.default = derivation {
+        name = "enbate7";
+        inherit system;
+        builder = "/bin/sh";
+        PATH = "/usr/bin:/bin";
+        args = [ "-c" ''. ${./build.sh} "$out" "$version"'' ];
+        version = builtins.replaceStrings [ "\n" ] [ "" ] (builtins.readFile ./version);
+      };
+    }) [ "x86_64-linux" "aarch64-linux" ]);
+  };
+}
+FLAKE
+# The builder above uses the computer's own mkdir and chmod.
+export NIX_CONFIG="sandbox = false"
+cp -R "$work/flake" "$work/fork"
+echo 1.0 > "$work/flake/version"
+echo 7.0 > "$work/fork/version"
+flake="path:$work/flake"
+
+# The finished app.
+mkdir -p "$work/app/enbate7"
+printf '#!/bin/sh\necho "enbate7 download"\n' > "$work/app/enbate7/enbate7"
+chmod +x "$work/app/enbate7/enbate7"
+tar -czf "$work/downloads/enbate7-linux-x64.tar.gz" -C "$work/app" enbate7
+(cd "$work/downloads" && if command -v sha256sum >/dev/null; then sha256sum ./*.gz; else shasum -a 256 ./*.gz; fi |
+  sed 's|\./||' > SHA256SUMS)
+
+export ENBATE7_DOWNLOADS="file://$work/downloads"
+unset XDG_DATA_HOME XDG_CONFIG_HOME XDG_STATE_HOME ENBATE7_INSTALL ENBATE7_FLAKE
+# Starts over as a person with nothing installed.
+person() {
+  echo "== $1"
+  export HOME="$work/person-$((count += 1))"
+  bin="$HOME/.local/bin" opt="$HOME/.local/opt" profile="$HOME/.local/state/enbate7/profile"
+  entry="$HOME/.local/share/applications/io.github.iknevo.oolha.desktop"
+  mkdir -p "$bin" "$HOME/.local/share/oolha"
+  echo mine > "$HOME/.local/share/oolha/history"
+}
+count=0
+install() { env "$@" sh "$installer" >"$work/output" 2>&1; }
+remove() { sh "$installer" --uninstall >"$work/output" 2>&1; }
+runs() { [ "$("$bin/enbate7")" = "enbate7 $1" ] || fail "the command is not $1"; }
+gone() {
+  for path in "$bin/enbate7" "$bin/oolha" "$opt/enbate7" "$opt/oolha" "$profile" "$entry"; do
+    if [ -e "$path" ] || [ -L "$path" ]; then fail "$path was left behind"; fi
+  done
+  [ "$(cat "$HOME/.local/share/oolha/history")" = mine ] || fail "the history is gone"
+}
+
+person "having Nix is not a reason to use it"
+install ENBATE7_FLAKE="path:$work/missing" || fail "it did not install"
+runs download
+[ ! -L "$profile" ] || fail "it used Nix"
+remove || fail "it was not removed"
+gone
+
+person "Nix, from a copy called Oolha"
+mkdir -p "$opt/oolha"
+cp "$work/app/enbate7/enbate7" "$opt/oolha/oolha"
+ln -s "$opt/oolha/oolha" "$bin/oolha"
+install ENBATE7_INSTALL=nix ENBATE7_FLAKE="$flake" || fail "it did not install"
+runs 1.0
+[ "$("$bin/oolha")" = "enbate7 1.0" ] || fail "the oolha command is another version"
+[ ! -e "$opt/oolha" ] || fail "the old copy is still there"
+grep -qF "Exec=\"$bin/enbate7\"" "$entry" || fail "the menu entry starts something else"
+
+echo "== a plain run updates it with Nix"
+echo 2.0 > "$work/flake/version"
+install ENBATE7_FLAKE="$flake" || fail "it did not update"
+runs 2.0
+
+echo "== another flake is used for an update too"
+install ENBATE7_FLAKE="path:$work/fork" || fail "it did not update"
+runs 7.0
+
+echo "== a failed build changes nothing"
+if install ENBATE7_FLAKE="path:$work/missing"; then fail "it did not notice"; fi
+runs 7.0
+
+echo "== back to the finished app, which stays"
+install ENBATE7_INSTALL=download || fail "it did not install"
+runs download
+[ "$("$bin/oolha")" = "enbate7 download" ] || fail "the oolha command is another version"
+[ ! -L "$profile" ] || fail "the Nix profile is still there"
+install || fail "it did not update"
+runs download
+remove || fail "it was not removed"
+gone
+
+person "removing what Nix installed"
+install ENBATE7_INSTALL=nix ENBATE7_FLAKE="$flake" || fail "it did not install"
+remove || fail "it was not removed"
+gone
+if remove; then fail "it removed nothing, and did not say so"; fi
+
+for way in download nix; do
+  person "commands of the person's own stay: $way"
+  echo mine > "$bin/enbate7"
+  echo mine > "$bin/oolha"
+  install ENBATE7_INSTALL=$way ENBATE7_FLAKE="$flake" || fail "it did not install"
+  remove || fail "it was not removed"
+  if [ "$(cat "$bin/enbate7" "$bin/oolha")" != $'mine\nmine' ]; then fail "they were changed"; fi
+done
+
+if [ -d /proc/self ]; then
+  person "a failed build leaves the open app open"
+  mkdir -p "$opt/enbate7"
+  cp "$(command -v sleep)" "$opt/enbate7/enbate7"
+  "$opt/enbate7/enbate7" 300 &
+  sleeper=$!
+  if install ENBATE7_INSTALL=nix ENBATE7_FLAKE="path:$work/missing"; then fail "it did not notice"; fi
+  kill -0 "$sleeper" || fail "it was closed"
+  grep -q "could not build" "$work/output" || fail "it stopped for another reason"
+fi
+echo "All good"

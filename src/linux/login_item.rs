@@ -274,6 +274,8 @@ fn nix_profiles() -> Vec<PathBuf> {
     }
     if let Some(state) = dirs::state_dir() {
         profiles.push(state.join("nix/profile"));
+        // The profile `site/install.sh` gives Enbate7.
+        profiles.push(state.join("enbate7/profile"));
     }
     if let Some(user) = std::env::var_os("USER") {
         profiles.push(Path::new("/etc/profiles/per-user").join(user));
@@ -513,6 +515,12 @@ mod tests {
         fs::remove_file(new.join("bin/enbate7")).unwrap();
         assert_eq!(nix_wrapper(&program(&new), &profiles), None);
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn the_installers_nix_profile_is_known() {
+        let state = dirs::state_dir().unwrap();
+        assert!(nix_profiles().contains(&state.join("enbate7/profile")));
     }
 
     #[test]

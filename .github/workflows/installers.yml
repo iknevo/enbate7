@@ -4,7 +4,8 @@ name: Check the installers
 # from builds that "Build Enbate7" already made. Given an old version too, which
 # that action makes with "update_test", the old one updates itself to the build
 # instead (tests/update).
-# With neither run given, it tries the site's own commands instead.
+# With neither run given, it tries the site's own commands instead, and
+# site/install.sh with small stand-ins for the app (tests/update/installer.sh).
 on:
   workflow_dispatch:
     inputs:
@@ -218,6 +219,22 @@ jobs:
           test ! -L "$HOME/.local/bin/enbate7"
           test ! -L "$HOME/.local/bin/oolha"
           test ! -e "$HOME/.local/share/applications/io.github.iknevo.oolha.desktop"
+
+  linux-nix:
+    name: Linux with Nix
+    if: inputs.windows == '' && inputs.linux == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install Nix
+        run: |
+          curl -fsSL https://releases.nixos.org/nix/nix-2.31.2/install | sh -s -- --no-daemon
+          echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
+      - name: Check install.sh with Nix and without
+        run: bash tests/update/installer.sh
 
   windows-update:
     name: Update on Windows
