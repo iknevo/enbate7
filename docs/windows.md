@@ -245,8 +245,9 @@ oolha app
 - The window uses the shared Rune panes (General, Modes,
   History, the transcription picker, first-run setup) with Windows rows:
   Launch at login (the current-user Run key), no terminal-paste row. The
-  sidebar footer holds Check for updates, and Download update for unmanaged
-  installs. Shortcuts are recorded by
+  sidebar footer holds Check for updates, and Download update for copies the
+  installer didn't make; the installer's update themselves as on Linux
+  (docs/linux.md, Updates And Validation). Shortcuts are recorded by
   polling the keyboard with the listener's hook suspended, because modifier-only chords never reach the window as key events.
 - Models are prepared in-process through `transcription/preparation`; the
   runtime saves the selection when it is ready and restarts the listener.

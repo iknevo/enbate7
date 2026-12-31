@@ -1,7 +1,7 @@
 //! What the tray menu offers: the downloaded models the macOS menu bar and
 //! the Linux and Windows trays list, and the tray menu those two share
 //! (status, Show Oolha, Paste last dictation, the meeting items, the model
-//! picker, the update, Enable / Disable Oolha, Quit Oolha). Each tray maps a picked [`TrayCommand`]
+//! picker, updates, Enable / Disable Oolha, Quit Oolha). Each tray maps a picked [`TrayCommand`]
 //! onto its own runtime.
 
 use crate::app_settings::{
@@ -126,6 +126,7 @@ mod tray {
         OpenRemoteDictation,
         /// The update item: restart into it, download it, or switch channel.
         Update,
+        CheckForUpdates,
         ToggleListening,
         Quit,
         RecordMeeting,
@@ -148,6 +149,7 @@ mod tray {
                 "paste-last" => Self::PasteLast,
                 "copy-last-dictation-audio" => Self::CopyLastDictationAudio,
                 "update" => Self::Update,
+                "check-for-updates" => Self::CheckForUpdates,
                 "toggle" => Self::ToggleListening,
                 "quit" => Self::Quit,
                 "meeting-record" => Self::RecordMeeting,
@@ -187,6 +189,8 @@ mod tray {
         pub(crate) listening: bool,
         pub(crate) state: Option<VoiceState>,
         pub(crate) update: Option<crate::updater::UpdateOffer>,
+        /// How the last check for an update went, and whether one is running.
+        pub(crate) update_check: Option<(&'static str, bool)>,
         pub(crate) models: Vec<ModelMenuEntry>,
         /// The Remote dictation row while Labs › Remote dictation is available.
         pub(crate) remote: Option<RemoteMenuEntry>,
@@ -211,6 +215,7 @@ mod tray {
                 listening,
                 state: state.filter(|_| listening),
                 update: crate::updater::offer(update),
+                update_check: crate::updater::check_line(update),
                 models,
                 remote: None,
                 meetings: None,
@@ -353,6 +358,16 @@ mod tray {
                     TrayItem::action("update", offer.label.clone())
                 }
             }));
+            if let Some((line, checking)) = self.update_check {
+                menu.push(TrayItem::action("update-status", line).enabled(false));
+                if !checking {
+                    menu.push(TrayItem::action(
+                        "check-for-updates",
+                        tr("Check for updates"),
+                    ));
+                }
+                menu.push(TrayItem::Separator);
+            }
             menu.push(TrayItem::action("toggle", tr("Enable / Disable Oolha")));
             menu.push(TrayItem::action("quit", tr("Quit Oolha")));
             menu
@@ -672,6 +687,8 @@ mod tests {
                 "paste-last",
                 "screen-recording-record",
                 "screen-recording-folder",
+                "update-status",
+                "check-for-updates",
                 "toggle",
                 "quit",
             ]
@@ -688,6 +705,8 @@ mod tests {
                 "screen-recording-active",
                 "screen-recording-stop",
                 "screen-recording-folder",
+                "update-status",
+                "check-for-updates",
                 "toggle",
                 "quit",
             ]
@@ -730,5 +749,48 @@ mod tests {
             .position(|id| id == "screen-recording-record")
             .expect("record screen item");
         assert_eq!(record, meeting + 1);
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn the_tray_checks_for_updates_and_says_how_it_went() {
+        use crate::desktop::host::DesktopUpdateStatus;
+        let shown = |status: DesktopUpdateStatus| -> Vec<(String, String, bool)> {
+            TrayView::new(true, None, &status, Vec::new())
+                .menu()
+                .into_iter()
+                .filter_map(|item| match item {
+                    rune::TrayItem::Action {
+                        id, label, enabled, ..
+                    } if id.contains("update") => Some((id, label, enabled)),
+                    _ => None,
+                })
+                .collect()
+        };
+        let line = |label: &str| ("update-status".to_owned(), label.to_owned(), false);
+        let check = (
+            "check-for-updates".to_owned(),
+            "Check for updates".to_owned(),
+            true,
+        );
+        assert_eq!(
+            shown(DesktopUpdateStatus::Current),
+            [line("Oolha is up to date"), check.clone()]
+        );
+        assert_eq!(
+            shown(DesktopUpdateStatus::Failed),
+            [line("Couldn't check for updates"), check]
+        );
+        // One already running can't be asked for again.
+        assert_eq!(
+            shown(DesktopUpdateStatus::Checking),
+            [line("Checking for updates…")]
+        );
+        assert_eq!(shown(DesktopUpdateStatus::Available).len(), 1);
+        assert!(shown(DesktopUpdateStatus::Unavailable).is_empty());
+        assert_eq!(
+            TrayCommand::from_id("check-for-updates"),
+            Some(TrayCommand::CheckForUpdates)
+        );
     }
 }

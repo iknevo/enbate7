@@ -68,10 +68,11 @@ curl -fsSL https://iknevo.github.io/oolha-downloads/install.sh | sh
 irm https://iknevo.github.io/oolha-downloads/install.ps1 | iex
 ```
 
-On a Mac, Oolha looks for a new version once a day, or when you choose **Check for
-Updates…** in its menu, and downloads it; **Restart to Update** switches to it. On
-Windows and Linux it tells you there is one, and running the same command again
-installs it. Versions up to 3.9.2 need that command on a Mac too.
+Oolha looks for a new version once a day, or when you choose **Check for Updates**
+in its menu, and downloads it; **Restart to Update** switches to it. If the new
+version can't start on Windows or Linux, the old one comes back. Versions up to
+3.9.2 on a Mac, and up to 3.9.4 on Windows and Linux, need the same command run
+again instead.
 
 Windows and Linux are early: neither has been tried with real speech, and both
 need a processor with AVX2 (2013 or newer).

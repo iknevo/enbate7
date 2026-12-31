@@ -41,9 +41,10 @@ const POLICY_KEY: &str = r"SOFTWARE\Policies\Oolha";
 /// The Apps & Features entry that packaging/windows/hex.iss registers.
 const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{6ED48C92-5177-41F4-B8D6-37B7B02CFDF4}_is1";
 
-/// The activated `hex.exe`.
+/// The activated `hex.exe` (Oolha's own: the folder `install.rs` unpacked the
+/// update into).
 #[derive(Clone, Debug)]
-pub struct Staged(PathBuf);
+pub struct Staged(pub(super) PathBuf);
 
 #[cfg(test)]
 impl Staged {
@@ -85,6 +86,9 @@ impl Ineligible {
 /// inside the user's own profile updates itself: default profile ACLs deny
 /// other users write access there.
 pub fn method() -> Method {
+    if crate::app_paths::is_oolha() {
+        return super::install::method();
+    }
     match eligibility() {
         Ok(channel) => Method::Direct { channel },
         Err(why) => {
@@ -744,6 +748,9 @@ pub(super) fn activate(
 /// only starts the new version when the old process has actually exited, so
 /// a slow shutdown can never produce two running instances.
 pub fn restart_into(staged: &Staged) -> Result<()> {
+    if crate::app_paths::is_oolha() {
+        return super::install::restart_into(&staged.0);
+    }
     spawn_restart_watcher(std::process::id(), &staged.0)?;
     Ok(())
 }

@@ -1069,6 +1069,9 @@ fn create_tray(window: rune::AppHandle<Ui>) -> Result<rune::Tray> {
                         };
                         Request::Desktop(action)
                     }
+                    TrayCommand::CheckForUpdates => {
+                        Request::Desktop(DesktopAction::CheckForUpdates)
+                    }
                     TrayCommand::Show
                     | TrayCommand::OpenRemoteDictation
                     | TrayCommand::Quit

@@ -147,6 +147,9 @@ struct LinuxDesktopHost {
     dismissed_failure_at: Option<u64>,
     /// What Oolha's GNOME custom shortcuts were last written for (#781).
     gnome_shortcuts: Option<String>,
+    /// Restart to update handed over to the new version, which waits for this
+    /// one to quit.
+    replaced: bool,
     /// Oolha is quitting, so its GNOME shortcuts stay put (#3681).
     quitting: bool,
     settings_error: Option<String>,
@@ -675,6 +678,7 @@ impl LinuxDesktopHost {
             error: None,
             dismissed_failure_at: None,
             gnome_shortcuts: None,
+            replaced: false,
             quitting: false,
             // A file that isn't a JSON object starts with defaults and says
             // so, but still dictates; only a failed load blocks recording.
@@ -915,16 +919,20 @@ impl LinuxDesktopHost {
             self.swap_model();
         }
         self.switch_with_keyboard();
-        // Restart to update asks systemd to restart Oolha after the updater's
-        // final check; only a failure needs showing, and a restart that never
-        // happened must not reopen the window on the next launch.
-        if let Some(Err(error)) = self.updater.take_restart() {
-            if let Some(marker) = reopen_marker() {
-                let _ = std::fs::remove_file(marker);
+        // Restart to update puts the new version in place after the updater's
+        // final check, and Oolha quits for it. A restart that never happened
+        // must not reopen the window on the next launch.
+        match self.updater.take_restart() {
+            Some(Ok(())) => self.replaced = true,
+            Some(Err(error)) => {
+                if let Some(marker) = reopen_marker() {
+                    let _ = std::fs::remove_file(marker);
+                }
+                if !DesktopAction::RestartIntoUpdate.is_meeting_hold(&error) {
+                    self.error = Some(format!("Could not restart Oolha: {error:#}"));
+                }
             }
-            if !DesktopAction::RestartIntoUpdate.is_meeting_hold(&error) {
-                self.error = Some(format!("Could not restart Oolha: {error:#}"));
-            }
+            None => {}
         }
         // Settings may set up the transformations workspace at any time.
         if self.personal_commands_checked_at.elapsed() >= Duration::from_secs(2) {

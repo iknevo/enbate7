@@ -1,5 +1,6 @@
-//! The folders macOS updates are unpacked into: `.<name>-update-<version>`
-//! beside the installed bundle (see `macos.rs`). A newer staged release
+//! The folders updates are unpacked into: `.<name>-update-<version>` beside
+//! the installed bundle (see `macos.rs`), or beside the installed folder on
+//! Windows and Linux (see `install.rs`). A newer staged release
 //! replaces the earlier one, and a swap parks the bundle it replaced in the
 //! folder that bundle came from until the new version launches, so each is
 //! disposable — except the bundle this process runs from.
@@ -14,10 +15,6 @@ use std::path::{Path, PathBuf};
 pub const PREFIX: &str = ".Oolha-update-";
 
 /// An unpacked update this process could not remove.
-///
-/// Only macOS logs these; the tests that exercise the sweep elsewhere read
-/// nothing from it.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub struct Failure {
     pub path: PathBuf,
     pub error: io::Error,

@@ -17,6 +17,10 @@ case "${1:-}" in
     message="Oolha $version"
     (cd "$files" && shasum -a 256 -c SHA256SUMS)
     [ "$(wc -l < "$files/SHA256SUMS")" -eq 3 ] || { echo "SHA256SUMS should list three files." >&2; exit 1; }
+    # An installed Oolha refuses an update without these.
+    for file in Oolha-windows-x64.zip oolha-linux-x64.tar.gz; do
+      "$root/scripts/release-key.sh" check "$version" "$files/$file"
+    done
     if gh release view "v$version" -R "$repo" >/dev/null 2>&1; then
       echo "Version $version is already published." >&2
       exit 1
@@ -47,4 +51,5 @@ fi
 gh release create "v$version" -R "$repo" --target main --title "Oolha $version" \
   --notes "Install or update with the command on [Oolha's site](https://iknevo.github.io/oolha-downloads/). Windows and Linux are early." \
   "$files/Oolha-macos-arm64.zip" "$files/Oolha-windows-x64.zip" \
-  "$files/oolha-linux-x64.tar.gz" "$files/SHA256SUMS"
+  "$files/oolha-linux-x64.tar.gz" "$files/SHA256SUMS" \
+  "$files/Oolha-windows-x64.zip.sig" "$files/oolha-linux-x64.tar.gz.sig"

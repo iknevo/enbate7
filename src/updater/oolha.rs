@@ -3,9 +3,10 @@
 //! version asking. Unlike the release service, only a higher version is an
 //! update, so a build newer than the last release is left alone.
 //!
-//! A Mac replaces itself. The Windows and Linux files aren't signed and their
-//! installers use another layout, so there the update is a link to the page
-//! with the install command, which updates too.
+//! A Mac replaces itself, and so does a copy the Windows or Linux installer
+//! made (`install.rs`), once Oolha's own release key is found to have signed
+//! the file. For any other copy the update is a link to the page with the
+//! install command.
 
 use std::path::Path;
 use std::time::Duration;
@@ -16,9 +17,26 @@ use serde_json::Value;
 use super::protocol::{Target, is_version_name};
 use super::{Available, Method, Phase, Shared, StagedUpdate, lock, transport};
 
-const LATEST: &str = "https://api.github.com/repos/iknevo/oolha-downloads/releases/latest";
+/// The releases and the key that signs them, in a build for the update check in
+/// CI (`.github/workflows/installers.yml`). Such a build also restarts into an
+/// update by itself. Named when it is built, so no published Oolha can be
+/// pointed elsewhere.
+pub(super) const TEST: Option<(&str, &str)> = match (
+    option_env!("OOLHA_TEST_LATEST"),
+    option_env!("OOLHA_TEST_KEY"),
+) {
+    (Some(latest), Some(key)) => Some((latest, key)),
+    _ => None,
+};
+const LATEST: &str = match TEST {
+    Some((latest, _)) => latest,
+    None => "https://api.github.com/repos/iknevo/oolha-downloads/releases/latest",
+};
 /// Where every file of a release is downloaded from.
-const FILES: &str = "https://github.com/iknevo/oolha-downloads/releases/download/";
+const FILES: &str = match option_env!("OOLHA_TEST_FILES") {
+    Some(files) if TEST.is_some() => files,
+    _ => "https://github.com/iknevo/oolha-downloads/releases/download/",
+};
 /// The site's install commands.
 const SITE: &str = "https://iknevo.github.io/oolha-downloads/#download";
 pub(super) const CHECK_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
@@ -35,6 +53,8 @@ struct Release {
     version: String,
     /// The file for this system; a release may leave one out.
     file: Option<Target>,
+    /// Its signature by Oolha's release key, which the Mac app doesn't need.
+    signature: Option<Target>,
 }
 
 /// Reads GitHub's description of a release, taking `file` only from the
@@ -48,31 +68,36 @@ fn parse(text: &str, file: &str) -> Result<Release> {
     if numbers(version).is_none() || !is_version_name(version) {
         return Err(eyre!("the release's version {version:?} is not usable"));
     }
-    let asset = release["assets"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .find(|asset| asset["name"] == file && asset["state"] == "uploaded");
-    let file = asset
-        .map(|asset| {
-            let sha256 = asset["digest"]
-                .as_str()
-                .and_then(|digest| digest.strip_prefix("sha256:"))
-                .filter(|sha| sha.len() == 64 && sha.bytes().all(|b| b.is_ascii_hexdigit()));
-            let url = format!("{FILES}{tag}/{file}");
-            match (asset["size"].as_u64(), sha256) {
-                (Some(size), Some(sha256)) if asset["browser_download_url"] == url => Ok(Target {
-                    url,
-                    size,
-                    sha256: sha256.to_ascii_lowercase(),
-                }),
-                _ => Err(eyre!("the release's {file} is not usable")),
-            }
-        })
-        .transpose()?;
+    let find = |file: &str| {
+        let asset = release["assets"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|asset| asset["name"] == file && asset["state"] == "uploaded");
+        asset
+            .map(|asset| {
+                let sha256 = asset["digest"]
+                    .as_str()
+                    .and_then(|digest| digest.strip_prefix("sha256:"))
+                    .filter(|sha| sha.len() == 64 && sha.bytes().all(|b| b.is_ascii_hexdigit()));
+                let url = format!("{FILES}{tag}/{file}");
+                match (asset["size"].as_u64(), sha256) {
+                    (Some(size), Some(sha256)) if asset["browser_download_url"] == url => {
+                        Ok(Target {
+                            url,
+                            size,
+                            sha256: sha256.to_ascii_lowercase(),
+                        })
+                    }
+                    _ => Err(eyre!("the release's {file} is not usable")),
+                }
+            })
+            .transpose()
+    };
     Ok(Release {
         version: version.to_owned(),
-        file,
+        file: find(file)?,
+        signature: find(&format!("{file}.sig"))?,
     })
 }
 
@@ -112,10 +137,19 @@ pub(super) fn check(
         transport::prune(updates, None);
         return Ok(Phase::Idle);
     };
-    #[cfg(target_os = "macos")]
     if matches!(method, Method::Direct { .. }) {
         lock(&shared.core).begin_download();
         transport::prune(updates, Some(&file.sha256));
+        #[cfg(not(target_os = "macos"))]
+        verify_signature(
+            shared,
+            &release.version,
+            &file,
+            release.signature,
+            &user_agent,
+            updates,
+        )
+        .wrap_err_with(|| format!("Oolha {} can't be trusted", release.version))?;
         let archive = transport::download(
             &file.url,
             &user_agent,
@@ -123,14 +157,45 @@ pub(super) fn check(
             updates,
             Some(&shared.canceled),
         )?;
-        let unpacked = super::platform::stage(&archive, &release.version)
-            .wrap_err_with(|| format!("could not stage Oolha {}", release.version))?;
+        #[cfg(target_os = "macos")]
+        let unpacked = super::platform::stage(&archive, &release.version);
+        #[cfg(not(target_os = "macos"))]
+        let unpacked =
+            super::install::stage(&archive, &release.version).map(super::platform::Staged);
+        let unpacked =
+            unpacked.wrap_err_with(|| format!("could not stage Oolha {}", release.version))?;
         let next = super::adopt(shared, unpacked, file.sha256, &release.version);
+        if next.is_none() && TEST.is_some() {
+            lock(&shared.core).finish_check(Phase::Staged);
+            lock(&shared.core).request_restart(None)?;
+        }
         return Ok(next.unwrap_or(Phase::Staged));
     }
-    #[cfg(not(target_os = "macos"))]
-    let _ = file;
     Ok(Phase::Available(Available::Download { url: SITE.into() }))
+}
+
+/// Refuses `file` before it is even downloaded, unless Oolha's release key
+/// signed it as this version's.
+#[cfg(not(target_os = "macos"))]
+fn verify_signature(
+    shared: &Shared,
+    version: &str,
+    file: &Target,
+    signature: Option<Target>,
+    user_agent: &str,
+    updates: &Path,
+) -> Result<()> {
+    let signature = signature
+        .filter(|signature| signature.size == 64)
+        .ok_or_else(|| eyre!("its {FILE} has no signature"))?;
+    let path = transport::download(
+        &signature.url,
+        user_agent,
+        &signature,
+        updates,
+        Some(&shared.canceled),
+    )?;
+    super::signature::verify(version, FILE, &file.sha256, &std::fs::read(path)?)
 }
 
 #[cfg(test)]
@@ -165,6 +230,7 @@ mod tests {
         let file = found.file.unwrap();
         assert_eq!((file.url, file.size), (url, 51_807_231));
         assert_eq!(file.sha256, SHA);
+        assert_eq!(found.signature, None);
         // A release without this system's file offers it nothing.
         assert_eq!(parse(&text, "Other.zip").unwrap().file, None);
     }

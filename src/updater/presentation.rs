@@ -114,6 +114,27 @@ pub(crate) fn offer(status: &DesktopUpdateStatus) -> Option<UpdateOffer> {
     }
 }
 
+/// How the last check went, as the line above the tray's "Check for updates",
+/// and whether one is still running. None where Oolha never checks, or while
+/// an offer stands in its place.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub(crate) fn check_line(status: &DesktopUpdateStatus) -> Option<(&'static str, bool)> {
+    match status {
+        DesktopUpdateStatus::Checking => Some((tr("Checking for updates…"), true)),
+        DesktopUpdateStatus::Downloading => Some((tr("Downloading update"), true)),
+        DesktopUpdateStatus::Current => Some((tr("Oolha is up to date"), false)),
+        DesktopUpdateStatus::Failed => Some((tr("Couldn't check for updates"), false)),
+        DesktopUpdateStatus::ReadyToRestart
+        | DesktopUpdateStatus::Available
+        | DesktopUpdateStatus::SwitchAvailable { .. }
+        | DesktopUpdateStatus::Unavailable
+        | DesktopUpdateStatus::Managed
+        | DesktopUpdateStatus::SourceBuild
+        | DesktopUpdateStatus::PackageManager
+        | DesktopUpdateStatus::PackageUpdate { .. } => None,
+    }
+}
+
 /// Why `status` cannot run right now while `meeting_recording` is true.
 pub(crate) fn offer_hold(
     status: &DesktopUpdateStatus,

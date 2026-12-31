@@ -1,7 +1,9 @@
 name: Check the installers
 
 # Installs, updates and removes Oolha with site/install.ps1 and site/install.sh,
-# from builds that "Build Oolha" already made.
+# from builds that "Build Oolha" already made. Given an old version too, which
+# that action makes with "update_test", the old one updates itself to the build
+# instead (tests/update).
 # With neither run given, it tries the site's own commands instead.
 on:
   workflow_dispatch:
@@ -12,6 +14,14 @@ on:
         type: string
       linux:
         description: The "Build Oolha" run with the Linux app
+        required: false
+        type: string
+      windows_old:
+        description: A "Build Oolha" run with the Windows app and update_test, to update from
+        required: false
+        type: string
+      linux_old:
+        description: A "Build Oolha" run with the Linux app and update_test, to update from
         required: false
         type: string
       openings:
@@ -26,7 +36,7 @@ permissions:
 jobs:
   windows:
     name: Windows
-    if: inputs.windows != '' && inputs.openings == ''
+    if: inputs.windows != '' && inputs.windows_old == '' && inputs.openings == ''
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -161,7 +171,7 @@ jobs:
 
   linux:
     name: Linux
-    if: inputs.linux != ''
+    if: inputs.linux != '' && inputs.linux_old == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -189,6 +199,54 @@ jobs:
           test ! -e "$HOME/.local/opt/oolha"
           test ! -e "$HOME/.local/bin/oolha"
           test ! -e "$HOME/.local/share/applications/io.github.iknevo.oolha.desktop"
+
+  windows-update:
+    name: Update on Windows
+    if: inputs.windows != '' && inputs.windows_old != ''
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Get the finished builds
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OLD: ${{ inputs.windows_old }}
+          NEW: ${{ inputs.windows }}
+        run: |
+          gh run download $env:OLD -R ${{ github.repository }} -n Oolha-windows-x64-update-test -D old-files
+          gh run download $env:NEW -R ${{ github.repository }} -n Oolha-windows-x64 -D new-files
+          New-Item -ItemType Directory old, new | Out-Null
+          Move-Item old-files/key.pem old
+          Compress-Archive old-files/* old/Oolha-windows-x64.zip
+          Compress-Archive new-files/* new/Oolha-windows-x64.zip
+      - name: Update from one to the other
+        shell: powershell
+        run: tests/update/windows.ps1 old new
+
+  linux-update:
+    name: Update on Linux
+    if: inputs.linux != '' && inputs.linux_old != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Get the finished builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OLD: ${{ inputs.linux_old }}
+          NEW: ${{ inputs.linux }}
+        run: |
+          gh run download "$OLD" -R ${{ github.repository }} -n Oolha-linux-x64-update-test -D old
+          gh run download "$NEW" -R ${{ github.repository }} -n Oolha-linux-x64 -D new
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libasound2t64 libvulkan1 mesa-vulkan-drivers libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 libfontconfig1 libopenblas0 > /dev/null
+      - name: Update from one to the other
+        run: xvfb-run -a tests/update/linux.sh old new
 
   public:
     name: Public commands (${{ matrix.system }})

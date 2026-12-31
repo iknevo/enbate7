@@ -347,6 +347,9 @@ fn perform(host: &HostHandle, published: &Published, command: TrayCommand) {
                 None => Ok(()),
             }
         }
+        TrayCommand::CheckForUpdates => {
+            host.request(HostRequest::Desktop(DesktopAction::CheckForUpdates))
+        }
         TrayCommand::ToggleListening => {
             host.request(HostRequest::Desktop(if snapshot.desktop.listener.running {
                 DesktopAction::StopListening

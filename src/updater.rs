@@ -17,6 +17,9 @@
 //! manifest's SHA-256, and (macOS, Windows) the code signature are the
 //! integrity checks.
 
+#[cfg(any(not(target_os = "macos"), test))]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+mod install;
 pub(crate) mod notes;
 mod oolha;
 #[cfg_attr(target_os = "linux", path = "updater/linux.rs")]
@@ -25,7 +28,9 @@ mod oolha;
 mod platform;
 mod presentation;
 pub mod protocol;
-#[cfg(any(target_os = "macos", test))]
+#[cfg(any(not(target_os = "macos"), test))]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+mod signature;
 mod staging;
 mod transport;
 
@@ -46,7 +51,7 @@ pub use platform::finish_on_launch;
 #[cfg(target_os = "macos")]
 pub(crate) use presentation::menu_title;
 #[cfg_attr(target_os = "macos", allow(unused_imports))]
-pub(crate) use presentation::{UpdateOffer, offer, offer_hold};
+pub(crate) use presentation::{UpdateOffer, check_line, offer, offer_hold};
 
 const APP: &str = "hex";
 const ARTIFACT: &str = "desktop";
@@ -788,6 +793,10 @@ fn run(shared: &Shared, method: &Method) {
     let mut failures = 0;
     if wait(shared, STARTUP_DELAY) {
         return;
+    }
+    #[cfg(not(target_os = "macos"))]
+    if crate::app_paths::is_oolha() {
+        install::finish();
     }
     loop {
         let start = lock(&shared.core).begin_check();

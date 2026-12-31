@@ -12,12 +12,16 @@ on:
         type: choice
         options: [all, macos, windows, linux]
         default: all
+      update_test:
+        description: Build version 0.0.1 for the update check of "Check the installers", never for people
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-${{ github.ref }}-${{ inputs.system }}
+  group: build-${{ github.ref }}-${{ inputs.system }}-${{ inputs.update_test }}
   cancel-in-progress: true
 
 jobs:
@@ -90,6 +94,19 @@ jobs:
           $prefix = "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows" -replace '\\','/'
           $combined = if ($env:CMAKE_PREFIX_PATH) { "$prefix;$env:CMAKE_PREFIX_PATH" } else { $prefix }
           Add-Content $env:GITHUB_ENV "CMAKE_PREFIX_PATH=$combined"
+      - name: Make it an old version that trusts a throwaway key
+        if: inputs.update_test
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/update-test"
+          export OOLHA_RELEASE_KEY="$RUNNER_TEMP/update-test/key.pem"
+          openssl genpkey -algorithm ed25519 -out "$OOLHA_RELEASE_KEY"
+          {
+            echo "HEX_VERSION=0.0.1"
+            echo "OOLHA_TEST_KEY=$(source/scripts/release-key.sh public)"
+            echo "OOLHA_TEST_LATEST=https://127.0.0.1:8443/latest.json"
+            echo "OOLHA_TEST_FILES=https://127.0.0.1:8443/"
+          } >> "$GITHUB_ENV"
       - name: Build the app
         shell: bash
         run: |
@@ -98,9 +115,11 @@ jobs:
           mkdir -p dist
           cp "$HEX_RELEASE_DIST"/hex-*-windows-x64.exe dist/Oolha.exe
           cp source/LICENSE source/THIRD_PARTY_NOTICES.md dist/
+          if [ -n "${OOLHA_TEST_KEY:-}" ]; then cp "$(cygpath -u "$RUNNER_TEMP")/update-test/key.pem" dist/; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: Oolha-windows-x64
+          # Another name, so a release can't be made from it.
+          name: Oolha-windows-x64${{ inputs.update_test && '-update-test' || '' }}
           path: dist/
           retention-days: 3
           if-no-files-found: error
@@ -133,6 +152,19 @@ jobs:
         with:
           key: linux-build-${{ hashFiles('packaging/linux/build.Dockerfile') }}
           cache-on-failure: true
+      - name: Make it an old version that trusts a throwaway key
+        if: inputs.update_test
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/update-test"
+          export OOLHA_RELEASE_KEY="$RUNNER_TEMP/update-test/key.pem"
+          openssl genpkey -algorithm ed25519 -out "$OOLHA_RELEASE_KEY"
+          {
+            echo "HEX_VERSION=0.0.1"
+            echo "OOLHA_TEST_KEY=$(scripts/release-key.sh public)"
+            echo "OOLHA_TEST_LATEST=https://127.0.0.1:8443/latest.json"
+            echo "OOLHA_TEST_FILES=https://127.0.0.1:8443/"
+          } >> "$GITHUB_ENV"
       - name: Build the app
         env:
           HEX_RELEASE_DIST: ${{ runner.temp }}/dist
@@ -147,10 +179,13 @@ jobs:
           cp LICENSE THIRD_PARTY_NOTICES.md dist/oolha/
           # A tar keeps the program executable; the download's own zip doesn't.
           tar -C dist -czf dist/oolha-linux-x64.tar.gz oolha
+          if [ -n "${OOLHA_TEST_KEY:-}" ]; then cp "$RUNNER_TEMP/update-test/key.pem" dist/; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: Oolha-linux-x64
-          path: dist/oolha-linux-x64.tar.gz
+          name: Oolha-linux-x64${{ inputs.update_test && '-update-test' || '' }}
+          path: |
+            dist/oolha-linux-x64.tar.gz
+            dist/key.pem
           retention-days: 3
           compression-level: 0
           if-no-files-found: error

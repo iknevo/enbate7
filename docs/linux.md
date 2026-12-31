@@ -106,8 +106,8 @@ is optional: closing it stops neither dictation nor a model download, and
 launching Oolha again opens it. When the desktop has a tray (a
 StatusNotifierItem host, such as Waybar, KDE, or Omarchy's bar), Oolha shows a
 tray icon: click it to open the window, or use its menu: **Show Oolha**,
-**Paste last dictation**, the downloaded speech models, the update once one
-is ready (**Restart to update**), **Enable / Disable Oolha**, and **Quit Oolha**;
+**Paste last dictation**, the downloaded speech models, **Check for
+updates** or, once one is ready, **Restart to update**, **Enable / Disable Oolha**, and **Quit Oolha**;
 while Oolha records or transcribes, the menu and tooltip say so. Hosts that draw
 theme icons, such as Plasma 6, GNOME's AppIndicator extension, and Waybar, draw
 a symbolic mark in the panel's own text color, so it stays visible on a light
@@ -796,13 +796,14 @@ whenever a session starts, so reopening it per paste would pop up constantly.
 
 ## Updates And Validation
 
-Managed installs check for signed updates when Oolha starts and every
-24 hours until an update is ready. Oolha downloads, verifies, and activates an
-available update, then offers an **Update** button in the window that restarts
-the unit and reopens the window. The next launch
-through `~/.local/bin/hex` also uses the activated version. The signed update
-path is implemented but still awaiting a complete cross-version validation on
-the supported Arch/i3 host.
+A copy `site/install.sh` put in `~/.local/opt/oolha` checks for updates 10
+seconds after Oolha starts and once a day. Oolha downloads a new version, checks
+that its own release key signed it (`src/updater/signature.rs`), and unpacks it
+in `~/.local/opt/.Oolha-update-<version>`. **Restart to update** swaps the program
+in and opens it once the old one has quit; if it fails to start, the old one is
+put back (`src/updater/install.rs`). Any other copy links to the site instead.
+**Check the installers**, given a run made with `update_test`, tries all of this
+(`tests/update`).
 
 The native Wayland implementation builds on the feature
 proposed in an earlier change, with separate

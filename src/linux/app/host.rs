@@ -60,7 +60,11 @@ pub(super) fn run_host(
                 guard.cancel_transcription_preparation();
             }
             guard.refresh();
+            if guard.replaced {
+                shutdown.store(true, Ordering::Release);
+            }
             let interval = if stopping
+                || guard.replaced
                 || guard.shortcut_edit.is_some()
                 || guard.transcription_preparation.is_some()
                 || guard.listener.as_ref().is_some_and(|listener| {

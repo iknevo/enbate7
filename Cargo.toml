@@ -114,6 +114,14 @@ zeroize = "1.9.0"
 # name and panics on any https request without it.
 ureq = { version = "3.4.2", default-features = false, features = ["native-tls"] }
 
+# Checks who made an update; macOS checks the app's own signature instead, and
+# only its tests use this.
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+ed25519-dalek = { version = "2.2.0", default-features = false, features = ["std"] }
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+ed25519-dalek = { version = "2.2.0", default-features = false, features = ["std"] }
+
 [target.'cfg(target_os = "macos")'.dependencies]
 capture-core = { path = "crates/capture-core" }
 arboard = { version = "3.6.1", default-features = false }
@@ -135,7 +143,6 @@ screencapturekit = { version = "=11.0.0", features = ["macos_15_0"] }
 # already depends on it, so this adds no crate to Cargo.lock.
 bitflags = "2.13.2"
 ctrlc = { version = "3.5.2", features = ["termination"] }
-ed25519-dalek = { version = "2.2.0", default-features = false, features = ["std"] }
 futures-util = { version = "0.3.34", default-features = false, features = ["alloc"] }
 transcribe-cpp = { version = "=0.6.0", features = ["vulkan"] }
 # Referenced by `wayland_scanner::generate_interfaces!` in `src/linux/live_typing.rs`.
