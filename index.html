@@ -15,7 +15,7 @@
 @font-face{font-family:Spoken;src:url(spoken.woff2) format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:Subtitles;src:url(subtitles-500.woff2) format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:Subtitles;src:url(subtitles-700.woff2) format("woff2");font-weight:700;font-display:swap}
-:root{--black:#0b0908;--ink:#15100a;--cream:#f3ead0;--soft:#d9cdae;--sub:#ffe65a;--amber:#f2b445;--wall:#14504b;--deep:#0d3834;--wine:#5e1621;--night:#14224a;--side:clamp(20px,4vw,64px);--h:clamp(540px,min(100svh - 124px,72vw),1000px)}
+:root{--black:#0b0908;--ink:#15100a;--cream:#f3ead0;--soft:#d9cdae;--sub:#ffe65a;--amber:#f2b445;--wall:#14504b;--deep:#0d3834;--wine:#5e1621;--night:#14224a;--side:clamp(20px,4vw,64px);--bar:76px;--h:clamp(500px,min(100svh - 124px - var(--bar),72vw),1000px)}
 *{box-sizing:border-box;margin:0}
 html{scroll-behavior:smooth;scrollbar-color:var(--amber) var(--black);background:var(--black);-webkit-text-size-adjust:100%}
 body{color:var(--cream);font:500 19px/1.5 Subtitles,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
@@ -40,19 +40,20 @@ p{text-wrap:pretty}
 .film{--p:max(100vw/200,min(100vw/120,var(--h)/65));position:relative;height:var(--h);overflow:hidden;background:var(--wall)}
 .stage,.sleeper,.street,.letter{image-rendering:pixelated;background-size:100% 100%}
 .stage{position:absolute;left:calc(50% - var(--p)*100);bottom:calc(var(--p)*-18);width:calc(var(--p)*200);height:calc(var(--p)*150);background-image:url(room.png)}
-.film::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0b090899,#0b090800 22%,#0b090800 70%,#0b090899)}
+.film::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0b090800 70%,#0b090899)}
 /* Him: three poses of his leg down the sheet; asleep, talking and open-mouthed across it. */
 .sleeper{position:absolute;width:calc(var(--p)*64);height:calc(var(--p)*34);background:url(sleeper.png) 0 100%/300% 300%;pointer-events:none;animation:sway 4.4s step-end infinite}
 .stage .sleeper{z-index:2;left:calc(var(--p)*68);top:calc(var(--p)*77)}
 @keyframes sway{0%,100%{background-position-y:100%}34%{background-position-y:50%}50%{background-position-y:0}75%{background-position-y:50%}}
 .film[data-state=speaking] .sleeper{background-position-x:50%;animation:sway 4.4s step-end infinite,talk .3s step-end infinite}
 @keyframes talk{0%{background-position-x:50%}50%{background-position-x:100%}}
-header{position:absolute;z-index:3;inset:0 0 auto}
-header .wrap{display:flex;align-items:baseline;gap:clamp(18px,2.6vw,38px);width:auto;margin-inline:var(--side);padding-top:26px}
-header b{margin-right:auto;font:700 clamp(30px,3vw,42px)/1.2 Ruqaa,serif}
+/* The black above the picture, as .strip is below it, so no words land on the room. */
+header{background:var(--black)}
+header .wrap{display:flex;align-items:center;gap:clamp(18px,2.6vw,38px);width:auto;min-height:var(--bar);margin-inline:var(--side)}
+header b{margin-right:auto;font:700 clamp(28px,2.6vw,36px)/1.2 Ruqaa,serif;white-space:nowrap}
 header a{padding:8px 0;font-weight:700;font-size:18px;text-decoration:none}
 header a:hover{text-decoration:underline}
-.say{position:absolute;z-index:2;right:calc(50% - var(--p)*41);bottom:calc(var(--p)*39);width:calc(var(--p)*46);font-size:clamp(24px,calc(var(--p)*3.4),46px);line-height:1.55;text-shadow:0 2px 10px #0b0908cc}
+.say{position:absolute;z-index:2;right:calc(50% - var(--p)*41);bottom:calc(var(--p)*39);width:calc(var(--p)*43);font-size:clamp(24px,calc(var(--p)*3.4),46px);line-height:1.55;text-shadow:0 2px 10px #0b0908cc}
 .say span{transition:opacity .25s}.say .unsaid{opacity:0}
 .line{position:absolute;z-index:2;left:0;right:0;bottom:clamp(20px,calc(var(--h)*.036),34px);display:grid;justify-items:center;align-items:end;text-align:center;padding-inline:16px;pointer-events:none}
 .line>*{grid-area:1/1;max-width:26ch;font-size:clamp(34px,min(4.7vw,calc(var(--h)*.084)),74px)}
@@ -148,12 +149,12 @@ html:not(.js) .tabs,html:not(.js) .hold{display:none}
   header .optional{display:none}
   .command{flex-direction:column;align-items:stretch;padding:18px}
   .pane .button{width:calc(100% - 8px)}
-  :root{--h:clamp(470px,calc(100svh - 250px),620px)}
+  :root{--bar:64px;--h:max(92vw + 110px,min(100svh - 250px - var(--bar),620px))}
   .film{--p:max(4px,100vw/76)}
-  .stage{bottom:calc(var(--p)*-4)}
-  .say{left:20px;right:20px;bottom:calc(var(--p)*70);width:auto;font-size:min(27px,7vw);text-align:center}
+  .stage{bottom:calc(var(--p)*-8)}
+  .say{left:20px;right:20px;bottom:calc(var(--p)*66);width:auto;font-size:min(27px,7vw);text-align:center}
   .strip .wrap{flex-direction:column;align-items:stretch;padding-block:26px 30px}
-  .line .typed{font-size:24px}
+  .line{bottom:min(20px,9vw - 20px)}.line>*{font-size:min(34px,8.2vw)}.line .typed{font-size:min(24px,6.4vw)}
   .keys{display:block;margin:6px 0 10px -6px}
   .street{--p:4px;background-position-x:calc(50vw - var(--p)*44)}
   .street .sleeper{left:calc(50vw - var(--p)*32)}
@@ -166,8 +167,8 @@ html:not(.js) .tabs,html:not(.js) .hold{display:none}
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
+<header><div class="wrap"><b>Enbate7 · <span lang="ar" dir="rtl">انبطح</span></b><nav aria-label="Page" style="display:contents"><a class="optional" href="#how">How it works</a><a class="optional" href="#privacy">Privacy</a><a href="#download">Download</a></nav></div></header>
 <div class="film" data-state="idle">
-  <header><div class="wrap"><b>Enbate7 · <span lang="ar" dir="rtl">انبطح</span></b><nav aria-label="Page" style="display:contents"><a class="optional" href="#how">How it works</a><a class="optional" href="#privacy">Privacy</a><a href="#download">Download</a></nav></div></header>
   <div class="stage">
     <button class="hold" type="button" aria-label="Hold to see how Enbate7 works"><span class="key" aria-hidden="true">⌥ option</span><small>Hold it</small></button>
     <div class="sleeper" role="img" aria-label="An orange cat in striped pyjamas sleeps on his front on a sofa at night"></div>
