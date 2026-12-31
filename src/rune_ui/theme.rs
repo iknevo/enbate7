@@ -14,6 +14,12 @@ pub(crate) const SKY: u32 = 0x75_9ed8;
 pub(crate) const PAPER: u32 = 0xee_efe8;
 /// Cobalt a step brighter, to stand out from ink.
 const COBALT_ON_INK: u32 = 0x3f_6cbe;
+/// Sky at its brightest, where the indicator's dots are fully lit on ink.
+const SKY_LIT: u32 = 0xcc_e0ff;
+/// Sky a step deeper, to stand out from paper.
+const SKY_ON_PAPER: u32 = 0x49_77c9;
+/// The light theme's panel.
+const LIGHT_GROUND: u32 = 0xfb_fbf8;
 
 /// The kit every Oolha surface draws with. Unit tests keep the original one,
 /// which their reference pictures show.
@@ -23,6 +29,51 @@ pub(crate) fn kit(dark: bool) -> &'static Kit {
     } else {
         rune_theme_opencode::kit(dark)
     }
+}
+
+/// The dictation indicator's colours, sRGB from 0 to 1 as its shader takes
+/// them. Each trace runs from its colour to its `core` where it is brightest.
+pub(crate) struct Indicator {
+    pub(crate) voice: [f32; 3],
+    pub(crate) voice_core: [f32; 3],
+    pub(crate) writing: [f32; 3],
+    pub(crate) writing_core: [f32; 3],
+    pub(crate) plate: [f32; 4],
+    pub(crate) rim: [f32; 4],
+    pub(crate) shadow: [f32; 4],
+}
+
+pub(crate) fn indicator(dark: bool) -> Indicator {
+    if dark {
+        Indicator {
+            voice: channels(SKY),
+            voice_core: channels(SKY_LIT),
+            writing: channels(COBALT_ON_INK),
+            writing_core: channels(SKY),
+            plate: with_alpha(INK, 0.94),
+            rim: with_alpha(0xcb_dcf5, 0.12),
+            shadow: with_alpha(0x00_0000, 0.5),
+        }
+    } else {
+        Indicator {
+            voice: channels(COBALT),
+            voice_core: channels(NAVY),
+            writing: channels(SKY_ON_PAPER),
+            writing_core: channels(COBALT),
+            plate: with_alpha(LIGHT_GROUND, 0.96),
+            rim: with_alpha(NAVY, 0.13),
+            shadow: with_alpha(NAVY, 0.2),
+        }
+    }
+}
+
+fn channels(rgb: u32) -> [f32; 3] {
+    [16, 8, 0].map(|shift| (rgb >> shift & 0xff) as f32 / 255.0)
+}
+
+fn with_alpha(rgb: u32, alpha: f32) -> [f32; 4] {
+    let [r, g, b] = channels(rgb);
+    [r, g, b, alpha]
 }
 
 /// One kit per appearance and blend mode, as the kit it starts from has.
@@ -108,7 +159,7 @@ fn paint_dark(kit: &mut Kit) {
 }
 
 fn paint_light(kit: &mut Kit) {
-    let ground = Color::srgb(0xfb_fbf8);
+    let ground = Color::srgb(LIGHT_GROUND);
     let over = |rgb: u32, alpha: f32| rune::theme::for_blend(Color::srgb(rgb).alpha(alpha), ground);
     let c = &mut kit.c;
     c.page = Color::srgb(PAPER);
@@ -136,7 +187,7 @@ fn paint_light(kit: &mut Kit) {
     c.border_muted = over(NAVY, 0.10);
     c.border_base = over(NAVY, 0.13);
     c.border_strong = over(NAVY, 0.24);
-    c.border_focus = Color::srgb(0x49_77c9);
+    c.border_focus = Color::srgb(SKY_ON_PAPER);
     c.hover = over(NAVY, 0.045);
     c.pressed = over(NAVY, 0.09);
     c.info.bg = Color::srgb(0xe6_edf8);
@@ -224,6 +275,27 @@ mod tests {
             assert!(submit >= 4.5, "submit button, dark {dark}: {submit:.2}");
             for (name, shape) in [("switch", c.bg_accent), ("focus ring", c.border_focus)] {
                 let ratio = contrast(shape, c.surface_base);
+                assert!(ratio >= 3.0, "{name}, dark {dark}: {ratio:.2}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_indicator_reads_on_its_plate() {
+        for dark in [false, true] {
+            let i = indicator(dark);
+            let colour = |[r, g, b]: [f32; 3]| {
+                let byte = |c: f32| (c * 255.0).round() as u32;
+                Color::srgb(byte(r) << 16 | byte(g) << 8 | byte(b))
+            };
+            let [r, g, b, _] = i.plate;
+            for (name, trace) in [
+                ("voice", i.voice),
+                ("voice core", i.voice_core),
+                ("writing", i.writing),
+                ("writing core", i.writing_core),
+            ] {
+                let ratio = contrast(colour(trace), colour([r, g, b]));
                 assert!(ratio >= 3.0, "{name}, dark {dark}: {ratio:.2}");
             }
         }

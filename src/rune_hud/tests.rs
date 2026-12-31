@@ -303,7 +303,7 @@ fn rune_hud_frames() {
         usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
         mapped_at_creation: false,
     });
-    let target = Target::whole(size, scale);
+    let target = Target::whole(size, scale, dark);
     let mut dump = Vec::new();
     dump.extend(size.0.to_le_bytes());
     dump.extend(size.1.to_le_bytes());
@@ -1262,7 +1262,7 @@ fn default_off_uniforms_wake_and_hover_gate_match_stock_hud() {
     assert!(!pointer_over_hud());
     assert_eq!(hud.hover.input_mode, rune::OverlayInput::None);
 
-    let target = Target::whole((640, 256), 2.0);
+    let target = Target::whole((640, 256), 2.0, true);
     let stock = DotUniforms::new(&frame, Layout::default(), target);
     let off = DotUniforms::new_with_hud(&frame, Layout::default(), target, false, 0.0);
     assert_eq!(bytes(&stock), bytes(&off));
@@ -1376,7 +1376,7 @@ fn liquid_glass_starts_crisp_and_keeps_processing_and_island_stock() {
     // 2. The glass uniforms carry the smoked body, the hairline's knobs, no
     //    glow, and the right wing, while a notch island keeps its transparent
     //    plate and stock uniforms.
-    let target = Target::whole((640, 256), 2.0);
+    let target = Target::whole((640, 256), 2.0, true);
     let glass = DotUniforms::new_with_hud(
         &f_crisp,
         Layout::default(),
@@ -1763,7 +1763,7 @@ fn classic_indicator_renders_red_bar_white_beam_and_blue_violet_orb_on_gpu() {
             usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
             mapped_at_creation: false,
         });
-        let target = Target::whole(size, scale);
+        let target = Target::whole(size, scale, true);
 
         let start = Instant::now();
         let mut model = classic::ClassicModel::new(start);

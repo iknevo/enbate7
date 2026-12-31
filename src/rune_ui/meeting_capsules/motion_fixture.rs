@@ -52,6 +52,7 @@ fn recording_motion_frames() {
             viewport: [0., 0., w as f32, h as f32],
             clip: [0, 0, w, h],
             scale: 2.,
+            dark: true,
         };
         let mut trace = String::from("frame,hovered,key,x,y,w,h\n");
         for frame in 0..366 {

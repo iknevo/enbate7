@@ -57,6 +57,8 @@ pub(crate) struct OnboardingGpu {
     format: wgpu::TextureFormat,
     huds: HashMap<u32, Hud>,
     fireworks: Option<fireworks::Painter>,
+    /// The window's appearance, which the HUDs share.
+    dark: bool,
 }
 
 /// Builds, once per process and on a thread, the pipelines the first run
@@ -92,6 +94,7 @@ impl OnboardingGpu {
             format,
             huds: HashMap::new(),
             fireworks: None,
+            dark: true,
         }
     }
 
@@ -109,7 +112,7 @@ impl OnboardingGpu {
     }
 
     pub(crate) fn render(&mut self, f: &mut Frame<'_, Ui>) {
-        self.begin(f.device, f.queue);
+        self.begin(f);
         let clear = f.rt.clear_color();
         f.ui.prepare(
             f.device,
@@ -126,7 +129,9 @@ impl OnboardingGpu {
     }
 
     /// Takes this frame's HUD frames and fireworks; call before drawing.
-    pub(crate) fn begin(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
+    pub(crate) fn begin(&mut self, f: &Frame<'_, Ui>) {
+        let (device, queue) = (f.device, f.queue);
+        self.dark = crate::labs::window_dark(&f.rt.state.settings.labs, f.rt.env().system_dark);
         self.fireworks
             .get_or_insert_with(|| fireworks::Painter::new(device))
             .begin(device, queue);
@@ -178,6 +183,7 @@ impl OnboardingGpu {
             viewport: [x - ox, y - oy, w, h],
             clip: site.scissor,
             scale: w / WINDOW.0,
+            dark: self.dark,
         };
         let painter = hud
             .painters

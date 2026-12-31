@@ -54,9 +54,13 @@ the look.
 - **Cobalt**: primary buttons, and in the light theme switches and links. On ink
   it is a step brighter (cobalt-on-ink), or a switch would not stand out.
 - **Sky**: links, the selected page's icon and focus rings in the dark theme,
-  and the recording overlay while Oolha writes.
+  and the dictation indicator while the person speaks.
 - **Paper**: the light theme's sidebar, and the dark theme's text.
-- **Pearl**: the recording overlay while the person speaks.
+- **Pearl**: highlights on the site.
+
+The dictation indicator follows the system's theme. On ink its traces are sky
+while the person speaks and cobalt-on-ink while Oolha writes; on the light
+panel, cobalt and then a lighter blue. Around the notch it is always dark.
 
 Red, green and amber are only for errors, success and warnings.
 

@@ -424,6 +424,8 @@ impl Compositor<Capsule> for Ink {
             viewport: px,
             clip: [0, 0, f.size.0, f.size.1],
             scale,
+            // A recording's capsule is dark in either appearance.
+            dark: true,
         };
         if self
             .painter

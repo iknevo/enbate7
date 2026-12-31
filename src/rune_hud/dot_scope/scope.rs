@@ -1024,49 +1024,31 @@ fn saturate(color: [f32; 3], amount: f32) -> [f32; 3] {
     color.map(|c| (luma + (c - luma) * amount).clamp(0.0, 1.0))
 }
 
-/// Warm pearl while recording, cooling to Oolha's sky blue while processing,
-/// and coral on failure.
+/// The theme's blue while recording, a deeper or lighter one while
+/// processing, and coral on failure.
 pub fn palette(dark: bool, pose: &Pose, saturation: f32) -> Palette {
-    let (you, you_core, agent, agent_core, coral, coral_core) = if dark {
-        (
-            [0.86, 0.83, 0.77],
-            [0.98, 0.96, 0.92],
-            [0.46, 0.62, 0.85],
-            [0.80, 0.88, 1.0],
-            [1.0, 0.38, 0.31],
-            [1.0, 0.66, 0.6],
-        )
+    let theme = crate::rune_ui::theme::indicator(dark);
+    let (coral, coral_core) = if dark {
+        ([1.0, 0.38, 0.31], [1.0, 0.66, 0.6])
     } else {
-        (
-            [0.62, 0.53, 0.40],
-            [0.47, 0.38, 0.26],
-            [0.40, 0.47, 0.58],
-            [0.24, 0.31, 0.43],
-            [0.9, 0.27, 0.21],
-            [0.7, 0.18, 0.13],
-        )
+        ([0.9, 0.27, 0.21], [0.7, 0.18, 0.13])
     };
-    let base = mix3(mix3(you, agent, pose.cool), coral, pose.fail);
-    let core = mix3(mix3(you_core, agent_core, pose.cool), coral_core, pose.fail);
-    let (plate, rim, shadow) = if dark {
-        (
-            [17.0 / 255.0, 17.0 / 255.0, 20.0 / 255.0, 0.94],
-            [1.0, 1.0, 1.0, 0.11],
-            [0.0, 0.0, 0.0, 0.5],
-        )
-    } else {
-        (
-            [252.0 / 255.0, 251.0 / 255.0, 249.0 / 255.0, 0.96],
-            [0.0, 0.0, 0.0, 0.09],
-            [20.0 / 255.0, 24.0 / 255.0, 40.0 / 255.0, 0.2],
-        )
-    };
+    let base = mix3(
+        mix3(theme.voice, theme.writing, pose.cool),
+        coral,
+        pose.fail,
+    );
+    let core = mix3(
+        mix3(theme.voice_core, theme.writing_core, pose.cool),
+        coral_core,
+        pose.fail,
+    );
     Palette {
         base: saturate(base, saturation),
         core: saturate(core, saturation),
-        plate,
-        rim,
-        shadow,
+        plate: theme.plate,
+        rim: theme.rim,
+        shadow: theme.shadow,
     }
 }
 
@@ -1412,13 +1394,18 @@ mod tests {
     }
 
     #[test]
-    fn palette_cools_and_saturates() {
+    fn palette_follows_the_theme_the_stage_and_the_saturation() {
+        let close = |a: [f32; 3], b: [f32; 3]| (0..3).all(|i| (a[i] - b[i]).abs() < 1e-5);
         let pose = Scope::new(fixed()).pose();
-        let warm = palette(true, &pose, 1.0);
-        assert_eq!(warm.base, [0.86, 0.83, 0.77]);
+        for dark in [false, true] {
+            let theme = crate::rune_ui::theme::indicator(dark);
+            let voice = palette(dark, &pose, 1.0);
+            assert!(close(voice.base, theme.voice));
+            assert_eq!(voice.plate, theme.plate);
+            let writing = palette(dark, &Pose { cool: 1.0, ..pose }, 1.0);
+            assert!(close(writing.base, theme.writing));
+        }
         let grey = palette(true, &pose, 0.0);
         assert!((grey.base[0] - grey.base[2]).abs() < 1e-6);
-        let cool = palette(false, &Pose { cool: 1.0, ..pose }, 1.0);
-        assert_eq!(cool.base, [0.40, 0.47, 0.58]);
     }
 }

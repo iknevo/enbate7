@@ -947,8 +947,9 @@ impl DotUniforms {
     ) -> Self {
         let pose = &frame.pose;
         let tuning = &frame.tuning;
-        // The HUD is always a dark surface, including inside a light preview.
-        let mut colors = dot_scope::palette(true, pose, tuning.saturation);
+        // The notch and Liquid Glass are dark in either appearance.
+        let dark = target.dark || layout.island.is_some() || glass_hud;
+        let mut colors = dot_scope::palette(dark, pose, tuning.saturation);
         if layout.island.is_some() {
             for color in [&mut colors.plate, &mut colors.rim, &mut colors.shadow] {
                 color[3] = 0.0;
@@ -989,7 +990,7 @@ impl DotUniforms {
             grid: pose.grid,
             live: pose.live,
             cool: pose.cool,
-            dark: 1.0,
+            dark: if dark { 1.0 } else { 0.0 },
             base: rgba(colors.base),
             core: rgba(colors.core),
             plate: colors.plate,
@@ -1104,15 +1105,18 @@ pub(crate) struct Target {
     pub(crate) clip: [u32; 4],
     /// Device pixels per point.
     pub(crate) scale: f32,
+    /// Whether the theme around it is the dark one.
+    pub(crate) dark: bool,
 }
 
 impl Target {
     /// All of a target `size` device pixels big.
-    fn whole(size: (u32, u32), scale: f32) -> Self {
+    fn whole(size: (u32, u32), scale: f32, dark: bool) -> Self {
         Self {
             viewport: [0.0, 0.0, size.0 as f32, size.1 as f32],
             clip: [0, 0, size.0, size.1],
             scale,
+            dark,
         }
     }
 }
@@ -1262,7 +1266,8 @@ impl Compositor<Hud> for HudCompositor {
 
     fn render(&mut self, f: &mut Frame<'_, Hud>) {
         let reduce = f.rt.reduced_motion();
-        let target = Target::whole(f.size, f.rt.env().scale);
+        let env = f.rt.env();
+        let target = Target::whole(f.size, env.scale, env.system_dark);
         if crate::labs::classic_indicator() {
             #[cfg(target_os = "macos")]
             if f.rt.state.hover.zone_mounted()
