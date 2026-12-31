@@ -462,7 +462,7 @@ impl Hud {
 
     /// Submit: finishes a hands-free recording and transcribes it, as
     /// `enbate7 dictation stop` does; never cancels. A click right after Lock (a
-    /// double click) is ignored. HUD Lab's demo plays processing then done.
+    /// double click) is ignored. A demo plays processing then done.
     pub(super) fn submit_active(&mut self) {
         if !crate::labs::liquid_glass_hud() {
             return;

@@ -13,7 +13,7 @@ mod keyboard_shortcuts;
 const TALL: (f32, f32) = (980.0, 2800.0);
 const PANE: (f32, f32) = (980.0, 760.0);
 
-const GROUPS: [&str; 8] = [
+const GROUPS: [&str; 7] = [
     "shortcut",
     "microphone",
     "transcription",
@@ -21,7 +21,6 @@ const GROUPS: [&str; 8] = [
     "while-dictating",
     "history",
     "app",
-    "agent-card",
 ];
 
 fn runtime(scene: &str, size: (f32, f32)) -> Runtime<Ui> {
@@ -90,14 +89,7 @@ fn headings_sit_on_their_groups_edge_in_the_figma_type() {
     let rt = runtime("mac-settings-rows", TALL);
     let title = rect(&rt, "pane-title");
     let mut above: Option<[f32; 4]> = None;
-    // The agent setup sits high until it's finished, so walk the groups
-    // top to bottom.
-    let mut groups = GROUPS.to_vec();
-    groups.sort_by(|a, b| {
-        let top = |group: &str| rect(&rt, &format!("{group}/card"))[1];
-        top(a).total_cmp(&top(b))
-    });
-    for group in groups {
+    for group in GROUPS {
         let heading = element(&rt, &format!("{group}/header"));
         let card = rect(&rt, &format!("{group}/card"));
         let style = heading.text_style.expect("a heading is text");
@@ -229,11 +221,6 @@ fn search_finds_general_rows_by_the_labs_names_and_groups() {
             "microphone-mode",
         ),
         ("Dictation sounds", "General › While dictating", "sound-set"),
-        (
-            "Use Enbate7 from your coding agent",
-            "General › Agents",
-            "agent-step-install",
-        ),
     ] {
         let mut rt = runtime("mac-settings-rows", PANE);
         let initial = rt.state.settings.clone();
@@ -256,53 +243,6 @@ fn search_finds_general_rows_by_the_labs_names_and_groups() {
         assert!(focused(&rt).contains(row), "{query}: {}", focused(&rt));
         assert!(initial == rt.state.settings);
     }
-}
-
-#[test]
-fn agent_setup_installs_in_one_press_while_something_is_missing() {
-    let rt = runtime("mac-settings-rows", TALL);
-    let row = rect(&rt, "agent-step-install");
-    for control in ["agent-install", "agent-manage"] {
-        let [x, y, w, h] = rect(&rt, control);
-        assert!(
-            x >= row[0] && y >= row[1] && x + w <= row[0] + row[2] && y + h <= row[1] + row[3],
-            "{control} sits in the install step"
-        );
-    }
-    assert!(rt.find("agent-setup-open").is_none());
-}
-
-#[test]
-fn the_agent_setup_sits_high_until_a_copied_prompt_folds_it_to_the_end() {
-    let mut rt = runtime("mac-settings-rows-agents-installed", TALL);
-    let top = |rt: &Runtime<Ui>, group: &str| rect(rt, &format!("{group}/card"))[1];
-    assert!(
-        top(&rt, "agent-card") < top(&rt, "microphone"),
-        "after Shortcut"
-    );
-    assert!(rt.find("agent-ready").is_none());
-    tap(&mut rt, "agent-copy-first");
-    assert!(rt.state.settings.labs.new_settings_window_agents_done);
-    assert!(rt.find("agent-step-ask").is_none(), "the steps fold away");
-    assert!(
-        top(&rt, "agent-card") > top(&rt, "app"),
-        "and the group moves last"
-    );
-    assert!(rt.find("agent-ready").is_some());
-}
-
-#[test]
-fn a_pill_picks_the_prompt_the_finished_setup_copies() {
-    let mut rt = runtime("mac-settings-rows-agents-done", TALL);
-    let prompt = |rt: &Runtime<Ui>| element(rt, "bubble/prompt").text.unwrap_or_default();
-    assert_eq!(
-        prompt(&rt),
-        "Find misheard words and add them to Vocabulary"
-    );
-    tap(&mut rt, "agent-prompt-meeting-pill");
-    assert_eq!(prompt(&rt), "Summarize my last meeting");
-    let pills = element(&rt, "agent-prompts/pills");
-    assert_eq!(pills.role, "radiogroup");
 }
 
 #[test]
@@ -476,7 +416,7 @@ fn live_knobs_group_menu_changes_real_layout() {
     for (group, element, axis) in [
         (1, "dictation-shortcut/lead/icon", 0),
         (2, "shortcut/header", 0),
-        (3, "agent-card", 1),
+        (3, "microphone", 1),
         (5, "panel", 1),
     ] {
         let original = rect(&rt, element)[axis];
@@ -633,47 +573,6 @@ fn live_knobs_voice_filter_targets_and_layout() {
 
 #[cfg(hex_live_knobs)]
 #[test]
-fn live_knobs_unedited_agent_heading_keeps_its_own_gap() {
-    // The original section keeps 8 pt under the new theme. The separate
-    // rows-v2 tutorial uses the ordinary 16 pt section gap.
-    let mut ui = Ui::with(AppSettings::default(), Service::Fixture(Vec::new()));
-    ui.settings.labs.new_settings_window = true;
-    let mut rt = offscreen::runtime(
-        ui,
-        |ui, _| {
-            let p = controls::settings_paint(Paint::window(false, 2.0), ui);
-            assert!(p.rows_v2);
-            agent_card::section(ui, knobs::paint(p, ui))
-        },
-        PANE,
-        Env::new(false, 2.0),
-        TextSystem::new(rune_theme_opencode::FONTS, rune_theme_opencode::FAMILIES),
-    );
-    let gap = |rt: &Runtime<Ui>| {
-        let [_, y, _, h] = rect(rt, "header-row");
-        rect(rt, "card")[1] - y - h
-    };
-    settle(&mut rt);
-    assert_eq!(gap(&rt), 8.0);
-    for (name, value, expected) in [
-        ("Sidebar width", 240.0, 8.0),
-        ("Heading to group gap", 16.0, 16.0),
-    ] {
-        rt.update(|ui, _| {
-            ui.knobs.values.insert(name.into(), value);
-        });
-        settle(&mut rt);
-        assert_eq!(gap(&rt), expected);
-    }
-    rt.update(|ui, _| {
-        ui.knobs.values.remove("Heading to group gap");
-    });
-    settle(&mut rt);
-    assert_eq!(gap(&rt), 8.0);
-}
-
-#[cfg(hex_live_knobs)]
-#[test]
 fn live_knobs_shared_controls_pick_edit_and_reset() {
     for (scene, target, group, measured, axis) in [
         (
@@ -764,9 +663,7 @@ fn live_knobs_shared_controls_pick_edit_and_reset() {
 fn live_knobs_pick_heading_gap_edit_and_reset() {
     for (scene, v2, group, heading) in [
         ("mac-settings", false, "audio", "header"),
-        ("mac-settings", false, "agent-card", "header-row"),
         ("mac-settings-rows-knobs", true, "shortcut", "header"),
-        ("mac-settings-rows-knobs", true, "agent-card", "header"),
         ("meetings-settings", false, "call-start", "header"),
         ("meetings-settings", true, "call-start", "header"),
         ("mac-voice-filter", false, "effect", "header"),
@@ -803,12 +700,12 @@ fn live_knobs_pick_heading_gap_edit_and_reset() {
 #[test]
 fn live_knobs_pick_view_title_gap_edit_and_reset() {
     for (scene, v2, first, next) in [
-        ("mac-settings", false, "basics", "agent-card/header-row"),
+        ("mac-settings", false, "basics", "audio/header"),
         (
             "mac-settings-rows-knobs",
             true,
             "shortcut/header",
-            "agent-card/header",
+            "microphone/header",
         ),
         ("meetings-settings", false, "meetings", "call-start/header"),
         ("meetings-settings", true, "meetings", "call-start/header"),
@@ -870,7 +767,6 @@ fn live_knobs_preview_title_gap_drag_in_groups_and_filtered_results() {
         ),
         ("capture", "", "shortcuts/header", "shortcuts/card"),
         ("voice-filter", "", "fun-hex-microphone", "effect/header"),
-        ("whats-new", "", "header", "card"),
         ("labs", "", "chip-all", "scroll"),
         ("labs", "labs-tab/segment1", "chip-all", "scroll"),
     ] {

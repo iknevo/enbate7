@@ -246,9 +246,6 @@ impl Feature {
             Self::AnnotateAgentTools => {
                 "Adds enbate7 annotate zoom, inspect, frames, and skill so coding agents can read a capture closely"
             }
-            Self::AnnotateAgentInstall => {
-                "Adds an Agents section to the Annotate pane: one checked row per coding agent writes the hex-annotate skill into its own skills folder, a row copies the npx skills add command, and on macOS the Command-line tool row links hex onto PATH (/opt/homebrew/bin, /usr/local/bin, else ~/.local/bin) without replacing a hex another program owns"
-            }
             Self::AnnotateShortcutPastes => {
                 "While a finished capture's capsule shows Paste (no suggestion, no sessions, or OpenCode not running) and no list is open, the Annotate shortcut pastes the capture into the app in front as clicking Paste does; the next press records, and a capsule with a suggestion still opens the search (macOS and Windows)"
             }

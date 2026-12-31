@@ -1399,12 +1399,14 @@ pub(crate) mod tests {
                 let _ = released.recv_timeout(Duration::from_secs(10));
             }
         });
+        // Made before the clock starts: a busy computer takes seconds over it.
+        let body = large_body();
         let started = Instant::now();
         let response = fixture(&url)
             .request(
                 "POST",
                 "/generate",
-                Some(&large_body()),
+                Some(&body),
                 None,
                 Duration::from_secs(30),
                 &AtomicBool::new(false),

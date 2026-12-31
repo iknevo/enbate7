@@ -90,7 +90,6 @@ impl Feature {
             Self::VocabularyFiles => "Vocabulary files",
             Self::VocabularyMenu => "Vocabulary menu",
             Self::AnnotateAgentTools => "Agent tools for captures",
-            Self::AnnotateAgentInstall => "Install agent skill from Annotate",
             Self::AnnotateShortcutPastes => "Shortcut pastes a capture",
             Self::AnnotateLastSession => "Suggest the last session",
             Self::AnnotateRepeatSend => "Repeat the last send",
@@ -388,9 +387,6 @@ impl Feature {
             }
             Self::AnnotateAgentTools => {
                 "Adds enbate7 annotate zoom, inspect, frames, and skill so coding agents can read a capture closely"
-            }
-            Self::AnnotateAgentInstall => {
-                "Adds an Agents section to the Annotate pane that writes the hex-annotate skill into Claude Code, Codex, OpenCode, or Pi, and on macOS links hex onto PATH"
             }
             Self::AnnotateShortcutPastes => {
                 "Press the Annotate shortcut again to paste a finished capture when its capsule shows Paste"

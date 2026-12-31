@@ -26,16 +26,6 @@ static HISTORY_ICON: Icon = Icon {
     view: 24.0,
     body: include_str!("../../assets/icons/history.svg"),
 };
-static ACTIVITY_ICON: Icon = Icon {
-    name: "hex-activity",
-    view: 24.0,
-    body: include_str!("../../assets/icons/activity.svg"),
-};
-static HUD_LAB_ICON: Icon = Icon {
-    name: "hex-hud-lab",
-    view: 24.0,
-    body: include_str!("../../assets/icons/hud-lab.svg"),
-};
 pub(super) static VOICE_FILTER_ICON: Icon = Icon {
     name: "hex-voice-filter",
     view: 24.0,
@@ -82,11 +72,6 @@ pub(super) enum Pane {
     /// The Hex Microphone's driver, tuning, and try-it demo (macOS, while
     /// its Labs toggle is on).
     VoiceFilter,
-    /// The dictation indicator's tuning scene (dev scene only).
-    HudLab,
-    /// Legacy event-log inspector scene (scene only).
-    Activity,
-    WhatsNew,
 }
 
 impl Pane {
@@ -103,17 +88,14 @@ impl Pane {
         #[cfg(hex_capture)]
         Pane::Capture,
         Pane::VoiceFilter,
-        Pane::HudLab,
-        Pane::Activity,
     ];
 
     pub(super) fn shown(self, ui: &Ui) -> bool {
         let caps = ui.platform.caps;
         match self {
             Pane::Shortcuts => shortcuts::available(ui),
-            Pane::HudLab | Pane::Activity => false,
             // Voice Filter's only way in is Labs.
-            Pane::Meetings | Pane::VoiceFilter | Pane::WhatsNew if ui.pared_down => false,
+            Pane::Meetings | Pane::VoiceFilter if ui.pared_down => false,
             // Labs › Modes editor; scenes render the pane without the lab.
             Pane::Modes => ui.settings.labs.modes_editor,
             // An ordinary item on every OS even while off: the pane itself
@@ -150,9 +132,6 @@ impl Pane {
             #[cfg(hex_capture)]
             Pane::Capture => tr("Capture"),
             Pane::VoiceFilter => tr("Voice Filter"),
-            Pane::HudLab => "HUD Lab",
-            Pane::Activity => tr("Activity"),
-            Pane::WhatsNew => tr("What's new"),
         }
     }
 
@@ -171,9 +150,6 @@ impl Pane {
             #[cfg(hex_capture)]
             Pane::Capture => "Capture",
             Pane::VoiceFilter => "Voice Filter",
-            Pane::HudLab => "HUD Lab",
-            Pane::Activity => "Activity",
-            Pane::WhatsNew => "What's new",
         }
     }
 
@@ -190,9 +166,6 @@ impl Pane {
             #[cfg(hex_capture)]
             Pane::Capture => "nav-capture",
             Pane::VoiceFilter => "nav-voice-filter",
-            Pane::HudLab => "nav-hud-lab",
-            Pane::Activity => "nav-activity",
-            Pane::WhatsNew => "nav-whats-new",
         }
     }
 
@@ -209,9 +182,6 @@ impl Pane {
             #[cfg(hex_capture)]
             Pane::Capture => &icons::CAMERA,
             Pane::VoiceFilter => &VOICE_FILTER_ICON,
-            Pane::HudLab => &HUD_LAB_ICON,
-            Pane::Activity => &ACTIVITY_ICON,
-            Pane::WhatsNew => &icons::PLAIN_BOOK,
         }
     }
 }
@@ -424,16 +394,14 @@ pub(super) fn sidebar(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
             }
         },
     );
-    let whats_new = pane_slot(ui, p, Pane::WhatsNew);
     // Labs › New settings window: Labs goes last, as in the design, with a
     // gap above the tail.
     let mut tail: Vec<El> = if ui.pared_down {
         Vec::new()
     } else {
-        vec![labs_slot, whats_new]
+        vec![labs_slot]
     };
     if p.rows_v2 && !tail.is_empty() {
-        tail.reverse();
         tail.insert(
             0,
             el().key("nav-tail-gap")

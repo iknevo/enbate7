@@ -12,7 +12,7 @@ explain parts of the code:
 - [`streams.md`](streams.md): transcribing pushed audio.
 - [`remote-dictation.md`](remote-dictation.md) and
   [`opencode-compatibility.md`](opencode-compatibility.md): models outside this
-  computer.
+  computer. Enbate7 leaves the first out.
 - [`hex-annotation.md`](hex-annotation.md): the files Annotate saves.
 - [`local-model.md`](local-model.md): Gemma 4, the English written on this
   computer.

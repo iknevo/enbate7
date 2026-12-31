@@ -96,8 +96,8 @@ fn meetings_refined_back_button_returns_to_recordings() {
 }
 
 #[test]
-fn split_top_rule_applies_to_history_activity_and_modes_only_when_refined() {
-    for scene in ["history", "mac-activity", "modes"] {
+fn split_top_rule_applies_to_history_and_modes_only_when_refined() {
+    for scene in ["history", "modes"] {
         let off = runtime(scene, true, PANE_SIZE);
         assert!(
             off.find("split-top-rule").is_none(),

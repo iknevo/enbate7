@@ -63,7 +63,7 @@ button.
 
 The dictation HUD ([`rune_hud.rs`](../src/rune_hud.rs)) is outside the
 system: Dot scope is a shader (`rune_hud.wgsl`) drawn
-by a Rune overlay's compositor on every OS, hand-tuned in HUD Lab.
+by a Rune overlay's compositor on every OS.
 
 ## Rules
 
@@ -145,7 +145,7 @@ by a Rune overlay's compositor on every OS, hand-tuned in HUD Lab.
   selected page a stronger label and an accent glyph. Labs participates in
   the same arrow navigation as the other panes. Select on press, cancel an
   outgoing recorder or confirmation, and give each scroll body its own key.
-  Labs follows What's new. Update messages appear above the version and
+  Update messages appear above the version and
   credit so the refresh button stays put without an empty status row.
 
 ## Navigation
@@ -323,13 +323,13 @@ These live in [`rune_ui/controls.rs`](../src/rune_ui/controls.rs) and
 
 | Job | Piece |
 |---|---|
-| Settings page (the gutter and the rhythm between sections) | `page` (cards on the page's edge filling the panel width, labels `row_px` inside Classic; in Labs › New settings layout labels stay flush with cards at `page_edge = 20`) or `bare_page` (free-standing content on the page's edge); their numbers are `METRICS`, the one set of layout tokens |
+| Settings page (the gutter and the rhythm between sections) | `page` (cards on the page's edge filling the panel width, labels `row_px` inside Classic; in Labs › New settings layout labels stay flush with cards at `page_edge = 20`); their numbers are `METRICS`, the one set of layout tokens |
 | Settings card, titled group, or group with an action | `card`, `section`, `section_with` (also in sheets). Only the leading group of essentials can go without a heading. Keep settings visible. Reserve disclosures for instructions and fine adjustments. |
 | Settings row (title, description, control) | `setting_row`, `described_row`, `link_row`, `toggle_row`. A whole-row toggle uses `pressable_row` with `row_switch`. Use `p.row_icon` for a glyph and `lists::lead_mark` for a number, app icon or dot. Output and Annotate share `step_row` for numbered steps with an optional description and tag. |
 | A few exclusive choices / a dropdown | `segmented`, `select` (the value and a chevron, no field, in rows and modals alike) |
 | A value whose choices open in a sheet, not a menu | `sheet_button` (the value and a trailing chevron) |
 | Main, other, and destructive actions | `button(…, ButtonKind::{Primary, Secondary, Danger}, …)` in a pane header, a modal footer, or free-standing; inside a row: `lists::row_button` (24 pt, `ROW_CONTROL_H`, as tall as a row's select or value, so an action never stands taller than the choice beside it; `small_button` is its Secondary; dark-mode Primary under Labs › New settings layout uses `style_primary_button` via `Button::skin_with`); icon only (with an accessible label): `icon_button` |
-| Modal shell, scrim, and transition | `modal_panel` (`ModalWidth`, title on the text rail, footer on the control rail) inside `modal_sheet` (`modal_transition` scale 0.96 + fade, `modal_scrim_transition`); a body that may outgrow a short window goes in `modal_scroll_body`, so the title and footer stay visible. For an action or status on the title line, pass `modal_header` to `modal_panel_under` |
+| Modal shell, scrim, and transition | `modal_panel` (`ModalWidth`, title on the text rail, footer on the control rail) inside `modal_sheet` (`modal_transition` scale 0.96 + fade, `modal_scrim_transition`); a body that may outgrow a short window goes in `modal_scroll_body`, so the title and footer stay visible. |
 | Capsule destructive confirmation | `capsule_confirm` (no icon, title + detail on the 16 pt rail, Keep / Danger buttons at inset 8, hugs content) |
 | Shortcut keycaps | `keycaps` (Classic: Small keys in a recessed tray as tall as a recorder; Labs › New settings layout: compact flat 18 pt squares with a 3 pt gap, no tray); one live key that sinks when pressed: `keycap` inside `key_tray`; the recorder is `settings::hotkey_control` |
 | Status (never clickable) | `tone_tag`; a live or recorded state: `status_dot` |
@@ -338,9 +338,9 @@ These live in [`rune_ui/controls.rs`](../src/rune_ui/controls.rs) and
 | Text entry saved when typing pauses | `text_field` |
 | Keyboard highlight in a search popover, and the shade on the row a result opens | `Highlight`, `landing_shade` (through `copy_row`'s `.landing`) |
 | Reading panes (Meetings, History) | `list_detail::body` splits `list_column` and the document with a hairline. Put search over the list, aligned with the detail header. Group labels and row text start under the search icon. `row_end` reserves the width of hover actions that replace the timestamp. The document uses `card_header`, `card_title`, `meta_text`, `ghost_icon`, `card_scroll` and `facts`, or `empty_state` with no selection. |
-| List + detail (Activity, Modes) | `split` with a fixed-width list, `list_row`, `group_label`, `detail_header`, `detail_title`, `section_label`, `fact` |
+| List + detail (Modes) | `split` with a fixed-width list, `list_row`, `group_label`, `section_label` |
 | Keyboard-selectable list (sidebar, list + detail, picker languages) | `source_list` around rows made with `list_row` or `source_item` |
-| Nothing to show, errors | `message`, `placeholder`, `error_panel` |
+| Nothing to show, errors | `error_panel` |
 | A permission's Allow / Allowed control | `permission_control`, `allowed` |
 | A feature's setup screen, shown until it is on (Meetings, Annotate) | `lists::setup_header` (icon badge, heading, one line), one `card` of the things worth deciding first, and the one Primary button that turns it on, in a `METRICS.setup_w` column centred in the pane, with no pane header above it |
 | Slider | `slider` |
@@ -349,10 +349,7 @@ Pane-specific pieces stay in their pane module: the listener card and model
 cards in [`rune_ui/settings.rs`](../src/rune_ui/settings.rs) and
 [`rune_ui/picker.rs`](../src/rune_ui/picker.rs), the onboarding pieces in
 [`rune_ui/onboarding_kit`](../src/rune_ui/onboarding_kit.rs), the capsules in
-[`rune_ui/meeting_capsules.rs`](../src/rune_ui/meeting_capsules.rs), and the Agent setup
-sheet's rows in [`rune_ui/agent_card/sheet.rs`](../src/rune_ui/agent_card/sheet.rs): each leads
-with its mark (an agent's own logo from `assets/icons/agents/`, drawn in `text_base` like any
-icon) in a 28 pt `bg_base` tile with a hair `border_muted`, radius `md`. Paths
+[`rune_ui/meeting_capsules.rs`](../src/rune_ui/meeting_capsules.rs). Paths
 truncate in the middle to keep both the folder and the filename visible.
 `platform::Capabilities` decides which panes and rows exist on each OS; a
 missing capability omits the row instead of imitating it.
@@ -374,7 +371,6 @@ missing capability omits the row instead of imitating it.
 - Every translated string (`tr`, `tr_fill`, `tr_named`) needs every
   language in [`desktop/i18n.rs`](../src/desktop/i18n.rs);
   `every_translated_string_has_every_language` scans each UI source.
-  Developer-only panes (Activity, HUD Lab) stay English.
 - Exception: native macOS menus (`macos_rune/status_item.rs` and the app menu in
   `macos_rune.rs`) follow the macOS title-case convention ("Check for
   Updates…", "Paste Last Dictation", "Stop & Transcribe").
@@ -428,7 +424,7 @@ The same controls work with Labs › New settings layout on or off.
 Drag a slider or choose a token. Copy puts the current group’s values on
 the clipboard. Reset restores the group and Undo steps back through edits.
 Escape closes the panel; edits and presets last until the window state is
-discarded. They never write settings or change HUD Lab. Release builds
+discarded. They never write settings. Release builds
 and builds stamped with `HEX_BUILD_CHANNEL` omit the inspector.
 The `live-knobs` feature is opt-in and default CI omits it; run its
 feature-specific tests with

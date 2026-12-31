@@ -19,10 +19,8 @@ pub enum DeveloperPane {
     #[value(alias = "replacements")]
     Modes,
     History,
-    HudLab,
     Meetings,
     Fun,
-    Activity,
 }
 
 #[derive(Debug, Deserialize, Serialize)]

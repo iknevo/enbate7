@@ -126,7 +126,6 @@ line_icon!(
 );
 macro_rules! book_icons {
     ($outline:literal) => {
-        line_icon!(PLAIN_BOOK, "hex-plain-book", [$outline]);
         line_icon!(
             BOOK,
             "hex-row-book",

@@ -72,36 +72,6 @@ pub enum VoiceEvent {
     },
 }
 
-impl VoiceEvent {
-    pub fn timestamp_ms(&self) -> u64 {
-        match self {
-            Self::SessionStarted { timestamp_ms }
-            | Self::State { timestamp_ms, .. }
-            | Self::Transcript { timestamp_ms, .. }
-            | Self::Command { timestamp_ms, .. }
-            | Self::Dictation { timestamp_ms, .. }
-            | Self::Context { timestamp_ms, .. }
-            | Self::ApiServerStarted { timestamp_ms, .. }
-            | Self::ApiServerStopped { timestamp_ms }
-            | Self::ApiAuthFailed { timestamp_ms, .. } => *timestamp_ms,
-        }
-    }
-
-    pub fn kind(&self) -> &'static str {
-        match self {
-            Self::SessionStarted { .. } => "session_started",
-            Self::State { .. } => "state",
-            Self::Transcript { .. } => "transcript",
-            Self::Command { .. } => "command",
-            Self::Dictation { .. } => "dictation",
-            Self::Context { .. } => "context",
-            Self::ApiServerStarted { .. } => "api_server_started",
-            Self::ApiServerStopped { .. } => "api_server_stopped",
-            Self::ApiAuthFailed { .. } => "api_auth_failed",
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum VoiceState {
@@ -602,10 +572,6 @@ impl EventReader {
     /// Takes the events read so far, so the next `refresh` yields only newer ones.
     pub fn drain(&mut self) -> impl Iterator<Item = VoiceEvent> + '_ {
         self.events.drain(..)
-    }
-
-    pub fn recent(&self, limit: usize) -> Vec<VoiceEvent> {
-        self.events.iter().rev().take(limit).cloned().collect()
     }
 
     /// The foreground app from the latest context event, even one older

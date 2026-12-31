@@ -104,7 +104,20 @@ pub fn send(capture: &str, to: Option<String>, always: bool) -> Result<ControlRe
     Ok(ControlReply::done(message))
 }
 
+/// Jev is a service on the internet, and the question holds the transcript, so
+/// it is refused where annotations are only copied.
+fn may_explain(ask_jev: bool, offered: bool) -> Result<(), ControlError> {
+    if ask_jev && !offered {
+        return Err(ControlError::new(
+            "unsupported",
+            "Enbate7 never sends an annotation; leave out --ask-jev",
+        ));
+    }
+    Ok(())
+}
+
 pub fn explain(capture: &str, ask_jev: bool) -> Result<ControlReply, ControlError> {
+    may_explain(ask_jev, super::routing::offered())?;
     let dir = resolve(capture)?;
     super::routing::router()
         .run(|| scrawl_capture::routing::explain_bundle(&dir, None, ask_jev))
@@ -184,6 +197,13 @@ fn summary(dir: &Path, bundle: &ScrawlBundle) -> ScrawlCaptureSummary {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn asking_jev_is_refused_where_annotations_are_only_copied() {
+        assert!(may_explain(true, false).is_err());
+        assert!(may_explain(true, true).is_ok());
+        assert!(may_explain(false, false).is_ok());
+    }
 
     #[test]
     fn hex_annotation_cli_resolves_both_packages_but_lists_a_copied_identity_once() {

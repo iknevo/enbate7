@@ -99,6 +99,13 @@ impl Feature {
     /// stable build.
     pub fn shipped(self) -> bool {
         self.audience().reaches(crate::dev_build::is_dev_build())
+            && self.kept(crate::app_paths::is_enbate7())
+    }
+
+    /// Whether the app has it at all. Enbate7 never sends audio off the
+    /// computer, so it has no Remote dictation whatever its settings say.
+    const fn kept(self, enbate7: bool) -> bool {
+        !(enbate7 && matches!(self, Self::RemoteDictation))
     }
 
     /// The managed lock that holds this feature off, if any.
@@ -1355,6 +1362,13 @@ mod tests {
     }
 
     #[test]
+    fn enbate7_has_no_lab_that_sends_audio() {
+        assert!(!Feature::RemoteDictation.kept(true));
+        assert!(Feature::RemoteDictation.kept(false));
+        assert!(Feature::LiveText.kept(true));
+    }
+
+    #[test]
     fn capture_is_a_unified_annotate_lab_off_by_default() {
         let feature = Feature::Capture;
         assert_eq!(feature.name(), "capture");
@@ -1368,7 +1382,7 @@ mod tests {
         assert!(!feature.on(&AppSettings::default()));
         assert_eq!(Feature::from_name("capture"), Some(feature));
         assert_eq!(Feature::for_settings_key("labs.capture"), Some(feature));
-        assert_eq!(feature.extra_settings_keys().len(), 50);
+        assert_eq!(feature.extra_settings_keys().len(), 51);
         for key in feature.extra_settings_keys() {
             assert_eq!(Feature::for_settings_key(key), Some(feature), "{key}");
         }

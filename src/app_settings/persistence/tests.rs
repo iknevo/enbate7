@@ -125,13 +125,11 @@ fn a_retired_sidebar_search_key_turns_on_new_settings_window() {
 /// and choices load under the new keys and are written back only there.
 #[test]
 fn new_settings_window_reads_its_first_keys() {
-    let file = SettingsFile::new(
-        br#"{"labs":{"settings_rows":true,"settings_rows_icons":"none","settings_rows_agents_done":true}}"#,
-    );
+    let file =
+        SettingsFile::new(br#"{"labs":{"settings_rows":true,"settings_rows_icons":"none"}}"#);
     let (settings, issue) = AppSettings::load_checked_from(&file.path).unwrap();
     assert!(issue.is_none());
     assert!(settings.labs.new_settings_window);
-    assert!(settings.labs.new_settings_window_agents_done);
     assert_eq!(
         settings.labs.new_settings_window_icons,
         crate::app_settings::SettingsRowsIcons::None

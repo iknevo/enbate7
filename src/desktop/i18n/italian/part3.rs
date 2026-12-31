@@ -294,7 +294,6 @@ pub(super) const TRANSLATIONS: &[(&str, &str)] = &[
     ("Version {}", "Versione {}"),
     ("v{}", "v{}"),
     ("Hold", "Tieni premuto"),
-    ("Activity", "Attività"),
     ("Voice commands", "Comandi vocali"),
     ("While dictating", "Durante la dettatura"),
     ("Mute", "Silenzia"),

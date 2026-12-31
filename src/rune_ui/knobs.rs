@@ -487,7 +487,6 @@ fn hover(ui: &mut Ui, hits: Vec<rune::Picked>, tx: &mut rune::Tx) {
         let first_key = match ui.pane {
             _ if ui.labs_open => "chips/chip-all",
             Pane::Output => "inset/output-content",
-            Pane::WhatsNew => "inset/whats-new-feed",
             Pane::History => "search-row/history-search",
             Pane::Meetings
                 if meetings::available(ui) && ui.meetings.view == meetings::View::Recordings =>

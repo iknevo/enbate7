@@ -1,7 +1,6 @@
 use crate::desktop::events::{
-    CommandOutcome, DictationPhase, EventReader, TranscriptPhase, VoiceEvent, VoiceState,
+    DictationPhase, EventReader, TranscriptPhase, VoiceEvent, VoiceState,
 };
-use crate::desktop::host::ListenerStatus;
 
 #[derive(Clone, Debug, Default, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct DesktopActivity {
@@ -34,7 +33,9 @@ impl DesktopActivity {
         }
     }
 
-    pub(crate) fn state_label(&self) -> Option<ListenerStatus> {
+    #[cfg(target_os = "linux")]
+    pub(crate) fn state_label(&self) -> Option<crate::desktop::host::ListenerStatus> {
+        use crate::desktop::host::ListenerStatus;
         self.state.map(|state| match state {
             VoiceState::Listening => ListenerStatus::Enabled,
             VoiceState::Sleeping => ListenerStatus::Sleeping,
@@ -127,135 +128,9 @@ pub(crate) fn failure_explanation(message: &str) -> String {
     }
 }
 
-/// One line describing `event` for the Activity pane.
-pub(crate) fn event_summary(event: &VoiceEvent) -> String {
-    match event {
-        VoiceEvent::SessionStarted { .. } => "Enbate7 session started".into(),
-        VoiceEvent::State { state, device, .. } => match state {
-            VoiceState::Sleeping => "Voice commands went to sleep".into(),
-            VoiceState::Listening => format!("Voice commands resumed on {device}"),
-            VoiceState::Dictating => format!("Dictation started on {device}"),
-            VoiceState::Transcribing => "Dictation is being transcribed".into(),
-            VoiceState::Stopping => "Enbate7 is stopping".into(),
-        },
-        VoiceEvent::Transcript {
-            phase,
-            latency_ms,
-            text,
-            ..
-        } => match phase {
-            TranscriptPhase::Started => "Speech recognition started".into(),
-            TranscriptPhase::Updated if text.is_empty() => "Heard speech so far".into(),
-            TranscriptPhase::Updated => format!("Heard \"{text}\" so far"),
-            TranscriptPhase::Completed if text.is_empty() => {
-                format!("Transcribed in {latency_ms} ms")
-            }
-            TranscriptPhase::Completed => format!("Heard \"{text}\" in {latency_ms} ms"),
-        },
-        VoiceEvent::Command {
-            heard,
-            command,
-            outcome,
-            ..
-        } => {
-            let command = command.as_deref().unwrap_or("an unmatched command");
-            let heard = if heard.is_empty() { "speech" } else { heard };
-            match outcome {
-                CommandOutcome::Ignored => format!("Ignored \"{heard}\""),
-                CommandOutcome::Woke => format!("\"{heard}\" woke Enbate7"),
-                CommandOutcome::Slept => format!("\"{heard}\" put voice commands to sleep"),
-                CommandOutcome::Submitted => format!("Sent {command} for \"{heard}\""),
-                CommandOutcome::Executed => format!("Ran {command} for \"{heard}\""),
-                CommandOutcome::Failed(error) => format!("Could not run {command}: {error}"),
-            }
-        }
-        VoiceEvent::Dictation {
-            phase,
-            text,
-            processing,
-            reason,
-            ..
-        } => {
-            let description = match phase {
-                DictationPhase::Started => "Dictation started".into(),
-                DictationPhase::Discarded
-                    if reason.as_deref()
-                        == Some(crate::desktop::events::VOICE_PROMPT_NOTHING_REASON) =>
-                {
-                    crate::desktop::i18n::tr("The voice prompt asked for nothing").to_owned()
-                }
-                DictationPhase::Discarded => "A brief dictation was discarded".into(),
-                DictationPhase::Cancelled => "Dictation was cancelled".into(),
-                DictationPhase::Transcribing => "Dictation is being transcribed".into(),
-                DictationPhase::Pasted => text_or("Dictation paste sent", text),
-                DictationPhase::Copied => text_or("Dictation copied to the clipboard", text),
-                DictationPhase::Printed => text_or("Dictation was printed", text),
-                DictationPhase::Edited => text_or("Selected text was edited", text),
-                DictationPhase::VoiceAction => text_or("Voice Action completed", text),
-                DictationPhase::Logged => text_or("Journal entry was saved", text),
-                DictationPhase::Repasted => text_or("The last dictation was pasted again", text),
-                DictationPhase::MeetingPasted => text_or("New meeting transcript was pasted", text),
-                DictationPhase::Failed(error) => format!("Dictation failed: {error}"),
-            };
-            processing
-                .as_ref()
-                .map_or(description.clone(), |processing| {
-                    processing.fallback.as_ref().map_or_else(
-                        || {
-                            format!(
-                                "{description} · {} profile · {} ms",
-                                processing.profile, processing.latency_ms
-                            )
-                        },
-                        |error| {
-                            format!(
-                                "{description} · {} profile fell back to raw after {} ms: {}",
-                                processing.profile, processing.latency_ms, error
-                            )
-                        },
-                    )
-                })
-        }
-        VoiceEvent::Context { application, .. } => match application {
-            Some(application) => format!("Context changed to {application}"),
-            None => "Foreground context became unavailable".into(),
-        },
-        VoiceEvent::ApiServerStarted { port, .. } => {
-            format!("Local API started on port {port}")
-        }
-        VoiceEvent::ApiServerStopped { .. } => "Local API stopped".into(),
-        VoiceEvent::ApiAuthFailed { method, path, .. } => {
-            format!("Rejected unauthenticated {method} {path}")
-        }
-    }
-}
-
-fn text_or(prefix: &str, text: &str) -> String {
-    if text.is_empty() {
-        prefix.into()
-    } else {
-        format!("{prefix}: \"{text}\"")
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_voice_prompt_nothing_discard_says_so() {
-        let event = VoiceEvent::Dictation {
-            timestamp_ms: 1,
-            phase: DictationPhase::Discarded,
-            text: String::new(),
-            processing: None,
-            reason: Some(crate::desktop::events::VOICE_PROMPT_NOTHING_REASON.into()),
-        };
-        assert_eq!(
-            event_summary(&event),
-            crate::desktop::i18n::tr("The voice prompt asked for nothing")
-        );
-    }
 
     #[test]
     fn projects_latest_state_and_device() {

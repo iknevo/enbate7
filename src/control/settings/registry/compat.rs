@@ -30,10 +30,6 @@ pub const RETIRED: &[(&str, &str)] = &[
     ("labs.sidebar_search", "labs.new_settings_window true"),
     ("labs.settings_rows", "labs.new_settings_window"),
     ("labs.settings_rows_icons", "labs.new_settings_window_icons"),
-    (
-        "labs.settings_rows_agents_done",
-        "labs.new_settings_window_agents_done",
-    ),
 ];
 
 /// Settings that act only where Enbate7 has a capability (by its

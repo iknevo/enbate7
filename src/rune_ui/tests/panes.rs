@@ -1627,7 +1627,6 @@ fn release_notes_link_shows_only_for_a_published_build() {
     rt.state.build_preview = Some(BuildKind::Release);
     refresh(&mut rt);
     assert!(rt.find("release-notes").is_some());
-    assert!(rt.find("nav-whats-new").is_some());
 
     for (kind, name) in [
         (
@@ -2930,23 +2929,6 @@ fn try_it_records_and_plays_through_the_host() {
 }
 
 #[test]
-fn hud_lab_and_activity_stay_out_of_the_window_sidebar() {
-    let mut rt = runtime("mac-settings", true, PANE_SIZE);
-    rt.state.platform.developer = true;
-    refresh(&mut rt);
-    tap(&mut rt, "nav-labs");
-    assert!(rt.find("nav-hud-lab").is_none());
-    assert!(rt.find("nav-activity").is_none());
-    assert!(
-        rt.find("nav-voice-filter").is_some(),
-        "Hex Microphone is on"
-    );
-    let rt = runtime("mac-hud-lab", true, PANE_SIZE);
-    assert!(rt.find("nav-hud-lab").is_none());
-    assert!(rt.find("nav-activity").is_none());
-}
-
-#[test]
 fn voice_filter_shows_only_while_its_labs_toggle_is_on() {
     let mut rt = runtime("mac-settings", true, PANE_SIZE);
     rt.state.settings.experimental.hex_microphone = false;
@@ -2963,60 +2945,6 @@ fn voice_filter_shows_only_while_its_labs_toggle_is_on() {
 }
 
 #[test]
-fn hud_lab_tunes_dot_scope() {
-    let mut rt = runtime("mac-hud-lab", true, PANE_SIZE);
-    assert!(rt.find("dot-glow").is_some());
-    rt.state.platform.hud.tuning = crate::rune_hud::dot_scope::Tuning {
-        glow: 2.0,
-        ..Default::default()
-    };
-    refresh(&mut rt);
-    tap(&mut rt, "hud-demo/segment2");
-    let Some(PlatformRequest::ConfigureHud(lab)) = asked(&rt).last().cloned() else {
-        panic!("{:?}", asked(&rt));
-    };
-    assert_eq!(lab.tuning.glow, 2.0);
-    assert_eq!(lab.demo, platform::HudDemo::Processing);
-    tap(&mut rt, "dot-scope-copy");
-    assert!(
-        rt.copy_request
-            .as_deref()
-            .is_some_and(|json| json.contains("\"glow\": 2.0"))
-    );
-    assert!(rt.state.hud_copied);
-    tap(&mut rt, "dot-scope-save");
-    assert!(matches!(
-        asked(&rt).last(),
-        Some(PlatformRequest::SaveDotScope(tuning)) if tuning.glow == 2.0
-    ));
-    assert!(rt.state.hud_saved);
-    tap(&mut rt, "dot-scope-reset");
-    assert_eq!(
-        rt.state.platform.hud.tuning,
-        crate::rune_hud::dot_scope::Tuning::default()
-    );
-    assert!(!rt.state.hud_saved);
-}
-
-#[test]
-fn hud_lab_picks_dot_scope_processing_placement_and_level() {
-    use crate::rune_hud::dot_scope::{Placement, Processing};
-    let mut rt = runtime("mac-hud-lab", true, PANE_SIZE);
-    tap(&mut rt, "dot-processing/segments/segment2");
-    tap(&mut rt, "dot-placement/segments/segment2");
-    tap(&mut rt, "dot-auto-level");
-    tap(&mut rt, "dot-pretend-notch");
-    let Some(PlatformRequest::TuneHud(lab)) = asked(&rt).last().cloned() else {
-        panic!("{:?}", asked(&rt));
-    };
-    let tuning = lab.tuning;
-    assert_eq!(tuning.processing, Processing::Pulse);
-    assert_eq!(tuning.placement, Placement::Notch);
-    assert!(!tuning.auto_level && tuning.pretend_notch);
-    assert!(rt.find("dot-noise-floor").is_some());
-}
-
-#[test]
 fn labs_lists_every_toggle_off_by_default() {
     let mut rt = runtime("mac-production", true, (980.0, 2600.0));
     rt.state.settings.experimental.hex_microphone = false;
@@ -3027,13 +2955,7 @@ fn labs_lists_every_toggle_off_by_default() {
         rt.find("nav-meetings").is_some(),
         "Meetings left the sidebar"
     );
-    for hidden in [
-        "nav-annotate",
-        "nav-capture",
-        "nav-voice-filter",
-        "nav-hud-lab",
-        "nav-activity",
-    ] {
+    for hidden in ["nav-annotate", "nav-capture", "nav-voice-filter"] {
         assert!(rt.find(hidden).is_none(), "the sidebar showed {hidden}");
     }
     open_labs(&mut rt);
@@ -4135,17 +4057,6 @@ fn run_setup_again_opens_the_first_run_on_linux_and_windows() {
 }
 
 #[test]
-fn activity_lists_events_and_shows_the_raw_one() {
-    let mut rt = runtime("mac-activity", true, PANE_SIZE);
-    assert!(texts(&rt).iter().any(|t| t == "Context changed to Slack"));
-    tap(&mut rt, "activity-event4");
-    assert_eq!(rt.state.activity.selected, Some(4));
-    let raw = element(&rt, "raw").text.unwrap();
-    let event: serde_json::Value = serde_json::from_str(&raw).expect("the event stays valid JSON");
-    assert_eq!(event["application"], "Slack");
-}
-
-#[test]
 fn modifier_only_shortcuts_choose_their_side() {
     use crate::app_settings::ModifierSide;
     let mut rt = runtime("mac-settings-sides", true, (980.0, 2400.0));
@@ -4225,13 +4136,11 @@ fn experiment_goldens() {
     let _goldens = Goldens::collect();
     for dark in [true, false] {
         check_golden("mac-voice-filter", dark, PANE_SIZE);
-        check_golden("mac-hud-lab", dark, PANE_SIZE);
     }
     check_golden("voice-filter-unavailable", true, PANE_SIZE);
     check_golden("voice-filter", false, PANE_SIZE);
     check_golden("mac-voice-filter-muted", true, PANE_SIZE);
     check_golden("mac-voice-filter-driver-missing", false, PANE_SIZE);
-    check_golden("mac-activity", false, PANE_SIZE);
     check_golden("mac-settings-sides", true, PANE_SIZE);
     check_golden("mac-local-build", true, PANE_SIZE);
 }

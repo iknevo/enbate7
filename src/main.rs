@@ -18,10 +18,6 @@ mod accessibility {
     pub(crate) mod tree;
     pub(crate) mod uia;
 }
-/// The Annotate pane's Agents section: the hex-annotate skill in coding
-/// agents' folders and hex on PATH (`capture.agents`).
-#[cfg(hex_capture)]
-mod agent_install;
 mod app_paths;
 #[cfg_attr(any(target_os = "linux", target_os = "windows"), allow(dead_code))]
 mod app_settings;
@@ -525,8 +521,8 @@ mod tests {
         use crate::control::developer_control::DeveloperPane;
 
         for (pane, expected) in [
-            ("hud-lab", DeveloperPane::HudLab),
             ("history", DeveloperPane::History),
+            ("replacements", DeveloperPane::Modes),
         ] {
             let cli = Cli::try_parse_from(["hex", "dev", "show", pane]).unwrap();
             let Some(Command::Dev {
@@ -537,7 +533,7 @@ mod tests {
             };
             assert_eq!(pane, expected);
         }
-        assert!(Cli::try_parse_from(["hex", "dev", "show", "hudlab"]).is_err());
+        assert!(Cli::try_parse_from(["hex", "dev", "show", "hud-lab"]).is_err());
         assert!(Cli::try_parse_from(["hex", "dev", "hud", "recording"]).is_ok());
     }
 

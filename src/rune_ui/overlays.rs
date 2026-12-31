@@ -12,8 +12,6 @@ pub(crate) enum Modal {
     HistoryStats,
     /// History's Fix a word (Enbate7).
     FixWord,
-    /// General's Agent setup, from the Control with an agent card.
-    AgentSetup,
     #[cfg(hex_capture)]
     RoutingRules,
 }

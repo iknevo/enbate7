@@ -257,15 +257,12 @@ impl ClassicModel {
     }
 
     pub(crate) fn handle(&mut self, event: &DictationIndicatorEvent, now: Instant, reduce: bool) {
-        match event {
-            DictationIndicatorEvent::Holding(_) | DictationIndicatorEvent::ConfigureDotScope(_) => {
-                return;
-            }
-            _ => {}
+        if matches!(event, DictationIndicatorEvent::Holding(_)) {
+            return;
         }
         self.active = true;
         match event {
-            DictationIndicatorEvent::Holding(_) | DictationIndicatorEvent::ConfigureDotScope(_) => {
+            DictationIndicatorEvent::Holding(_) => {
                 unreachable!()
             }
             DictationIndicatorEvent::Reset => {

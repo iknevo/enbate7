@@ -3,8 +3,8 @@
 //! Ported from the t422 prototype (look A), itself a port of the OpenCode iOS
 //! dot scope (`DotScopeSimulation.swift`).
 //!
-//! [`Tuning`] is what HUD Lab edits; it is saved as `dot-scope.json` in Enbate7's
-//! Application Support folder. [`Scope`] steps the simulation at a fixed
+//! [`Tuning`] is how it looks; a `dot-scope.json` in Enbate7's Application
+//! Support folder changes it. [`Scope`] steps the simulation at a fixed
 //! 240 Hz, so any frame rate draws the same picture, and yields one
 //! brightness pair per dot for `rune_hud.wgsl` to draw.
 
@@ -110,18 +110,6 @@ pub enum Processing {
     Pulse,
 }
 
-impl Processing {
-    pub const ALL: [Self; 3] = [Self::Sweep, Self::Flow, Self::Pulse];
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Sweep => "Sweep",
-            Self::Flow => "Flow",
-            Self::Pulse => "Pulse",
-        }
-    }
-}
-
 /// Where the HUD sits on the screen with the pointer.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -136,18 +124,6 @@ pub enum Placement {
     /// A black island that grows out of the notch; in the menu bar on a
     /// screen without one.
     Notch,
-}
-
-impl Placement {
-    pub const ALL: [Self; 3] = [Self::Below, Self::MenuBar, Self::Notch];
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Below => "Below the menu bar",
-            Self::MenuBar => "In the menu bar",
-            Self::Notch => "From the notch",
-        }
-    }
 }
 
 impl Default for Tuning {
@@ -187,92 +163,62 @@ impl Default for Tuning {
     }
 }
 
-/// One tunable parameter: its range and how HUD Lab labels it.
+/// One tunable parameter: its range.
 #[derive(Clone, Copy, Debug)]
 pub struct Knob {
+    /// What tests find it by.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub key: &'static str,
-    pub label: &'static str,
     pub min: f32,
     pub max: f32,
     pub whole: bool,
-    pub unit: &'static str,
     index: usize,
 }
 
-const fn knob(
-    index: usize,
-    key: &'static str,
-    label: &'static str,
-    min: f32,
-    max: f32,
-    unit: &'static str,
-) -> Knob {
+const fn knob(index: usize, key: &'static str, min: f32, max: f32) -> Knob {
     Knob {
         key,
-        label,
         min,
         max,
         whole: false,
-        unit,
         index,
     }
 }
 
-const fn whole(index: usize, key: &'static str, label: &'static str, min: f32, max: f32) -> Knob {
+const fn whole(index: usize, key: &'static str, min: f32, max: f32) -> Knob {
     Knob {
         whole: true,
-        ..knob(index, key, label, min, max, "")
+        ..knob(index, key, min, max)
     }
 }
 
 pub const KNOBS: [Knob; 26] = [
-    whole(0, "dot-columns", "Columns", 11.0, MAX_COLUMNS as f32),
-    whole(1, "dot-rows", "Rows", 3.0, MAX_ROWS as f32),
-    knob(2, "dot-spacing", "Dot spacing", 1.6, 4.0, " pt"),
-    knob(3, "dot-width", "Recording width", 40.0, 280.0, " pt"),
-    knob(
-        4,
-        "dot-processing-width",
-        "Processing width",
-        26.0,
-        280.0,
-        " pt",
-    ),
-    knob(5, "dot-height", "Height", 14.0, 40.0, " pt"),
-    knob(6, "dot-braid-speed", "Braid speed", 0.0, 3.0, "x"),
-    knob(7, "dot-helix", "Helix turns", 0.0, 4.0, ""),
-    knob(8, "dot-gain", "Input gain", 0.25, 3.0, "x"),
-    knob(9, "dot-response", "Amplitude response", 1.0, 16.0, " Hz"),
-    knob(10, "dot-release", "Smoothing", 0.03, 0.6, " s"),
-    knob(11, "dot-history", "History speed", 40.0, 400.0, " pt/s"),
-    knob(12, "dot-phosphor", "Phosphor tail", 0.05, 1.5, " s"),
-    knob(13, "dot-glow", "Glow", 0.0, 3.0, "x"),
-    knob(14, "dot-saturation", "Colour", 0.0, 2.5, "x"),
-    knob(15, "dot-shimmer-pass", "Shimmer pass", 0.2, 1.5, " s"),
-    knob(16, "dot-shimmer", "Shimmer brightness", 0.0, 2.5, "x"),
-    knob(17, "dot-transition", "Transition", 0.1, 0.8, " s"),
-    knob(18, "dot-bounce", "Bounce", 0.0, 0.6, ""),
-    knob(
-        19,
-        "dot-auto-release",
-        "Auto-level release",
-        0.5,
-        10.0,
-        " s",
-    ),
-    knob(20, "dot-noise-floor", "Noise floor", -80.0, -30.0, " dB"),
-    knob(
-        21,
-        "dot-island-spread",
-        "Island past the notch",
-        0.0,
-        60.0,
-        " pt",
-    ),
-    knob(22, "glass-tint", "Glass tint", 0.0, 1.0, ""),
-    knob(23, "glass-rim", "Rim brightness", 0.0, 1.0, ""),
-    knob(24, "glass-glint", "Top specular glint", 0.0, 1.0, ""),
-    knob(25, "glass-shadow", "Shadow", 0.0, 1.0, ""),
+    whole(0, "dot-columns", 11.0, MAX_COLUMNS as f32),
+    whole(1, "dot-rows", 3.0, MAX_ROWS as f32),
+    knob(2, "dot-spacing", 1.6, 4.0),
+    knob(3, "dot-width", 40.0, 280.0),
+    knob(4, "dot-processing-width", 26.0, 280.0),
+    knob(5, "dot-height", 14.0, 40.0),
+    knob(6, "dot-braid-speed", 0.0, 3.0),
+    knob(7, "dot-helix", 0.0, 4.0),
+    knob(8, "dot-gain", 0.25, 3.0),
+    knob(9, "dot-response", 1.0, 16.0),
+    knob(10, "dot-release", 0.03, 0.6),
+    knob(11, "dot-history", 40.0, 400.0),
+    knob(12, "dot-phosphor", 0.05, 1.5),
+    knob(13, "dot-glow", 0.0, 3.0),
+    knob(14, "dot-saturation", 0.0, 2.5),
+    knob(15, "dot-shimmer-pass", 0.2, 1.5),
+    knob(16, "dot-shimmer", 0.0, 2.5),
+    knob(17, "dot-transition", 0.1, 0.8),
+    knob(18, "dot-bounce", 0.0, 0.6),
+    knob(19, "dot-auto-release", 0.5, 10.0),
+    knob(20, "dot-noise-floor", -80.0, -30.0),
+    knob(21, "dot-island-spread", 0.0, 60.0),
+    knob(22, "glass-tint", 0.0, 1.0),
+    knob(23, "glass-rim", 0.0, 1.0),
+    knob(24, "glass-glint", 0.0, 1.0),
+    knob(25, "glass-shadow", 0.0, 1.0),
 ];
 
 impl Knob {
@@ -284,29 +230,6 @@ impl Knob {
     pub fn set(&self, tuning: &mut Tuning, value: f32) {
         let value = value.clamp(self.min, self.max);
         *tuning.slot(self.index) = if self.whole { value.round() } else { value };
-    }
-
-    /// The value as a 0–1 slider position.
-    pub fn fraction(&self, tuning: &Tuning) -> f32 {
-        ((self.get(tuning) - self.min) / (self.max - self.min)).clamp(0.0, 1.0)
-    }
-
-    pub fn set_fraction(&self, tuning: &mut Tuning, fraction: f32) {
-        self.set(
-            tuning,
-            self.min + fraction.clamp(0.0, 1.0) * (self.max - self.min),
-        );
-    }
-
-    pub fn display(&self, tuning: &Tuning) -> String {
-        let value = self.get(tuning);
-        if self.whole {
-            format!("{value:.0}")
-        } else if self.max - self.min >= 40.0 {
-            format!("{value:.0}{}", self.unit)
-        } else {
-            format!("{value:.2}{}", self.unit)
-        }
     }
 }
 
@@ -365,10 +288,6 @@ impl Tuning {
         self
     }
 
-    pub fn json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_default()
-    }
-
     fn file() -> color_eyre::Result<PathBuf> {
         Ok(crate::app_paths::support_dir()?.join("dot-scope.json"))
     }
@@ -389,29 +308,15 @@ impl Tuning {
             Err(_) => Self::default(),
         }
     }
-
-    /// Saves the tuning atomically so a crash never leaves half a file.
-    pub fn save(&self) -> color_eyre::Result<()> {
-        let path = Self::file()?;
-        crate::durable::write(&path, (self.json() + "\n").as_bytes())?;
-        Ok(())
-    }
 }
 
 static LAB: std::sync::Mutex<Option<Tuning>> = std::sync::Mutex::new(None);
 
-/// The tuning the HUD shows now: HUD Lab's latest, else the saved one.
-/// The playground's HUD stories start from it and change it, so HUD Lab
-/// and the stories edit one tuning.
+/// The tuning the HUD shows: the saved one, read once.
 pub fn lab() -> Tuning {
     *LAB.lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .get_or_insert_with(Tuning::load)
-}
-
-pub fn set_lab(tuning: Tuning) {
-    *LAB.lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(tuning);
 }
 
 /// A meter's RMS as dBFS.
@@ -514,7 +419,7 @@ mod tests {
             glow: 2.0,
             ..Tuning::default()
         };
-        let back: Tuning = serde_json::from_str(&tuning.json()).unwrap();
+        let back: Tuning = serde_json::from_str(&serde_json::to_string(&tuning).unwrap()).unwrap();
         assert_eq!(back, tuning);
         let partial: Tuning = serde_json::from_str(r#"{"rows": 11}"#).unwrap();
         assert_eq!(partial.rows, 11.0);
@@ -543,17 +448,11 @@ mod tests {
     }
 
     #[test]
-    fn knobs_round_trip_through_slider_fractions() {
+    fn every_knob_sets_its_own_value() {
         let mut tuning = Tuning::default();
         for knob in &KNOBS {
-            knob.set_fraction(&mut tuning, 0.5);
-            let back = knob.fraction(&tuning);
-            let tolerance = if knob.whole {
-                0.5 / (knob.max - knob.min)
-            } else {
-                1e-4
-            };
-            assert!((back - 0.5).abs() <= tolerance + 1e-4, "{}", knob.key);
+            knob.set(&mut tuning, knob.max + 1.0);
+            assert_eq!(knob.get(&tuning), knob.max, "{}", knob.key);
         }
         let mut keys: Vec<_> = KNOBS.iter().map(|knob| knob.key).collect();
         keys.dedup();
@@ -637,6 +536,10 @@ mod tests {
             placement: Placement::MenuBar,
             ..Tuning::default()
         };
-        assert!(bar.json().contains("\"placement\": \"menu-bar\""));
+        assert!(
+            serde_json::to_string(&bar)
+                .unwrap()
+                .contains("\"placement\":\"menu-bar\"")
+        );
     }
 }

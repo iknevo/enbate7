@@ -86,7 +86,7 @@ hex
 │   ├── list [--limit N]           the newest captures in the captures folder
 │   ├── show <capture>             one capture's words, files, and where it went
 │   ├── send <capture> [--to <session>] [--always]  send it to an OpenCode session
-│   ├── route <capture> [--ask-jev]  what routing sees and decides; sends nothing
+│   ├── route <capture>            what routing sees and decides; sends nothing
 │   └── inspect|zoom|frames|skill  Labs: read a capture for a coding agent (off by default)
 ├── screenshot [--pick]           Labs (macOS): capture the display under the pointer using After capture actions; print the saved path or confirm capture if no file was exported. --pick opens the picker, where the timer can be armed for one shot
 ├── labs [on|off <feature>]       list Labs features or turn one on/off; edits settings.json
@@ -396,8 +396,8 @@ capsule's Undo follows it. Without `--to` it goes where the capture's route
 newest capture only, also saves a rule sending its site or app there, as the
 capsule's ⇧⏎ does. Its reply says what became of it (`Sent to …`,
 `Queued for …` when OpenCode didn't answer, which Enbate7 retries). `route` is
-what routing sees and decides (`--explain` is accepted); `--ask-jev` asks Jev
-again, one network call. An unknown capture is refused with `not-found`.
+what routing sees and decides (`--explain` is accepted). Enbate7 only copies
+annotations, so it refuses `--ask-jev`, which would send the words to Jev. An unknown capture is refused with `not-found`.
 
 `inspect`, `zoom`, `frames`, and `skill` are Labs › Agent tools for captures
 (`labs.annotate_agent_tools`, off by default; `enbate7 labs on
@@ -421,9 +421,7 @@ frames a call, and prints each path. With `--json`, `zoom` prints one object
 (`path`, `from_ms`, `to_ms`, `cells` of `index`/`time_ms`/`time`, `said`, and
 `mark` as `inspect --marks --json` gives it or `null`) and `frames` prints
 `from_ms`, `to_ms`, `fps`, and `paths`; without it the text is unchanged. `skill` prints the
-[`hex-annotate`](../skills/hex-annotate/SKILL.md) skill this Enbate7 ships: the
-same guide the Annotate pane's Agents section writes into a coding agent's
-folder while Labs › Install agent skill from Annotate is on.
+[`hex-annotate`](../skills/hex-annotate/SKILL.md) skill this Enbate7 ships.
 
 A CLI-started meeting is the same recording the menu bar starts: the menu-bar
 state, the recording capsule, and Stop & Transcribe all apply to it.
@@ -980,7 +978,9 @@ support this lab.
   ("Switch to Stable 2.3.1" in the window); Enbate7 installs it only once you
   confirm there. Versions are never compared.
 - **Labs › Remote dictation** (`labs.remote_dictation`, CLI
-  `remote-dictation`) gates the Remote dictation row and remote routing
+  `remote-dictation`) is left out of Enbate7, which never sends audio off the
+  computer: `enbate7 labs on` refuses it and a saved setting does nothing. In
+  the app this was forked from it gates the Remote dictation row and remote routing
   (`remote_transcription.*` keys remain ordinary settings that can be read
   and written with the lab off). Local speech (`transcription`) and remote
   dictation coexist: General always shows the local Speech model and language

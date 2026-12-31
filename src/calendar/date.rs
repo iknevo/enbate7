@@ -8,6 +8,7 @@ pub(crate) struct LocalDate {
 
 impl LocalDate {
     /// A lab or release's YYYYMMDD date is already a day, not a UTC instant.
+    #[cfg(test)]
     pub fn from_ymd(ymd: u32) -> Self {
         Self {
             year: (ymd / 10000).into(),

@@ -707,15 +707,10 @@ fn decode(data: &[u8]) -> (AppSettings, bool) {
 /// Old key names a field still reads through `#[serde(alias)]`, as
 /// (object, old key, current key). serde rejects an object holding both as a
 /// duplicate field, so the old key is dropped when the current one is there.
-const SHADOWED_ALIASES: [(&str, &str, &str); 5] = [
+const SHADOWED_ALIASES: [(&str, &str, &str); 4] = [
     ("/labs", "cohere_spellings", "vocabulary_spellings"),
     ("/labs", "settings_rows", "new_settings_window"),
     ("/labs", "settings_rows_icons", "new_settings_window_icons"),
-    (
-        "/labs",
-        "settings_rows_agents_done",
-        "new_settings_window_agents_done",
-    ),
     ("/meetings", "never_offer", "providers"),
 ];
 

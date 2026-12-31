@@ -11,8 +11,6 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU8, Ordering};
 use strings::TRANSLATIONS;
 
-mod agent_card;
-mod agents;
 mod airpods_direct;
 mod airpods_stereo;
 mod backup_microphone;
@@ -420,8 +418,6 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         style::TRANSLATIONS,
         signature::TRANSLATIONS,
         clipboard_phrase::TRANSLATIONS,
-        agents::TRANSLATIONS,
-        agent_card::TRANSLATIONS,
         failures::TRANSLATIONS,
         onboarding::TRANSLATIONS,
         menu::TRANSLATIONS,
@@ -808,10 +804,6 @@ mod tests {
         include_str!("opencode_catalog.rs"),
         include_str!("../recognition.rs"),
         include_str!("../rune_ui.rs"),
-        include_str!("../rune_ui/activity.rs"),
-        include_str!("../rune_ui/agent_card.rs"),
-        include_str!("../rune_ui/agent_card/sheet.rs"),
-        include_str!("../rune_ui/agent_card/tutorial.rs"),
         include_str!("../rune_ui/drop_transcribe.rs"),
         include_str!("../rune_ui/meetings/again.rs"),
         include_str!("../rune_ui/explainer.rs"),
@@ -829,8 +821,8 @@ mod tests {
         include_str!("../rune_ui/history.rs"),
         include_str!("../rune_ui/history/heatmap.rs"),
         include_str!("../rune_ui/history/stats.rs"),
+        include_str!("../rune_ui/history/versions.rs"),
         include_str!("../rune_ui/history/selection.rs"),
-        include_str!("../rune_ui/hud_lab.rs"),
         include_str!("../rune_ui/labs.rs"),
         include_str!("../rune_ui/labs/group.rs"),
         include_str!("../rune_ui/labs/clipboard_phrase.rs"),

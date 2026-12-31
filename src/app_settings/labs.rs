@@ -486,10 +486,6 @@ pub struct LabsSettings {
     /// Labs › New settings window: which rows lead with an icon.
     #[serde(alias = "settings_rows_icons")]
     pub new_settings_window_icons: SettingsRowsIcons,
-    /// Labs › New settings window: the agent setup on General is finished
-    /// (a prompt was copied), so its steps fold away.
-    #[serde(alias = "settings_rows_agents_done")]
-    pub new_settings_window_agents_done: bool,
     /// Labs › Translate: hold `translate_hotkey` to translate a dictation
     /// into `translate_target` (macOS, with Translate available).
     pub translate: bool,
@@ -515,10 +511,6 @@ pub struct LabsSettings {
     /// `enbate7 annotate inspect`, `zoom`, `frames`, and `skill` read a capture
     /// bundle for a coding agent (Labs › Agent tools for captures).
     pub annotate_agent_tools: bool,
-    /// The Annotate pane's Agents section writes the hex-annotate skill into
-    /// coding agents' own folders and, on macOS, links `hex` onto PATH
-    /// (Labs › Install agent skill from Annotate).
-    pub annotate_agent_install: bool,
     /// Pressing the Annotate shortcut while a finished capsule shows Paste,
     /// with no list open, pastes as clicking Paste does (macOS and Windows;
     /// Labs › Shortcut pastes a capture).
@@ -879,7 +871,6 @@ impl Default for LabsSettings {
             only_my_languages: false,
             new_settings_window: false,
             new_settings_window_icons: SettingsRowsIcons::None,
-            new_settings_window_agents_done: false,
             translate: false,
             local_ocr: false,
             keyboard_shortcuts: false,
@@ -887,7 +878,6 @@ impl Default for LabsSettings {
             auto_languages: Vec::new(),
             remote_dictation: false,
             annotate_agent_tools: false,
-            annotate_agent_install: false,
             annotate_shortcut_pastes: false,
             annotate_last_session: false,
             annotate_repeat_send: false,

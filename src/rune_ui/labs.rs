@@ -551,28 +551,11 @@ fn sends_annotations(lab: &Lab) -> bool {
         lab,
         Lab::Feature(
             Feature::AnnotateAgentTools
-                | Feature::AnnotateAgentInstall
                 | Feature::AnnotateLastSession
                 | Feature::AnnotateRepeatSend
                 | Feature::AnnotateArrowSuggestions
         )
     )
-}
-
-/// Every lab this build offers anyone: its audience is everyone, it shows on
-/// this OS, and nothing locks it, each with the icon its card draws. What's
-/// new lists its newest entries from this.
-pub(super) fn offered_labs(ui: &Ui) -> Vec<(Feature, &'static Icon)> {
-    shown(ui)
-        .into_iter()
-        .filter(|row| !row.locked)
-        .filter_map(|row| match row.lab {
-            Lab::Feature(feature) if feature.audience() == crate::labs::Audience::Everyone => {
-                Some((feature, row.icon))
-            }
-            _ => None,
-        })
-        .collect()
 }
 
 /// Search only the cards the current store can reveal. This also covers
@@ -1101,7 +1084,6 @@ fn rows(ui: &Ui) -> Vec<Row> {
         // check, so `row` locks them under DisableAnnotate automatically.
         rows.push(row(Feature::CopyCaptureZip, Some(&FOLDER)));
         rows.push(row(Feature::AnnotateAgentTools, Some(&TERMINAL)));
-        rows.push(row(Feature::AnnotateAgentInstall, Some(&TERMINAL)));
         rows.push(row(
             Feature::AnnotateLastSession,
             Some(&super::sidebar::SCRAWL_ICON),

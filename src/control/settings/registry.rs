@@ -523,12 +523,6 @@ pub(super) const KEYS: &[Key] = &[
          Transcription, App and Agents) or none",
     ),
     key(
-        "labs.new_settings_window_agents_done",
-        Kind::Bool,
-        "Labs: New settings window's agent setup on General is finished, so its steps fold \
-         away",
-    ),
-    key(
         "labs.only_my_languages",
         Kind::Bool,
         "Labs: with Language on Auto, a dictation is transcribed only in the languages \
@@ -934,11 +928,6 @@ pub(super) const KEYS: &[Key] = &[
         "labs.annotate_agent_tools",
         Kind::Bool,
         "Labs: enbate7 annotate inspect, zoom, frames, and skill read a capture bundle in the CLI process, for a coding agent (macOS, Linux, Windows)",
-    ),
-    key(
-        "labs.annotate_agent_install",
-        Kind::Bool,
-        "Labs: Annotate gains an Agents section that writes the hex-annotate skill into Claude Code, Codex, OpenCode, or Pi, copies the npx skills add command, and on macOS links hex onto PATH without replacing another program's hex (macOS, Linux, Windows)",
     ),
     key(
         "labs.annotate_last_session",

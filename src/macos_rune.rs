@@ -145,7 +145,6 @@ pub(crate) struct RuntimeHandle {
     meeting_requests: SyncSender<MeetingRequest>,
     recognition_controls: SyncSender<RecognitionControl>,
     history: Option<crate::history::History>,
-    indicator: crate::dictation::indicator::DictationIndicatorSender,
 }
 
 impl RuntimeHandle {
@@ -156,11 +155,6 @@ impl RuntimeHandle {
 
     pub(crate) fn history(&self) -> Option<crate::history::History> {
         self.history.clone()
-    }
-
-    /// The dictation HUD, for HUD Lab.
-    pub(crate) fn indicator(&self, event: DictationIndicatorEvent) {
-        self.indicator.send(event);
     }
 
     pub(crate) fn send(&self, request: Request) -> Result<()> {
@@ -318,9 +312,6 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
     crate::keyboard::initialize_layout()?;
     crate::updater::finish_on_launch();
     let _ = UPDATER.set(crate::updater::Updater::start());
-    // An Enbate7.app nobody has linked puts `hex` on PATH for agents, on a thread
-    // of its own; any other launch leaves PATH alone.
-    crate::agent_install::cli::auto_install_for_app_bundle();
     // Never a silent launch failure: invalid settings start with defaults
     // and the window says why (#744).
     let launch = AppSettings::load_for_launch();
@@ -460,7 +451,6 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
         meeting_requests: meeting_requests.clone(),
         recognition_controls: recognition_controls.clone(),
         history: history.clone(),
-        indicator: indicator.clone(),
     };
     RUNTIME
         .set(handle.clone())

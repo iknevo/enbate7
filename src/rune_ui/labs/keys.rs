@@ -80,7 +80,6 @@ pub(super) fn row_key(lab: super::Lab) -> &'static str {
         Feature::AnnotateReplay => "lab-annotate-replay",
         Feature::CopyCaptureZip => "lab-copy-capture-zip",
         Feature::AnnotateAgentTools => "lab-annotate-agent-tools",
-        Feature::AnnotateAgentInstall => "lab-annotate-agent-install",
         Feature::AnnotateShortcutPastes => "lab-annotate-shortcut-pastes",
         Feature::AnnotateLastSession => "lab-annotate-last-session",
         Feature::AnnotateRepeatSend => "lab-annotate-repeat-send",

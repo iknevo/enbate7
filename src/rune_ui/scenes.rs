@@ -551,10 +551,6 @@ pub(super) const SCENES: &[Scene] = &[
     ("mac-sidebar-search-german", |ui| {
         sidebar_search(ui, "german")
     }),
-    ("mac-whats-new", |ui| {
-        *ui = mac_fixture();
-        ui.pane = Pane::WhatsNew;
-    }),
     // Labs › New settings window: the same settings grouped by job.
     ("mac-settings-rows", settings_window),
     ("mac-shortcuts", |ui| lab_fixtures::shortcuts(ui, "")),
@@ -576,18 +572,6 @@ pub(super) const SCENES: &[Scene] = &[
         ui.settings.labs.new_settings_window = true;
         ui.settings.labs.new_settings_window_icons = crate::app_settings::SettingsRowsIcons::None;
         crate::labs::apply(&ui.settings.labs);
-    }),
-    // Labs › New settings window's agent setup, installed and then finished.
-    ("mac-settings-rows-agents-installed", |ui| {
-        *ui = mac_fixture();
-        ui.settings.labs.new_settings_window = true;
-        ui.agent_card = agent_card::AgentCard::fixture(agent_card::Fixture::Ready);
-    }),
-    ("mac-settings-rows-agents-done", |ui| {
-        *ui = mac_fixture();
-        ui.settings.labs.new_settings_window = true;
-        ui.settings.labs.new_settings_window_agents_done = true;
-        ui.agent_card = agent_card::AgentCard::fixture(agent_card::Fixture::Ready);
     }),
     ("mac-settings-rows-limited-icons", |ui| {
         *ui = mac_fixture();
@@ -727,53 +711,6 @@ pub(super) const SCENES: &[Scene] = &[
     ("mac-settings-vocabulary-empty", |ui| {
         *ui = mac_fixture();
         vocabulary::fixture(ui, false);
-    }),
-    // General's Control with an agent card once hex is linked and every
-    // agent found has the skill: the label line shows the status.
-    ("mac-settings-agents-ready", |ui| {
-        *ui = mac_fixture();
-        ui.agent_card = agent_card::AgentCard::fixture(agent_card::Fixture::Ready);
-    }),
-    // The lead prompt just copied.
-    ("mac-settings-agents-copied", |ui| {
-        *ui = mac_fixture();
-        ui.agent_card = agent_card::AgentCard::fixture_copied(
-            agent_card::Fixture::Ready,
-            agent_card::Copied::Prompt(agent_card::Prompt::Teach),
-        );
-    }),
-    // The Agent setup sheet with an agent in each state.
-    ("mac-settings-agent-setup", |ui| {
-        *ui = mac_fixture();
-        ui.agent_card = agent_card::AgentCard::fixture(agent_card::Fixture::Mixed);
-        agent_card::open(ui);
-    }),
-    // The sheet before anything is installed.
-    ("mac-settings-agent-setup-new", |ui| {
-        *ui = mac_fixture();
-        agent_card::open(ui);
-    }),
-    // The sheet with nothing left to do: the header says so.
-    ("mac-settings-agent-setup-ready", |ui| {
-        *ui = mac_fixture();
-        ui.agent_card = agent_card::AgentCard::fixture(agent_card::Fixture::Ready);
-        agent_card::open(ui);
-    }),
-    // Another program's hex in ~/.local/bin, which PATH doesn't name: the
-    // Command-line tool row says whose and where on its one line.
-    ("mac-settings-agent-setup-foreign", |ui| {
-        *ui = mac_fixture();
-        ui.agent_card = agent_card::AgentCard::fixture(agent_card::Fixture::Foreign);
-        agent_card::open(ui);
-    }),
-    // The sheet's MCP command just copied.
-    ("mac-settings-agent-setup-copied", |ui| {
-        *ui = mac_fixture();
-        ui.agent_card = agent_card::AgentCard::fixture_copied(
-            agent_card::Fixture::Ready,
-            agent_card::Copied::Mcp,
-        );
-        agent_card::open(ui);
     }),
     // Cohere ignores the list: the row and the sheet say so.
     ("vocabulary-unused", |ui| {
@@ -1107,14 +1044,6 @@ pub(super) const SCENES: &[Scene] = &[
             view.screen_needs_restart = true;
         })
     }),
-    // Labs › Install agent skill from Annotate: every agent state, the
-    // copyable skills command, and the Command-line tool.
-    #[cfg(hex_capture)]
-    ("mac-scrawl-agents", |ui| {
-        scrawl_fixture(ui, true, |_| {});
-        ui.settings.labs.annotate_agent_install = true;
-        ui.agents = scrawl::Agents::fixture();
-    }),
     ("mac-voice-filter", |ui| {
         *ui = mac_fixture();
         ui.pane = Pane::VoiceFilter;
@@ -1164,11 +1093,6 @@ pub(super) const SCENES: &[Scene] = &[
         }
         ui.settings.experimental.hex_microphone = true;
         ui.pane = Pane::VoiceFilter;
-    }),
-    ("mac-hud-lab", |ui| {
-        *ui = mac_fixture();
-        ui.platform.developer = true;
-        ui.pane = Pane::HudLab;
     }),
     ("mac-labs", labs_with_some_on),
     ("mac-labs-refined", refined_nav::labs),
@@ -1353,12 +1277,6 @@ pub(super) const SCENES: &[Scene] = &[
     ("mac-production", |ui| {
         *ui = mac_fixture();
         ui.settings.meetings.enabled = false;
-    }),
-    ("mac-activity", |ui| {
-        *ui = mac_fixture();
-        ui.platform.developer = true;
-        ui.activity = activity::ActivityPane::fixture();
-        ui.pane = Pane::Activity;
     }),
     // Toggle's cancel shortcut under the shortcut mode, on its default
     // (Escape), and on Wayland, where the desktop binds it.

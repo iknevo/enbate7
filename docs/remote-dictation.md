@@ -1,5 +1,10 @@
 # Remote Dictation
 
+Enbate7 never sends audio off the computer, so it leaves this out: `enbate7
+labs on remote-dictation` is refused, and a saved `labs.remote_dictation` does
+nothing. The rest of this page describes the code as the app Enbate7 was forked
+from uses it.
+
 Remote Dictation lives behind **Labs › Remote dictation**
 (`labs.remote_dictation`, CLI name `remote-dictation`, Models group, every OS,
 off by default). Local speech (`transcription`) and remote speech

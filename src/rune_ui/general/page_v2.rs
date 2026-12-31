@@ -166,10 +166,6 @@ pub(in crate::rune_ui) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
         let (group, index) = place(row_key(&row));
         groups[group].push((index, row));
     }
-    // The agent setup sits high, after Shortcut, until it's finished, then
-    // folds to the end like the other groups.
-    let agents_done = crate::rune_ui::agent_card::tutorial_done(ui);
-    let mut agents = (!ui.pared_down).then(|| crate::rune_ui::agent_card::rows_v2(ui, p));
     for (index, mut rows) in groups.into_iter().enumerate() {
         if rows.is_empty() {
             continue;
@@ -178,26 +174,18 @@ pub(in crate::rune_ui) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
         let key = GROUPS.get(index).map_or("more", |(key, _)| key);
         let rows: Vec<CardRow> = rows.into_iter().map(|(_, row)| row).collect();
         content = content.child(section(p, key, title(key), rows));
-        if !agents_done {
-            content = content.children(agents.take());
-        }
     }
-    content = content.children(agents);
     settings_body(p, "scroll", content)
 }
 
 /// Settings search under the lab: the group a General row sits in.
 pub(in crate::rune_ui) fn search_group(key: &str) -> &'static str {
-    if key.starts_with("agent") {
-        return tr("Agents");
-    }
     let group = place(key).0;
     title(GROUPS.get(group).map_or("more", |(key, _)| key))
 }
 
 /// Settings search under the lab: a General row's key, title and line as
-/// the lab shows them where they differ from today's (`None` keeps it). The agent prompts'
-/// entry points at Agent setup, the group's first row.
+/// the lab shows them where they differ from today's (`None` keeps it).
 pub(in crate::rune_ui) fn search_copy(
     ui: &Ui,
     key: &'static str,
@@ -275,11 +263,6 @@ pub(in crate::rune_ui) fn search_copy(
             )),
         ),
         "history-clear-row" => (key, Some(tr("Delete all history")), None),
-        _ if key.starts_with("agent-prompt") => (
-            crate::rune_ui::agent_card::first_row_key(ui),
-            Some(tr("Use Enbate7 from your coding agent")),
-            Some(tr("Install the hex command and skill")),
-        ),
         _ => return None,
     })
 }

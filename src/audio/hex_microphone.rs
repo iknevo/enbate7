@@ -681,7 +681,7 @@ fn validate_driver_bundle(bundle_dir: &std::path::Path) -> Result<String, String
 enum DriverLocation {
     /// A copy inside an `Enbate7.app` bundle.
     Bundle,
-    /// `scripts/build-hex-microphone-driver.sh`'s output in the user's cache,
+    /// A driver someone built, in the user's cache,
     /// which any process running as this user may replace.
     Cache,
 }
@@ -1699,13 +1699,12 @@ mod tests {
 
     #[test]
     fn driver_plist_version_and_status_mismatch_are_detected() {
-        let plist = include_str!("../../macos/HexMicrophoneDriver/Info.plist");
+        let plist =
+            format!("<key>CFBundleIdentifier</key>\n<string>{EXPECTED_DRIVER_BUNDLE_ID}</string>");
         assert_eq!(
-            plist_string_value(plist, "CFBundleIdentifier").as_deref(),
+            plist_string_value(&plist, "CFBundleIdentifier").as_deref(),
             Some(EXPECTED_DRIVER_BUNDLE_ID)
         );
-        // The build script stamps the version, so the source plist's value
-        // never ships; `driver_plugin_loopback_*` checks the built bundle.
 
         let mismatch_status = HexMicrophoneStatus {
             driver_bundle_installed: true,
@@ -1973,187 +1972,5 @@ mod tests {
             classify_osascript_failure("0:42: execution error: Permission denied (1)", ""),
             DriverActionState::Failed("Permission denied (1)".into())
         );
-    }
-
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn driver_plugin_loopback_streams_at_48khz_under_20ms_latency() {
-        use std::ffi::{CString, c_void};
-        use std::process::Command;
-
-        let out_dir =
-            std::env::temp_dir().join(format!("hex-mic-driver-test-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&out_dir);
-        let script = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("scripts/build-hex-microphone-driver.sh");
-        let status = Command::new("/bin/sh")
-            .arg(&script)
-            .arg(&out_dir)
-            .status()
-            .expect("run build-hex-microphone-driver.sh");
-        assert!(status.success(), "driver build script must succeed");
-
-        let dylib_path = out_dir.join("HexMicrophone.driver/Contents/MacOS/HexMicrophoneDriver");
-        assert!(dylib_path.exists(), "built driver binary must exist");
-        assert_eq!(
-            read_driver_bundle_version(&out_dir.join("HexMicrophone.driver")).as_deref(),
-            Some(env!("CARGO_PKG_VERSION")),
-            "the build script stamps the crate version into the driver"
-        );
-
-        #[repr(C)]
-        struct DriverInterfacePrefix {
-            _reserved: *mut c_void,
-            query_interface: *const c_void,
-            add_ref: *const c_void,
-            release: *const c_void,
-            initialize: unsafe extern "C" fn(*mut *mut DriverInterfacePrefix, *const c_void) -> i32,
-            create_device: *const c_void,
-            destroy_device: *const c_void,
-            add_device_client: *const c_void,
-            remove_device_client: *const c_void,
-            perform_device_configuration_change: *const c_void,
-            abort_device_configuration_change: *const c_void,
-            has_property: *const c_void,
-            is_property_settable: *const c_void,
-            get_property_data_size: *const c_void,
-            get_property_data: *const c_void,
-            set_property_data: *const c_void,
-            start_io: unsafe extern "C" fn(*mut *mut DriverInterfacePrefix, u32, u32) -> i32,
-            stop_io: unsafe extern "C" fn(*mut *mut DriverInterfacePrefix, u32, u32) -> i32,
-            get_zero_time_stamp: *const c_void,
-            will_do_io_operation: *const c_void,
-            begin_io_operation: *const c_void,
-            do_io_operation: unsafe extern "C" fn(
-                *mut *mut DriverInterfacePrefix,
-                u32,
-                u32,
-                u32,
-                u32,
-                u32,
-                *const c_void,
-                *mut c_void,
-                *mut c_void,
-            ) -> i32,
-            end_io_operation: *const c_void,
-        }
-
-        let c_path = CString::new(dylib_path.to_str().unwrap()).unwrap();
-        let handle = unsafe { libc::dlopen(c_path.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL) };
-        assert!(!handle.is_null(), "dlopen HexMicrophone must succeed");
-
-        let sym_name = CString::new("HexMicrophoneDriverCreate").unwrap();
-        let sym = unsafe { libc::dlsym(handle, sym_name.as_ptr()) };
-        assert!(
-            !sym.is_null(),
-            "HexMicrophoneDriverCreate symbol must exist"
-        );
-
-        // StartIO on Sink (4) and Mic (2), write 256 frames (5.33 ms at 48 kHz), read 256 frames.
-        // Verify bit-exact transfer and < 20 ms latency.
-        unsafe extern "C" {
-            fn CFUUIDGetConstantUUIDWithBytes(
-                alloc: *const c_void,
-                b0: u8,
-                b1: u8,
-                b2: u8,
-                b3: u8,
-                b4: u8,
-                b5: u8,
-                b6: u8,
-                b7: u8,
-                b8: u8,
-                b9: u8,
-                b10: u8,
-                b11: u8,
-                b12: u8,
-                b13: u8,
-                b14: u8,
-                b15: u8,
-            ) -> *const c_void;
-        }
-        let create_fn: unsafe extern "C" fn(
-            *const c_void,
-            *const c_void,
-        ) -> *mut *mut DriverInterfacePrefix = unsafe { std::mem::transmute(sym) };
-        let type_uuid = unsafe {
-            CFUUIDGetConstantUUIDWithBytes(
-                std::ptr::null(),
-                0x44,
-                0x3A,
-                0xBA,
-                0xB8,
-                0xE7,
-                0xB3,
-                0x49,
-                0x1A,
-                0xB9,
-                0x85,
-                0xBE,
-                0xB9,
-                0x18,
-                0x70,
-                0x30,
-                0xDB,
-            )
-        };
-        let driver_ref = unsafe { create_fn(std::ptr::null(), type_uuid) };
-        assert!(!driver_ref.is_null());
-        let vtable = unsafe { &**driver_ref };
-        assert_eq!(
-            unsafe { (vtable.initialize)(driver_ref, std::ptr::null()) },
-            0
-        );
-        // kObjectID_MicDevice = 2 (stream 3), kObjectID_SinkDevice = 4 (stream 5)
-        assert_eq!(unsafe { (vtable.start_io)(driver_ref, 4, 0) }, 0);
-        assert_eq!(unsafe { (vtable.start_io)(driver_ref, 2, 0) }, 0);
-
-        const IO_OP_WRITE_MIX: u32 = u32::from_be_bytes(*b"rite");
-        const IO_OP_READ_INPUT: u32 = u32::from_be_bytes(*b"read");
-
-        let frames = 256u32; // 5.33 ms at 48 kHz (< 20 ms requirement)
-        let input: Vec<f32> = (0..frames)
-            .map(|i| ((i as f32) * 2.0 * std::f32::consts::PI * 440.0 / 48_000.0).sin() * 0.5)
-            .collect();
-        let mut output = vec![0.0_f32; frames as usize];
-
-        let write_rc = unsafe {
-            (vtable.do_io_operation)(
-                driver_ref,
-                4,
-                5,
-                0,
-                IO_OP_WRITE_MIX,
-                frames,
-                std::ptr::null(),
-                input.as_ptr() as *mut c_void,
-                std::ptr::null_mut(),
-            )
-        };
-        assert_eq!(write_rc, 0);
-
-        let read_rc = unsafe {
-            (vtable.do_io_operation)(
-                driver_ref,
-                2,
-                3,
-                0,
-                IO_OP_READ_INPUT,
-                frames,
-                std::ptr::null(),
-                output.as_mut_ptr().cast::<c_void>(),
-                std::ptr::null_mut(),
-            )
-        };
-        assert_eq!(read_rc, 0);
-        assert_eq!(
-            output, input,
-            "driver loopback must transfer 256 frames bit-for-bit (5.33 ms latency)"
-        );
-
-        let _ = unsafe { (vtable.stop_io)(driver_ref, 2, 0) };
-        let _ = unsafe { (vtable.stop_io)(driver_ref, 4, 0) };
-        let _ = unsafe { libc::dlclose(handle) };
-        let _ = std::fs::remove_dir_all(&out_dir);
     }
 }

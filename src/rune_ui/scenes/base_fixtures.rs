@@ -34,7 +34,6 @@ pub(in crate::rune_ui) fn mac_fixture() -> Ui {
         ..Default::default()
     });
     ui.meetings = meetings::MeetingsPane::fixture();
-    ui.agent_card = agent_card::AgentCard::fixture(agent_card::Fixture::New);
     ui
 }
 

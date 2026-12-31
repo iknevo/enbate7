@@ -88,7 +88,7 @@ fn the_ears_grow_from_the_housing_to_the_menu_bar() {
 /// up with the Metal reference frames.
 const CAPTURE_DOT_WINDOW: (f32, f32) = (320.0, 128.0);
 
-/// A dictation, as the listener reports it, at 60 fps: HUD Lab's synthetic
+/// A dictation, as the listener reports it, at 60 fps: a synthetic
 /// voice for 3 s, then transcribing, processing, and done.
 fn schedule(model: &mut IndicatorModel, start: Instant) -> Vec<DotFrame> {
     let mut events = vec![

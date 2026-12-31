@@ -170,10 +170,6 @@ pub(super) fn on_close(ui: &mut Ui, tx: &mut Tx) {
     if let Some(playback) = &mut ui.history.playback {
         playback.stop();
     }
-    // Coming back to HUD Lab starts the demo again.
-    if ui.pane == Pane::HudLab {
-        ui.pane = Pane::General;
-    }
     if let Service::Live(backend) = &mut ui.service {
         backend.closed();
     }

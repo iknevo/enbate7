@@ -146,12 +146,7 @@ pub(super) fn notes(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> Option<El> {
     // Keep the link before any preview rows, and only show whole rows.
     let mut shown = SHOWN;
     if ui.restart_hold.is_some() && !find_popover::sidebar::active(ui) {
-        let last = if p.rows_v2 {
-            "nav-labs-slot"
-        } else {
-            "nav-whats-new-slot"
-        };
-        let nav_end = cx.layout_with(last, |r| r[1] + r[3])?;
+        let nav_end = cx.layout_with("nav-labs-slot", |r| r[1] + r[3])?;
         let held = cx.layout_size("sidebar-update-held")?[1];
         let version = cx
             .layout_size("version-and-quit")
@@ -329,8 +324,8 @@ mod tests {
         for scene in ["mac-update-recording", "mac-update-finishing"] {
             let mut rt = runtime(scene);
             assert_eq!(
-                labs::main_panes(&rt.state).len() + 2,
-                if cfg!(hex_capture) { 9 } else { 8 }
+                labs::main_panes(&rt.state).len() + 1,
+                if cfg!(hex_capture) { 8 } else { 7 }
             );
             for language in crate::desktop::i18n::LANGUAGE_CHOICES
                 .iter()
@@ -347,11 +342,7 @@ mod tests {
                         .unwrap()
                         .rect
                 };
-                let nav = rect(if general::rows_v2(&rt.state) {
-                    "nav-labs-slot"
-                } else {
-                    "nav-whats-new-slot"
-                });
+                let nav = rect("nav-labs-slot");
                 let footer = rect("sidebar-update-held");
                 let credit = rect("built-with-opencode");
                 let reason = rect("sidebar-update-reason");

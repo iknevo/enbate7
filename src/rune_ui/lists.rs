@@ -260,29 +260,6 @@ pub(super) fn list_padding(_p: Paint) -> f32 {
     (8.0 + (height - METRICS.item_h - (gap - 2.0)) / 2.0).max(0.0)
 }
 
-/// A quiet message in a list or detail (empty, no matches, failed load).
-pub(super) fn message(p: Paint, key: &str, title: &str, detail: Option<&str>) -> El {
-    col()
-        .key(key)
-        .px(LIST_ROW_PX)
-        .py(24.0)
-        .gap(4.0)
-        .child(
-            text(title)
-                .key("title")
-                .font(p.k.ty.ui)
-                .color(p.muted())
-                .wrap(),
-        )
-        .children(detail.map(|detail| {
-            text(detail)
-                .key("detail")
-                .font(DESCRIPTION)
-                .color(p.danger())
-                .wrap()
-        }))
-}
-
 /// An error or warning title and its detail, as a tinted panel.
 pub(super) fn error_panel(p: Paint, key: &str, title: &str, detail: &str, tone: Tone) -> El {
     let (fill, border, ink) = tone.colors(p);
@@ -398,72 +375,8 @@ pub(super) fn split(p: Paint, key: &str, width: f32, list: El, detail: El) -> El
         .child(detail)
 }
 
-pub(super) fn placeholder(p: Paint, key: &str, copy: &str) -> El {
-    col().key(key).grow(1.0).shrink().center().child(
-        text(copy)
-            .key("placeholder")
-            .font(p.k.ty.ui)
-            .color(p.muted())
-            .align(rune::Align::Center)
-            .wrap()
-            .w(METRICS.copy_w),
-    )
-}
-
-/// The detail's title block: the title (or a rename field), a line of tags
-/// and meta, and the actions on the right.
-pub(super) fn detail_header(title: El, meta: Vec<El>, actions: Vec<El>) -> El {
-    row()
-        .key("detail-header")
-        .gap(8.0)
-        .center_y()
-        .flex_wrap()
-        .child(
-            col()
-                .key("title")
-                .grow(1.0)
-                .shrink()
-                .min_w(160.0)
-                .gap(4.0)
-                .child(title)
-                .child(row().key("meta").gap(8.0).center_y().children(meta)),
-        )
-        .child(row().key("actions").gap(8.0).center_y().children(actions))
-}
-
-pub(super) fn detail_title(p: Paint, title: &str) -> El {
-    text(title)
-        .key("detail-title")
-        .font(p.k.ty.body_medium)
-        .color(p.text())
-        .wrap()
-}
-
 pub(super) fn section_label(p: Paint, key: &str, label: &str) -> El {
     text(label).key(key).font(p.k.ty.small).color(p.muted())
-}
-
-/// A label and its value, side by side.
-pub(super) fn fact(p: Paint, key: &str, label: &str, value: &str) -> El {
-    row()
-        .key(key)
-        .gap(16.0)
-        .child(
-            text(label)
-                .key("label")
-                .font(DESCRIPTION)
-                .color(p.muted())
-                .w(METRICS.fact_label_w),
-        )
-        .child(
-            text(value)
-                .key("value")
-                .font(DESCRIPTION)
-                .color(p.text())
-                .wrap()
-                .grow(1.0)
-                .shrink(),
-        )
 }
 
 /// How a permission's control reads, everywhere Enbate7 asks for one.

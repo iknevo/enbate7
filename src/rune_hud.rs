@@ -487,14 +487,9 @@ impl Hud {
     fn handle(&mut self, event: HudEvent) {
         let starts = matches!(&event, HudEvent::Started);
         let meter = matches!(&event, HudEvent::Meter { .. });
-        // A capture's start (or dot-scope change) sends the display and
+        // A capture's start sends the display and
         // placement to Rune again, so a placement Rune resolved wrong on
         // another screen (#873) doesn't stick.
-        #[cfg(target_os = "macos")]
-        if matches!(&event, HudEvent::ConfigureDotScope(_) | HudEvent::Started) {
-            self.clear_placement();
-        }
-        #[cfg(not(target_os = "macos"))]
         if starts {
             self.clear_placement();
         }

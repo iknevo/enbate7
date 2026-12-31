@@ -40,8 +40,6 @@ macro_rules! pickable {
     }};
 }
 
-mod activity;
-mod agent_card;
 mod calls;
 #[cfg(hex_capture)]
 mod capture;
@@ -66,7 +64,6 @@ mod history;
 mod host;
 #[cfg(target_os = "macos")]
 mod hotkey_keys;
-mod hud_lab;
 mod icons;
 #[cfg(hex_live_knobs)]
 mod knobs;
@@ -121,7 +118,6 @@ mod speech_model;
 pub(crate) mod theme;
 pub(crate) mod translate;
 pub(crate) mod vocabulary;
-mod whats_new;
 mod window_lifecycle;
 
 use std::sync::Arc;
@@ -558,7 +554,7 @@ pub(crate) struct Ui {
     shortcuts: TextEdit,
     /// The panes whose Advanced fold is open.
     advanced: Vec<Pane>,
-    /// Enbate7's shorter window: no Meetings, Labs, What's new, agent cards,
+    /// Enbate7's shorter window: no Meetings, Labs, agent card,
     /// updates, or credit line.
     pared_down: bool,
     /// The Labs page shows in place of a pane.
@@ -579,9 +575,6 @@ pub(crate) struct Ui {
     translation_preview: Option<crate::translate::ResultView>,
     capture: Capture,
     vocabulary: vocabulary::VocabularyEditor,
-    /// General's Control with an agent card: each agent's enbate7 skill and the
-    /// hex link.
-    agent_card: agent_card::AgentCard,
     /// The model the service was last seen preparing, and since when.
     preparing: Option<(TranscriptionModelId, Instant)>,
     /// When a text field last changed without being saved.
@@ -594,10 +587,6 @@ pub(crate) struct Ui {
     drop: drop_transcribe::DropTranscribe,
     #[cfg(hex_capture)]
     captures: captures::CapturesPane,
-    /// The Annotate pane's Agents section: coding agents' skill folders and
-    /// the hex link, read when the pane opens and after an install.
-    #[cfg(hex_capture)]
-    agents: scrawl::Agents,
     #[cfg(all(hex_capture, not(target_os = "macos")))]
     capture_folder: Option<crate::desktop::file_dialog::Pending>,
     modes: modes::ModesPane,
@@ -621,11 +610,6 @@ pub(crate) struct Ui {
     platform: platform::PlatformState,
     host: platform::PlatformHost,
     meetings: meetings::MeetingsPane,
-    activity: activity::ActivityPane,
-    /// HUD Lab's preset was copied since it last changed.
-    hud_copied: bool,
-    /// HUD Lab saved Dot scope's tuning, until the next change.
-    hud_saved: bool,
     /// Settings saves and Quit Enbate7 a fixture recorded.
     saved: usize,
     quit_requested: bool,
@@ -699,11 +683,9 @@ impl Ui {
         ui.modes.load_personal_commands();
         ui.platform.developer =
             crate::dev_build::is_dev_build() && crate::DEVELOPER_FEATURES_ENABLED;
-        ui.platform.hud.tuning = crate::rune_hud::dot_scope::lab();
         ui.tour = onboarding::Tour::start(&ui.settings, &ui.platform);
         onboarding_kit::live::open(&mut ui);
         ui.platform.set_login_item(host::launch_at_login());
-        agent_card::refresh(&mut ui);
         ui
     }
 
@@ -752,7 +734,6 @@ impl Ui {
             translation_preview: None,
             capture: Capture::Idle,
             vocabulary,
-            agent_card: agent_card::AgentCard::default(),
             preparing: None,
             draft_since: None,
             duck_volume_drag: None,
@@ -761,8 +742,6 @@ impl Ui {
             drop: drop_transcribe::DropTranscribe::default(),
             #[cfg(hex_capture)]
             captures: captures::CapturesPane::default(),
-            #[cfg(hex_capture)]
-            agents: scrawl::Agents::default(),
             #[cfg(all(hex_capture, not(target_os = "macos")))]
             capture_folder: None,
             modes,
@@ -781,9 +760,6 @@ impl Ui {
             platform: platform::PlatformState::new(platform::Capabilities::current()),
             host: platform::PlatformHost::Local(Default::default()),
             meetings,
-            activity: activity::ActivityPane::default(),
-            hud_copied: false,
-            hud_saved: false,
             saved: 0,
             quit_requested: false,
             update_asked: false,
@@ -810,7 +786,7 @@ impl Ui {
     fn needs_fast_tick(&self) -> bool {
         let live_pane = matches!(
             self.pane,
-            Pane::History | Pane::Meetings | Pane::Activity | Pane::Modes | Pane::Output
+            Pane::History | Pane::Meetings | Pane::Modes | Pane::Output
         );
         #[cfg(hex_capture)]
         let live_pane = live_pane || matches!(self.pane, Pane::Annotate | Pane::Capture);
@@ -1181,7 +1157,7 @@ impl Ui {
             Modal::Vocabulary => vocabulary::on_close(self),
             Modal::FixWord => history::fix::on_close(self),
             Modal::Calls => calls::on_close(self),
-            Modal::HistoryStats | Modal::AgentSetup => {}
+            Modal::HistoryStats => {}
             #[cfg(hex_capture)]
             Modal::RoutingRules => scrawl::routing_rules::on_close(self),
         }
@@ -1222,9 +1198,6 @@ impl Ui {
         {
             self.captures.confirm_trash = None;
         }
-        if self.pane == Pane::HudLab {
-            self.ask(platform::PlatformRequest::EndHudDemo);
-        }
     }
 
     /// Switches panes at once: the new pane replaces the old without a fade,
@@ -1240,15 +1213,11 @@ impl Ui {
         match pane {
             Pane::General => self.host.refresh_login_item(&mut self.platform),
             Pane::History => self.history.reload(self.settings.labs.history_stats),
-            Pane::HudLab => self.ask(platform::PlatformRequest::ConfigureHud(self.platform.hud)),
             #[cfg(hex_capture)]
             Pane::Annotate | Pane::Capture => {
                 self.ask(platform::PlatformRequest::Scrawl(
                     platform::ScrawlRequest::Refresh,
                 ));
-                if self.settings.labs.annotate_agent_install {
-                    self.agents.refresh();
-                }
             }
             _ => {}
         }
@@ -1463,9 +1432,6 @@ fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
     if matches!(ui.host, platform::PlatformHost::Local(_)) {
         changed |= meetings::local_meetings(ui);
     }
-    changed |= ui
-        .activity
-        .poll(ui.platform.activity_log.as_ref(), ui.pane == Pane::Activity);
     if let Service::Live(backend) = &mut ui.service {
         backend.refresh();
         let error = backend.error();
@@ -1503,7 +1469,6 @@ fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
     changed |= general::poll_level(ui, clock, tx);
     changed |= explainer::poll(ui, clock, on_screen, tx);
     changed |= sound_sets::poll(ui, clock, tx);
-    changed |= agent_card::poll(ui, clock, tx);
     changed |= calls::poll(ui, clock, on_screen);
     #[cfg(hex_capture)]
     {
@@ -1564,9 +1529,6 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
             capture::pane(ui, p, &mut layer),
         ),
         Pane::VoiceFilter => (Vec::new(), fun::pane(ui, p)),
-        Pane::HudLab => hud_lab::pane(ui, p),
-        Pane::Activity => activity::pane(ui, p),
-        Pane::WhatsNew => (Vec::new(), whats_new::feed(ui, p)),
     };
     // A feature that is off names itself on its setup screen: no pane
     // header sits above it.
@@ -1629,7 +1591,6 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
         Some(Modal::HistoryStats) => {
             layer.extend(history::stats_modal(ui, p, cx).into_iter().flatten());
         }
-        Some(Modal::AgentSetup) => layer.extend(agent_card::modal(ui, p)),
         #[cfg(hex_capture)]
         Some(Modal::RoutingRules) => layer.extend(scrawl::routing_rules::modal(ui, p)),
         None => {}
@@ -1661,12 +1622,8 @@ fn window_focused(ui: &mut Ui, focused: bool, tx: &mut Tx) {
     explainer::window_focused(ui, focused, tx);
     if focused {
         ui.send(Request::Desktop(DesktopAction::WindowFocused));
-        // An agent installed since, or a link made in a terminal, shows;
-        // General and the onboarding finale also re-read Launch at login in
+        // General and the onboarding finale re-read Launch at login in
         // case the user changed approval in OS startup settings.
-        if ui.pane == Pane::General {
-            agent_card::refresh(ui);
-        }
         if ui.pane == Pane::General || ui.tour.is_some() {
             ui.host.refresh_login_item(&mut ui.platform);
         }
@@ -1679,9 +1636,6 @@ fn window_focused(ui: &mut Ui, focused: bool, tx: &mut Tx) {
         ui.ask(platform::PlatformRequest::Scrawl(
             platform::ScrawlRequest::Refresh,
         ));
-        if ui.settings.labs.annotate_agent_install {
-            ui.agents.refresh();
-        }
     }
 }
 

@@ -104,9 +104,6 @@ pub(super) fn entries(ui: &Ui) -> Vec<Entry> {
             },
         );
     }
-    if Pane::WhatsNew.shown(ui) {
-        c.pane(Pane::WhatsNew, "changelog release notes updates new");
-    }
     // Labs › New settings window: General's rows by the lab's names and
     // groups, so a result reads as the row it lands on. The old title stays
     // as the English words it's found by.
@@ -289,16 +286,6 @@ fn general(ui: &Ui, c: &mut Catalog) {
             .keywords(
                 "remote dictation speech backend console custom api opencode readiness use route annotate screenshot context window image",
             );
-    }
-    if !ui.pared_down {
-        c.add(
-            g,
-            crate::rune_ui::agent_card::Prompt::ALL[0].key(),
-            Some(tr("Control with an agent")),
-            tr_both("Control with an agent"),
-        )
-        .about(tr("Copies a prompt for your agent"))
-        .keywords("ai agent opencode claude codex skill prompt setup sheet");
     }
     let audio = Some(tr("Audio"));
     c.add(g, "microphone", audio, tr_both("Microphone"))
@@ -832,19 +819,6 @@ fn annotate(ui: &Ui, c: &mut Catalog) {
                 .keywords("screen recording capsule ink hud visible");
             }
         }
-    }
-    if on && ui.settings.labs.annotate_agent_install && !ui.history.words {
-        let agents = Some(tr("Agents"));
-        c.add(
-            a,
-            "agents-skill-command",
-            agents,
-            tr_both("Install with the skills CLI"),
-        )
-        .keywords("agent skill install hex-annotate");
-        #[cfg(target_os = "macos")]
-        c.add(a, "agents-cli", agents, tr_both("Command-line tool"))
-            .keywords("cli terminal command path");
     }
     c.off = None;
 }

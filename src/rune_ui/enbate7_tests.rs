@@ -412,7 +412,6 @@ fn enbate7_never_offers_to_send_an_annotation() {
             .collect();
         for lab in [
             "Agent tools for captures",
-            "Install agent skill from Annotate",
             "Suggest the last session",
             "Repeat the last send",
         ] {
@@ -421,10 +420,10 @@ fn enbate7_never_offers_to_send_an_annotation() {
     }
 }
 
-/// Enbate7's window has no Meetings, Labs, What's new, or agent cards, and no
-/// search result or link still leads to them.
+/// Enbate7's window has no Meetings or Labs, and no search result or link still
+/// leads to them.
 #[test]
-fn enbate7_leaves_out_meetings_labs_whats_new_and_agent_cards() {
+fn enbate7_leaves_out_meetings_and_labs() {
     for enbate7 in [false, true] {
         let mut rt = runtime("mac-settings");
         rt.state.pared_down = enbate7;
@@ -432,15 +431,7 @@ fn enbate7_leaves_out_meetings_labs_whats_new_and_agent_cards() {
         settle(&mut rt);
         let general = texts(&rt);
         let has = |shown: &[String], text: &str| shown.iter().any(|t| t == text);
-        for gone in [
-            "Meetings",
-            "Labs",
-            "What's new",
-            "Voice Filter",
-            "Keep recordings",
-            "Control with an agent",
-            "Summarize my last meeting",
-        ] {
+        for gone in ["Meetings", "Labs", "Voice Filter", "Keep recordings"] {
             assert_eq!(has(&general, gone), !enbate7, "{gone}: {general:?}");
         }
         let credit = general.iter().any(|t| t.starts_with("Built with"));
@@ -455,12 +446,7 @@ fn enbate7_leaves_out_meetings_labs_whats_new_and_agent_cards() {
             assert!(has(&general, kept), "{kept}: {general:?}");
         }
         let found: Vec<_> = find_popover::entry_titles(&rt.state);
-        for gone in [
-            "What's new",
-            "Meetings",
-            "Control with an agent",
-            "Keep recordings",
-        ] {
+        for gone in ["Meetings", "Keep recordings"] {
             assert_eq!(found.contains(&gone), !enbate7, "{gone}: {found:?}");
         }
         rt.update(|ui, tx| ui.select_pane(Pane::Output, tx));

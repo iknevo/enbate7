@@ -28,9 +28,7 @@ const FAILED_VISIBLE_DURATION: Duration = Duration::from_millis(600);
 #[derive(Clone, Debug)]
 pub enum DictationIndicatorEvent {
     Reset,
-    /// HUD Lab's or a playground story's tuning.
-    ConfigureDotScope(dot_scope::Tuning),
-    /// HUD Lab: Dot scope follows a synthetic voice instead of the meter
+    /// Dot scope follows a synthetic voice instead of the meter
     /// until the next `Reset`.
     DemoVoice,
     /// Whether the active dictation is currently held (finger down in Hold
@@ -243,7 +241,7 @@ pub struct IndicatorModel {
     island: Option<Island>,
     /// The microphone's loudness, dBFS.
     loudness: f32,
-    /// HUD Lab's synthetic voice and how far into it Dot scope is.
+    /// A demo's synthetic voice and how far into it Dot scope is.
     demo_voice: Option<f32>,
     /// Whether the current recording is actively held (finger down, not locked).
     holding: bool,
@@ -278,7 +276,7 @@ impl IndicatorModel {
         !self.holding && matches!(self.state, HudState::Recording { .. })
     }
 
-    /// Whether this is HUD Lab's demo rather than a live dictation.
+    /// Whether this is a demo rather than a live dictation.
     pub fn is_demo(&self) -> bool {
         self.demo_voice.is_some()
     }
@@ -370,15 +368,11 @@ impl IndicatorModel {
                 self.demo_voice = None;
                 self.holding = false;
             }
-            DictationIndicatorEvent::ConfigureDotScope(tuning) => {
-                self.tuning = tuning;
-                self.scope.tune(fill_island(tuning, self.island));
-            }
             DictationIndicatorEvent::DemoVoice => {
                 self.demo_voice = Some(0.0);
             }
             DictationIndicatorEvent::Started => {
-                // HUD Lab and the playground send `DemoVoice` after this.
+                // A demo sends `DemoVoice` after this.
                 self.demo_voice = None;
                 let jobs = self.state.take_jobs();
                 self.state = HudState::Recording { jobs };

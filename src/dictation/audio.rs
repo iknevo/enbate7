@@ -1683,8 +1683,11 @@ pub(crate) mod tests {
                     });
                 };
                 chunk(&mut owner);
-                // A short tap or chord never reaches the model.
-                assert!(commands.try_iter().next().is_none());
+                // A short tap or chord never reaches the model. A capture a
+                // program starts is no tap: it streams from the first chunk.
+                if matches!(kind, CaptureKind::Hotkey) {
+                    assert!(commands.try_iter().next().is_none());
+                }
                 control(&mut owner, |reply| Command::BecomeIntentional {
                     at: at + crate::dictation::MINIMUM_HOLD_DURATION,
                     reply,

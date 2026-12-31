@@ -409,7 +409,6 @@ mod tests {
             .collect();
         assert!(annotate_features.contains(&Feature::CopyCaptureZip));
         assert!(annotate_features.contains(&Feature::AnnotateAgentTools));
-        assert!(annotate_features.contains(&Feature::AnnotateAgentInstall));
         assert!(annotate_features.contains(&Feature::AnnotateReplay));
         assert!(annotate_features.contains(&Feature::AnnotatePointerScreen));
         assert!(annotate_features.contains(&Feature::GnomeAnnotate));

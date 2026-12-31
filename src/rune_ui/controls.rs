@@ -236,12 +236,6 @@ impl Metrics {
     }
 }
 
-/// A page of free-standing content with no cards, on the page's edge as
-/// the title is.
-pub(super) fn bare_page(key: &str) -> El {
-    col().key(key).px(METRICS.edge()).gap(METRICS.section_gap)
-}
-
 /// A row of a [`card`]: always there, or a slot of rows that folds away.
 pub(super) enum CardRow {
     Shown(Box<El>),

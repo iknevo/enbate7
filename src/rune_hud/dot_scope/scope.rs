@@ -35,7 +35,7 @@ const RING_BIRTH: f32 = 0.15;
 /// How long Sweep's beam takes to fade where it is once done begins, s.
 const BEAM_FADE: f32 = 0.14;
 
-/// HUD Lab's synthetic voice: phrases of syllables at about 4.5 a second
+/// A demo's synthetic voice: phrases of syllables at about 4.5 a second
 /// with breaths between, as a 0–1 level.
 pub fn demo_level(time: f32) -> f32 {
     const PHRASE: f32 = 2.4;
@@ -1267,7 +1267,7 @@ mod tests {
 
     #[test]
     fn every_processing_look_settles_dark_on_done() {
-        for look in Processing::ALL {
+        for look in [Processing::Sweep, Processing::Flow, Processing::Pulse] {
             for processed in [0.05, 1.37] {
                 let mut scope = Scope::new(with(look));
                 run(&mut scope, 1.0, recording(0.5));
@@ -1297,7 +1297,7 @@ mod tests {
 
     #[test]
     fn done_clears_from_the_middle_out_for_every_look() {
-        for look in Processing::ALL {
+        for look in [Processing::Sweep, Processing::Flow, Processing::Pulse] {
             let mut scope = Scope::new(with(look));
             run(&mut scope, 0.5, recording(0.5));
             run(&mut scope, 1.0, processing());

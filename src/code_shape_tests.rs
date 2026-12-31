@@ -264,7 +264,6 @@ fn only_what_an_installed_copy_uses_is_still_called_oolha() {
         "oolha-menu-bar-default",
     ];
     const FORMER: &[&str] = &[
-        "src/agent_install.rs",
         "src/app_paths.rs",
         "src/capture_host/paste_source.rs",
         "src/code_shape_tests.rs",
