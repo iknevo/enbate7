@@ -54,9 +54,10 @@ version you have.
 ## Install
 
 Everything is on [Enbate7's site](https://iknevo.github.io/enbate7/). The
-site and the finished apps live in the public
-[`enbate7`](https://github.com/iknevo/enbate7) repository; this
-one stays private.
+site and the finished apps live in the
+[`enbate7`](https://github.com/iknevo/enbate7) repository; this one,
+[`enbate7-source`](https://github.com/iknevo/enbate7-source), has the code. Both
+are public.
 
 To write in English you need one of these two:
 
@@ -72,6 +73,10 @@ newer (Debian 12, Ubuntu 23.04, Fedora 37, or later):
 ```sh
 curl -fsSL https://iknevo.github.io/enbate7/install.sh | sh
 ```
+
+On **NixOS** the same command builds Enbate7 with Nix, which takes a while the
+first time; run it again to update. To use Nix on another Linux, put
+`ENBATE7_INSTALL=nix` before `sh`.
 
 **Windows** x64, in PowerShell:
 

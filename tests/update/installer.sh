@@ -107,6 +107,8 @@ tar -czf "$work/downloads/enbate7-linux-x64.tar.gz" -C "$work/app" enbate7
 
 export ENBATE7_DOWNLOADS="file://$work/downloads"
 unset XDG_DATA_HOME XDG_CONFIG_HOME XDG_STATE_HOME ENBATE7_INSTALL ENBATE7_FLAKE
+# Not NixOS, whatever this computer is, until a test says so.
+export ENBATE7_NIXOS_FILE="$work/NIXOS"
 # Starts over as a person with nothing installed.
 person() {
   echo "== $1"
@@ -172,6 +174,22 @@ install ENBATE7_INSTALL=nix ENBATE7_FLAKE="$flake" || fail "it did not install"
 remove || fail "it was not removed"
 gone
 if remove; then fail "it removed nothing, and did not say so"; fi
+
+person "NixOS uses Nix without being asked, over a finished app that can't start"
+install || fail "it did not install"
+runs download
+touch "$ENBATE7_NIXOS_FILE"
+install ENBATE7_FLAKE="$flake" || fail "it did not install"
+[ -L "$profile" ] || fail "it did not use Nix"
+[ ! -e "$opt/enbate7" ] || fail "the finished app is still there"
+runs 2.0
+if install ENBATE7_FLAKE="path:$work/missing"; then fail "it did not notice"; fi
+if grep -q "ENBATE7_INSTALL=download" "$work/output"; then fail "it suggests an app that can't start"; fi
+install ENBATE7_INSTALL=download || fail "it did not install"
+runs download
+remove || fail "it was not removed"
+gone
+rm "$ENBATE7_NIXOS_FILE"
 
 for way in download nix; do
   person "commands of the person's own stay: $way"

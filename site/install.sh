@@ -8,13 +8,16 @@
 # history and models are never touched.
 #
 # On Linux, ENBATE7_INSTALL=nix builds the flake with Nix instead of downloading
-# the finished app, and running this again then updates that. ENBATE7_INSTALL=download
-# goes back to the finished app.
+# the finished app, and running this again then updates that. NixOS does this
+# without being asked, as the finished app can't start there.
+# ENBATE7_INSTALL=download gets the finished app anywhere.
 set -eu
 
 downloads=${ENBATE7_DOWNLOADS:-https://github.com/iknevo/enbate7/releases/latest/download}
 flake=${ENBATE7_FLAKE:-github:iknevo/enbate7-source}
 id=io.github.iknevo.oolha
+# Only NixOS has this file. The tests point it elsewhere.
+nixos=${ENBATE7_NIXOS_FILE:-/etc/NIXOS}
 
 say() { printf '%s\n' "$*"; }
 fail() {
@@ -150,15 +153,15 @@ nix_paths() {
   nix_program="$profile/bin/enbate7"
 }
 
-# Whether to install the flake: only when asked to, or when that is how the
-# Enbate7 already here was installed. Having Nix is not enough, as the flake
-# is built from source and may not be public.
+# Whether to install the flake: when asked to, on NixOS, or when that is how the
+# Enbate7 already here was installed. Having Nix on another Linux is not enough,
+# as the finished app works there and the flake takes long to build.
 install_with_nix() {
   case "${ENBATE7_INSTALL:-}" in
     nix) return 0 ;;
     download) return 1 ;;
   esac
-  [ -L "$profile" ]
+  [ -e "$nixos" ] || [ -L "$profile" ]
 }
 
 # Removes Enbate7's Nix profile. Nix frees the space when it next collects
@@ -224,8 +227,10 @@ install_linux_nix() {
   # Built before anything is closed or replaced: it can take long, and when it
   # fails the Enbate7 already here goes on working.
   say "Building Enbate7 with Nix. The first time can take a while…"
-  built=$(nix_cmd build --refresh --no-link --print-out-paths "$flake") ||
+  if ! built=$(nix_cmd build --refresh --no-link --print-out-paths "$flake"); then
+    [ ! -e "$nixos" ] || fail "Nix could not build Enbate7 from $flake."
     fail "Nix could not build Enbate7 from $flake. To install the finished app instead, set ENBATE7_INSTALL=download."
+  fi
   [ -x "$built/bin/enbate7" ] || fail "Nix finished without building an enbate7 program."
 
   [ ! -x "$nix_program" ] || quit_running "$nix_program"
