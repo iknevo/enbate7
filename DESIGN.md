@@ -110,7 +110,7 @@ in his sleep, in Arabic, and English appears underneath, which is what the app d
 - **Subtitle yellow** is only for English that has been typed and for the action.
 - **Wall green, wine, night and lamplight** are the set. Each part of the page is
   one of them from edge to edge, with no cards.
-- **Film black** is the strip under the picture and the end; **cream** is the
+- **Film black** is the bars over and under the picture, and the end; **cream** is the
   text on all of them but lamplight, which takes film ink.
 - **Aref Ruqaa** letters the titles, the name انبطح and النهاية. **IBM Plex Sans
   Arabic** sets the Arabic he says, so it reads quickly. **Encode Sans Semi
