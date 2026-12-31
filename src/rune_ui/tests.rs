@@ -216,7 +216,7 @@ fn a_mouse_shortcut_on_wayland_explains_the_desktop_command_route() {
     assert!(
         shown
             .iter()
-            .any(|text| text.contains("Wayland desktop using the oolha commands"))
+            .any(|text| text.contains("Wayland desktop using the enbate7 commands"))
     );
     assert!(!shown.iter().any(|text| text.contains("config.kdl")));
 }
@@ -247,7 +247,7 @@ fn a_refused_portal_shortcut_says_how_to_free_it() {
 }
 
 /// #635: Hyprland's portal names no trigger, since its config binds the
-/// keys, so the row says Oolha can't confirm it and shows no refusal.
+/// keys, so the row says Enbate7 can't confirm it and shows no refusal.
 #[test]
 fn an_unconfirmed_portal_shortcut_is_not_called_refused() {
     let mut rt = runtime("portal", true, GOLDEN_SIZE);
@@ -264,7 +264,7 @@ fn an_unconfirmed_portal_shortcut_is_not_called_refused() {
     assert!(
         shown
             .iter()
-            .any(|text| text == "Your desktop assigns this key itself, so Oolha can't confirm it")
+            .any(|text| text == "Your desktop assigns this key itself, so Enbate7 can't confirm it")
     );
     assert!(
         !shown
@@ -315,7 +315,11 @@ fn an_asked_update_check_says_how_it_went() {
             .any(|text| text == "Checking for updates…")
     );
     status(&mut rt, DesktopUpdateStatus::Current);
-    assert!(texts(&rt).iter().any(|text| text == "Oolha is up to date"));
+    assert!(
+        texts(&rt)
+            .iter()
+            .any(|text| text == "Enbate7 is up to date")
+    );
     status(&mut rt, DesktopUpdateStatus::Failed);
     assert!(
         texts(&rt)
@@ -361,7 +365,7 @@ fn desktops_without_a_portal_list_commands_instead_of_recording_rows() {
     assert!(
         texts(&rt)
             .iter()
-            .any(|text| text == "oolha dictation toggle")
+            .any(|text| text == "enbate7 dictation toggle")
     );
     assert!(rt.find("dictation-hotkey").is_none());
     assert!(rt.find("paste-last-hotkey").is_none());
@@ -793,7 +797,7 @@ fn a_draft_saves_over_what_another_writer_changed_meanwhile() {
         .push(TextEdit::new("OpenCode"), TextEdit::default());
     let start = std::time::Instant::now();
     assert!(!ui.save_drafts(start), "waits for a pause");
-    // `oolha settings set` (or a capture's saved rule) saves while it waits.
+    // `enbate7 settings set` (or a capture's saved rule) saves while it waits.
     let mut elsewhere = service;
     elsewhere.enable_on_launch = !elsewhere.enable_on_launch;
     ui.adopt(elsewhere.clone());
@@ -963,7 +967,7 @@ fn the_sidebar_always_shows_output() {
 }
 
 /// Labs › Modes editor brings the old editor back as a main pane, right after
-/// Output, and the Modes destination (the menu bar, `oolha window show --pane
+/// Output, and the Modes destination (the menu bar, `enbate7 window show --pane
 /// modes`) opens it instead of Output. Off, nothing changes.
 #[test]
 fn the_modes_editor_lab_brings_modes_back_to_the_sidebar() {
@@ -991,13 +995,13 @@ fn the_modes_editor_lab_brings_modes_back_to_the_sidebar() {
     key(&mut rt, Key::Command('3'), Mods::default());
     settle(&mut rt);
     assert_eq!(rt.state.pane, Pane::Modes, "Command-3 is Modes now");
-    // The menu bar and `oolha window show --pane modes` open the editor too.
+    // The menu bar and `enbate7 window show --pane modes` open the editor too.
     show(&mut rt.state, Destination::Modes, &mut rune::Tx::default());
     rt.invalidate();
     settle(&mut rt);
     assert_eq!(rt.state.pane, Pane::Modes);
     // Off while the editor shows, the adoption fallback leaves the hidden
-    // pane for Output, as a saved `oolha settings set labs.modes_editor off`
+    // pane for Output, as a saved `enbate7 settings set labs.modes_editor off`
     // does while the window shows it.
     crate::labs::Feature::ModesEditor.set(&mut rt.state.settings, false);
     assert!(!Pane::Modes.shown(&rt.state));
@@ -1424,7 +1428,7 @@ fn segments_and_switch_tracks_hover_at_once() {
     }
 }
 
-/// An unset model on a catalog with a ranked pick is Oolha's own automatic
+/// An unset model on a catalog with a ranked pick is Enbate7's own automatic
 /// choice, not OpenCode's default; with no ranked model it really is
 /// OpenCode's default.
 #[test]
@@ -3083,7 +3087,7 @@ fn mode_corrections_and_names_save_from_their_fields() {
         .iter()
         .map(|r| r.matched_phrase.clone())
         .collect();
-    assert_eq!(phrases, ["oolha app", "dax"]);
+    assert_eq!(phrases, ["enbate7 app", "dax"]);
 }
 
 #[test]
@@ -4968,7 +4972,7 @@ fn onboarding_downloads_the_model_through_the_service() {
             ..
         }]
     ));
-    assert!(texts(&rt).contains(&"Setting up Oolha".to_owned()));
+    assert!(texts(&rt).contains(&"Setting up Enbate7".to_owned()));
     // The service finishes: the model is installed and the practice opens.
     rt.state.picker.installed = Some(vec![TranscriptionModelId::ParakeetUnifiedEnglish]);
     settle(&mut rt);
@@ -4976,10 +4980,10 @@ fn onboarding_downloads_the_model_through_the_service() {
     settle(&mut rt);
     let step = |rt: &Runtime<Ui>| rt.state.tour.as_ref().unwrap().flow.step();
     assert_eq!(step(&rt), crate::desktop::onboarding::Step::TryIt);
-    // The practice can be left with Done; Start using Oolha closes onboarding.
+    // The practice can be left with Done; Start using Enbate7 closes onboarding.
     tap(&mut rt, "done");
     tap(&mut rt, "start-using-hex");
-    assert!(rt.state.tour.is_none(), "Start using Oolha closes setup");
+    assert!(rt.state.tour.is_none(), "Start using Enbate7 closes setup");
     assert!(rt.state.first_run.is_none());
 }
 
@@ -4989,7 +4993,7 @@ fn a_found_model_moves_on_without_a_download_and_back_returns_to_it() {
     assert!(rt.find("model-list").is_some());
     tap(&mut rt, "model1");
     // The service saves the pick and has the found file ready: the list
-    // stays, with no "Setting up Oolha" download page.
+    // stays, with no "Setting up Enbate7" download page.
     rt.state.settings.transcription = TranscriptionSelection {
         model: TranscriptionModelId::ParakeetV3,
         language: "en".into(),
@@ -5001,7 +5005,10 @@ fn a_found_model_moves_on_without_a_download_and_back_returns_to_it() {
         shown.contains(&"Choose a speech model".to_owned()),
         "{shown:?}"
     );
-    assert!(!shown.contains(&"Setting up Oolha".to_owned()), "{shown:?}");
+    assert!(
+        !shown.contains(&"Setting up Enbate7".to_owned()),
+        "{shown:?}"
+    );
     assert!(
         shown.contains(&"Parakeet Unified English".to_owned()),
         "the rows stay"
@@ -5011,7 +5018,7 @@ fn a_found_model_moves_on_without_a_download_and_back_returns_to_it() {
     settle(&mut rt);
     let s = rt.state.first_run.as_ref().unwrap();
     assert!(s.had_model, "a model here needs no download pill");
-    assert!(!texts(&rt).contains(&"Setting up Oolha".to_owned()));
+    assert!(!texts(&rt).contains(&"Setting up Enbate7".to_owned()));
     // Back returns to the list to change the pick.
     tap(&mut rt, "back");
     assert!(rt.find("model-list").is_some());
@@ -5331,7 +5338,7 @@ fn with_no_model_found_onboarding_downloads_the_recommended_model_with_no_list()
         let shown = texts(&rt);
         assert!(rt.find("model-list").is_none(), "{scene}: no model list");
         assert!(
-            shown.contains(&"Setting up Oolha".to_owned()),
+            shown.contains(&"Setting up Enbate7".to_owned()),
             "{scene}: {shown:?}"
         );
         assert!(
@@ -5409,7 +5416,7 @@ fn a_saved_microphone_that_still_opens_unlisted_stays_chosen() {
 
 #[test]
 fn a_closed_lid_names_the_input_standing_in_for_the_built_in_microphone() {
-    let note = "MacBook Pro Microphone is off while the lid is closed, so Oolha listens to Studio Display Microphone";
+    let note = "MacBook Pro Microphone is off while the lid is closed, so Enbate7 listens to Studio Display Microphone";
     let field = microphone_value;
     let mut rt = runtime("mac-microphone-lid-closed", true, TALL_SIZE);
     assert_eq!(
@@ -5436,7 +5443,7 @@ fn a_closed_lid_names_the_input_standing_in_for_the_built_in_microphone() {
 
 #[test]
 fn a_passed_over_bluetooth_default_names_the_input_in_use() {
-    let note = "Alex Pods is Bluetooth, so Oolha listens to MacBook Pro Microphone";
+    let note = "Alex Pods is Bluetooth, so Enbate7 listens to MacBook Pro Microphone";
     let mut rt = runtime("mac-microphone-bluetooth", true, TALL_SIZE);
     assert_eq!(
         a11y_value(&rt, "microphone-control").as_deref(),
@@ -5456,7 +5463,7 @@ fn a_passed_over_bluetooth_default_names_the_input_in_use() {
 
 #[test]
 fn a_default_that_bypasses_the_sound_server_says_how_to_fix_it() {
-    let note = "Oolha is recording from another sound card, not this microphone. Install pipewire-alsa, then restart Oolha.";
+    let note = "Enbate7 is recording from another sound card, not this microphone. Install pipewire-alsa, then restart Enbate7.";
     let mut rt = runtime("mac-microphone-bluetooth", true, TALL_SIZE);
     assert!(!texts(&rt).contains(&note.to_owned()));
     // Both a picked microphone and System default record from the card.
@@ -5978,7 +5985,7 @@ fn output_fixes_show_only_with_their_lab_and_fix_this_copies_for_the_sentence() 
     assert!(on.state.output.prompt_copied);
     assert_eq!(
         on.state.output.fix_copied.as_deref(),
-        Some("Um, open code shipped the oolha app today.")
+        Some("Um, open code shipped the enbate7 app today.")
     );
     tap(&mut on, "output-vocabulary");
     assert!(on.state.is_modal(Modal::Vocabulary));

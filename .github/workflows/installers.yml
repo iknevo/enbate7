@@ -1,7 +1,7 @@
 name: Check the installers
 
-# Installs, updates and removes Oolha with site/install.ps1 and site/install.sh,
-# from builds that "Build Oolha" already made. Given an old version too, which
+# Installs, updates and removes Enbate7 with site/install.ps1 and site/install.sh,
+# from builds that "Build Enbate7" already made. Given an old version too, which
 # that action makes with "update_test", the old one updates itself to the build
 # instead (tests/update).
 # With neither run given, it tries the site's own commands instead.
@@ -9,19 +9,19 @@ on:
   workflow_dispatch:
     inputs:
       windows:
-        description: The "Build Oolha" run with the Windows app
+        description: The "Build Enbate7" run with the Windows app
         required: false
         type: string
       linux:
-        description: The "Build Oolha" run with the Linux app
+        description: The "Build Enbate7" run with the Linux app
         required: false
         type: string
       windows_old:
-        description: A "Build Oolha" run with the Windows app and update_test, to update from
+        description: A "Build Enbate7" run with the Windows app and update_test, to update from
         required: false
         type: string
       linux_old:
-        description: A "Build Oolha" run with the Linux app and update_test, to update from
+        description: A "Build Enbate7" run with the Linux app and update_test, to update from
         required: false
         type: string
       openings:
@@ -46,7 +46,7 @@ jobs:
       - name: Get the finished build
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download ${{ inputs.windows }} -R ${{ github.repository }} -n Oolha-windows-x64 -D dist
+        run: gh run download ${{ inputs.windows }} -R ${{ github.repository }} -n Enbate7-windows-x64 -D dist
       - name: Check that install.ps1 installs, updates and removes it
         # Windows PowerShell, which is what everyone has.
         shell: powershell
@@ -54,46 +54,56 @@ jobs:
           $ErrorActionPreference = 'Stop'
           # The zip a release has, and its checksum.
           New-Item -ItemType Directory release | Out-Null
-          Compress-Archive dist/* release/Oolha-windows-x64.zip
-          $sum = (Get-FileHash release/Oolha-windows-x64.zip -Algorithm SHA256).Hash.ToLower()
-          Set-Content release/SHA256SUMS "$sum  Oolha-windows-x64.zip"
-          # Windows keeps a dump of an Oolha that crashes.
+          Compress-Archive dist/* release/Enbate7-windows-x64.zip
+          $sum = (Get-FileHash release/Enbate7-windows-x64.zip -Algorithm SHA256).Hash.ToLower()
+          Set-Content release/SHA256SUMS "$sum  Enbate7-windows-x64.zip"
+          # Windows keeps a dump of an Enbate7 that crashes.
           $dumps = New-Item -ItemType Directory crash
-          $keep = New-Item -Force 'HKLM:/SOFTWARE/Microsoft/Windows/Windows Error Reporting/LocalDumps/Oolha.exe'
+          $keep = New-Item -Force 'HKLM:/SOFTWARE/Microsoft/Windows/Windows Error Reporting/LocalDumps/Enbate7.exe'
           $keep | New-ItemProperty -Name DumpFolder -PropertyType ExpandString -Value $dumps.FullName | Out-Null
           $keep | New-ItemProperty -Name DumpType -PropertyType DWord -Value 1 | Out-Null
           $began = Get-Date
           $server = Start-Process python -ArgumentList '-m', 'http.server', '8765', '--bind', '127.0.0.1', '--directory', 'release' -PassThru
           try {
             Start-Sleep 3
-            $env:OOLHA_DOWNLOADS = 'http://127.0.0.1:8765'
-            $program = "$env:LOCALAPPDATA/Programs/Oolha/Oolha.exe"
-            $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Oolha.lnk'
-            $key = 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/Oolha'
+            $env:ENBATE7_DOWNLOADS = 'http://127.0.0.1:8765'
+            $program = "$env:LOCALAPPDATA/Programs/Enbate7/Enbate7.exe"
+            $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Enbate7.lnk'
+            $key = 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/Enbate7'
+            # A copy from when Enbate7 was called Oolha, whose place it takes.
+            $former = "$env:LOCALAPPDATA\Programs\Oolha"
+            $run = 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Run'
+            New-Item -ItemType Directory $former | Out-Null
+            Copy-Item dist/Enbate7.exe "$former\Oolha.exe"
+            if (-not (Test-Path $run)) { New-Item $run -Force | Out-Null }
+            Set-ItemProperty $run 'Oolha' "`"$former\Oolha.exe`" app --hidden"
             Get-Content -Raw site/install.ps1 | Invoke-Expression
             # Its handle keeps the exit code after it is gone.
-            $opened = Get-Process Oolha -ErrorAction SilentlyContinue | Select-Object -First 1
+            $opened = Get-Process Enbate7 -ErrorAction SilentlyContinue | Select-Object -First 1
             if ($opened) { $opened.Handle | Out-Null }
             Start-Sleep 15
-            if (-not (Get-Process Oolha -ErrorAction SilentlyContinue)) { throw 'Oolha did not open' }
+            if (-not (Get-Process Enbate7 -ErrorAction SilentlyContinue)) { throw 'Enbate7 did not open' }
             if (-not (Test-Path $shortcut)) { throw 'No Start menu shortcut' }
+            $starts = Get-ItemProperty $run
+            if ((Test-Path $former) -or $starts.Oolha) { throw 'The copy called Oolha was left behind' }
+            if ($starts.Enbate7 -notlike '*Programs\Enbate7\Enbate7.exe*') { throw 'It no longer starts with Windows' }
             # The update has to close the copy that is running.
-            $env:OOLHA_NO_OPEN = '1'
+            $env:ENBATE7_NO_OPEN = '1'
             Get-Content -Raw site/install.ps1 | Invoke-Expression
-            if (Get-Process Oolha -ErrorAction SilentlyContinue) { throw 'The update left the old copy running' }
-            if (-not (Test-Path $program)) { throw 'The update removed Oolha' }
+            if (Get-Process Enbate7 -ErrorAction SilentlyContinue) { throw 'The update left the old copy running' }
+            if (-not (Test-Path $program)) { throw 'The update removed Enbate7' }
             cmd /c (Get-ItemProperty $key).UninstallString
             if ((Test-Path $program) -or (Test-Path $shortcut) -or (Test-Path $key)) { throw 'Something was left behind' }
           } catch {
-            # Why: how it ended, what Windows says of a crash, what Oolha is
+            # Why: how it ended, what Windows says of a crash, what Enbate7 is
             # doing, what it answers, and its own log.
-            if (-not $opened) { Write-Host 'Oolha was gone as soon as it was installed' }
-            elseif ($opened.HasExited) { Write-Host ('Oolha ended at {0:HH:mm:ss.fff} with 0x{1:X8}' -f $opened.ExitTime, $opened.ExitCode) }
+            if (-not $opened) { Write-Host 'Enbate7 was gone as soon as it was installed' }
+            elseif ($opened.HasExited) { Write-Host ('Enbate7 ended at {0:HH:mm:ss.fff} with 0x{1:X8}' -f $opened.ExitTime, $opened.ExitCode) }
             Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $began } -ErrorAction SilentlyContinue |
               Where-Object { $_.ProviderName -in 'Application Error', 'Windows Error Reporting', 'Application Hang' } |
               Format-List TimeCreated, ProviderName, Id, Message | Out-String -Width 400 | Write-Host
             Get-ChildItem crash | Format-Table Name, Length | Out-String | Write-Host
-            Get-Process Oolha -ErrorAction SilentlyContinue | Format-Table Id, StartTime, CPU, Responding, Path | Out-String | Write-Host
+            Get-Process Enbate7 -ErrorAction SilentlyContinue | Format-Table Id, StartTime, CPU, Responding, Path | Out-String | Write-Host
             foreach ($ask in 'status', 'quit') {
               $clock = [Diagnostics.Stopwatch]::StartNew()
               $answer = Start-Process $program $ask -PassThru -WindowStyle Hidden -RedirectStandardOutput "$ask.txt" -RedirectStandardError "$ask-error.txt"
@@ -109,7 +119,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: Oolha-windows-crash
+          name: Enbate7-windows-crash
           path: crash
           if-no-files-found: ignore
           retention-days: 7
@@ -127,7 +137,7 @@ jobs:
       - name: Get the finished build
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download ${{ inputs.windows }} -R ${{ github.repository }} -n Oolha-windows-x64 -D dist
+        run: gh run download ${{ inputs.windows }} -R ${{ github.repository }} -n Enbate7-windows-x64 -D dist
       - name: Open it as if for the first time, again and again
         shell: powershell
         env:
@@ -135,10 +145,10 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $dumps = New-Item -ItemType Directory crash
-          $keep = New-Item -Force 'HKLM:/SOFTWARE/Microsoft/Windows/Windows Error Reporting/LocalDumps/Oolha.exe'
+          $keep = New-Item -Force 'HKLM:/SOFTWARE/Microsoft/Windows/Windows Error Reporting/LocalDumps/Enbate7.exe'
           $keep | New-ItemProperty -Name DumpFolder -PropertyType ExpandString -Value $dumps.FullName | Out-Null
           $keep | New-ItemProperty -Name DumpType -PropertyType DWord -Value 1 | Out-Null
-          $program = (Get-ChildItem dist -Recurse -Filter Oolha.exe | Select-Object -First 1).FullName
+          $program = (Get-ChildItem dist -Recurse -Filter Enbate7.exe | Select-Object -First 1).FullName
           $data = "$env:LOCALAPPDATA/oolha"
           foreach ($opening in 1..[int]$env:OPENINGS) {
             $began = Get-Date
@@ -152,7 +162,7 @@ jobs:
                 Format-List TimeCreated, ProviderName, Id, Message | Out-String -Width 400 | Write-Host
               Get-ChildItem crash | Format-Table Name, Length | Out-String | Write-Host
               Get-ChildItem "$data/logs" -Filter *.log | ForEach-Object { Get-Content $_.FullName -Tail 60 }
-              throw "Oolha did not stay open, at opening $opening"
+              throw "Enbate7 did not stay open, at opening $opening"
             }
             Stop-Process $opened.Id -Force
             $opened.WaitForExit()
@@ -164,7 +174,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: Oolha-windows-crash-${{ matrix.computer }}
+          name: Enbate7-windows-crash-${{ matrix.computer }}
           path: crash
           if-no-files-found: ignore
           retention-days: 7
@@ -181,23 +191,32 @@ jobs:
       - name: Get the finished build
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download ${{ inputs.linux }} -R ${{ github.repository }} -n Oolha-linux-x64 -D dist
+        run: gh run download ${{ inputs.linux }} -R ${{ github.repository }} -n Enbate7-linux-x64 -D dist
       - name: Check that install.sh installs, updates and removes it
         run: |
           export HOME="$RUNNER_TEMP/person"
           unset XDG_DATA_HOME XDG_CONFIG_HOME
           mkdir -p "$HOME" release
-          cp dist/oolha-linux-x64.tar.gz release/
-          (cd release && sha256sum oolha-linux-x64.tar.gz > SHA256SUMS)
-          export OOLHA_DOWNLOADS="file://$PWD/release"
+          cp dist/enbate7-linux-x64.tar.gz release/
+          (cd release && sha256sum enbate7-linux-x64.tar.gz > SHA256SUMS)
+          export ENBATE7_DOWNLOADS="file://$PWD/release"
+          # A copy from when Enbate7 was called Oolha, whose place it takes.
+          former="$HOME/.local/opt/oolha"
+          mkdir -p "$former" "$HOME/.local/bin"
+          tar -xzOf release/enbate7-linux-x64.tar.gz enbate7/enbate7 > "$former/oolha"
+          chmod +x "$former/oolha"
+          ln -s "$former/oolha" "$HOME/.local/bin/oolha"
           sh site/install.sh
+          test ! -e "$former"
           "$HOME/.local/bin/oolha" --version
+          "$HOME/.local/bin/enbate7" --version
           test -f "$HOME/.local/share/applications/io.github.iknevo.oolha.desktop"
           sh site/install.sh
-          "$HOME/.local/bin/oolha" --version
+          "$HOME/.local/bin/enbate7" --version
           sh site/install.sh --uninstall
-          test ! -e "$HOME/.local/opt/oolha"
-          test ! -e "$HOME/.local/bin/oolha"
+          test ! -e "$HOME/.local/opt/enbate7"
+          test ! -L "$HOME/.local/bin/enbate7"
+          test ! -L "$HOME/.local/bin/oolha"
           test ! -e "$HOME/.local/share/applications/io.github.iknevo.oolha.desktop"
 
   windows-update:
@@ -216,12 +235,12 @@ jobs:
           OLD: ${{ inputs.windows_old }}
           NEW: ${{ inputs.windows }}
         run: |
-          gh run download $env:OLD -R ${{ github.repository }} -n Oolha-windows-x64-update-test -D old-files
-          gh run download $env:NEW -R ${{ github.repository }} -n Oolha-windows-x64 -D new-files
+          gh run download $env:OLD -R ${{ github.repository }} -n Enbate7-windows-x64-update-test -D old-files
+          gh run download $env:NEW -R ${{ github.repository }} -n Enbate7-windows-x64 -D new-files
           New-Item -ItemType Directory old, new | Out-Null
           Move-Item old-files/key.pem old
-          Compress-Archive old-files/* old/Oolha-windows-x64.zip
-          Compress-Archive new-files/* new/Oolha-windows-x64.zip
+          Compress-Archive old-files/* old/Enbate7-windows-x64.zip
+          Compress-Archive new-files/* new/Enbate7-windows-x64.zip
       - name: Update from one to the other
         shell: powershell
         run: tests/update/windows.ps1 old new
@@ -241,8 +260,8 @@ jobs:
           OLD: ${{ inputs.linux_old }}
           NEW: ${{ inputs.linux }}
         run: |
-          gh run download "$OLD" -R ${{ github.repository }} -n Oolha-linux-x64-update-test -D old
-          gh run download "$NEW" -R ${{ github.repository }} -n Oolha-linux-x64 -D new
+          gh run download "$OLD" -R ${{ github.repository }} -n Enbate7-linux-x64-update-test -D old
+          gh run download "$NEW" -R ${{ github.repository }} -n Enbate7-linux-x64 -D new
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libasound2t64 libvulkan1 mesa-vulkan-drivers libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 libfontconfig1 libopenblas0 > /dev/null
       - name: Update from one to the other
@@ -261,17 +280,17 @@ jobs:
       - name: Install with the site's Linux command
         if: runner.os == 'Linux'
         run: |
-          curl -fsSL https://iknevo.github.io/oolha-downloads/install.sh | sh
-          ~/.local/bin/oolha --version
+          curl -fsSL https://iknevo.github.io/enbate7/install.sh | sh
+          ~/.local/bin/enbate7 --version
       - name: Install with the site's Windows command
         if: runner.os == 'Windows'
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          irm https://iknevo.github.io/oolha-downloads/install.ps1 | iex
-          $program = "$env:LOCALAPPDATA/Programs/Oolha/Oolha.exe"
+          irm https://iknevo.github.io/enbate7/install.ps1 | iex
+          $program = "$env:LOCALAPPDATA/Programs/Enbate7/Enbate7.exe"
           # Seen once a second, so a crash after opening is told from never opening.
-          $seen = @(1..25 | ForEach-Object { Start-Sleep 1; [int][bool](Get-Process Oolha -ErrorAction SilentlyContinue) })
+          $seen = @(1..25 | ForEach-Object { Start-Sleep 1; [int][bool](Get-Process Enbate7 -ErrorAction SilentlyContinue) })
           "Running, second by second: $($seen -join '')"
           if ($seen[-1] -eq 0) {
             Get-ChildItem "$env:LOCALAPPDATA/oolha/logs", "$env:APPDATA/oolha/logs" -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { "== $($_.FullName)"; Get-Content $_.FullName -Tail 40 }
@@ -280,6 +299,6 @@ jobs:
             $run = Start-Process $program -PassThru -RedirectStandardError err.txt -RedirectStandardOutput out.txt
             if ($run.WaitForExit(15000)) { "It exited with $($run.ExitCode)" } else { 'It kept running' }
             Get-Content out.txt, err.txt -Tail 40
-            throw 'Oolha did not stay open'
+            throw 'Enbate7 did not stay open'
           }
           if (Get-Item $program -Stream Zone.Identifier -ErrorAction SilentlyContinue) { throw 'Windows marked the program as downloaded' }

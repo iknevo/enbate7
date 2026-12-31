@@ -15,8 +15,8 @@ use super::{CaptureRoute, End, TargetKind, Written};
 use crate::audio::CaptureInstant;
 use crate::control::ScrawlCaptureOutcome;
 
-/// Every capture Oolha knows about, as one value. A view (the capture
-/// capsule, the menu bar, `oolha capture`) reads it whole instead of reaching
+/// Every capture Enbate7 knows about, as one value. A view (the capture
+/// capsule, the menu bar, `enbate7 capture`) reads it whole instead of reaching
 /// into the host, and [`watch`] says when it changed.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct CaptureSnapshot {
@@ -65,7 +65,7 @@ pub struct SettledCapture {
     /// no transcript, if it has none.
     pub words: Option<usize>,
     pub gaps: Option<usize>,
-    /// Where a written capture's audio stops, when Oolha had to stop keeping it.
+    /// Where a written capture's audio stops, when Enbate7 had to stop keeping it.
     pub audio_stopped_at_ms: Option<u64>,
     pub missing_transcript: Option<String>,
     /// Why a capture failed.

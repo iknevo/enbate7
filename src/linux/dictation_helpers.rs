@@ -103,7 +103,7 @@ pub(super) fn readiness_message(
     shortcuts: &DesktopShortcuts,
     commands: bool,
 ) -> String {
-    let ready = format!("Oolha dictation is ready on {device}.");
+    let ready = format!("Enbate7 dictation is ready on {device}.");
     match shortcuts {
         DesktopShortcuts::Registered | DesktopShortcuts::Portal(_) => {
             format!("{ready} Hold {hotkey} to dictate; Ctrl-C stops.")
@@ -112,12 +112,12 @@ pub(super) fn readiness_message(
         // listener prints this.
         DesktopShortcuts::Unregistered => format!("{ready} Ctrl-C stops."),
         DesktopShortcuts::Commands if commands => format!(
-            "{ready} No shortcut is bound: bind `oolha dictation start` and `oolha dictation stop` \
-             (or `oolha dictation toggle`) in your desktop's keybindings; Ctrl-C stops."
+            "{ready} No shortcut is bound: bind `enbate7 dictation start` and `enbate7 dictation stop` \
+             (or `enbate7 dictation toggle`) in your desktop's keybindings; Ctrl-C stops."
         ),
         DesktopShortcuts::Commands => format!(
             "{ready} No shortcut is bound and this foreground listener can't receive `hex` \
-             commands: run `oolha start` and bind `oolha dictation toggle` in your desktop's \
+             commands: run `enbate7 start` and bind `enbate7 dictation toggle` in your desktop's \
              keybindings; Ctrl-C stops."
         ),
     }
@@ -293,7 +293,7 @@ pub(super) struct Finishing {
     pub(super) ocr: crate::dictation::ocr_capture::OcrCapture,
     pub(super) print: Option<PrintReply>,
     pub(super) flavour: crate::dictation::DictationFlavour,
-    /// A shortcut, not a `oolha dictation` command, started the capture.
+    /// A shortcut, not a `enbate7 dictation` command, started the capture.
     pub(super) by_shortcut: bool,
     pub(super) released: Instant,
     /// Labs › Stop phrase: the words that ended this capture, when they did.

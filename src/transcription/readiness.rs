@@ -72,7 +72,7 @@ pub fn reports_language_for_architecture(architecture: &str) -> bool {
     )
 }
 
-/// Wire label for [`VocabularyUse`] in `oolha model list`.
+/// Wire label for [`VocabularyUse`] in `enbate7 model list`.
 pub fn vocabulary_use_label(use_kind: VocabularyUse) -> &'static str {
     match use_kind {
         VocabularyUse::Prompt => "prompt",
@@ -81,7 +81,7 @@ pub fn vocabulary_use_label(use_kind: VocabularyUse) -> &'static str {
     }
 }
 
-/// Where `model`'s file is or comes from, as `oolha model list` and the local
+/// Where `model`'s file is or comes from, as `enbate7 model list` and the local
 /// API say it: `found: owner/name@abcdef1`, `imported`, `hex`, or `download`.
 fn model_source_with(model: &ModelDefinition, installed: bool) -> String {
     let here = model_path(model)
@@ -89,7 +89,7 @@ fn model_source_with(model: &ModelDefinition, installed: bool) -> String {
         .filter(|_| installed)
         .and_then(|path| found_models::describe(&path));
     match (model.id.is_custom(), here) {
-        (true, Some(origin)) => format!("found: {origin} (not tested by Oolha)"),
+        (true, Some(origin)) => format!("found: {origin} (not tested by Enbate7)"),
         (false, Some(origin)) => format!("found: {origin}"),
         (true, None) => "imported".into(),
         (false, None) if installed => "hex".into(),
@@ -98,7 +98,7 @@ fn model_source_with(model: &ModelDefinition, installed: bool) -> String {
 }
 
 /// Shared projection of one available catalog or imported model for
-/// `GET /models` and `oolha model list`. Each surface serializes its own wire
+/// `GET /models` and `enbate7 model list`. Each surface serializes its own wire
 /// schema from these values so they cannot drift.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CatalogModelInfo {

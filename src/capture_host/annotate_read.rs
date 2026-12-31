@@ -1,6 +1,6 @@
-//! `oolha annotate inspect|zoom|frames`: reading a capture bundle for a coding
-//! agent, in the CLI process rather than the running Oolha. These only read
-//! files and decode the bundle's video, so they work with Oolha closed and on
+//! `enbate7 annotate inspect|zoom|frames`: reading a capture bundle for a coding
+//! agent, in the CLI process rather than the running Enbate7. These only read
+//! files and decode the bundle's video, so they work with Enbate7 closed and on
 //! every OS; Labs › Agent tools for captures gates them.
 
 use scrawl_capture::model::parse_clock_ms;
@@ -11,7 +11,7 @@ use crate::control::ControlError;
 
 use super::library;
 
-/// `oolha annotate inspect`: the agent summary, the marks, or the manifest.
+/// `enbate7 annotate inspect`: the agent summary, the marks, or the manifest.
 pub(crate) fn inspect(capture: &str, marks: bool, json: bool) -> Result<String, ControlError> {
     let dir = library::resolve(capture)?;
     let bundle = library::load(&dir).ok_or_else(|| library::unreadable(&dir))?;
@@ -57,7 +57,7 @@ pub(crate) fn inspect(capture: &str, marks: bool, json: bool) -> Result<String, 
     Ok(out)
 }
 
-/// Where `oolha annotate zoom` looks: `--at` a time or phrase, or `--mark` a
+/// Where `enbate7 annotate zoom` looks: `--at` a time or phrase, or `--mark` a
 /// mark, with `--frame` naming the keyframe whose number it counts.
 #[derive(Clone, Copy)]
 pub(crate) struct Moment<'a> {
@@ -66,7 +66,7 @@ pub(crate) struct Moment<'a> {
     pub keyframe: Option<usize>,
 }
 
-/// `oolha annotate zoom`: a dense sheet of frames around a moment or a mark,
+/// `enbate7 annotate zoom`: a dense sheet of frames around a moment or a mark,
 /// with the bundle's ink drawn in.
 pub(crate) fn zoom(
     capture: &str,
@@ -115,7 +115,7 @@ enum MarkOut {
     Json(serde_json::Value),
 }
 
-/// What `oolha annotate zoom --json` prints: the same as [`zoom_text`], with
+/// What `enbate7 annotate zoom --json` prints: the same as [`zoom_text`], with
 /// the mark as `inspect --marks --json` gives it (`null` for `--at`) and
 /// `said` empty when nothing was said.
 fn zoom_json(mark: Option<serde_json::Value>, sheet: &zoom::ZoomSheet) -> serde_json::Value {
@@ -134,7 +134,7 @@ fn zoom_json(mark: Option<serde_json::Value>, sheet: &zoom::ZoomSheet) -> serde_
     })
 }
 
-/// What `oolha annotate zoom` prints: the mark it zoomed into, the sheet's
+/// What `enbate7 annotate zoom` prints: the mark it zoomed into, the sheet's
 /// path, each cell's time, and what was said over the window.
 fn zoom_text(mark: Option<&str>, sheet: &zoom::ZoomSheet) -> String {
     let mut out = String::new();
@@ -163,11 +163,11 @@ fn zoom_text(mark: Option<&str>, sheet: &zoom::ZoomSheet) -> String {
     out
 }
 
-/// The most PNGs one `oolha annotate frames` writes: a dense look at a range,
+/// The most PNGs one `enbate7 annotate frames` writes: a dense look at a range,
 /// not a frame-by-frame dump of the whole recording.
 const MAX_FRAMES: u64 = 240;
 
-/// `oolha annotate frames`: one PNG per frame across a time range.
+/// `enbate7 annotate frames`: one PNG per frame across a time range.
 pub(crate) fn frames(
     capture: &str,
     from: &str,
@@ -205,7 +205,7 @@ pub(crate) fn frames(
     Ok(out)
 }
 
-/// What `oolha annotate frames --json` prints: the range after clamping, the
+/// What `enbate7 annotate frames --json` prints: the range after clamping, the
 /// rate, and every PNG's path.
 fn frames_json(
     from_ms: u64,

@@ -1,4 +1,4 @@
-//! Keeps Oolha's annotation folder from growing forever.
+//! Keeps Enbate7's annotation folder from growing forever.
 //!
 //! A bundle's prompt (summary, manifest, WebP or legacy PNG sheet, `frames/`) is small;
 //! its video, audio and full-size frames are nearly all of its size. After `mediaDays` the heavy
@@ -112,7 +112,7 @@ pub struct Shrunk {
 static BUSY: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
 static RECORDING: AtomicUsize = AtomicUsize::new(0);
 
-/// Holds a bundle out of cleanup while Oolha works on it.
+/// Holds a bundle out of cleanup while Enbate7 works on it.
 pub struct Claim(PathBuf);
 
 /// Claims `dir` unless something else already has.
@@ -220,7 +220,7 @@ fn plan_packages(captures: &Path, policy: &Policy, now: SystemTime) -> Vec<Actio
         {
             continue;
         }
-        // Neither the directory's age nor a partial/future manifest gives Oolha ownership.
+        // Neither the directory's age nor a partial/future manifest gives Enbate7 ownership.
         let Ok(manifest) = crate::bundle::read_manifest(&dir) else {
             continue;
         };
@@ -478,7 +478,7 @@ pub fn apply(actions: &[Action], policy: &Policy, trasher: Trasher) -> Report {
     report
 }
 
-/// Oolha never consumes the legacy staging area, loose files, or `.scrawl`
+/// Enbate7 never consumes the legacy staging area, loose files, or `.scrawl`
 /// bundles in a shared root. A full, supported manifest is required.
 pub fn clean_annotations(root: &Path, policy: &Policy, trash: Trasher) -> Report {
     let now = SystemTime::now();
@@ -497,7 +497,7 @@ pub fn missing_media_reason(dir: &Path) -> Option<String> {
     Some(if days > 0 {
         format!(
             "The bundle's video was cleaned up after {days} days and is in the Trash \
-             (Oolha Settings › Annotate sets how long video is kept)"
+             (Enbate7 Settings › Annotate sets how long video is kept)"
         )
     } else {
         "The bundle's video was cleaned up and is in the Trash".to_owned()

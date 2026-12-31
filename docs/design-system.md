@@ -1,6 +1,6 @@
-# Oolha Design System
+# Enbate7 Design System
 
-Oolha's window, meeting capsules, transcription picker, and onboarding are
+Enbate7's window, meeting capsules, transcription picker, and onboarding are
 drawn with [Rune](https://github.com/anomalyco/rune) in OpenCode's design
 language:
 
@@ -11,12 +11,12 @@ language:
 - **`rune-theme-opencode`** provides every colour, elevation, radius, type
   style, and motion token (`rune_theme_opencode::kit(dark)`), which is
   `@opencode/ui`'s tokens as data.
-- **[`rune_ui/theme.rs`](../src/rune_ui/theme.rs)** lays Oolha's own colours
+- **[`rune_ui/theme.rs`](../src/rune_ui/theme.rs)** lays Enbate7's own colours
   over them ([DESIGN.md](../DESIGN.md) says why). Use `theme::kit(dark)`, never
   the crate's. Unit tests keep the crate's colours, which their reference
   pictures show.
 
-Oolha follows the system appearance, so every view works in light and dark;
+Enbate7 follows the system appearance, so every view works in light and dark;
 Labs › Appearance can force the main window light or dark. The dictation HUD
 (including its previews) and the meeting recording pill (including its expanded
 controls and finished summary) always draw dark. Other overlays follow the OS.
@@ -48,7 +48,7 @@ keeps search over the list. Scroll bars rest hidden, whatever the system
 preference, and show while a body scrolls or the pointer is over it, so a
 pointer without a wheel still finds a thumb to drag. The Paste Last picker's
 list is the one exception: its scroll bar rests in view when the list
-overflows, so its length reads while ⌥⇧V is held. Oolha keeps its own information, sections, and
+overflows, so its length reads while ⌥⇧V is held. Enbate7 keeps its own information, sections, and
 copy; the look comes from the kit.
 
 The screenshot and recording editor
@@ -75,7 +75,7 @@ by a Rune overlay's compositor on every OS, hand-tuned in HUD Lab.
    column widths, and gaps. Never write a colour literal outside
    `rune_ui/theme.rs`.
 2. **Kit components first.** Use a `rune-kit` component when one fits. When
-   Oolha needs more, extend the Oolha piece below that does the job, or add one
+   Enbate7 needs more, extend the Enbate7 piece below that does the job, or add one
    beside it; never keep two helpers for the same job.
 3. **One accent per screen.** The kit's contrast button
    (`ButtonKind::Primary`) marks at most one action per screen: the thing the
@@ -308,7 +308,7 @@ stacks in a column; reserve `ty.mono` for code, paths, and commands only.
 | Panel | 252 wide; header 36; 44 pt rows, radius 8, at inset 6, 2 apart; text rail 16 |
 | Row | 16 pt icon, 8 gap; lead action = `p.strong()` in `text_base`, no rest fill; `p.row_title()` in `text_muted` for the rest; every row fills with `hover` only under the pointer |
 | Title band | `p.strong()` title, `p.tabular(p.meta())` meta 2 below; a 14 pt ↗ trails the title at 0.6, whole on hover; link hover keeps 8 pt clear below |
-| Foot link (open recording) | Under the rows, 2 apart, radius 8: "Open in Oolha" in `p.row_title()` `text_muted` on the 16 pt rail with the same ↗, 36 high; once the call has words, their last 3 lines in `p.description()` `text_muted`, anchored to the newest, the oldest fading out (`panel/peek.rs`) |
+| Foot link (open recording) | Under the rows, 2 apart, radius 8: "Open in Enbate7" in `p.row_title()` `text_muted` on the 16 pt rail with the same ↗, 36 high; once the call has words, their last 3 lines in `p.description()` `text_muted`, anchored to the newest, the oldest fading out (`panel/peek.rs`) |
 | Icon slot (call ended, recording automatically) | 36 pt slot at inset 10 holding the 26 pt app icon (radius 6); the slot carries the state: an 8 pt `danger` dot ringed 2 pt in `bg_base` on the icon's bottom-right corner = recording live, a ring round the icon = ending |
 | Timer | `p.clock()`, 8 pt `status_dot` 6 before it |
 | ✕ | 28 pt box, `CLOSE_SMALL` in a `GhostMuted` icon button, centred on the icon spine (24) in panels and banners alike; destroys only after confirmation |
@@ -316,7 +316,7 @@ stacks in a column; reserve `ty.mono` for code, paths, and commands only.
 | Countdown | Ring round the control that will act (✕, Undo, app icon); no drain bars |
 | Hint | `p.meta()` in `success` with a 12 pt check ("Copied") |
 
-## Oolha pieces
+## Enbate7 pieces
 
 These live in [`rune_ui/controls.rs`](../src/rune_ui/controls.rs) and
 [`rune_ui/lists.rs`](../src/rune_ui/lists.rs) and compose kit components:
@@ -361,8 +361,8 @@ missing capability omits the row instead of imitating it.
 
 - Sentence case for every label, button, title, and section label:
   "Open settings", "Stop & transcribe", "Permissions needed". Proper nouns keep
-  their capitals: Oolha, OpenCode, Apple Intelligence, Finder, Zoom.
-- One product name: "Oolha", in copy, comments, and docs alike. `HEX_*`
+  their capitals: Enbate7, OpenCode, Apple Intelligence, Finder, Zoom.
+- One product name: "Enbate7", in copy, comments, and docs alike. `HEX_*`
   environment variables are identifiers, not copy.
 - Use "…" (one character) for ellipses, for both progress ("Saving…") and for
   buttons that open a further choice ("Choose a file…").
@@ -395,7 +395,7 @@ HEX_APPLICATION_SUPPORT_DIR="$HOME/Library/Application Support/oolha-dev" cargo 
 In the settings window, press Control+Option+Command+K on macOS or
 Ctrl+Alt+Shift+K on Windows and Linux. At 1,200 pt or wider the panel docks
 on the right. Drag its left edge to resize it. In a narrower window it
-floats over Oolha and you can drag its header. Resize Oolha to switch between
+floats over Enbate7 and you can drag its header. Resize Enbate7 to switch between
 the two without losing edits. Try `--size 1320x760` after the scene name.
 
 Expand a group in the dock or choose one from the floating menu. Click the

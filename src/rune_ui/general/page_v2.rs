@@ -1,6 +1,6 @@
 //! Labs › New settings window: General's rows regrouped by job, in the order
 //! a dictation runs: the shortcut, the microphone, transcription, spelling,
-//! what happens while you talk, what Oolha keeps, the app itself, then agents.
+//! what happens while you talk, what Enbate7 keeps, the app itself, then agents.
 //! Rows come from the same builders as the classic page and are placed by
 //! their keys, so a row a lab adds lands in its group without a second copy.
 use super::*;
@@ -211,7 +211,7 @@ pub(in crate::rune_ui) fn search_copy(
         "vocabulary" => (
             key,
             None,
-            Some(tr("Names and terms Oolha should spell your way")),
+            Some(tr("Names and terms Enbate7 should spell your way")),
         ),
         "microphone-mode" => (
             key,
@@ -240,20 +240,20 @@ pub(in crate::rune_ui) fn search_copy(
             key,
             Some(tr("Learn from your fixes")),
             Some(tr(
-                "When you correct a pasted word, Oolha adds it to Vocabulary",
+                "When you correct a pasted word, Enbate7 adds it to Vocabulary",
             )),
         ),
         "while-dictating" => (key, Some(tr("Other audio while dictating")), None),
         "indicator" => (
             key,
             None,
-            Some(tr("The pill that shows Oolha is listening")),
+            Some(tr("The pill that shows Enbate7 is listening")),
         ),
-        "launch-at-login" => (key, Some(tr("Open Oolha at login")), None),
+        "launch-at-login" => (key, Some(tr("Open Enbate7 at login")), None),
         "dock-icon" => (
             key,
             Some(tr("Show in Dock")),
-            Some(tr("Oolha always stays in the menu bar")),
+            Some(tr("Enbate7 always stays in the menu bar")),
         ),
         "sound-set" if title == tr("Sounds") => (
             key,
@@ -277,7 +277,7 @@ pub(in crate::rune_ui) fn search_copy(
         "history-clear-row" => (key, Some(tr("Delete all history")), None),
         _ if key.starts_with("agent-prompt") => (
             crate::rune_ui::agent_card::first_row_key(ui),
-            Some(tr("Use Oolha from your coding agent")),
+            Some(tr("Use Enbate7 from your coding agent")),
             Some(tr("Install the hex command and skill")),
         ),
         _ => return None,
@@ -412,7 +412,7 @@ pub(super) fn indicator_row(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> CardRow {
         },
         layer,
     );
-    let subtitle = tr("The pill that shows Oolha is listening");
+    let subtitle = tr("The pill that shows Enbate7 is listening");
     icon_row(p, "indicator", &PANEL, title, Some(subtitle), control).into()
 }
 

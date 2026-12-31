@@ -1,8 +1,8 @@
-//! The apps and websites Oolha has seen a call in, newest first, for
+//! The apps and websites Enbate7 has seen a call in, newest first, for
 //! Meetings › Settings › Calls. The meeting watcher notes each call it
 //! detects; the window only reads. Kept in the data folder as
 //! `seen-calls.json`, owner-only and bounded, beside settings rather than in
-//! them, so it has no `oolha settings` key.
+//! them, so it has no `enbate7 settings` key.
 
 use std::path::{Path, PathBuf};
 
@@ -32,7 +32,7 @@ pub struct SeenCall {
 }
 
 impl SeenCall {
-    /// The call's provider, or None when Oolha can't name it.
+    /// The call's provider, or None when Enbate7 can't name it.
     pub fn from_candidate(candidate: &MeetingCandidate, now_ms: i64) -> Option<Self> {
         let provider = candidate.provider()?;
         Some(Self {

@@ -36,12 +36,12 @@ pub const DOWNLOAD_TARGET: &str = "windows-arm64-setup";
 /// Anomaly (as on OpenCode's signed Windows builds); updates signed by
 /// anyone else are refused.
 pub const AUTHENTICODE_SIGNER: &str = "Anomaly Innovations, Inc https://anoma.ly/";
-/// `HKLM` (or `HKCU`) `\SOFTWARE\Policies\Oolha`, value `DisableUpdates`.
-const POLICY_KEY: &str = r"SOFTWARE\Policies\Oolha";
+/// `HKLM` (or `HKCU`) `\SOFTWARE\Policies\Enbate7`, value `DisableUpdates`.
+const POLICY_KEY: &str = r"SOFTWARE\Policies\Enbate7";
 /// The Apps & Features entry that packaging/windows/hex.iss registers.
 const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{6ED48C92-5177-41F4-B8D6-37B7B02CFDF4}_is1";
 
-/// The activated `hex.exe` (Oolha's own: the folder `install.rs` unpacked the
+/// The activated `hex.exe` (Enbate7's own: the folder `install.rs` unpacked the
 /// update into).
 #[derive(Clone, Debug)]
 pub struct Staged(pub(super) PathBuf);
@@ -53,7 +53,7 @@ impl Staged {
     }
 }
 
-/// Why this copy of Oolha can't update itself; the window says so beside
+/// Why this copy of Enbate7 can't update itself; the window says so beside
 /// Download update, with what to do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Ineligible {
@@ -70,13 +70,13 @@ impl Ineligible {
     fn message(self) -> &'static str {
         match self {
             Self::NotInstalled => {
-                "This copy of Oolha can't update itself because the Oolha installer didn't install it. Install Oolha from anoma.ly/hex to get updates in the app."
+                "This copy of Enbate7 can't update itself because the Enbate7 installer didn't install it. Install Enbate7 from anoma.ly/hex to get updates in the app."
             }
             Self::OutsideProfile => {
-                "This copy of Oolha can't update itself because it's installed outside your user folder. Reinstall Oolha from anoma.ly/hex to get updates in the app."
+                "This copy of Enbate7 can't update itself because it's installed outside your user folder. Reinstall Enbate7 from anoma.ly/hex to get updates in the app."
             }
             Self::Receipt => {
-                "This copy of Oolha can't update itself because its install record is from another installer. Reinstall Oolha from anoma.ly/hex to get updates in the app."
+                "This copy of Enbate7 can't update itself because its install record is from another installer. Reinstall Enbate7 from anoma.ly/hex to get updates in the app."
             }
         }
     }
@@ -86,19 +86,19 @@ impl Ineligible {
 /// inside the user's own profile updates itself: default profile ACLs deny
 /// other users write access there.
 pub fn method() -> Method {
-    if crate::app_paths::is_oolha() {
+    if crate::app_paths::is_enbate7() {
         return super::install::method();
     }
     match eligibility() {
         Ok(channel) => Method::Direct { channel },
         Err(why) => {
-            tracing::warn!(?why, "this Oolha can't update itself");
+            tracing::warn!(?why, "this Enbate7 can't update itself");
             Method::Unknown
         }
     }
 }
 
-/// What the window shows when this Oolha can't update itself.
+/// What the window shows when this Enbate7 can't update itself.
 pub fn blocked() -> Option<&'static str> {
     eligibility().err().map(Ineligible::message)
 }
@@ -259,10 +259,10 @@ pub fn stage(file: &Path, console: Option<&Path>, version: &str) -> Result<Stage
         tracing::warn!(%error, "could not put the updated hex.com on PATH");
     }
     if let Err(error) = crate::windows::login_item::repoint(&executable) {
-        tracing::warn!(%error, "could not repoint Launch at login to the updated Oolha");
+        tracing::warn!(%error, "could not repoint Launch at login to the updated Enbate7");
     }
     if let Err(error) = repoint_shortcuts(&support, &executable) {
-        tracing::warn!(%error, "could not repoint shortcuts to the updated Oolha");
+        tracing::warn!(%error, "could not repoint shortcuts to the updated Enbate7");
     }
     if let Err(error) = update_uninstall_entry(version) {
         tracing::warn!(%error, "could not update the Apps & Features version");
@@ -377,7 +377,7 @@ fn link_or_copy(source: &Path, target: &Path) -> std::io::Result<()> {
     fs::hard_link(source, target).or_else(|_| fs::copy(source, target).map(|_| ()))
 }
 
-/// Waits for `child` via `WaitForSingleObject` without blocking Oolha's update
+/// Waits for `child` via `WaitForSingleObject` without blocking Enbate7's update
 /// lock forever: a redirected Desktop on an unreachable network share can keep
 /// PowerShell from finishing.
 fn wait_for_exit(child: &mut std::process::Child) -> Result<std::process::ExitStatus> {
@@ -424,7 +424,7 @@ const SHORTCUT_REPOINT_SCRIPT: &str = "\
     $programs = $env:HEX_PROGRAMS; \
     if ($programs) { \
       try { \
-        $managed = Join-Path $programs 'Oolha.lnk'; \
+        $managed = Join-Path $programs 'Enbate7.lnk'; \
         $broken = $false; \
         if (Test-Path -LiteralPath $managed -PathType Leaf -ErrorAction SilentlyContinue) { \
           try { $existing = $shell.CreateShortcut($managed); if (-not [string]$existing.TargetPath) { $broken = $true } } catch { $broken = $true } } \
@@ -434,7 +434,7 @@ const SHORTCUT_REPOINT_SCRIPT: &str = "\
           $fresh = $shell.CreateShortcut($temp); \
           $fresh.TargetPath = $executable; \
           $fresh.Arguments = 'app'; \
-          $fresh.Description = 'Oolha managed install'; \
+          $fresh.Description = 'Enbate7 managed install'; \
           $fresh.WorkingDirectory = $working; \
           $fresh.Save(); \
           $fs = [IO.File]::Open($temp, 'Open', 'ReadWrite'); \
@@ -510,7 +510,7 @@ const SHORTCUT_REPOINT_SCRIPT: &str = "\
     if ($failed) { exit 1 }";
 
 /// Show the activated version in Apps & Features when Setup.exe installed
-/// Oolha; script installs have no entry and are left alone.
+/// Enbate7; script installs have no entry and are left alone.
 fn update_uninstall_entry(version: &str) -> Result<()> {
     use winreg::RegKey;
     use winreg::enums::{HKEY_CURRENT_USER, KEY_WRITE};
@@ -655,7 +655,7 @@ fn add_to_path(folder: &Path) -> Result<()> {
     let vtype = existing.map_or(REG_EXPAND_SZ, |value| value.vtype);
     environment
         .set_raw_value("Path", &RegValue { bytes, vtype })
-        .wrap_err("could not add Oolha to PATH")?;
+        .wrap_err("could not add Enbate7 to PATH")?;
     let name: Vec<u16> = "Environment".encode_utf16().chain([0]).collect();
     // SAFETY: `name` is NUL-terminated and outlives the call; a hung window
     // is skipped after the timeout.
@@ -738,7 +738,7 @@ pub(super) fn activate(
             && is_version_name(name)
             && let Err(error) = fs::remove_dir_all(entry.path())
         {
-            tracing::warn!(%error, path = %entry.path().display(), "could not prune an old Oolha version");
+            tracing::warn!(%error, path = %entry.path().display(), "could not prune an old Enbate7 version");
         }
     }
     Ok(executable)
@@ -748,7 +748,7 @@ pub(super) fn activate(
 /// only starts the new version when the old process has actually exited, so
 /// a slow shutdown can never produce two running instances.
 pub fn restart_into(staged: &Staged) -> Result<()> {
-    if crate::app_paths::is_oolha() {
+    if crate::app_paths::is_enbate7() {
         return super::install::restart_into(&staged.0);
     }
     spawn_restart_watcher(std::process::id(), &staged.0)?;
@@ -772,7 +772,7 @@ fn spawn_restart_watcher(pid: u32, executable: &Path) -> Result<std::process::Ch
     if let Some(home) = std::env::var_os("USERPROFILE") {
         cmd.current_dir(home);
     }
-    // Break away from any parent Job Object so exiting Oolha to apply the update
+    // Break away from any parent Job Object so exiting Enbate7 to apply the update
     // cannot terminate the restart watcher; fall back if the job forbids it.
     // Do not combine DETACHED_PROCESS with CREATE_NO_WINDOW: Windows ignores
     // CREATE_NO_WINDOW when DETACHED_PROCESS is set, and Windows PowerShell 5.1
@@ -781,7 +781,7 @@ fn spawn_restart_watcher(pid: u32, executable: &Path) -> Result<std::process::Ch
     cmd.creation_flags(base_flags | CREATE_BREAKAWAY_FROM_JOB)
         .spawn()
         .or_else(|_| cmd.creation_flags(base_flags).spawn())
-        .wrap_err("could not schedule the updated Oolha version")
+        .wrap_err("could not schedule the updated Enbate7 version")
 }
 
 /// The watcher waits on its own handle to the old process and asks that
@@ -1113,12 +1113,12 @@ mod tests {
             "%LOCALAPPDATA%\\{},0",
             old.strip_prefix(&local).unwrap().display()
         );
-        let managed = folder.join("Oolha.lnk");
+        let managed = folder.join("Enbate7.lnk");
         let foreign = folder.join("Foreign.lnk");
         let unrelated = folder.join("Unrelated.lnk");
         let stored_icon = create_shortcuts([
-            (&managed, &old, "Oolha managed install", "app", &icon),
-            (&foreign, &elsewhere, "Oolha managed install", "app", ""),
+            (&managed, &old, "Enbate7 managed install", "app", &icon),
+            (&foreign, &elsewhere, "Enbate7 managed install", "app", ""),
             (&unrelated, &elsewhere, "", "", ""),
         ]);
         assert_eq!(
@@ -1176,7 +1176,7 @@ mod tests {
         let staging = support.join("updates");
         let folder = root.join("shortcuts");
         fs::create_dir_all(&folder).unwrap();
-        let managed = folder.join("Oolha.lnk");
+        let managed = folder.join("Enbate7.lnk");
         let folders = [folder, PathBuf::new(), PathBuf::new()];
 
         // A link the user removed stays removed: the update never creates one.
@@ -1214,7 +1214,7 @@ mod tests {
             [
                 executable.display().to_string(),
                 "app".to_owned(),
-                "Oolha managed install".to_owned(),
+                "Enbate7 managed install".to_owned(),
                 std::env::var("USERPROFILE")
                     .ok()
                     .filter(|v| !v.is_empty())

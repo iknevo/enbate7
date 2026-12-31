@@ -5,7 +5,7 @@ use super::super::{Ui, calls, modes};
 /// Saturday, 21 November 2026, 12:00 UTC: the Calls fixtures' now.
 pub(super) const CALLS_NOW_MS: i64 = 1_795_262_400_000;
 
-/// Calls Oolha saw: Slack and Zoom with their catalog icons, Google Meet's
+/// Calls Enbate7 saw: Slack and Zoom with their catalog icons, Google Meet's
 /// website, and one other website.
 pub(super) fn calls_fixture(ui: &mut Ui, open: bool) {
     use crate::meeting::seen_calls::SeenCall;

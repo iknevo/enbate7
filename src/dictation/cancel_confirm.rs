@@ -7,8 +7,8 @@
 //!
 //! Each OS's shortcut machine owns one [`CancelConfirm`]: it says when a
 //! capture starts and ends, and asks [`CancelConfirm::press`] before it acts
-//! on the cancel shortcut. Oolha's own cancels (lost input, a suspended tap,
-//! `oolha dictation cancel`) never ask.
+//! on the cancel shortcut. Enbate7's own cancels (lost input, a suspended tap,
+//! `enbate7 dictation cancel`) never ask.
 
 use std::time::{Duration, Instant};
 

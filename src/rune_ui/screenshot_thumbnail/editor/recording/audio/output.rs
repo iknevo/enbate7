@@ -238,7 +238,7 @@ impl Preview {
                             info.discontinuity(),
                         )
                     })
-                    .app_name("Oolha")
+                    .app_name("Enbate7")
                     .stream_name("Recording audio");
                     let result = rune::AudioOutput::open(spec);
                     open_slot.complete(result);

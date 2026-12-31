@@ -1,8 +1,8 @@
-//! Timed subtitles for `oolha meetings show --srt|--vtt`.
+//! Timed subtitles for `enbate7 meetings show --srt|--vtt`.
 
 use crate::meeting::{Labels, TranscriptEntry};
 
-/// A timed subtitle format for `oolha meetings show --srt|--vtt`.
+/// A timed subtitle format for `enbate7 meetings show --srt|--vtt`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum SubtitleFormat {
     Srt,

@@ -37,7 +37,7 @@ pub(super) fn certificate(p: Paint, targeted: bool, signed: bool) -> El {
                 .key("copy")
                 .absolute(CERT_PAD, CERT_PAD - 2.0)
                 .gap(2.0)
-                .child(text("Oolha").key("app").font(k.ty.small).color(p.muted()))
+                .child(text("Enbate7").key("app").font(k.ty.small).color(p.muted()))
                 .child(
                     text(tr("Certificate of completion"))
                         .key("title")
@@ -46,7 +46,7 @@ pub(super) fn certificate(p: Paint, targeted: bool, signed: bool) -> El {
                 )
                 .child(
                     text(tr(
-                        "I hereby certify that I have completed Oolha onboarding.",
+                        "I hereby certify that I have completed Enbate7 onboarding.",
                     ))
                     .key("body")
                     .font(k.ty.ui)

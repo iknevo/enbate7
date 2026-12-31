@@ -40,8 +40,8 @@ use windows::core::Interface;
 use crate::model::RgbaFrame;
 
 /// How long the one-shot waits for its first frame, which is all this covers:
-/// the device and session are created before it, and Oolha's JPEG encode happens
-/// after it. Oolha's attachment starts this on a thread at the dictation
+/// the device and session are created before it, and Enbate7's JPEG encode happens
+/// after it. Enbate7's attachment starts this on a thread at the dictation
 /// shortcut's press; local OCR runs while the person speaks, and a remote
 /// capture waits at most two seconds from submission in total (FINISH_WAIT_CAP).
 const FRAME_WAIT: Duration = Duration::from_millis(1_200);

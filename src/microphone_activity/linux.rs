@@ -1,11 +1,11 @@
 //! Microphone users on Linux: PipeWire's running capture streams, watched
 //! through one long-running `pw-dump --monitor`. Streams that capture an
-//! output's monitor (`stream.capture.sink`), such as Oolha's own meeting
+//! output's monitor (`stream.capture.sink`), such as Enbate7's own meeting
 //! system audio, are not microphone users. The same graph tracks running
 //! playback streams, so a call app still playing counts as present even off
 //! the microphone. Only stream metadata is read; no audio is captured. A
 //! playback node's process tree (`/proc/<pid>/status`) is read only to leave
-//! Oolha's own children, such as a `pw-cat` playback, out of the app list.
+//! Enbate7's own children, such as a `pw-cat` playback, out of the app list.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::BufReader;
@@ -30,7 +30,7 @@ struct Node {
     output: bool,
     running: bool,
     client: Option<u64>,
-    /// The node's own name, which tells Oolha's streams apart from apps'.
+    /// The node's own name, which tells Enbate7's streams apart from apps'.
     node_name: Option<String>,
     /// The stable number a capture stream names this node by, from
     /// `object.serial`; a node without one is named by its graph id.
@@ -176,7 +176,7 @@ impl Graph {
     }
 
     /// The applications with running output streams, each once, with every
-    /// node target its streams present now. Oolha's own sounds are left out.
+    /// node target its streams present now. Enbate7's own sounds are left out.
     ///
     /// The graph holds its nodes and clients in a hash map, so the answer is
     /// collected per app and sorted rather than taken from whichever node
@@ -188,7 +188,7 @@ impl Graph {
     }
 
     /// [`Self::playing_applications`] with the process tree given, so a test
-    /// can name Oolha's children without spawning them.
+    /// can name Enbate7's children without spawning them.
     fn playing_applications_with(
         &self,
         own_pid: i32,
@@ -258,15 +258,15 @@ impl Graph {
     }
 }
 
-/// The names Oolha gives its own PipeWire nodes: its ALSA streams (`hex`), Oolha
+/// The names Enbate7 gives its own PipeWire nodes: its ALSA streams (`hex`), Enbate7
 /// Microphone's `pw-cat` playback (`hex_microphone`), and the meeting
 /// monitors (`hex-meeting-system-audio`, and one numbered node per target).
 const HEX_ALSA_STREAM: &str = "hex";
 const HEX_MICROPHONE_NODE: &str = "hex_microphone";
 const MEETING_MONITOR_NODE: &str = "hex-meeting-system-audio";
 
-/// Whether `name` is exactly one of Oolha's own PipeWire node names. A third-
-/// party app whose name merely starts with `hex-` or `hex_` is not Oolha.
+/// Whether `name` is exactly one of Enbate7's own PipeWire node names. A third-
+/// party app whose name merely starts with `hex-` or `hex_` is not Enbate7.
 fn is_hex_node_name(name: &str) -> bool {
     let name = name.to_ascii_lowercase();
     if name == HEX_ALSA_STREAM || name == HEX_MICROPHONE_NODE || name == MEETING_MONITOR_NODE {
@@ -277,9 +277,9 @@ fn is_hex_node_name(name: &str) -> bool {
         .is_some_and(|index| !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit()))
 }
 
-/// Whether an output stream node is Oolha's own sound: Oolha's process, a child
-/// of Oolha (its `pw-cat` playback, such as Hex Microphone's), or one of Oolha's
-/// node names. The Meetings pane lists apps, and Oolha is never one of them.
+/// Whether an output stream node is Enbate7's own sound: Enbate7's process, a child
+/// of Enbate7 (its `pw-cat` playback, such as Hex Microphone's), or one of Enbate7's
+/// node names. The Meetings pane lists apps, and Enbate7 is never one of them.
 fn is_hex_output(
     process: &Process,
     node_name: Option<&str>,
@@ -314,7 +314,7 @@ pub(super) fn parent_pid(pid: i32) -> Option<i32> {
 /// thread that spawned it, so it must not be owned by a caller's short-lived
 /// thread: a pane listing thread or a meeting capture retry would otherwise
 /// kill the watcher when it finished. The thread below spawns and reads the
-/// child, lives as long as Oolha, and restarts the child when it ends.
+/// child, lives as long as Enbate7, and restarts the child when it ends.
 struct Watcher {
     graph: Mutex<Graph>,
     /// Whether the last `pw-dump` could not start at all: origin/dev reported
@@ -374,7 +374,7 @@ fn watcher() -> Arc<Watcher> {
                 .spawn(move || watch(owned))
             {
                 // The graph then never answers, which every caller already
-                // treats as "not known", instead of taking Oolha down.
+                // treats as "not known", instead of taking Enbate7 down.
                 tracing::error!(%error, "could not start the PipeWire watcher thread");
             }
             watcher
@@ -439,7 +439,7 @@ fn dump(watcher: &Watcher) -> Result<Duration> {
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
     // SAFETY: `prctl` is async-signal-safe, and it is called on the watcher
-    // thread, which lives for the process, so the child ends with Oolha rather
+    // thread, which lives for the process, so the child ends with Enbate7 rather
     // than with whichever caller first needed the graph.
     unsafe {
         command.pre_exec(|| {
@@ -538,7 +538,7 @@ mod tests {
                 json!({"media.class": "Stream/Output/Audio", "application.process.binary": "spotify",
                        "application.process.id": 44}),
             ),
-            // Oolha itself.
+            // Enbate7 itself.
             node(
                 5,
                 "running",
@@ -660,7 +660,7 @@ mod tests {
                 "running",
                 json!({"media.class": "Stream/Output/Audio", "client.id": 20, "object.serial": 90}),
             ),
-            // Suspended, a capture stream, and Oolha itself are not sources.
+            // Suspended, a capture stream, and Enbate7 itself are not sources.
             node(
                 15,
                 "suspended",
@@ -705,9 +705,9 @@ mod tests {
         );
     }
 
-    /// Oolha's own sounds are never an app the pane offers: its in-process
+    /// Enbate7's own sounds are never an app the pane offers: its in-process
     /// playback, a `pw-cat` playback child of it (Hex Microphone), and any
-    /// node carrying one of Oolha's names.
+    /// node carrying one of Enbate7's names.
     #[test]
     fn hex_own_playback_is_never_an_app_to_choose() {
         let mut graph = Graph::default();
@@ -718,16 +718,16 @@ mod tests {
                 json!({"media.class": "Stream/Output/Audio", "application.process.binary": "hex",
                        "application.process.id": 7, "node.name": "hex"}),
             ),
-            // Hex Microphone's `pw-cat` playback: a child of Oolha that also
+            // Hex Microphone's `pw-cat` playback: a child of Enbate7 that also
             // carries one of its names.
             node(
                 2,
                 "running",
                 json!({"media.class": "Stream/Output/Audio", "application.process.binary": "pw-cat",
-                       "application.process.id": 77, "application.name": "Oolha",
+                       "application.process.id": 77, "application.name": "Enbate7",
                        "node.name": "hex_microphone"}),
             ),
-            // Another child of Oolha, known only by its process tree.
+            // Another child of Enbate7, known only by its process tree.
             node(
                 3,
                 "running",
@@ -740,8 +740,8 @@ mod tests {
                 json!({"media.class": "Stream/Output/Audio", "application.process.binary": "spotify",
                        "application.process.id": 41}),
             ),
-            // A third-party app whose name merely starts with Oolha's own is
-            // not Oolha: only the exact names are.
+            // A third-party app whose name merely starts with Enbate7's own is
+            // not Enbate7: only the exact names are.
             node(
                 5,
                 "running",
@@ -767,7 +767,7 @@ mod tests {
                 },
             ]
         );
-        // The numbered meeting monitors are Oolha's, the bare name too.
+        // The numbered meeting monitors are Enbate7's, the bare name too.
         for name in [
             "hex-meeting-system-audio",
             "hex-meeting-system-audio-3",

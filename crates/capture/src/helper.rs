@@ -1,6 +1,6 @@
 //! `scrawl-helper`, the Swift executable shipped beside `hex` (see `helper/main.swift`).
 //!
-//! It owns the Apple frameworks that are Swift-only or absent from the objc2 bindings Oolha
+//! It owns the Apple frameworks that are Swift-only or absent from the objc2 bindings Enbate7
 //! uses: SpeechAnalyzer transcription, CoreMediaIO/AVFoundation iPhone capture with a live
 //! mirror window, and AVFoundation movie decoding.
 
@@ -24,12 +24,12 @@ pub fn path() -> Result<PathBuf> {
     {
         return Ok(PathBuf::from(path));
     }
-    let raw_exe = std::env::current_exe().context("Could not locate Oolha")?;
+    let raw_exe = std::env::current_exe().context("Could not locate Enbate7")?;
     let exe = std::fs::canonicalize(&raw_exe).unwrap_or(raw_exe);
     helper_dirs(&exe)
         .map(|dir| dir.join("scrawl-helper"))
         .find(|path| path.is_file())
-        .context("scrawl-helper is missing; rebuild Oolha")
+        .context("scrawl-helper is missing; rebuild Enbate7")
 }
 
 /// Where a helper can sit: beside the executable, one level up from `target/*/deps` for tests,
@@ -134,7 +134,7 @@ pub struct PhoneDevice {
     pub height: u32,
 }
 
-/// What macOS has granted Oolha, from a fresh helper process (a long-running one can miss a
+/// What macOS has granted Enbate7, from a fresh helper process (a long-running one can miss a
 /// Screen Recording grant).
 pub fn permissions()
 -> Result<std::collections::BTreeMap<crate::permissions::Permission, crate::permissions::Status>> {

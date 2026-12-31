@@ -1,11 +1,11 @@
 ---
 name: hex
-description: Read Oolha's local dictation history and meeting transcripts, or drive Oolha dictation, settings, vocabulary, and models from the command line. Use when asked what was said in a meeting, for a transcript or notes, to search past dictations, to teach Oolha a name it mishears, or to install, configure, and manage Oolha. Everything is local; Oolha has no cloud API.
+description: Read Enbate7's local dictation history and meeting transcripts, or drive Enbate7 dictation, settings, vocabulary, and models from the command line. Use when asked what was said in a meeting, for a transcript or notes, to search past dictations, to teach Enbate7 a name it mishears, or to install, configure, and manage Enbate7. Everything is local; Enbate7 has no cloud API.
 ---
 
-# Oolha
+# Enbate7
 
-Oolha is a local voice appliance for macOS, Windows, and Linux: dictation, no-bot
+Enbate7 is a local voice appliance for macOS, Windows, and Linux: dictation, no-bot
 meeting transcription, screen capture, and a read-only MCP server. The `hex`
 command reads files on this machine. It never sends audio or text anywhere.
 
@@ -16,20 +16,20 @@ https://anoma.ly/hex/llms-full.txt.
 
 ```sh
 hex --version
-oolha status --json
+enbate7 status --json
 ```
 
-`oolha status --json` names what Oolha is doing and the OS's capabilities. On a
-Mac, Oolha links `hex` into `/opt/homebrew/bin`, `/usr/local/bin`, or
+`enbate7 status --json` names what Enbate7 is doing and the OS's capabilities. On a
+Mac, Enbate7 links `hex` into `/opt/homebrew/bin`, `/usr/local/bin`, or
 `~/.local/bin` the first time it launches, and General › Control with an agent
 does it on request. If `hex` is still missing, the app may be installed
 without the link:
 
 ```sh
-ln -s /Applications/Oolha.app/Contents/MacOS/hex ~/.local/bin/hex
+ln -s /Applications/Enbate7.app/Contents/MacOS/hex ~/.local/bin/hex
 ```
 
-Linux and Windows installs put it on the PATH. Do not install Oolha unless the
+Linux and Windows installs put it on the PATH. Do not install Enbate7 unless the
 person asks; read-only commands need no running app.
 
 ## Read meetings
@@ -39,13 +39,13 @@ Meetings tab. The read commands work on all three and can read a mirrored
 folder with `--meetings-dir <path>`.
 
 ```sh
-oolha meetings list --since 7d --json          # ids, titles, times, durations
-oolha meetings show latest --md                # the whole transcript as Markdown
-oolha meetings show <id> --from 12:30 --to 18:00 --md
-oolha meetings chapters latest --json          # topics with time spans
-oolha meetings search 'release schedule'       # ranked passages across meetings
-oolha meetings search --meeting latest 'plan'
-oolha meetings show latest --srt > call.srt
+enbate7 meetings list --since 7d --json          # ids, titles, times, durations
+enbate7 meetings show latest --md                # the whole transcript as Markdown
+enbate7 meetings show <id> --from 12:30 --to 18:00 --md
+enbate7 meetings chapters latest --json          # topics with time spans
+enbate7 meetings search 'release schedule'       # ranked passages across meetings
+enbate7 meetings search --meeting latest 'plan'
+enbate7 meetings show latest --srt > call.srt
 ```
 
 - `latest` is the newest finished meeting. A meeting still recording reports
@@ -61,30 +61,30 @@ oolha meetings show latest --srt > call.srt
 ## Read dictation history
 
 ```sh
-oolha history --since 3d --json
-oolha history --since 7d --search 'problems board' --json
-oolha history --app 'OpenCode' --grep 'migration' --json
-oolha history stats --since 7d --json
+enbate7 history --since 3d --json
+enbate7 history --since 7d --search 'problems board' --json
+enbate7 history --app 'OpenCode' --grep 'migration' --json
+enbate7 history stats --since 7d --json
 ```
 
 History keeps 7 days by default, up to 10,000 entries or 16 MiB. It stores text,
 never audio, unless Keep recordings was turned on. Do not clear history without
-an explicit request: `oolha history clear --yes` is permanent.
+an explicit request: `enbate7 history clear --yes` is permanent.
 
 ## Manage vocabulary
 
-Vocabulary is the list of names and terms Oolha should spell right: people,
+Vocabulary is the list of names and terms Enbate7 should spell right: people,
 products, projects. A term can carry "sounds like" spellings, which are what a
-transcript shows when Oolha mishears it. These commands go through the running
+transcript shows when Enbate7 mishears it. These commands go through the running
 app, which saves the change as an edit in its window would.
 
 ```sh
-oolha vocabulary list --json                   # every term with its spellings
-oolha vocabulary add OpenCode                  # a term on its own
-oolha vocabulary add OpenCode --sounds-like "open code,opencoat"
-oolha vocabulary add "Ada Lovelace" --sounds-like "aid a lovelace"
-oolha vocabulary add Synter --sounds-like "center,sinter"   # a name that sounds like a common word
-oolha vocabulary remove OpenCode
+enbate7 vocabulary list --json                   # every term with its spellings
+enbate7 vocabulary add OpenCode                  # a term on its own
+enbate7 vocabulary add OpenCode --sounds-like "open code,opencoat"
+enbate7 vocabulary add "Ada Lovelace" --sounds-like "aid a lovelace"
+enbate7 vocabulary add Synter --sounds-like "center,sinter"   # a name that sounds like a common word
+enbate7 vocabulary remove OpenCode
 ```
 
 - `--sounds-like` takes the misheard spellings, comma-separated. There is no
@@ -92,26 +92,26 @@ oolha vocabulary remove OpenCode
   spaces.
 - Adding a term that is already listed merges the new spellings into it, and
   answers `changed: false` when there are none. Terms match in any case.
-- To find what to add, read `oolha history --since 7d --json` and look in
+- To find what to add, read `enbate7 history --since 7d --json` and look in
   `final_text` for a name or word that comes out wrong the same way more than
   once. Add the right spelling as the term and the wrong ones as
   `--sounds-like`. One odd transcript is not a pattern.
 - A name can sound exactly like an ordinary word ("Synter" heard as
   "center"). History then shows the word often, mostly in its real sense, so
-  count only the uses where the person meant the name. Oolha replaces every
+  count only the uses where the person meant the name. Enbate7 replaces every
   listed spelling wherever it appears, so listing "center" also turns each real
   "center" into "Synter". List a common word only when the name comes up far
   more than the word, and ask the person first. A spelling the person almost
   never means ("sinter") costs little to list.
 - Say what you added. Don't remove or respell a term the person didn't name.
-- Oolha has to be running: without it these exit 3 with `not-running`. Start it
-  with `oolha start` only if the person asks.
+- Enbate7 has to be running: without it these exit 3 with `not-running`. Start it
+  with `enbate7 start` only if the person asks.
 
 ## MCP for apps without a shell
 
 An agent with a shell should run `hex`: it does everything on this page. For a
 client without one (Claude Desktop, Cursor), the MCP server reads meetings
-through typed tools and never starts Oolha.
+through typed tools and never starts Enbate7.
 
 OpenCode, `opencode.json`:
 
@@ -122,7 +122,7 @@ OpenCode, `opencode.json`:
 Claude Code:
 
 ```sh
-claude mcp add hex -- oolha mcp
+claude mcp add hex -- enbate7 mcp
 ```
 
 Claude Desktop and Cursor:
@@ -139,18 +139,18 @@ https://anoma.ly/hex/mcp.
 
 ## Read a screen capture
 
-Oolha Annotate captures someone's screen while they talk, click, and draw red
+Enbate7 Annotate captures someone's screen while they talk, click, and draw red
 marks, as a `.hexannotation` folder: read `summary.md` first, then
 `contact-sheet.webp` and `frames/`; `annotation.json` holds every word, mark,
-and click. Run `oolha annotate list` for the newest captures first. With Labs ›
-Agent tools for captures on (`oolha labs on annotate-agent-tools`), look closer
+and click. Run `enbate7 annotate list` for the newest captures first. With Labs ›
+Agent tools for captures on (`enbate7 labs on annotate-agent-tools`), look closer
 from the command line:
 
 ```sh
-oolha annotate inspect --marks                 # what was said, drawn, and clicked
-oolha annotate zoom --mark 2                   # a closer look at one mark
-oolha annotate frames --from 0:04 --to 0:06
-oolha annotate skill                           # the full guide for agents
+enbate7 annotate inspect --marks                 # what was said, drawn, and clicked
+enbate7 annotate zoom --mark 2                   # a closer look at one mark
+enbate7 annotate frames --from 0:04 --to 0:06
+enbate7 annotate skill                           # the full guide for agents
 ```
 
 The capture is the bug report: read it before asking the person to explain.
@@ -161,15 +161,15 @@ More: https://anoma.ly/hex/annotate/.
 Only run these when asked; they change the person's machine.
 
 ```sh
-oolha start
-oolha dictation toggle
-oolha dictation stop --print                    # answers with the transcript
-oolha transcribe meeting.m4a                   # a file, no app needed
-oolha settings list --json                     # every setting, its value and kind
-oolha settings get dictation_hotkey
-oolha settings set dictation_hotkey menu
-oolha settings set meetings.enabled true
-oolha labs list
+enbate7 start
+enbate7 dictation toggle
+enbate7 dictation stop --print                    # answers with the transcript
+enbate7 transcribe meeting.m4a                   # a file, no app needed
+enbate7 settings list --json                     # every setting, its value and kind
+enbate7 settings get dictation_hotkey
+enbate7 settings set dictation_hotkey menu
+enbate7 settings set meetings.enabled true
+enbate7 labs list
 ```
 
 Settings keys are dotted paths (`dictation_hotkey`, `history_retention`,
@@ -180,8 +180,8 @@ setting refuses the write.
 ## Transcribe a file
 
 ```sh
-oolha transcribe meeting.m4a
-oolha transcribe interview.wav > transcript.txt
+enbate7 transcribe meeting.m4a
+enbate7 transcribe interview.wav > transcript.txt
 ```
 
 It reads WAV, AIFF, CAF, FLAC, MP3, Ogg, WebM, and MP4/M4A/MOV, including a
@@ -190,9 +190,9 @@ no speech was heard; nothing is printed.
 
 ## Rules
 
-- Never upload or copy Oolha audio, transcripts, or history to another service
+- Never upload or copy Enbate7 audio, transcripts, or history to another service
   unless the person asks for that exact transfer.
 - Never delete meetings, clear history, or change retention on your own.
 - Say when a transcript is machine recognition, and quote the meeting id and
   time range with any excerpt.
-- A read command never launches Oolha. Don't start it just to read.
+- A read command never launches Enbate7. Don't start it just to read.

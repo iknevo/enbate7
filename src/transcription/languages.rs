@@ -1,4 +1,4 @@
-//! The languages Oolha names. The catalog order is the order defaults,
+//! The languages Enbate7 names. The catalog order is the order defaults,
 //! validation, the CLI, and the API use; menus sort it by name.
 
 use super::models::AUTO_LANGUAGE;
@@ -120,7 +120,7 @@ pub(crate) fn is_listed(code: &str) -> bool {
     LANGUAGES.iter().any(|(candidate, _)| *candidate == code)
 }
 
-/// The language's English name, or its code when Oolha has none.
+/// The language's English name, or its code when Enbate7 has none.
 pub fn language_name(code: &str) -> &str {
     LANGUAGES
         .iter()

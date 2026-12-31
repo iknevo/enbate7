@@ -1,12 +1,12 @@
 //! Annotate (macOS, Linux, and Windows): Scrawl's capture engine, the
-//! `scrawl-capture` crate, hosted inside Oolha (`docs/hex-annotation.md`). Everything here is shared; what differs
+//! `scrawl-capture` crate, hosted inside Enbate7 (`docs/hex-annotation.md`). Everything here is shared; what differs
 //! by OS is the engine's own platform adapter (ScreenCaptureKit; the portal,
 //! PipeWire and VA-API; or Windows.Graphics.Capture), where the audio
 //! timeline comes from (`DictationAudio` on macOS, the Linux and Windows
 //! listeners' [`ListenerTimeline`]), "While dictating" ([`Environment`]),
 //! the transcriber, and the clipboard.
 //!
-//! The engine records the screen and writes the bundle; Oolha owns the
+//! The engine records the screen and writes the bundle; Enbate7 owns the
 //! microphone and the model. A capture copies audio from the dictation
 //! timeline through a bounded sink (no second stream) and hands it to
 //! `SealedCapture::finish` ([`AudioIn::External`]), and its words come from
@@ -24,7 +24,7 @@
 //!
 //! While a capture records it holds a recording-environment session with
 //! "While dictating" (`recording_audio_behavior`, read at each start),
-//! released when it stops, is cancelled, or Oolha quits; dictation's own
+//! released when it stops, is cancelled, or Enbate7 quits; dictation's own
 //! session composes with it.
 //!
 //! Views never reach into the host: every change to a capture (started,
@@ -78,7 +78,7 @@ mod features;
 use features::Features;
 mod handoff;
 mod hud;
-// `oolha annotate`'s folder commands; Windows has no control transport for
+// `enbate7 annotate`'s folder commands; Windows has no control transport for
 // them yet.
 #[cfg_attr(target_os = "windows", allow(dead_code))]
 mod library;
@@ -147,7 +147,7 @@ pub use own_windows::{capsule_margin, capsule_pill, set_capsule_margin};
 #[cfg(test)]
 use own_windows::{on_pill, panel_origin};
 
-/// Explicitly allows (or clears) one Oolha overlay window in recordings even
+/// Explicitly allows (or clears) one Enbate7 overlay window in recordings even
 /// when `capture.show_overlays_in_recordings` is off. Private HUD windows
 /// stay excluded regardless.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
@@ -252,7 +252,7 @@ const SCREEN_CHECK: Duration = Duration::from_millis(100);
 const START_RETRY: Duration = Duration::from_secs(60);
 
 // ---------------------------------------------------------------------------
-// The engine, as Oolha runs it.
+// The engine, as Enbate7 runs it.
 
 /// What [`CaptureHost`] needs from an engine: Scrawl's in the app, and in
 /// tests one that records no screen.
@@ -322,7 +322,7 @@ pub enum CaptureTarget {
     /// centre.
     Area { rect: [f64; 4] },
     /// The first cabled iPhone ([`CaptureSnapshot::phone`]), mirrored in a
-    /// window while it records. The narration is Oolha's microphone timeline,
+    /// window while it records. The narration is Enbate7's microphone timeline,
     /// as for the screen; the mirror opens no microphone.
     Phone,
 }
@@ -383,7 +383,7 @@ pub enum CaptureCommand {
     Copy(PathBuf),
     /// Pastes the capsule's written capture, never a later completion.
     Paste(PathBuf),
-    /// Opens the newest written capture's contact sheet: Oolha has no review
+    /// Opens the newest written capture's contact sheet: Enbate7 has no review
     /// window, and opening the bundle could launch Scrawl.app, which takes
     /// captures over.
     Inspect,
@@ -438,7 +438,7 @@ struct Written {
     words: usize,
     /// Spans of its audio that went missing.
     gaps: usize,
-    /// Where its audio stops, when Oolha had to stop keeping it.
+    /// Where its audio stops, when Enbate7 had to stop keeping it.
     audio_stopped_at_ms: Option<u64>,
     /// Why it has no transcript, if it has none.
     missing_transcript: Option<String>,
@@ -511,7 +511,7 @@ impl Sealed for scrawl_capture::capture::SealedCapture {
 }
 
 /// Scrawl's engine with nothing machine-wide: no ingest server (port
-/// 47777), delivery retries, or global shortcuts. Oolha never calls
+/// 47777), delivery retries, or global shortcuts. Enbate7 never calls
 /// `install_shared_resources`.
 fn scrawl_engine(
     events: SyncSender<Event>,
@@ -541,7 +541,7 @@ fn movie_for(clip: bool, screenshots: &crate::app_settings::ScreenshotSettings) 
 }
 
 /// What the capture asks for: `target`, on the clock the dictation timeline
-/// shares, with Oolha's audio and Oolha's folder, its movie made as `movie` says.
+/// shares, with Enbate7's audio and Enbate7's folder, its movie made as `movie` says.
 fn start_request(
     t0: CaptureInstant,
     bundle: PathBuf,
@@ -647,8 +647,8 @@ impl Host for HexHost {
     }
 }
 
-/// The engine's settings, from Oolha rather than `~/.config/scrawl`. The
-/// captures folder, retention, and transcriber are Oolha's `capture.*`
+/// The engine's settings, from Enbate7 rather than `~/.config/scrawl`. The
+/// captures folder, retention, and transcriber are Enbate7's `capture.*`
 /// settings, applied by [`CaptureHost`]; the rest are Scrawl's defaults,
 /// chosen here: auto-crop on (it applies to display captures), and the
 /// `agentContext` summary format off.
@@ -978,7 +978,7 @@ struct FinishJob {
     hud_finish: Option<hud::HudFinish>,
 }
 
-/// The `oolha capture` controller, owned by the listener beside its
+/// The `enbate7 capture` controller, owned by the listener beside its
 /// `DictationAudio`. The recording capture gets a `capture-audio` thread
 /// that starts the engine (off the listener's thread) and collects its
 /// audio, and stops recording the screen the moment the capture is sealed;
@@ -1035,7 +1035,7 @@ impl CaptureHost {
         #[cfg(target_os = "macos")]
         let _ = screen_access();
         if features.annotate {
-            tracing::info!("Annotate is on: `oolha annotate` is available");
+            tracing::info!("Annotate is on: `enbate7 annotate` is available");
         }
         if features.recording {
             tracing::info!("screen recording is on");
@@ -1287,7 +1287,7 @@ impl CaptureHost {
         reply
     }
 
-    /// `oolha annotate draw` (Linux, for desktops without the shortcuts
+    /// `enbate7 annotate draw` (Linux, for desktops without the shortcuts
     /// portal): while a capture records it turns the pen on or off;
     /// otherwise it starts one and arms the pen to turn on once its engine
     /// attaches.
@@ -1535,7 +1535,7 @@ impl CaptureHost {
         result.unwrap_or_else(|error| ControlReply::error("failed", format!("{error:#}")))
     }
 
-    /// Cancels a recording capture, as when Oolha quits, and waits a bounded
+    /// Cancels a recording capture, as when Enbate7 quits, and waits a bounded
     /// time for its cleanup and for captures still writing. Quitting stops
     /// their transcription, so they keep their audio without words.
     pub fn shutdown(&mut self, audio: &impl AudioTimeline) {
@@ -1710,7 +1710,7 @@ impl CaptureHost {
     /// Why no capture can start now, besides one already recording.
     fn refuse_start(&self) -> Option<ControlReply> {
         if self.finisher.is_none() {
-            return Some(ControlReply::error("busy", "Oolha is stopping"));
+            return Some(ControlReply::error("busy", "Enbate7 is stopping"));
         }
         let writing = lock(&self.outcomes).finishing_count();
         (writing >= MAX_FINISHING).then(|| {
@@ -1763,14 +1763,14 @@ impl CaptureHost {
             permissions::report_capture(need, clip);
             return Ok(ControlReply::error(
                 "permission",
-                format!("{} is off for Oolha", need.name()),
+                format!("{} is off for Enbate7", need.name()),
             ));
         }
         let Some((jobs, _)) = &self.finisher else {
             if clip && !cfg!(test) {
                 crate::feedback::play(crate::feedback::Tone::Error);
             }
-            return Ok(ControlReply::error("busy", "Oolha is stopping"));
+            return Ok(ControlReply::error("busy", "Enbate7 is stopping"));
         };
         self.ended.retain(|collector| !collector.is_finished());
         // Recordings stage independently of Annotate's capture folder; only
@@ -1990,7 +1990,7 @@ impl CaptureHost {
 }
 
 /// While captures are on, notes every couple of seconds whether Scrawl's own
-/// app runs: it then owns the capture shortcut, and Oolha doesn't match it.
+/// app runs: it then owns the capture shortcut, and Enbate7 doesn't match it.
 fn watch_scrawl() {
     const EVERY: Duration = Duration::from_secs(2);
     static LAST: Mutex<Option<Instant>> = Mutex::new(None);
@@ -2023,7 +2023,7 @@ pub fn scrawl_running() -> bool {
     false
 }
 
-/// Asks Scrawl's own app to quit, as "Use Oolha for annotations" does.
+/// Asks Scrawl's own app to quit, as "Use Enbate7 for annotations" does.
 #[cfg(target_os = "macos")]
 pub fn quit_scrawl() {
     use objc2_app_kit::NSRunningApplication;
@@ -2040,7 +2040,7 @@ pub fn quit_scrawl() {
 }
 
 // ---------------------------------------------------------------------------
-// Input from Oolha's event tap.
+// Input from Enbate7's event tap.
 
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 /// What the session tap reports while a capture records.
@@ -2276,7 +2276,7 @@ impl LiveInput {
     /// The `capture-input` thread: the engine's pure input rules turn each
     /// tap event into the event Scrawl's own taps would have sent, on the
     /// capture's clock; the engine then applies its ink and own-window
-    /// rules (Oolha's windows are this process's).
+    /// rules (Enbate7's windows are this process's).
     fn forward(&self, received: Receiver<(CaptureInstant, Tapped)>) {
         let mut pill = CapsulePill::default();
         let mut picker = drawing::Picker::default();
@@ -2310,7 +2310,7 @@ impl LiveInput {
                     ),
                     modifiers: modifiers(flags),
                 },
-                // Wayland reports no keys to Oolha outside its own windows.
+                // Wayland reports no keys to Enbate7 outside its own windows.
                 #[cfg(not(target_os = "macos"))]
                 Tapped::Key { .. } => continue,
             };
@@ -2367,10 +2367,10 @@ pub enum ShortcutActivity {
 pub enum CaptureControl {
     Scrawl(ScrawlCaptureAction),
     Command(CaptureCommand),
-    /// Drawing on or off, or a recording that draws (`oolha annotate draw`).
+    /// Drawing on or off, or a recording that draws (`enbate7 annotate draw`).
     #[cfg(target_os = "linux")]
     Draw,
-    /// A `oolha annotate start|stop|cancel|status` that waits for the host's
+    /// A `enbate7 annotate start|stop|cancel|status` that waits for the host's
     /// answer on the sender.
     #[cfg(not(target_os = "macos"))]
     Reply(ScrawlCaptureAction, SyncSender<ControlReply>),
@@ -2380,7 +2380,7 @@ pub enum CaptureControl {
 #[cfg(target_os = "macos")]
 pub fn send_to_listener(control: CaptureControl) -> Result<()> {
     use crate::recognition::RecognitionControl;
-    let runtime = crate::macos_rune::runtime().ok_or_else(|| eyre!("Oolha is starting"))?;
+    let runtime = crate::macos_rune::runtime().ok_or_else(|| eyre!("Enbate7 is starting"))?;
     let (reply, _) = mpsc::sync_channel(1);
     runtime
         .recognition(match control {
@@ -2404,9 +2404,9 @@ pub fn send_to_listener(control: CaptureControl) -> Result<()> {
         .lock()
         .unwrap_or_else(|error| error.into_inner())
         .as_ref()
-        .ok_or_else(|| eyre!("Oolha is not listening"))?
+        .ok_or_else(|| eyre!("Enbate7 is not listening"))?
         .try_send(control)
-        .map_err(|_| eyre!("Oolha is busy; try again"))?;
+        .map_err(|_| eyre!("Enbate7 is busy; try again"))?;
     #[cfg(target_os = "linux")]
     crate::linux::dictation::wake();
     Ok(())
@@ -2636,7 +2636,7 @@ impl CaptureShortcut {
         self.armed.is_some()
     }
 
-    /// Whether Oolha's tap keeps Escape from the app for captures: only for
+    /// Whether Enbate7's tap keeps Escape from the app for captures: only for
     /// this press before it records, and for the capsule's picker. (An open
     /// list takes Escape at the session tap.) A recording capture never
     /// takes it, and a send's Undo is a click.
@@ -2719,7 +2719,7 @@ fn log_events(events: Receiver<Event>) {
     }
 }
 
-/// `oolha dev capture-replay`: runs a capture through [`CaptureHost`] on a
+/// `enbate7 dev capture-replay`: runs a capture through [`CaptureHost`] on a
 /// fresh transcription engine with the selected model, feeding `wavs` in
 /// place of the dictation timeline, and returns the finished bundle. Scrawl's
 /// engine records the screen meanwhile, which needs Screen Recording.
@@ -2929,7 +2929,7 @@ mod tests {
     /// The capsule is one 640×424 panel above everything, but only its pill
     /// takes clicks: a click elsewhere on the panel, or under the
     /// full-screen ink overlay, is a click on the app beneath, while one on
-    /// the pill is Oolha's and never reaches the engine.
+    /// the pill is Enbate7's and never reaches the engine.
     #[test]
     fn only_the_capsules_pill_and_not_its_panel_takes_clicks() {
         use scrawl_capture::windows::RawWindow;
@@ -3336,7 +3336,7 @@ mod tests {
     }
 
     /// Scrawl's engine minus the screen: it writes the bundle with Scrawl's
-    /// own writer from the audio Oolha hands it and no frames.
+    /// own writer from the audio Enbate7 hands it and no frames.
     pub(super) struct FakeEngine {
         transcriber: Arc<dyn Transcriber>,
         pub(super) starts: Mutex<Vec<Start>>,
@@ -3561,7 +3561,7 @@ mod tests {
         assert!(last.gaps.is_some());
         assert_eq!(last.missing_transcript, None);
 
-        // Oolha's audio, on Oolha's clock, into Oolha's folder; nothing else.
+        // Enbate7's audio, on Enbate7's clock, into Enbate7's folder; nothing else.
         let start = engine.starts.lock().unwrap()[0].clone();
         assert_eq!(start.audio, AudioIn::External);
         assert_eq!(start.movie, MovieQuality::Compact);
@@ -4284,7 +4284,7 @@ mod tests {
 
     #[cfg(target_os = "macos")]
     /// Kit: Escape may be meant for the app being recorded, so it never
-    /// ends a recording capture, and Oolha's tap lets it through.
+    /// ends a recording capture, and Enbate7's tap lets it through.
     #[test]
     fn escape_never_ends_a_recording_capture() {
         let dir = temp_dir("escape");
@@ -4724,7 +4724,7 @@ mod tests {
         assert_eq!(shortcut.input(key(false, 0), hotkeys, free), None);
         assert_eq!(shortcut.input(InputEvent::Flags(0), hotkeys, free), None);
 
-        // A capture started another way meanwhile (`oolha capture start`):
+        // A capture started another way meanwhile (`enbate7 capture start`):
         // Escape only disarms the press, and ends nothing.
         assert_eq!(shortcut.input(key(true, chord), hotkeys, free), None);
         let started = ShortcutActivity::Recording {

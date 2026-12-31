@@ -24,7 +24,7 @@ enum Command {
 
 const OPEN_QUOTE: Command = Command::OpenQuote("\"");
 const CLOSE_QUOTE: Command = Command::CloseQuote("\"");
-/// French quotation marks, written plain like Oolha on iOS writes them.
+/// French quotation marks, written plain like Enbate7 on iOS writes them.
 const OPEN_GUILLEMET: Command = Command::OpenQuote("«");
 const CLOSE_GUILLEMET: Command = Command::CloseQuote("»");
 

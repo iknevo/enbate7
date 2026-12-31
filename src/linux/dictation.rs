@@ -81,7 +81,7 @@ struct Job {
     language: String,
     /// The clip, kept for History while Labs › Keep recordings is on.
     recording: Option<crate::history::Recording>,
-    /// `oolha dictation stop --print`: the text goes here, never pasted.
+    /// `enbate7 dictation stop --print`: the text goes here, never pasted.
     print: Option<PrintReply>,
     /// The shortcut that started this capture: dictation, Dictate without
     /// processing, or Labs › Terminal paste.
@@ -193,7 +193,7 @@ pub(crate) fn run(
     // microphone opens only while a dictation records.
     let mut input = microphone_input(&settings, device);
     let mut release_while_idle = settings.release_microphone_while_idle;
-    // Stopping the service rings [`wake`]; a foreground `oolha dictate` only
+    // Stopping the service rings [`wake`]; a foreground `enbate7 dictate` only
     // sees Ctrl-C's flag, so it keeps the short bound.
     let released_wait = if commands.connected() {
         RELEASED_WAIT
@@ -348,7 +348,7 @@ pub(crate) fn run(
         timestamp_ms: now_ms(),
     })?;
     emit_state(&mut events, VoiceState::Listening, &device_label)?;
-    // Labs › Clean up what I say v2: warm the ONNX model as Oolha starts so the
+    // Labs › Clean up what I say v2: warm the ONNX model as Enbate7 starts so the
     // first dictation finds it loaded.
     crate::dictation::cleanup::prepare();
     println!(
@@ -526,7 +526,7 @@ pub(crate) fn run(
                         Some(host) => host.control(action, &timeline),
                         None => crate::control::ControlReply::error(
                             "feature-off",
-                            "Annotate is off; turn it on with `oolha settings set capture.enabled on`",
+                            "Annotate is off; turn it on with `enbate7 settings set capture.enabled on`",
                         ),
                     };
                     let _ = answer.send(report);
@@ -1456,7 +1456,7 @@ mod tests {
     fn the_ready_line_names_what_starts_dictation() {
         assert_eq!(
             readiness_message("System default", "Alt", &DesktopShortcuts::Registered, true),
-            "Oolha dictation is ready on System default. Hold Alt to dictate; Ctrl-C stops."
+            "Enbate7 dictation is ready on System default. Hold Alt to dictate; Ctrl-C stops."
         );
         assert_eq!(
             readiness_message(
@@ -1465,7 +1465,7 @@ mod tests {
                 &DesktopShortcuts::Portal(Vec::new()),
                 false
             ),
-            "Oolha dictation is ready on Yeti. Hold Alt+Space to dictate; Ctrl-C stops."
+            "Enbate7 dictation is ready on Yeti. Hold Alt+Space to dictate; Ctrl-C stops."
         );
         let unregistered =
             readiness_message("Yeti", "Alt+Space", &DesktopShortcuts::Unregistered, true);
@@ -1473,17 +1473,17 @@ mod tests {
 
         let service = readiness_message("Yeti", "Alt+Space", &DesktopShortcuts::Commands, true);
         assert!(service.contains("No shortcut is bound"));
-        assert!(service.contains("`oolha dictation start`"));
-        assert!(service.contains("`oolha dictation stop`"));
-        assert!(service.contains("`oolha dictation toggle`"));
+        assert!(service.contains("`enbate7 dictation start`"));
+        assert!(service.contains("`enbate7 dictation stop`"));
+        assert!(service.contains("`enbate7 dictation toggle`"));
         assert!(service.contains("desktop's keybindings"));
         assert!(!service.contains("Hold"));
 
         let foreground = readiness_message("Yeti", "Alt+Space", &DesktopShortcuts::Commands, false);
         assert!(foreground.contains("No shortcut is bound"));
         assert!(foreground.contains("can't receive `hex` commands"));
-        assert!(foreground.contains("run `oolha start`"));
-        assert!(foreground.contains("`oolha dictation toggle`"));
+        assert!(foreground.contains("run `enbate7 start`"));
+        assert!(foreground.contains("`enbate7 dictation toggle`"));
         assert!(!foreground.contains("Hold"));
     }
 
@@ -2036,7 +2036,7 @@ mod tests {
         let output = DictationOutput::from_settings(&AppSettings::default(), None);
         let mut last_dictation = Some(LastDictation::new("an older dictation".to_string(), false));
         let mut paste = |_: &str, _: InsertPlan| -> Result<InsertResult> {
-            Err(eyre!("clipboard changed while Oolha was preserving it"))
+            Err(eyre!("clipboard changed while Enbate7 was preserving it"))
         };
 
         let result = output.deliver(

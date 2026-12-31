@@ -12,7 +12,7 @@ use super::{MAX_ENTRIES, MAX_SOUNDS_LIKE, MAX_TERM_CHARS, VocabularyEntry};
 /// The most a file may hold to be imported.
 pub(crate) const MAX_IMPORT_BYTES: u64 = 1024 * 1024;
 
-/// The header row Oolha writes, and the one Teams' template carries.
+/// The header row Enbate7 writes, and the one Teams' template carries.
 pub(crate) const HEADER: &str =
     "Term (required),Sounds like,Long form of the term (for acronyms),Definition and context";
 

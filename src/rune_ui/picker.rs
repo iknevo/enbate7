@@ -240,8 +240,8 @@ fn is_downloaded(ui: &Ui, model: &ModelDefinition, language: &str) -> bool {
     ui.picker.installed(model, model.language_for(language))
 }
 
-/// The bytes the downloaded `models` take in Oolha's own models folder: files
-/// another app downloaded, or added where they are, aren't Oolha's.
+/// The bytes the downloaded `models` take in Enbate7's own models folder: files
+/// another app downloaded, or added where they are, aren't Enbate7's.
 fn downloaded_total(
     models: &[PickerModel],
     downloaded: impl Fn(&ModelDefinition) -> bool,
@@ -254,7 +254,7 @@ fn downloaded_total(
         .sum()
 }
 
-/// Whether Oolha keeps `model`'s file in its own models folder.
+/// Whether Enbate7 keeps `model`'s file in its own models folder.
 fn owned_by_hex(model: &ModelDefinition) -> bool {
     if model.id.is_custom() {
         return !crate::transcription::custom_models::imported()

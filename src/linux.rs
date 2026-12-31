@@ -43,16 +43,16 @@ use crate::linux::service::{Activation, Launch};
 
 #[derive(Parser)]
 #[command(
-    name = "oolha",
+    name = "enbate7",
     version = crate::VERSION,
     long_version = option_env!("HEX_LOCAL_LONG_VERSION"),
     about = "Local, observable voice recognition (Linux beta)",
     long_about = "Local, observable voice recognition (Linux beta).\n\n\
         Control commands (status, dictation, settings, model, window, …) drive the one running \
-        Oolha over its owner-only socket and never launch it, except `start` and `restart`. Every \
+        Enbate7 over its owner-only socket and never launch it, except `start` and `restart`. Every \
         one takes --json for a versioned reply (docs/cli.md). Exit codes: 0 done or nothing to \
-        change, 1 refused or failed, 2 usage, 3 Oolha isn't running.",
-    after_help = "Run `oolha <command> --help` for details, or `oolha settings list` for every setting."
+        change, 1 refused or failed, 2 usage, 3 Enbate7 isn't running.",
+    after_help = "Run `enbate7 <command> --help` for details, or `enbate7 settings list` for every setting."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -63,23 +63,23 @@ struct Cli {
 enum Command {
     #[command(flatten)]
     Control(ControlCli),
-    /// Open the Oolha window, starting Oolha when it is not running (the default).
+    /// Open the Enbate7 window, starting Enbate7 when it is not running (the default).
     App {
-        /// Start Oolha in the background without opening the window.
+        /// Start Enbate7 in the background without opening the window.
         #[arg(long)]
         hidden: bool,
         /// Arguments for a headless render, such as `--snap out.png --scene dark`.
         #[arg(last = true)]
         rune_args: Vec<String>,
     },
-    /// Run Oolha in the foreground without opening the window (systemd's entry point).
+    /// Run Enbate7 in the foreground without opening the window (systemd's entry point).
     Service {
         /// Run only the local API as a direct child whose stdin is owned by
         /// the host application (the TypeScript SDK).
         #[arg(long, hide = true)]
         embedded: bool,
     },
-    /// Quit Oolha after its accepted work finishes (same as `oolha quit`).
+    /// Quit Enbate7 after its accepted work finishes (same as `enbate7 quit`).
     #[command(hide = true)]
     Stop,
     /// Run X11 or Wayland hotkey dictation and automatic paste until interrupted.
@@ -105,11 +105,11 @@ enum SessionAdoption {
     Launcher,
 }
 
-/// The service and the foreground `oolha dictate` listener adopt the session's
+/// The service and the foreground `enbate7 dictate` listener adopt the session's
 /// Wayland display when their unit or shell has none (#756, #1506). A
 /// launcher adopts only behind Xwayland's `DISPLAY`, before it computes or
 /// writes the session environment; with no display at all it keeps today's
-/// behavior, including "Start Oolha from your graphical login session" when it
+/// behavior, including "Start Enbate7 from your graphical login session" when it
 /// would start the unit. The window, commands that only forward or read, and
 /// the embedded service keep whatever display their parent gave them.
 fn session_adoption(command: &Command) -> Option<SessionAdoption> {
@@ -117,8 +117,8 @@ fn session_adoption(command: &Command) -> Option<SessionAdoption> {
         Command::Service { embedded: false } | Command::Dictate { .. } => {
             Some(SessionAdoption::Service)
         }
-        // `oolha start` spawns `oolha app --hidden`, which is the launcher that
-        // writes session.env; `oolha restart` writes it itself.
+        // `enbate7 start` spawns `enbate7 app --hidden`, which is the launcher that
+        // writes session.env; `enbate7 restart` writes it itself.
         Command::App { rune_args, .. } if rune_args.is_empty() => Some(SessionAdoption::Launcher),
         Command::Control(ControlCli::Restart { .. }) => Some(SessionAdoption::Launcher),
         _ => None,
@@ -133,7 +133,7 @@ pub(crate) fn run(shutdown: &'static AtomicBool) -> Result<()> {
         hidden: false,
         rune_args: Vec::new(),
     });
-    // Before the log, which starts a thread, and before `oolha restart` writes
+    // Before the log, which starts a thread, and before `enbate7 restart` writes
     // session.env: a launcher and the service it talks to must agree on the
     // session (#756, #1506).
     let adopted = match session_adoption(&command) {
@@ -143,8 +143,8 @@ pub(crate) fn run(shutdown: &'static AtomicBool) -> Result<()> {
         }
         None => None,
     };
-    // Control and read commands talk to the running Oolha or read files: no
-    // log, lock, or Oolha of their own.
+    // Control and read commands talk to the running Enbate7 or read files: no
+    // log, lock, or Enbate7 of their own.
     let command = match command {
         Command::Control(command) => {
             crate::control::cli::finish(crate::control::cli::run(command, Cli::command))
@@ -214,7 +214,7 @@ pub(crate) fn run(shutdown: &'static AtomicBool) -> Result<()> {
     }
 }
 
-/// Forwards to the running Oolha, starts its systemd unit, or becomes Oolha.
+/// Forwards to the running Enbate7, starts its systemd unit, or becomes Enbate7.
 fn launch(
     activation: &Activation,
     show: bool,
@@ -250,7 +250,7 @@ mod tests {
 
         for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
             let mut script = Vec::new();
-            clap_complete::generate(shell, &mut Cli::command(), "oolha", &mut script);
+            clap_complete::generate(shell, &mut Cli::command(), "enbate7", &mut script);
             let script = String::from_utf8(script).expect("a completion script is UTF-8");
             assert!(
                 script.contains("dictation"),
@@ -288,7 +288,7 @@ mod tests {
             })),
             Some(SessionAdoption::Launcher)
         );
-        // `oolha start` sends the detached `oolha app --hidden` that adopts.
+        // `enbate7 start` sends the detached `enbate7 app --hidden` that adopts.
         assert_eq!(
             session_adoption(&Command::Control(ControlCli::Start {
                 output: Default::default(),

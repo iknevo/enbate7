@@ -40,10 +40,10 @@ pub(crate) const fn keystroke_refused(split: bool, allowed: bool) -> bool {
 }
 
 /// What a refused paste says: the posting grant is missing, so nothing can
-/// land until Oolha is added to System & App Protection Override. It is also
+/// land until Enbate7 is added to System & App Protection Override. It is also
 /// the HUD notice's English source and its i18n key.
-pub(crate) const POST_EVENT_REFUSED: &str = "macOS isn't letting Oolha paste. Add Oolha in System Settings > Privacy & Security > \
-     System & App Protection Override, then restart Oolha.";
+pub(crate) const POST_EVENT_REFUSED: &str = "macOS isn't letting Enbate7 paste. Add Enbate7 in System Settings > Privacy & Security > \
+     System & App Protection Override, then restart Enbate7.";
 
 /// Whether `message` is that refusal: a failure the HUD explains, because
 /// nothing else says why the words never landed.
@@ -52,10 +52,10 @@ pub(crate) fn refused_by_macos(message: &str) -> bool {
 }
 
 /// What a Windows paste says when `SendInput` rejects its chord: an elevated
-/// window or security software blocking Oolha's simulated input (#2975). The
+/// window or security software blocking Enbate7's simulated input (#2975). The
 /// transcript stays on the clipboard. It is also the HUD notice's English
 /// source and its i18n key.
-pub(crate) const WINDOWS_PASTE_BLOCKED: &str = "Windows blocked Oolha's paste. Your words are on the clipboard: \
+pub(crate) const WINDOWS_PASTE_BLOCKED: &str = "Windows blocked Enbate7's paste. Your words are on the clipboard: \
      press Ctrl+V. Security software or an app running as administrator can cause this.";
 
 /// Whether `message` is that Windows refusal, which, like the macOS one, the

@@ -1,11 +1,11 @@
-//! The single descriptor table for Oolha's shortcut slots (`HotkeySlot`) and
+//! The single descriptor table for Enbate7's shortcut slots (`HotkeySlot`) and
 //! the shared platform/Labs acceptance rules every surface (the Settings
-//! recorder, `oolha settings set`, and load-time repair) enforces.
+//! recorder, `enbate7 settings set`, and load-time repair) enforces.
 
 use super::hotkeys::hotkey_conflicts;
 use super::{AppSettings, HotkeyBinding, HotkeyKey, RuntimeHotkeys};
 
-/// A shortcut Settings and `oolha settings` record.
+/// A shortcut Settings and `enbate7 settings` record.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum HotkeySlot {
     Dictation,
@@ -51,7 +51,7 @@ pub enum HotkeySlot {
 /// Metadata and field accessors for one named `HotkeySlot`.
 pub struct SlotDescriptor {
     pub slot: HotkeySlot,
-    /// The `oolha settings` key for this slot.
+    /// The `enbate7 settings` key for this slot.
     #[cfg_attr(not(test), allow(dead_code))]
     pub key: &'static str,
     pub get: fn(&AppSettings) -> Option<&HotkeyBinding>,
@@ -529,7 +529,7 @@ pub fn check_shortcut_policy(
     {
         return Err(ShortcutRefusal::NeedsMicrophoneKeyLab);
     }
-    // macOS reads the microphone key at Oolha's own session tap, before the
+    // macOS reads the microphone key at Enbate7's own session tap, before the
     // annotated-session tap Screenshots' keys go through, so a shot never sees
     // it however the shortcuts are set.
     if cfg!(target_os = "macos")

@@ -1,21 +1,31 @@
-# Oolha's site
+# Enbate7's site
 
 One page with no build step: open `index.html` in a browser. `output.png` is the
-top of `docs/images/output.png`. `inter.woff2` is the app's typeface, Inter, with
-only the characters the page uses; its licence is `inter-license.txt`.
+top of `docs/images/output.png`. The
+pixel art is `room.png`, `street.png`, `letter.png` and `man.png`, to edit in any
+pixel editor. `man.png` holds nine pictures of him, 64 by 27 pixels each: down,
+his leg back, up and out; across, quiet, talking and with his mouth open.
+`app/enbate7/draw.swift` writes `icon.svg`.
+
+The typefaces hold only the characters the page uses, so new text may need them
+cut again with `pyftsubset` from the full ones at
+[Google Fonts](https://github.com/google/fonts): `ruqaa.woff2` is Aref Ruqaa
+Bold, for titles and Arabic, and `subtitles-500.woff2` and `subtitles-700.woff2`
+are Encode Sans Semi Condensed Medium and Bold. The last two are renamed inside,
+as their licence asks. Each has its licence beside it.
 
 `install.sh` (macOS and Linux) and `install.ps1` (Windows) are the install
 commands the page shows. They download the latest release, check it against its
-`SHA256SUMS`, and install it for one person. `OOLHA_DOWNLOADS` points them at
+`SHA256SUMS`, and install it for one person. `ENBATE7_DOWNLOADS` points them at
 another folder or address for a test.
 
-The public repository `iknevo/oolha-downloads` serves this folder with GitHub
-Pages at https://iknevo.github.io/oolha-downloads/, and its latest release holds
-`Oolha-macos-arm64.zip`, `Oolha-windows-x64.zip`, `oolha-linux-x64.tar.gz` and
+The public repository `iknevo/enbate7` serves this folder with GitHub
+Pages at https://iknevo.github.io/enbate7/, and its latest release holds
+`Enbate7-macos-arm64.zip`, `Enbate7-windows-x64.zip`, `enbate7-linux-x64.tar.gz` and
 `SHA256SUMS`. To publish a new version:
 
 1. Raise `version` in `Cargo.toml`, commit and push.
-2. Run the **Build Oolha** action for Windows and for Linux, then **Check the
+2. Run the **Build Enbate7** action for Windows and for Linux, then **Check the
    installers** with those two runs.
 3. `scripts/make-release.sh <windows run> <linux run>` on the Mac that holds the
    signing certificate.

@@ -43,7 +43,7 @@ fn main() {
             // transcribe-cpp's Vulkan backend links the vulkan-1 import
             // library by name without its search path. The DLL itself ships
             // with the GPU driver, so it is delay-loaded: a missing or
-            // Vulkan 1.0 loader must not stop Oolha at launch (#1240;
+            // Vulkan 1.0 loader must not stop Enbate7 at launch (#1240;
             // `windows::vulkan` keeps ggml off it then).
             println!("cargo:rerun-if-env-changed=VULKAN_SDK");
             if std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("x86_64") {
@@ -99,7 +99,7 @@ fn main() {
     );
     println!("cargo:rustc-link-lib=framework=CoreAudio");
     // FoundationModels exists only on macOS 26 and later. Weak-link it, and
-    // drop the object's strong autolink entry, so Oolha still launches on older
+    // drop the object's strong autolink entry, so Enbate7 still launches on older
     // systems and reports Apple Intelligence as unavailable.
     compile_swift_bridge(
         "apple_intelligence",
@@ -111,7 +111,7 @@ fn main() {
     // Annotate's screenshots use ScreenCaptureKit's macOS 26 classes
     // (`SCScreenshotConfiguration`) behind a runtime availability check, but
     // the bridge's references to them link strongly, so dyld refused to load
-    // Oolha on macOS 15 (#4144). Weak-link the whole framework: its macOS 26
+    // Enbate7 on macOS 15 (#4144). Weak-link the whole framework: its macOS 26
     // classes resolve to null on older systems and capture falls back to
     // the macOS 15 path.
     println!("cargo:rustc-link-arg=-Wl,-weak_framework,ScreenCaptureKit");
@@ -120,7 +120,7 @@ fn main() {
     println!("cargo:rustc-link-lib=framework=Translation");
     println!("cargo:rustc-link-lib=framework=NaturalLanguage");
     println!("cargo:rustc-link-lib=framework=AVFAudio");
-    // Labs › Clean up what I say runs Oolha's cleanup tagger through Core ML,
+    // Labs › Clean up what I say runs Enbate7's cleanup tagger through Core ML,
     // on the CPU.
     compile_swift_bridge("cleanup_tagger", "HEXCleanupTaggerBridge", &[], None);
     println!("cargo:rustc-link-lib=framework=CoreML");
@@ -225,7 +225,7 @@ fn x86_baseline() {
         assert!(
             arguments.contains(flag),
             "HEX_X86_BASELINE={name} needs `{flag}` in TRANSCRIBE_CMAKE_ARGS, or ggml keeps \
-             its previous CPU baseline: Oolha would crash on the processor this build is for, or \
+             its previous CPU baseline: Enbate7 would crash on the processor this build is for, or \
              crawl on it.\n\
              Set TRANSCRIBE_CMAKE_ARGS=\"{recommended}\""
         );
@@ -236,7 +236,7 @@ fn x86_baseline() {
     }
 }
 
-/// The version Oolha reports (`HEX_BUILD_VERSION`): the crate version, which
+/// The version Enbate7 reports (`HEX_BUILD_VERSION`): the crate version, which
 /// the Release workflow stamps (scripts/set-crate-version.sh), else, for any
 /// other build of the unstamped `0.0.0`, `0.0.0-dev-local-<commit>` with
 /// `-dirty` for uncommitted changes (`0.0.0-dev-local` without git, as in Nix).
@@ -337,13 +337,13 @@ fn build_commit(version: &str) {
     }
 }
 
-/// Gives the executable its icon and the "Oolha" name Explorer and Task
+/// Gives the executable its icon and the "Enbate7" name Explorer and Task
 /// Manager show, whatever the file is called.
 #[cfg(windows)]
 fn embed_windows_resources() {
     let manifest_dir = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap());
     let output_dir = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
-    let icon = manifest_dir.join("resources/windows/oolha.ico");
+    let icon = manifest_dir.join("resources/windows/enbate7.ico");
     println!("cargo:rerun-if-changed={}", icon.display());
     let version = std::env::var("CARGO_PKG_VERSION").unwrap();
     let numeric = version
@@ -367,12 +367,12 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "FileDescription", "Oolha"
-      VALUE "ProductName", "Oolha"
+      VALUE "FileDescription", "Enbate7"
+      VALUE "ProductName", "Enbate7"
       VALUE "FileVersion", "{version}"
       VALUE "ProductVersion", "{version}"
-      VALUE "OriginalFilename", "Oolha.exe"
-      VALUE "InternalName", "oolha"
+      VALUE "OriginalFilename", "Enbate7.exe"
+      VALUE "InternalName", "enbate7"
     END
   END
   BLOCK "VarFileInfo"
@@ -388,7 +388,7 @@ END
         &manifest,
         r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity type="win32" name="Oolha" version="1.0.0.0" processorArchitecture="*"/>
+  <assemblyIdentity type="win32" name="Enbate7" version="1.0.0.0" processorArchitecture="*"/>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>

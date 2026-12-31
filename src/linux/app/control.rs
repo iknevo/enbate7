@@ -24,7 +24,7 @@ impl LinuxControl {
     fn published(&self) -> std::result::Result<Arc<Published>, ControlError> {
         self.published
             .upgrade()
-            .ok_or_else(|| ControlError::new("unavailable", "Oolha is quitting"))
+            .ok_or_else(|| ControlError::new("unavailable", "Enbate7 is quitting"))
     }
 
     fn route(&self) -> std::result::Result<ShortcutRoute, ControlError> {
@@ -36,7 +36,7 @@ impl LinuxControl {
             .ok_or_else(|| {
                 ControlError::new(
                     "not-ready",
-                    "Oolha is not listening; enable it in Settings or run `oolha start`",
+                    "Enbate7 is not listening; enable it in Settings or run `enbate7 start`",
                 )
             })
     }
@@ -49,7 +49,7 @@ impl LinuxControl {
     fn window(&self, control: Control) -> std::result::Result<(), ControlError> {
         self.window
             .try_send(control)
-            .map_err(|_| ControlError::new("busy", "Oolha is busy; try again"))
+            .map_err(|_| ControlError::new("busy", "Enbate7 is busy; try again"))
     }
 }
 
@@ -61,7 +61,7 @@ impl crate::control::host::Host for LinuxControl {
             .lock()
             .unwrap()
             .clone()
-            .ok_or_else(|| ControlError::new("not-ready", "Oolha is starting; try again"))?;
+            .ok_or_else(|| ControlError::new("not-ready", "Enbate7 is starting; try again"))?;
         let mut listener = status.desktop.listener;
         // A listener that couldn't start says why, as the window does
         // ("Alt+Space is already in use by another X11 client").
@@ -96,7 +96,7 @@ impl crate::control::host::Host for LinuxControl {
                 .route()?
                 .commands
                 .try_send(ListenerCommand::StopAndPrint(print))
-                .map_err(|_| ControlError::new("busy", "Oolha is busy; try again"));
+                .map_err(|_| ControlError::new("busy", "Enbate7 is busy; try again"));
         }
         self.shortcut(match (action, raw) {
             (CaptureAction::Start, false) => ShortcutCommand::DictationStart,
@@ -117,7 +117,7 @@ impl crate::control::host::Host for LinuxControl {
         if !settings.labs.typed_text {
             return Err(ControlError::new(
                 "disabled",
-                "Labs › Transform typed text is off; turn it on with `oolha labs on typed-text`",
+                "Labs › Transform typed text is off; turn it on with `enbate7 labs on typed-text`",
             ));
         }
         if settings.paste_with_shift {
@@ -210,7 +210,7 @@ impl crate::control::host::Host for LinuxControl {
     }
 
     fn quit(&self, restart: bool) -> std::result::Result<(), ControlError> {
-        // A unit restarts by itself; otherwise `oolha restart` reopens Oolha
+        // A unit restarts by itself; otherwise `enbate7 restart` reopens Enbate7
         // once this one has drained.
         if restart && linux_service::supervised() {
             return linux_service::schedule_restart()
@@ -236,12 +236,12 @@ impl crate::control::host::Host for LinuxControl {
                 match crate::capture_host::send_to_listener(
                     crate::capture_host::CaptureControl::Scrawl(action),
                 ) {
-                    Ok(()) => ControlReply::done("Sent to Oolha"),
+                    Ok(()) => ControlReply::done("Sent to Enbate7"),
                     Err(error) => ControlReply::error("failed", format!("{error:#}")),
                 }
             }
             _ => crate::control::host::unsupported(
-                "run this `oolha annotate` command directly; it reads the captures folder itself",
+                "run this `enbate7 annotate` command directly; it reads the captures folder itself",
             ),
         }
     }

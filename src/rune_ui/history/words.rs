@@ -1,4 +1,4 @@
-//! Oolha's Words tab in History: every saved word with its note in the list,
+//! Enbate7's Words tab in History: every saved word with its note in the list,
 //! and the chosen one's fields beside it, saved when typing pauses. The rows
 //! are the Saved words sheet's own, so both show the same edits.
 

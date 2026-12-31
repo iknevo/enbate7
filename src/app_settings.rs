@@ -163,7 +163,7 @@ impl Default for ExperimentalSettings {
 }
 
 /// Whether the Voice Filter runs: the listener streams the Hex Microphone
-/// and Oolha watches its driver. Its Labs toggle (`experimental.hex_microphone`,
+/// and Enbate7 watches its driver. Its Labs toggle (`experimental.hex_microphone`,
 /// or `HEX_EXPERIMENTAL_MIC`) or an installed driver turns it on, so a driver
 /// apps already use keeps receiving audio.
 pub fn voice_filter_enabled(setting: bool, driver_installed: bool) -> bool {
@@ -327,7 +327,7 @@ pub struct AppSettings {
     )]
     pub retired_edit_hotkey: Option<serde_json::Value>,
     pub paste_last_hotkey: Option<HotkeyBinding>,
-    /// Toggle mode's cancel shortcut: discards the recording. Oolha takes it
+    /// Toggle mode's cancel shortcut: discards the recording. Enbate7 takes it
     /// only while a toggled recording runs; Hold mode has no cancel.
     pub cancel_hotkey: HotkeyBinding,
     /// Dictate without processing: records like the dictation shortcut and
@@ -415,12 +415,12 @@ pub struct AppSettings {
     /// Screenshots' and screen recording's shortcuts, folder and delivery
     /// choices on macOS, Windows and Linux.
     pub screenshots: ScreenshotSettings,
-    /// Start listening when Oolha opens (Windows and Linux, where the
+    /// Start listening when Enbate7 opens (Windows and Linux, where the
     /// listener can be off).
     pub enable_on_launch: bool,
     /// Paste with Ctrl-Shift-V for terminals (Linux and Windows).
     pub paste_with_shift: bool,
-    /// Oolha keeps its own GNOME custom keyboard shortcuts, on GNOME without a
+    /// Enbate7 keeps its own GNOME custom keyboard shortcuts, on GNOME without a
     /// shortcuts portal (Linux, #781).
     pub gnome_keyboard_shortcuts: bool,
     /// Let other apps see the dictation shortcut's key presses too
@@ -461,7 +461,7 @@ const ANNOTATE_DEFAULT_MIGRATION: &str = "annotate-on-by-default";
 /// defaults to 2 seconds; the old automatic 0 becomes 2 once.
 const SCREENSHOT_TIMER_DEFAULT_MIGRATION: &str = "screenshot-timer-default";
 const SCREENSHOT_FREEZE_MIGRATION: &str = "screenshot-freeze-default";
-/// Settings saved by an `anomaly.hex` build. Up to 2.3.1 Oolha was
+/// Settings saved by an `anomaly.hex` build. Up to 2.3.1 Enbate7 was
 /// `com.kitlangton.hex2` and used the same folder, so a file without this
 /// ID may carry onboarding finished under grants macOS no longer gives the
 /// new identity; the macOS launch checks setup once
@@ -481,14 +481,14 @@ const MIGRATIONS: &[&str] = &[
     SCREENSHOT_TIMER_DEFAULT_MIGRATION,
     SCREENSHOT_FREEZE_MIGRATION,
     labs::SIDEBAR_SEARCH_MERGE_MIGRATION,
-    OOLHA_ENGLISH_MIGRATION,
-    OOLHA_MENU_BAR_MIGRATION,
+    ENBATE7_ENGLISH_MIGRATION,
+    ENBATE7_MENU_BAR_MIGRATION,
 ];
-/// Oolha's first build pasted dictations as spoken; the next writes English.
-const OOLHA_ENGLISH_MIGRATION: &str = "oolha-english-default";
-/// Oolha kept its Dock icon, and opened its window at every launch, by default;
+/// Enbate7's first build pasted dictations as spoken; the next writes English.
+const ENBATE7_ENGLISH_MIGRATION: &str = "oolha-english-default";
+/// Enbate7 kept its Dock icon, and opened its window at every launch, by default;
 /// it now opens in the menu bar.
-const OOLHA_MENU_BAR_MIGRATION: &str = "oolha-menu-bar-default";
+const ENBATE7_MENU_BAR_MIGRATION: &str = "oolha-menu-bar-default";
 /// Scrawl's settings were read into `capture` once; left out of `MIGRATIONS` so new settings import them too.
 #[cfg(hex_capture)]
 const SCRAWL_IMPORT_MIGRATION: &str = "scrawl-capture-settings";
@@ -546,8 +546,8 @@ impl Default for AppSettings {
             model_switch_hotkey: None,
             extra_dictation_hotkeys: Vec::new(),
             terminal_paste_hotkey: None,
-            // Oolha opens in the menu bar, and is in the Dock while its window is open.
-            show_dock_icon: !crate::app_paths::is_oolha(),
+            // Enbate7 opens in the menu bar, and is in the Dock while its window is open.
+            show_dock_icon: !crate::app_paths::is_enbate7(),
             transcription: default_transcription(),
             chinese_script: ChineseScript::default(),
             cjk_spacing: chinese::default_cjk_spacing(),
@@ -628,9 +628,9 @@ impl KeyboardModelChoice {
 /// A new install starts with the model recommended for the person's
 /// language, so first-run setup can download it without asking.
 fn default_transcription() -> TranscriptionSelection {
-    // Oolha is made for Egyptian Arabic mixed with English, whatever language
+    // Enbate7 is made for Egyptian Arabic mixed with English, whatever language
     // the Mac is in.
-    if crate::app_paths::is_oolha() {
+    if crate::app_paths::is_enbate7() {
         return crate::transcription::models::recommended_selection("ar");
     }
     crate::transcription::models::recommended_selection(&crate::desktop::i18n::preferred_language())
@@ -746,7 +746,7 @@ impl AppSettings {
     /// Reads Scrawl's settings into `capture`, never writing Scrawl's
     /// files: `engine` is `~/.config/scrawl/config.json` (transcriber,
     /// captures folder, retention) and `app` is the app's shortcut file.
-    /// Missing or unreadable values keep Oolha's defaults.
+    /// Missing or unreadable values keep Enbate7's defaults.
     #[cfg(hex_capture)]
     fn import_scrawl_settings(&mut self, engine: Option<&[u8]>, app: Option<&[u8]>) {
         if let Some(config) = engine.and_then(|bytes| {
@@ -1090,20 +1090,28 @@ impl AppSettings {
             self.migrations.push(ANNOTATE_DEFAULT_MIGRATION.into());
         }
         self.migrate_screenshot_defaults();
-        if !self.has_migration(OOLHA_ENGLISH_MIGRATION) {
-            if crate::app_paths::is_oolha() {
+        if !self.has_migration(ENBATE7_ENGLISH_MIGRATION) {
+            if crate::app_paths::is_enbate7() {
                 self.dictation_processing
                     .default_mode
                     .post_processing
-                    .adopt_oolha_english();
+                    .adopt_enbate7_english();
             }
-            self.migrations.push(OOLHA_ENGLISH_MIGRATION.into());
+            self.migrations.push(ENBATE7_ENGLISH_MIGRATION.into());
         }
-        if !self.has_migration(OOLHA_MENU_BAR_MIGRATION) {
-            if crate::app_paths::is_oolha() {
+        if !self.has_migration(ENBATE7_MENU_BAR_MIGRATION) {
+            if crate::app_paths::is_enbate7() {
                 self.show_dock_icon = false;
             }
-            self.migrations.push(OOLHA_MENU_BAR_MIGRATION.into());
+            self.migrations.push(ENBATE7_MENU_BAR_MIGRATION.into());
+        }
+        // Not once: an older copy still installed shares this file and can put
+        // an OpenCode model back.
+        if crate::app_paths::is_enbate7() {
+            let processing = &mut self.dictation_processing;
+            for mode in std::iter::once(&mut processing.default_mode).chain(&mut processing.modes) {
+                mode.post_processing.leave_opencode();
+            }
         }
     }
 
@@ -1221,7 +1229,7 @@ impl AppSettings {
     /// Labs › Second dictation shortcut's binding while it takes effect:
     /// its toggle on, bound, sharing no key with another active shortcut,
     /// and, on Linux and Windows, naming a key (both register a key). On
-    /// macOS a shortcut without a key can still run. Otherwise Oolha matches,
+    /// macOS a shortcut without a key can still run. Otherwise Enbate7 matches,
     /// suppresses, registers, and checks nothing for it.
     pub fn active_second_dictation_hotkey(&self) -> Option<&HotkeyBinding> {
         if !self.labs.second_dictation_shortcut {
@@ -1279,7 +1287,7 @@ impl AppSettings {
 
     /// Labs › Terminal paste shortcut's binding while it takes effect:
     /// Windows or Linux, its toggle on, bound, and sharing no key with
-    /// another active shortcut. Otherwise Oolha registers, matches, and
+    /// another active shortcut. Otherwise Enbate7 registers, matches, and
     /// checks nothing for it.
     #[cfg_attr(not(any(target_os = "windows", target_os = "linux")), allow(dead_code))]
     pub fn active_terminal_paste_hotkey(&self) -> Option<&HotkeyBinding> {
@@ -1514,14 +1522,14 @@ pub fn set_hotkey_capture_active(active: bool) {
 }
 
 /// Whether shortcut matching is suspended: a new shortcut binding is being
-/// recorded, or Labs › Pause from menu bar paused Oolha. Every capture
+/// recorded, or Labs › Pause from menu bar paused Enbate7. Every capture
 /// shortcut reads this instead of `hotkey_capture_active` alone.
 pub fn shortcuts_suspended() -> bool {
     hotkey_capture_active() || crate::shortcut_pause::suspended()
 }
 
 /// The Dock policy while no Settings window is open. An open window always
-/// shows the icon: hiding it deactivates Oolha asynchronously, which would drop
+/// shows the icon: hiding it deactivates Enbate7 asynchronously, which would drop
 /// that window behind other applications.
 pub fn dock_icon_visible(show_dock_icon: bool, status_item_available: bool) -> bool {
     show_dock_icon || !status_item_available
@@ -1555,7 +1563,7 @@ pub fn set_dock_icon_visible(visible: bool) -> bool {
 #[cfg(target_os = "macos")]
 pub fn hide_application() {
     let Some(marker) = MainThreadMarker::new() else {
-        tracing::warn!("cannot hide Oolha outside the main thread");
+        tracing::warn!("cannot hide Enbate7 outside the main thread");
         return;
     };
     NSApplication::sharedApplication(marker).hide(None);
@@ -2030,9 +2038,9 @@ mod tests {
             ..AppSettings::default()
         })
         .unwrap();
-        file["transcription"]["recognition_hints"] = "Oolha, rune\nKaffar".into();
+        file["transcription"]["recognition_hints"] = "Enbate7, rune\nKaffar".into();
         file["transcription_recents"] = serde_json::json!([
-            {"model": "parakeet_v3", "language": "de", "recognition_hints": "Old; Oolha"},
+            {"model": "parakeet_v3", "language": "de", "recognition_hints": "Old; Enbate7"},
             {"model": "qwen3_asr06_b", "language": "en", "recognition_hints": "Rodolfo"},
         ]);
         fs::write(&dir.path, serde_json::to_vec(&file).unwrap()).unwrap();
@@ -2042,7 +2050,7 @@ mod tests {
             .iter()
             .map(|entry| entry.term.as_str())
             .collect();
-        assert_eq!(terms, ["Rune", "Oolha", "Kaffar", "Rodolfo", "Old"]);
+        assert_eq!(terms, ["Rune", "Enbate7", "Kaffar", "Rodolfo", "Old"]);
         assert_eq!(loaded.vocabulary[0].sounds_like, ["rune's"]);
         assert_eq!(loaded.sound_effect_volume, 0.25);
         let written = fs::read_to_string(&dir.path).unwrap();
@@ -2585,7 +2593,7 @@ mod tests {
             settings
                 .meetings
                 .resolved_output_folder()
-                .ends_with("Oolha Meetings")
+                .ends_with("Enbate7 Meetings")
         );
         assert!(settings.text_replacements.is_empty());
     }

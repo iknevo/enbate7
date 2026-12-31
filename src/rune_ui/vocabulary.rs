@@ -2,7 +2,7 @@
 //! ("Spell as") and its "sounds like" spellings ("Misheard as"), edited in
 //! place and saved when typing pauses, like a mode's corrections. The boost
 //! has no control here; it stays a setting
-//! (`oolha settings set vocabulary_boost`).
+//! (`enbate7 settings set vocabulary_boost`).
 
 use std::path::{Path, PathBuf};
 
@@ -42,7 +42,7 @@ struct TermRow {
     id: u64,
     term: TextEdit,
     sounds_like: TextEdit,
-    /// What the word is; its field shows in Oolha's Saved words.
+    /// What the word is; its field shows in Enbate7's Saved words.
     note: TextEdit,
 }
 
@@ -204,7 +204,7 @@ impl VocabularyEditor {
     }
 
     /// The rows as saved entries: blank terms are left out and repeated
-    /// terms merge, as `oolha vocabulary add` does.
+    /// terms merge, as `enbate7 vocabulary add` does.
     pub(super) fn project(&self) -> Vec<VocabularyEntry> {
         self.with_projection(|entries, _| entries.to_vec())
     }
@@ -794,7 +794,7 @@ fn term_row(p: Paint, entry: &TermRow, added: bool, notes: bool) -> El {
     }
 }
 
-/// Saved words (Oolha) says what each column is in plainer words, and makes
+/// Saved words (Enbate7) says what each column is in plainer words, and makes
 /// room for the note.
 fn term_label(notes: bool) -> &'static str {
     if notes { "Word" } else { tr("Spell as") }
@@ -913,7 +913,7 @@ pub(super) fn modal(ui: &Ui, p: Paint) -> [El; 2] {
             text(if notes {
                 "Words you fixed in History. With a note, a word changes only where the sentence fits it."
             } else {
-                tr("Names and words Oolha should spell right. Phrases match only when said in full.")
+                tr("Names and words Enbate7 should spell right. Phrases match only when said in full.")
             })
             .key("description")
             .font(p.description())
@@ -969,7 +969,7 @@ pub(super) fn fixture(ui: &mut Ui, filled: bool) {
         for (term, sounds_like) in [
             ("Claude", "clawed"),
             ("OpenCode", "open code"),
-            ("Oolha", ""),
+            ("Enbate7", ""),
             ("Rune", ""),
             ("cappuccino", "capuchin, cap a chino"),
             ("Scrawl", ""),

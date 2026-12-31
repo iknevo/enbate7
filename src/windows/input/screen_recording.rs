@@ -9,7 +9,7 @@ use super::{
 };
 
 /// The screen recording shortcut's virtual key and whether its key is held
-/// after Oolha already handled the first press.
+/// after Enbate7 already handled the first press.
 #[derive(Default)]
 pub(super) struct State {
     vk: Option<u32>,
@@ -32,7 +32,7 @@ impl State {
 }
 
 /// Handles a key event for the standalone screen recording shortcut: its first
-/// press toggles, and its repeats and release are Oolha's own, independent of
+/// press toggles, and its repeats and release are Enbate7's own, independent of
 /// dictation and Annotate. `None` when the event is not for this shortcut.
 pub(super) fn process(
     state: &mut CallbackState,

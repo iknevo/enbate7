@@ -71,7 +71,7 @@ pub fn transcribe_with_words(
 #[cfg(hex_capture)]
 fn wait_for_dictation_idle() -> Result<()> {
     if !wait_for_dictation_transcription(WORD_DICTATION_WAIT) {
-        return Err(eyre!("Oolha is quitting"));
+        return Err(eyre!("Enbate7 is quitting"));
     }
     Ok(())
 }

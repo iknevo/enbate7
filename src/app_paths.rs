@@ -12,16 +12,16 @@ pub fn is_local_build() -> bool {
     option_env!("HEX_LOCAL_BUILD") == Some("1")
 }
 
-/// Whether Oolha's own defaults apply: in every build but the unit tests, many
+/// Whether Enbate7's own defaults apply: in every build but the unit tests, many
 /// of which still describe the app it was forked from.
-pub const fn is_oolha() -> bool {
+pub const fn is_enbate7() -> bool {
     !cfg!(test)
 }
 
-/// The name menus show, so a test build running beside Oolha reads as itself.
+/// The name menus show, so a test build running beside Enbate7 reads as itself.
 #[cfg(target_os = "macos")]
 pub fn app_name() -> &'static str {
-    "Oolha"
+    "Enbate7"
 }
 
 pub fn support_dir() -> Result<PathBuf> {
@@ -33,9 +33,11 @@ pub fn support_dir() -> Result<PathBuf> {
     Ok(data.join(data_folder_name()))
 }
 
-/// This build's folder in the system's application data folders.
+/// This build's folder in the system's application data folders. Enbate7 was
+/// first called Oolha, and keeps that folder so nobody loses settings, history
+/// or models.
 pub fn data_folder_name() -> &'static str {
-    if is_oolha() { "oolha" } else { "hex" }
+    if is_enbate7() { "oolha" } else { "hex" }
 }
 
 pub fn logs_dir() -> Result<PathBuf> {
@@ -49,7 +51,7 @@ pub fn models_dir() -> Result<PathBuf> {
     machine_local(&MODELS, "models")
 }
 
-/// Where Oolha Annotate writes new `.hexannotation` packages by default:
+/// Where Enbate7 Annotate writes new `.hexannotation` packages by default:
 /// `<support>/annotations`, except on Windows without an explicit
 /// `HEX_APPLICATION_SUPPORT_DIR`, where `%LOCALAPPDATA%\hex\annotations` keeps
 /// large screen-recording media out of Roaming Profiles.
@@ -64,7 +66,7 @@ pub fn annotations_dir() -> Result<PathBuf> {
 /// `name` in the support folder, except on Windows, where logs and models
 /// belong to this computer: `%LOCALAPPDATA%\hex`, not the Roaming
 /// `%APPDATA%\hex`, which managed networks copy to a server at every sign-in.
-/// An older Oolha's Roaming copy moves over once. While it can't (a running Oolha
+/// An older Enbate7's Roaming copy moves over once. While it can't (a running Enbate7
 /// holds its files), the Roaming copy keeps being used, so nothing downloads
 /// again.
 fn machine_local(cell: &std::sync::OnceLock<PathBuf>, name: &str) -> Result<PathBuf> {
@@ -107,7 +109,7 @@ fn move_once(roaming: &Path, local: &Path) -> PathBuf {
 }
 
 /// Creates `directory` readable only by this user, and tightens it if an
-/// older Oolha left it open. Tightening is best-effort: a folder Oolha can't
+/// older Enbate7 left it open. Tightening is best-effort: a folder Enbate7 can't
 /// chmod (another owner, a mount that refuses it) is logged, never fatal.
 /// Windows folders already inherit the per-user `%APPDATA%` permissions.
 pub fn create_private_dir(directory: &Path) -> std::io::Result<()> {
@@ -118,7 +120,7 @@ pub fn create_private_dir(directory: &Path) -> std::io::Result<()> {
 }
 
 /// Opens `path` to append, readable only by this user, tightening a file an
-/// older Oolha created open (best-effort, as `create_private_dir`).
+/// older Enbate7 created open (best-effort, as `create_private_dir`).
 pub fn open_private_append(path: &Path) -> std::io::Result<fs::File> {
     let mut options = OpenOptions::new();
     options.create(true).append(true);
@@ -202,16 +204,16 @@ pub fn personal_commands_workspace() -> Result<PathBuf> {
     user_config_dir()
 }
 
-/// The per-user config folder holding `hex.config.ts` on every OS: `~/.config/hex`, or `~/.config/oolha` for Oolha.
+/// The per-user config folder holding `hex.config.ts` on every OS: `~/.config/hex`, or `~/.config/oolha` for Enbate7.
 fn user_config_dir() -> Result<PathBuf> {
     let home = home_dir().ok_or_else(|| eyre!("home directory is unavailable"))?;
-    Ok(user_config_dir_in(&home, is_oolha()))
+    Ok(user_config_dir_in(&home, is_enbate7()))
 }
 
 /// The home folder. On Windows `USERPROFILE` names it, as `HOME` does
-/// elsewhere, so a copy of Oolha launched with another profile folder (an
+/// elsewhere, so a copy of Enbate7 launched with another profile folder (an
 /// isolated benchmark) reads that folder's config; `dirs::home_dir` asks the
-/// shell for the signed-in user's own folder instead. Every path Oolha derives
+/// shell for the signed-in user's own folder instead. Every path Enbate7 derives
 /// from the user's folders goes through these, as Annotate's engine does
 /// (`scrawl_router::user_dirs`).
 pub fn home_dir() -> Option<PathBuf> {
@@ -243,14 +245,14 @@ pub fn pictures_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("Pictures"))
 }
 
-/// Where Labs › Screenshots saves by default: `<Pictures>/Oolha`
-/// (`~/Pictures/Oolha` on macOS).
+/// Where Labs › Screenshots saves by default: `<Pictures>/Enbate7`
+/// (`~/Pictures/Enbate7` on macOS).
 pub fn screenshots_dir() -> PathBuf {
-    pictures_dir().join("Oolha")
+    pictures_dir().join("Enbate7")
 }
 
 /// The Windows profile `USERPROFILE` names, when it is not the signed-in
-/// user's own: a copy of Oolha launched with another profile folder (an
+/// user's own: a copy of Enbate7 launched with another profile folder (an
 /// isolated benchmark) keeps that profile's folders in use.
 #[cfg(windows)]
 fn redirected_profile() -> Option<PathBuf> {
@@ -375,8 +377,8 @@ mod tests {
     #[test]
     fn default_screenshots_folder_lives_under_pictures_hex() {
         let dir = screenshots_dir();
-        assert_eq!(dir, pictures_dir().join("Oolha"));
-        assert_eq!(dir.file_name().and_then(|n| n.to_str()), Some("Oolha"));
+        assert_eq!(dir, pictures_dir().join("Enbate7"));
+        assert_eq!(dir.file_name().and_then(|n| n.to_str()), Some("Enbate7"));
         assert_ne!(
             dir.file_name().and_then(|n| n.to_str()),
             Some("Desktop"),

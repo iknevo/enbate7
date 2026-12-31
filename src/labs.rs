@@ -46,7 +46,7 @@ pub enum Audience {
     Dev,
 }
 
-/// An OS Oolha runs on.
+/// An OS Enbate7 runs on.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Os {
     Macos,
@@ -452,7 +452,7 @@ fn encode_where(settings: &LabsSettings, reaches: impl Fn(Feature) -> bool) -> S
     bank
 }
 
-/// The names of the features on, for `oolha status`.
+/// The names of the features on, for `enbate7 status`.
 pub fn active_names(settings: &AppSettings) -> Vec<String> {
     Feature::available()
         .filter(|feature| feature.on(settings))
@@ -460,7 +460,7 @@ pub fn active_names(settings: &AppSettings) -> Vec<String> {
         .collect()
 }
 
-/// Logs the switches to process.log; call once logging is up in a long-lived Oolha.
+/// Logs the switches to process.log; call once logging is up in a long-lived Enbate7.
 pub fn log_launch() {
     tracing::info!(
         live_text = live_text(),
@@ -915,7 +915,7 @@ mod tests {
         assert_eq!(
             Feature::from_name("meeting-audio-source"),
             Some(feature),
-            "oolha labs on meeting-audio-source takes its CLI name"
+            "enbate7 labs on meeting-audio-source takes its CLI name"
         );
         assert_eq!(
             feature.extra_settings_keys(),

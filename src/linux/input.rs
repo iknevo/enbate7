@@ -142,7 +142,7 @@ pub(crate) fn mouse_name(button: u8) -> Option<String> {
 
 impl LinuxHotkey {
     /// Whether X11 and the portal can bind this shortcut's key. Settings
-    /// and `oolha settings set` both check it before saving.
+    /// and `enbate7 settings set` both check it before saving.
     pub(crate) fn validate(&self) -> Result<()> {
         if self.key.trim().is_empty() {
             return Err(eyre!("Linux hotkeys require a non-modifier key"));
@@ -166,7 +166,7 @@ impl LinuxHotkey {
     pub(crate) fn portal_trigger(&self) -> Result<String> {
         if mouse_button(&self.key).is_some() {
             return Err(eyre!(
-                "Wayland's shortcuts portal cannot request mouse buttons; bind the oolha commands in the desktop settings"
+                "Wayland's shortcuts portal cannot request mouse buttons; bind the enbate7 commands in the desktop settings"
             ));
         }
         // A portal shortcut holds its key from every app, so the portal
@@ -257,7 +257,7 @@ pub(crate) enum HotkeyEvent {
         command: bool,
     },
     Finish,
-    /// `oolha dictation stop --print` finished the dictation: its transcript
+    /// `enbate7 dictation stop --print` finished the dictation: its transcript
     /// goes to the reply instead of being pasted.
     FinishPrinting(crate::control::PrintReply),
     /// Labs › Stop phrase heard its words: the hands-free capture ends as the
@@ -290,12 +290,12 @@ pub(crate) enum ShortcutCommand {
     DictationStart,
     DictationStop,
     DictationToggle,
-    /// `oolha dictation cancel`: discards whatever records, in any mode.
+    /// `enbate7 dictation cancel`: discards whatever records, in any mode.
     DictationCancel,
     PasteLast,
-    /// `oolha typed-text`: the typed-text shortcut's one job.
+    /// `enbate7 typed-text`: the typed-text shortcut's one job.
     TypedText,
-    /// `oolha dictation start --raw` and `toggle --raw`.
+    /// `enbate7 dictation start --raw` and `toggle --raw`.
     DictationStartRaw,
     DictationToggleRaw,
 }
@@ -356,13 +356,13 @@ pub(crate) struct HotkeyOptions {
     /// Annotate's one key, while Annotate is on: tap to start and stop,
     /// hold to draw.
     pub(crate) capture: Option<LinuxHotkey>,
-    /// Toggle mode's cancel shortcut, which Oolha takes only while a
+    /// Toggle mode's cancel shortcut, which Enbate7 takes only while a
     /// recording runs; `None` in Hold mode without Labs › Cancel in any
     /// mode, which has no cancel.
     pub(crate) cancel: Option<LinuxHotkey>,
 }
 
-/// Whether Annotate draws now, so Escape is Oolha's (it stops drawing).
+/// Whether Annotate draws now, so Escape is Enbate7's (it stops drawing).
 fn annotate_drawing() -> bool {
     #[cfg(hex_capture)]
     return crate::capture_host::drawing();
@@ -378,7 +378,7 @@ pub(crate) struct HotkeyStatus {
     configurable: Arc<AtomicBool>,
     /// Settings asked for that dialog.
     configure: Arc<AtomicBool>,
-    /// The person disabled Oolha: clear its shortcuts from the desktop's list
+    /// The person disabled Enbate7: clear its shortcuts from the desktop's list
     /// when the listener stops.
     forget: Arc<AtomicBool>,
     keys: ShortcutKeys,
@@ -401,12 +401,12 @@ impl HotkeyStatus {
         self.configurable.load(Ordering::Acquire)
     }
 
-    /// Opens the desktop's dialog for Oolha's shortcuts, when it has one.
+    /// Opens the desktop's dialog for Enbate7's shortcuts, when it has one.
     pub(crate) fn configure(&self) {
         self.configure.store(true, Ordering::Release);
     }
 
-    /// Clears Oolha's shortcuts from the desktop's list once the listener
+    /// Clears Enbate7's shortcuts from the desktop's list once the listener
     /// stops, as Disable does; a restart for a settings change keeps them.
     pub(crate) fn forget_on_stop(&self) {
         self.forget.store(true, Ordering::Release);
@@ -421,15 +421,15 @@ impl HotkeyStatus {
 }
 
 /// How long after a Wayland shortcut's last event its modifiers may still be
-/// down. Oolha cannot see them there, so this is the bounded estimate.
+/// down. Enbate7 cannot see them there, so this is the bounded estimate.
 const MODIFIER_GRACE: Duration = Duration::from_millis(250);
 /// The longest a press without its release holds a paste back, for desktops
 /// that drop the release.
 const HELD_LIMIT: Duration = Duration::from_secs(2);
 
-/// When the keys of an Oolha shortcut may still be down. Some Wayland
+/// When the keys of an Enbate7 shortcut may still be down. Some Wayland
 /// compositors (Hyprland) add every held physical modifier to virtual
-/// keyboard input, turning a paste's Ctrl+V into Ctrl+Alt+V. Oolha reads no
+/// keyboard input, turning a paste's Ctrl+V into Ctrl+Alt+V. Enbate7 reads no
 /// input devices, so the paste waits on the shortcut's own events: until a
 /// modifier shortcut's release (portal Deactivated) plus [`MODIFIER_GRACE`],
 /// and [`MODIFIER_GRACE`] after a `hex` command, whose keybinding is unknown.
@@ -483,7 +483,7 @@ impl ShortcutKeys {
             .held = 0;
     }
 
-    /// Whether an Oolha shortcut is down now (pressed without its release), so
+    /// Whether an Enbate7 shortcut is down now (pressed without its release), so
     /// a newer capture owns the modifiers a paste sees held.
     pub(crate) fn any_held(&self) -> bool {
         self.0
@@ -515,7 +515,7 @@ impl ShortcutKeys {
 }
 
 /// Whether a portal trigger holds modifiers: the one the desktop granted,
-/// else the one Oolha asked for.
+/// else the one Enbate7 asked for.
 fn trigger_has_modifiers(granted: Option<&str>, requested: &LinuxHotkey) -> bool {
     match granted.map(str::trim).filter(|trigger| !trigger.is_empty()) {
         Some(trigger) => crate::linux::portal::readable_trigger(trigger).contains('+'),
@@ -525,14 +525,14 @@ fn trigger_has_modifiers(granted: Option<&str>, requested: &LinuxHotkey) -> bool
 
 /// The portal id of a shortcut asking for `trigger`. A desktop keeps the
 /// trigger it stored for an id and ignores a later `preferred_trigger`
-/// (GNOME, KDE), so a shortcut changed in Oolha gets a new id, which the
+/// (GNOME, KDE), so a shortcut changed in Enbate7 gets a new id, which the
 /// desktop binds to the new trigger (#575). An unchanged shortcut keeps its
 /// id, and with it any trigger the user assigned in the desktop.
 ///
 /// With `desktop_assigns` (Hyprland), the desktop ignores the trigger and
 /// the user binds the id by name in its config, so the id is the bare
-/// `base`: recording another key in Oolha must not leave that bind pointing
-/// at a name Oolha no longer listens to (#1376).
+/// `base`: recording another key in Enbate7 must not leave that bind pointing
+/// at a name Enbate7 no longer listens to (#1376).
 fn portal_shortcut_id(base: &str, trigger: &str, desktop_assigns: bool) -> String {
     if desktop_assigns {
         return base.to_string();
@@ -540,9 +540,9 @@ fn portal_shortcut_id(base: &str, trigger: &str, desktop_assigns: bool) -> Strin
     format!("{base}-{}", trigger.replace('+', "-"))
 }
 
-/// The name Oolha 3.3 and earlier gave `shortcut` on Hyprland, the trigger in
+/// The name Enbate7 3.3 and earlier gave `shortcut` on Hyprland, the trigger in
 /// the id (`dictation-ALT-space`), which configs written then still bind.
-/// Oolha binds it beside the bare id so those binds keep working while the
+/// Enbate7 binds it beside the bare id so those binds keep working while the
 /// recorded key is the one they were written for. Only the shortcuts 3.3
 /// had get one.
 fn hyprland_legacy_id(shortcut: Shortcut, trigger: &str) -> Option<String> {
@@ -553,7 +553,7 @@ fn hyprland_legacy_id(shortcut: Shortcut, trigger: &str) -> Option<String> {
     .then(|| portal_shortcut_id(shortcut.portal_id().0, trigger, false))
 }
 
-/// The trigger the desktop granted a shortcut, by the id Oolha bound it under.
+/// The trigger the desktop granted a shortcut, by the id Enbate7 bound it under.
 fn granted_trigger<'a>(
     granted: &'a std::collections::HashMap<String, Option<String>>,
     ids: &[Option<String>; Shortcut::ALL.len()],
@@ -565,7 +565,7 @@ fn granted_trigger<'a>(
         .and_then(Option::as_deref)
 }
 
-/// What the desktop granted, as Settings shows it: each shortcut Oolha asked
+/// What the desktop granted, as Settings shows it: each shortcut Enbate7 asked
 /// for. With `desktop_assigns` (Hyprland), a shortcut without a trigger is
 /// unconfirmed rather than refused.
 fn project_grants(
@@ -595,7 +595,7 @@ enum Input {
     Released(Shortcut),
     /// Escape, which only stops Annotate's drawing (#786).
     Escape,
-    /// The cancel shortcut, pressed while Oolha held it.
+    /// The cancel shortcut, pressed while Enbate7 held it.
     Cancel,
     /// The backend can no longer tell which keys are down.
     Lost,
@@ -675,7 +675,7 @@ impl ShortcutState {
         !matches!(self.key_hold, KeyHold::Up)
     }
 
-    /// Whether the cancel shortcut is Oolha's now: in Toggle mode or with
+    /// Whether the cancel shortcut is Enbate7's now: in Toggle mode or with
     /// Labs › Cancel in any mode, and only while something records, so the
     /// key stays with every app otherwise.
     fn wants_cancel(&self) -> bool {
@@ -921,7 +921,7 @@ impl ShortcutState {
             }
             Input::Released(Shortcut::PasteLast) => None,
             // The typed-text job owns no capture state: pressing its shortcut
-            // or sending `oolha typed-text` while idle asks for one job, and
+            // or sending `enbate7 typed-text` while idle asks for one job, and
             // while recording it does nothing at all.
             Input::Pressed(Shortcut::TypedText) | Input::Command(ShortcutCommand::TypedText) => {
                 self.idle().then_some(HotkeyEvent::TypedText)
@@ -929,7 +929,7 @@ impl ShortcutState {
             Input::Released(Shortcut::TypedText) => None,
             // The model switch owns no capture state: pressing its shortcut
             // while idle asks for one swap, and while recording it does
-            // nothing at all. `oolha model switch` writes the settings instead,
+            // nothing at all. `enbate7 model switch` writes the settings instead,
             // which the listener already follows.
             Input::Pressed(Shortcut::ModelSwitch) => {
                 self.idle().then_some(HotkeyEvent::ModelSwitch)
@@ -972,7 +972,7 @@ pub(crate) struct CommandQueue {
     self_sender: mpsc::Sender<ListenerCommand>,
     self_commands: Arc<Mutex<Receiver<ListenerCommand>>>,
     /// Whether `hex` commands reach this listener: they go to the service,
-    /// never to a foreground `oolha dictate` process.
+    /// never to a foreground `enbate7 dictate` process.
     connected: bool,
 }
 
@@ -989,7 +989,7 @@ impl From<Receiver<ListenerCommand>> for CommandQueue {
 }
 
 impl CommandQueue {
-    /// A queue nothing sends to: the foreground `oolha dictate` listener.
+    /// A queue nothing sends to: the foreground `enbate7 dictate` listener.
     pub(crate) fn disconnected() -> Self {
         let (self_sender, self_commands) = mpsc::channel();
         Self {
@@ -1067,7 +1067,7 @@ impl Dispatcher {
 
     /// Feeds every queued `hex` command, and the listener's own requests.
     fn commands(&mut self) {
-        // `oolha dictate` has no queue anything sends to: only its own requests
+        // `enbate7 dictate` has no queue anything sends to: only its own requests
         // and shortcuts remain.
         if self.commands.connected() {
             let commands = self
@@ -1348,10 +1348,10 @@ impl Backend {
         if let Err(error) = portal.forget_old_kde_shortcuts(&keep) {
             tracing::warn!(
                 error = format!("{error:#}"),
-                "could not remove Oolha's old shortcuts from KDE"
+                "could not remove Enbate7's old shortcuts from KDE"
             );
         }
-        // GNOME asks for approval whenever Oolha binds shortcuts it hasn't
+        // GNOME asks for approval whenever Enbate7 binds shortcuts it hasn't
         // approved, as after a shortcut change; dismissing that dialog fails
         // the bind (#723), and Enable binds again, so the dialog returns.
         let granted = match portal.bind(&shortcuts, &self.stop) {
@@ -1366,7 +1366,7 @@ impl Backend {
                 tracing::warn!(
                     error = format!("{error:#}"),
                     desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default(),
-                    "the shortcuts portal's backend could not bind Oolha's shortcuts; dictation follows the oolha commands, which reach the service listener (`oolha start`) but not a foreground `oolha dictate`"
+                    "the shortcuts portal's backend could not bind Enbate7's shortcuts; dictation follows the enbate7 commands, which reach the service listener (`enbate7 start`) but not a foreground `enbate7 dictate`"
                 );
                 drop(portal);
                 self.wait_for_portal(&mut dispatcher, false)?;
@@ -1374,7 +1374,7 @@ impl Backend {
             }
             Err(error) => {
                 return Err(error.wrap_err(
-                    "the desktop did not approve Oolha's shortcuts; choose Enable to ask again",
+                    "the desktop did not approve Enbate7's shortcuts; choose Enable to ask again",
                 ));
             }
         };
@@ -1396,13 +1396,13 @@ impl Backend {
                 None if shortcut.unconfirmed => {
                     tracing::info!(
                         name = %shortcut.name,
-                        "the desktop assigns this Oolha shortcut's key itself; Oolha cannot confirm it"
+                        "the desktop assigns this Enbate7 shortcut's key itself; Enbate7 cannot confirm it"
                     );
                 }
                 None => {
                     tracing::warn!(
                         name = %shortcut.name,
-                        "the desktop did not grant an Oolha shortcut"
+                        "the desktop did not grant an Enbate7 shortcut"
                     );
                 }
                 Some(_) => {}
@@ -1452,7 +1452,7 @@ impl Backend {
                         dispatcher.keys.released_all();
                         dispatcher.input(Input::Lost);
                         let _ = dispatcher.flush();
-                        return Err(eyre!("the desktop closed Oolha's shortcuts portal session"));
+                        return Err(eyre!("the desktop closed Enbate7's shortcuts session"));
                     }
                 };
                 dispatcher.input(input);
@@ -1481,7 +1481,7 @@ impl Backend {
         {
             tracing::warn!(
                 error = format!("{error:#}"),
-                "could not clear Oolha's shortcuts from the desktop"
+                "could not clear Enbate7's shortcuts from the desktop"
             );
         }
         Ok(())
@@ -1507,7 +1507,7 @@ mod tests {
         flavour: DictationFlavour::Normal,
         command: false,
     };
-    /// A `oolha dictation start` or `toggle` command's start.
+    /// A `enbate7 dictation start` or `toggle` command's start.
     const COMMAND_START: HotkeyEvent = HotkeyEvent::Start {
         flavour: DictationFlavour::Normal,
         command: true,
@@ -1818,7 +1818,7 @@ mod tests {
         assert_eq!(recording.events, [START, Finish]);
     }
 
-    /// #786: only the shortcuts Oolha asked for show; a key the desktop still
+    /// #786: only the shortcuts Enbate7 asked for show; a key the desktop still
     /// keeps for the removed Cancel dictation stays out.
     #[test]
     fn only_requested_shortcuts_are_shown() {
@@ -2040,7 +2040,7 @@ mod tests {
         }
     }
 
-    /// 04.1: X11 grabs every key the window records and `oolha settings`
+    /// 04.1: X11 grabs every key the window records and `enbate7 settings`
     /// accepts, navigation keys included; an unknown key fails validation
     /// before it is saved.
     #[test]
@@ -2231,8 +2231,8 @@ mod tests {
         assert_eq!(granted_trigger(&granted, &ids, Shortcut::PasteLast), None);
     }
 
-    /// #1376: Hyprland binds Oolha's shortcuts by name in its config and
-    /// ignores the trigger, so a key recorded in Oolha keeps the same name.
+    /// #1376: Hyprland binds Enbate7's shortcuts by name in its config and
+    /// ignores the trigger, so a key recorded in Enbate7 keeps the same name.
     #[test]
     fn a_desktop_that_assigns_keys_keeps_one_shortcut_id() {
         let id = |shortcut: Shortcut, trigger: &str| {
@@ -2250,7 +2250,7 @@ mod tests {
     }
 
     /// A config written for 3.3 binds `io.github.iknevo.oolha:dictation-ALT-space`;
-    /// Oolha binds that name too, for the key it was written for.
+    /// Enbate7 binds that name too, for the key it was written for.
     #[test]
     fn hyprland_keeps_the_names_3_3_bound() {
         assert_eq!(
@@ -2703,7 +2703,7 @@ mod tests {
 
     /// Confirm long cancels: past ten seconds, the first cancel press
     /// keeps recording and a second within the window discards it; a short
-    /// recording still cancels at once, and so does `oolha dictation cancel`.
+    /// recording still cancels at once, and so does `enbate7 dictation cancel`.
     #[test]
     fn a_long_toggled_recording_needs_a_second_cancel() {
         let mut test = Test::with(toggle_with_cancel());
@@ -2735,7 +2735,7 @@ mod tests {
         assert_eq!(test.events, [START, Cancel, START, Cancel, START, Cancel]);
     }
 
-    /// Cancelling mid-hold (for example `oolha dictation cancel` while a desktop
+    /// Cancelling mid-hold (for example `enbate7 dictation cancel` while a desktop
     /// is repeating the shortcut) clears held/repeating state so `expire()`
     /// emits nothing and a fresh press right after starts a new dictation.
     #[test]
@@ -2768,7 +2768,7 @@ mod tests {
         assert_eq!(test.events, [START, Cancel, START, Cancel]);
     }
 
-    /// Hold mode has no cancel: the key is never Oolha's, even while a
+    /// Hold mode has no cancel: the key is never Enbate7's, even while a
     /// recording runs, and a press of it ends nothing.
     #[test]
     fn cancel_is_ignored_in_hold_mode() {
@@ -2790,7 +2790,7 @@ mod tests {
         assert!(test.events.iter().all(|event| *event != Cancel));
     }
 
-    /// While nothing records, Oolha doesn't take the cancel key, so it stays
+    /// While nothing records, Enbate7 doesn't take the cancel key, so it stays
     /// with the app in front.
     #[test]
     fn cancel_is_not_taken_while_idle() {
@@ -2855,7 +2855,7 @@ mod tests {
             [HotkeyEvent::TypedText, HotkeyEvent::TypedText]
         );
         assert_eq!(test.state.capture, Capture::Idle);
-        // Recording owns the shortcut and `oolha typed-text`: no job and no
+        // Recording owns the shortcut and `enbate7 typed-text`: no job and no
         // state change.
         test.press(Shortcut::Dictation);
         test.events.clear();

@@ -99,7 +99,7 @@ impl MeetingsPane {
             imported: false,
             kept_for: Some("7 days"),
         };
-        // Clock times as real Oolha shows them in the scene's language.
+        // Clock times as real Enbate7 shows them in the scene's language.
         let live_clock = crate::desktop::i18n::clock_time(14, 5);
         let mut live = meeting(
             "preview-live",
@@ -123,7 +123,7 @@ impl MeetingsPane {
         );
         notes.app = Some("Zoom".into());
         notes.reveal = crate::meeting::RevealTarget::Markdown(
-            "~/Documents/Oolha Meetings/Arcade launch plan.md".into(),
+            "~/Documents/Enbate7 Meetings/Arcade launch plan.md".into(),
         );
         notes.summary = Some(
             "One login for every Anomaly Arcade game, aiming for twenty to thirty games over the next couple of months. The build screen needs a proposal before more polish."

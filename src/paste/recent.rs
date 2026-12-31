@@ -123,7 +123,7 @@ pub(crate) struct Request {
 }
 
 /// The app a paste was asked for and whichever of its focused window and
-/// field it names (#4294). Never Oolha itself.
+/// field it names (#4294). Never Enbate7 itself.
 pub(crate) struct Target {
     pid: i32,
     focus: crate::accessibility::paste_target::PasteTarget,
@@ -267,8 +267,8 @@ mod tests {
         let manifest = r#"{"version":1,"id":"12","createdAtMs":12,"durationMs":1800,"target":{"mode":"display","displayId":1,"frame":{"x":0,"y":0,"width":40,"height":30,"scale":1}},"transcript":{"source":"hex","text":"move it down","segments":[],"words":[]},"strokes":[],"marks":[],"events":[],"keyframes":[],"contactSheet":"contact-sheet.png"}"#;
         fs::write(capture.join("scrawl.json"), manifest).unwrap();
         let scope = Scope::new(&root, Some(7));
-        // A readable manifest, even with Oolha as its speech source, is not
-        // proof it came from Oolha Annotate (standalone Scrawl shares the root).
+        // A readable manifest, even with Enbate7 as its speech source, is not
+        // proof it came from Enbate7 Annotate (standalone Scrawl shares the root).
         assert_eq!(snapshot(&history, Some(&scope), 8, 20).len(), 1);
         captures::mark_ready(&capture, 13).unwrap();
         let failed = root.join("14.scrawl");

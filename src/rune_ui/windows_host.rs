@@ -27,7 +27,7 @@ pub(super) const RECORDS_KEY_EVENTS: bool = false;
 /// Windows' Terminal paste (Ctrl+Shift+V) is a Labs feature, not a row in
 /// General.
 pub(super) const TERMINAL_PASTE: bool = false;
-/// The window offers Quit Oolha beside the tray's.
+/// The window offers Quit Enbate7 beside the tray's.
 pub(super) const QUIT_IN_WINDOW: bool = true;
 
 /// How often shortcut capture samples the keyboard.
@@ -82,7 +82,7 @@ impl Backend {
             }
             request => match &self.runtime {
                 Some(runtime) => runtime.send(request),
-                None => Err(color_eyre::eyre::eyre!("Oolha's runtime is not running")),
+                None => Err(color_eyre::eyre::eyre!("Enbate7's runtime is not running")),
             },
         }
     }
@@ -101,10 +101,10 @@ impl Backend {
     }
 
     /// Asks the runtime to stop the listener and end the app, as the
-    /// tray's Quit Oolha does.
+    /// tray's Quit Enbate7 does.
     pub(super) fn quit(&mut self) {
         if let Err(error) = self.send(Request::Quit) {
-            tracing::warn!(%error, "could not quit Oolha");
+            tracing::warn!(%error, "could not quit Enbate7");
         }
     }
 
@@ -122,7 +122,7 @@ impl Backend {
     pub(super) fn error(&self) -> Option<String> {
         self.runtime
             .is_none()
-            .then(|| "Oolha's runtime is not running".into())
+            .then(|| "Enbate7's runtime is not running".into())
     }
 
     pub(super) fn state(&self) -> Option<HostState> {
@@ -250,7 +250,7 @@ pub(super) fn validate_hotkey(
     if target != ShortcutTarget::Dictation && binding.key.is_none() {
         return Err(tr("Add a key"));
     }
-    // Oolha takes the cancel key only while a recording runs, so a key alone,
+    // Enbate7 takes the cancel key only while a recording runs, so a key alone,
     // such as Escape, never keeps it from other apps.
     if target == ShortcutTarget::Cancel {
         return WindowsHotkey::from(binding)

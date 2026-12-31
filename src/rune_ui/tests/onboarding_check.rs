@@ -12,7 +12,7 @@ use crate::desktop::onboarding::Step;
 /// Windows. An intentional change refreshes these goldens in the same PR
 /// (`HEX_UPDATE_GOLDENS=1`).
 pub(super) const SCENES: &[&str] = &[
-    // A fresh install: setting up Oolha, the recommended model downloading.
+    // A fresh install: setting up Enbate7, the recommended model downloading.
     "onboarding",
     "mac-onboarding",
     // The download stopped; Continue without a model, then Settings.
@@ -43,7 +43,7 @@ pub(super) const SCENES: &[&str] = &[
     "onboarding-try",
     "mac-onboarding-try",
     "mac-onboarding-reopen",
-    // Oolha is ready.
+    // Enbate7 is ready.
     "onboarding-ready",
     "mac-onboarding-ready",
 ];
@@ -59,7 +59,7 @@ const OPTIONAL: &[&str] = &[
 
 /// Skip shows only on the optional pages, the demo and the practice, and
 /// passes over them to the next step setup still needs: permissions, then
-/// the model, else Oolha is ready. It never closes onboarding.
+/// the model, else Enbate7 is ready. It never closes onboarding.
 #[test]
 fn onboarding_skip() {
     for scene in SCENES {
@@ -94,7 +94,7 @@ fn onboarding_skip() {
     let mut rt = runtime("onboarding-demo", true, PANE_SIZE);
     skip(&mut rt, "onboarding-demo", Page::Waiting);
 
-    // Nothing left to set up: the demo and the practice skip to Oolha is ready.
+    // Nothing left to set up: the demo and the practice skip to Enbate7 is ready.
     let mut rt = runtime("onboarding-demo", true, PANE_SIZE);
     rt.update(|ui, tx| {
         ui.picker.installed = Some(vec![ui.settings.transcription.model]);
@@ -141,7 +141,7 @@ fn onboarding_continue_without_model() {
         "Add model file…"
     );
     assert!(
-        texts(&rt).contains(&"Oolha can't dictate until a speech model is installed".to_owned()),
+        texts(&rt).contains(&"Enbate7 can't dictate until a speech model is installed".to_owned()),
         "the status says so too"
     );
 
@@ -279,7 +279,7 @@ fn onboarding_goldens() {
 /// `HEX_APPLICATION_SUPPORT_DIR` names (no settings, no models, an empty
 /// Hugging Face cache): the real settings load, the real decision to open
 /// onboarding, the real download and verification of the model it picks,
-/// and every page to Oolha is ready. Downloads the recommended model, so only
+/// and every page to Enbate7 is ready. Downloads the recommended model, so only
 /// scripts/check-onboarding.sh runs it. The window here is a fixture, not
 /// connected to a service: the test does the service's download itself,
 /// plays the story on its own clock, and nothing writes the completion
@@ -326,13 +326,16 @@ fn onboarding_walkthrough() {
     let mut rt = runtime_for(ui, true, PANE_SIZE);
     let step = |rt: &Runtime<Ui>| rt.state.tour.as_ref().map(|tour| tour.flow.step());
     let shown = texts(&rt);
-    assert!(shown.contains(&"Setting up Oolha".to_owned()), "{shown:?}");
+    assert!(
+        shown.contains(&"Setting up Enbate7".to_owned()),
+        "{shown:?}"
+    );
     assert!(
         !shown.contains(&"Choose a speech model".to_owned()),
         "nothing found, so no model step"
     );
 
-    // Setting up Oolha asks the service for the recommended model at once.
+    // Setting up Enbate7 asks the service for the recommended model at once.
     assert_eq!(step(&rt), Some(Step::Setup));
     let (model, language) = match sent(&rt) {
         [Request::ChooseModel { model, language }] => (*model, language.clone()),
@@ -363,30 +366,30 @@ fn onboarding_walkthrough() {
     );
     rt.state.picker.installed = Some(vec![model]);
 
-    // The story plays on: the demo, then the practice game ("With Oolha")
-    // once the model is ready, then Oolha is ready.
+    // The story plays on: the demo, then the practice game ("With Enbate7")
+    // once the model is ready, then Enbate7 is ready.
     settle(&mut rt);
     rt.update(|ui, _| super::super::onboarding_kit::live::fixture_resume(ui, Page::Try));
     settle(&mut rt);
     assert_eq!(step(&rt), Some(Step::TryIt));
-    assert!(texts(&rt).contains(&"With Oolha".to_owned()));
+    assert!(texts(&rt).contains(&"With Enbate7".to_owned()));
     assert!(rt.find("skip").is_some(), "Skip shows on the practice too");
     tap(&mut rt, "done");
-    assert!(texts(&rt).contains(&"Oolha is ready".to_owned()));
+    assert!(texts(&rt).contains(&"Enbate7 is ready".to_owned()));
     tap(&mut rt, "start-using-hex");
     assert!(
         rt.state.tour.is_none(),
-        "Start using Oolha closes onboarding"
+        "Start using Enbate7 closes onboarding"
     );
     assert!(rt.state.first_run.is_none());
     println!(
-        "onboarding walkthrough: Setting up Oolha -> {} downloaded ({} bytes) -> Your turn -> Oolha is ready",
+        "onboarding walkthrough: Setting up Enbate7 -> {} downloaded ({} bytes) -> Your turn -> Enbate7 is ready",
         definition.name,
         downloaded.load(std::sync::atomic::Ordering::Relaxed)
     );
 }
 
-/// The practice and Oolha is ready speak the interface language, the
+/// The practice and Enbate7 is ready speak the interface language, the
 /// shortcut's keycaps sitting where the translation puts `{keys}`.
 #[test]
 fn the_practice_and_ready_pages_are_translated() {
@@ -404,7 +407,7 @@ fn the_practice_and_ready_pages_are_translated() {
         "anywhere, then talk.",
         "to answer",
         "Keyboard mode",
-        "Oolha is ready",
+        "Enbate7 is ready",
     ];
     for (scene, expected) in [
         (
@@ -433,7 +436,7 @@ fn the_practice_and_ready_pages_are_translated() {
 }
 
 /// A shortcut that didn't start leaves only the way out: no hold prompt or
-/// idle pill inviting a press that does nothing, and one Reopen Oolha.
+/// idle pill inviting a press that does nothing, and one Reopen Enbate7.
 #[test]
 fn a_shortcut_that_did_not_start_shows_only_reopen() {
     let rt = runtime("mac-onboarding-reopen", true, PANE_SIZE);
@@ -451,10 +454,12 @@ fn a_shortcut_that_did_not_start_shows_only_reopen() {
             .filter(|e| !e.exiting && e.path.ends_with("/reopen-hex"))
             .count(),
         1,
-        "one Reopen Oolha"
+        "one Reopen Enbate7"
     );
     assert!(
-        shown.iter().any(|t| t == "Oolha's shortcut didn't start."),
+        shown
+            .iter()
+            .any(|t| t == "Enbate7's shortcut didn't start."),
         "{shown:?}"
     );
 }
@@ -493,7 +498,7 @@ fn the_login_ask_speaks_each_platforms_wording() {
 
     let mac = texts(&runtime("mac-onboarding-ready", true, PANE_SIZE));
     assert!(
-        mac.contains(&"Open Oolha when your Mac starts?".to_owned()),
+        mac.contains(&"Open Enbate7 when your Mac starts?".to_owned()),
         "{mac:?}"
     );
     assert!(
@@ -512,7 +517,7 @@ fn the_login_ask_speaks_each_platforms_wording() {
                 PANE_SIZE,
             ));
             assert!(
-                off.contains(&"Open Oolha when your computer starts?".to_owned()),
+                off.contains(&"Open Enbate7 when your computer starts?".to_owned()),
                 "{caps:?}: {off:?}"
             );
             assert!(
@@ -534,7 +539,7 @@ fn the_login_ask_speaks_each_platforms_wording() {
             PANE_SIZE,
         ));
         assert!(
-            on.contains(&"Oolha opens when your computer starts.".to_owned()),
+            on.contains(&"Enbate7 opens when your computer starts.".to_owned()),
             "{caps:?}: {on:?}"
         );
         assert!(

@@ -1,6 +1,6 @@
 //! Private host windows excluded from every capture and window target.
 //!
-//! The v15 recording HUD registers its Rune windows with the Oolha host; the
+//! The v15 recording HUD registers its Rune windows with the Enbate7 host; the
 //! host mirrors those IDs here. Unlike ordinary own-window exclusions, these
 //! stay excluded even while overlays are recorded or when
 //! `ALLOWED_OWN_WINDOW` names one.
@@ -192,7 +192,7 @@ mod tests {
     fn private_window_target_is_rejected_for_capture() {
         let target = |window_id| TargetInfo {
             mode: CaptureMode::Window,
-            app: Some("Oolha".into()),
+            app: Some("Enbate7".into()),
             bundle_id: None,
             window_title: Some("Recording HUD".into()),
             window_id,

@@ -8,7 +8,7 @@
 #[rustfmt::skip]
 pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
     ("Hide meeting timer in menu bar", ["Ukryj licznik spotkania na pasku menu", "隐藏菜单栏中的会议计时器", "メニューバーの会議タイマーを隠す", "Meeting-Timer in der Menüleiste ausblenden", "Ocultar el temporizador de reunión en la barra de menús", "Приховати таймер зустрічі в рядку меню"]),
-    ("Show only Oolha's recording icon in the menu bar while a meeting records, without the elapsed time beside it", ["Pokazuj na pasku menu tylko ikonę nagrywania Oolha podczas nagrywania spotkania, bez upływającego czasu obok", "会议录制时仅在菜单栏显示 Oolha 的录制图标，不在旁边显示已用时间", "会議の録音中はメニューバーに Oolha の録音アイコンだけを表示し、横に経過時間を表示しません", "Zeigt während einer Meeting-Aufnahme nur das Oolha-Aufnahmesymbol in der Menüleiste, ohne die verstrichene Zeit daneben", "Muestra solo el icono de grabación de Oolha en la barra de menús mientras se graba una reunión, sin el tiempo transcurrido al lado", "Показувати в рядку меню лише значок запису Oolha під час запису зустрічі, без часу поруч"]),
+    ("Show only Enbate7's recording icon in the menu bar while a meeting records, without the elapsed time beside it", ["Pokazuj na pasku menu tylko ikonę nagrywania Enbate7 podczas nagrywania spotkania, bez upływającego czasu obok", "会议录制时仅在菜单栏显示 Enbate7 的录制图标，不在旁边显示已用时间", "会議の録音中はメニューバーに Enbate7 の録音アイコンだけを表示し、横に経過時間を表示しません", "Zeigt während einer Meeting-Aufnahme nur das Enbate7-Aufnahmesymbol in der Menüleiste, ohne die verstrichene Zeit daneben", "Muestra solo el icono de grabación de Enbate7 en la barra de menús mientras se graba una reunión, sin el tiempo transcurrido al lado", "Показувати в рядку меню лише значок запису Enbate7 під час запису зустрічі, без часу поруч"]),
 ];
 
 pub(super) const FRENCH: &[(&str, &str)] = &[
@@ -17,8 +17,8 @@ pub(super) const FRENCH: &[(&str, &str)] = &[
         "Masquer le minuteur de réunion dans la barre de menus",
     ),
     (
-        "Show only Oolha's recording icon in the menu bar while a meeting records, without the elapsed time beside it",
-        "Afficher uniquement l'icône d'enregistrement d’Oolha dans la barre de menus pendant une réunion, sans le temps écoulé à côté",
+        "Show only Enbate7's recording icon in the menu bar while a meeting records, without the elapsed time beside it",
+        "Afficher uniquement l'icône d'enregistrement d’Enbate7 dans la barre de menus pendant une réunion, sans le temps écoulé à côté",
     ),
 ];
 
@@ -28,8 +28,8 @@ pub(super) const PORTUGUESE: &[(&str, &str)] = &[
         "Ocultar cronômetro de reunião na barra de menus",
     ),
     (
-        "Show only Oolha's recording icon in the menu bar while a meeting records, without the elapsed time beside it",
-        "Mostra apenas o ícone de gravação do Oolha na barra de menus enquanto uma reunião é gravada, sem o tempo decorrido ao lado",
+        "Show only Enbate7's recording icon in the menu bar while a meeting records, without the elapsed time beside it",
+        "Mostra apenas o ícone de gravação do Enbate7 na barra de menus enquanto uma reunião é gravada, sem o tempo decorrido ao lado",
     ),
 ];
 
@@ -39,8 +39,8 @@ pub(super) const RUSSIAN: &[(&str, &str)] = &[
         "Скрыть таймер встречи в строке меню",
     ),
     (
-        "Show only Oolha's recording icon in the menu bar while a meeting records, without the elapsed time beside it",
-        "Показывать в строке меню только значок записи Oolha во время записи встречи, без прошедшего времени рядом",
+        "Show only Enbate7's recording icon in the menu bar while a meeting records, without the elapsed time beside it",
+        "Показывать в строке меню только значок записи Enbate7 во время записи встречи, без прошедшего времени рядом",
     ),
 ];
 
@@ -50,8 +50,8 @@ pub(super) const HUNGARIAN: &[(&str, &str)] = &[
         "Megbeszélés időzítőjének elrejtése a menüsorban",
     ),
     (
-        "Show only Oolha's recording icon in the menu bar while a meeting records, without the elapsed time beside it",
-        "Megbeszélés rögzítésekor csak az Oolha felvétel ikonja látszik a menüsorban, az eltelt idő nem",
+        "Show only Enbate7's recording icon in the menu bar while a meeting records, without the elapsed time beside it",
+        "Megbeszélés rögzítésekor csak az Enbate7 felvétel ikonja látszik a menüsorban, az eltelt idő nem",
     ),
 ];
 
@@ -61,7 +61,7 @@ pub(super) const TURKISH: &[(&str, &str)] = &[
         "Menü çubuğunda toplantı zamanlayıcısını gizle",
     ),
     (
-        "Show only Oolha's recording icon in the menu bar while a meeting records, without the elapsed time beside it",
-        "Toplantı kaydedilirken menü çubuğunda yanında geçen süre olmadan yalnızca Oolha'in kayıt simgesini gösterin",
+        "Show only Enbate7's recording icon in the menu bar while a meeting records, without the elapsed time beside it",
+        "Toplantı kaydedilirken menü çubuğunda yanında geçen süre olmadan yalnızca Enbate7'nin kayıt simgesini gösterin",
     ),
 ];

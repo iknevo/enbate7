@@ -1,4 +1,4 @@
-//! Oolha's Fix a word: every word of a dictation can be pressed, in what was
+//! Enbate7's Fix a word: every word of a dictation can be pressed, in what was
 //! written or in what was heard, to say what it should have been and what
 //! that word is. It saves to the vocabulary, so it needs no list of
 //! spellings to fill in, and puts the word right in this dictation too.
@@ -18,6 +18,8 @@ use crate::rune_ui::controls::{
 use crate::rune_ui::list_detail as ld;
 use crate::rune_ui::lists::section_label;
 use crate::rune_ui::{Modal, Ui};
+
+use super::rewrite;
 
 /// How many words of one text can be pressed.
 const MAX_WORDS: usize = 1_000;
@@ -214,34 +216,66 @@ fn save(ui: &mut Ui) {
     }
     // The Saved words sheet edits its own copy, which would undo this.
     ui.vocabulary.reload(&ui.settings.vocabulary);
-    if side == Side::Written {
-        write(ui, id, &heard, &term);
-    }
+    apply(ui, id, side, &heard, &term);
     ui.history.fixed = Some((id, term));
     close(ui);
 }
 
-/// Puts the word right in the dictation or annotation it was picked from.
-fn write(ui: &mut Ui, id: u64, heard: &str, term: &str) {
-    let Some(entry) = ui.history.entry(id) else {
-        #[cfg(hex_capture)]
-        if let Err(error) = ui
-            .captures
-            .fix_annotation(id, |body| replaced(body, heard, term))
-        {
-            ui.history.error = Some(format!("{error:#}"));
-        }
+/// Puts the word right in the dictation or annotation it was picked from, on
+/// both sides where the word is there. A word that only what was heard has, as
+/// Arabic under English, has the sentence written again from it.
+fn apply(ui: &mut Ui, id: u64, side: Side, heard: &str, term: &str) {
+    let fix = |body: &str| replaced(body, heard, term);
+    let Some(subject) = Subject::find(ui, id) else {
         return;
     };
-    let body = replaced(&entry.final_text, heard, term);
-    if let Some(store) = &ui.history.store {
-        if let Err(error) = store.fix_text(id, &body) {
-            ui.history.error = Some(error.to_string());
+    let same = !subject.rewritten();
+    let written = same || side == Side::Written || fix(subject.written) != subject.written;
+    let in_heard = same || side == Side::Heard;
+    let again = !written || rewrite::pending(ui, id);
+    if let Some(entry) = ui.history.entry(id) {
+        let raw = if in_heard {
+            fix(&entry.raw_text)
+        } else {
+            entry.raw_text.clone()
+        };
+        let body = if written {
+            fix(&entry.final_text)
+        } else {
+            entry.final_text.clone()
+        };
+        if let Some(store) = &ui.history.store {
+            if let Err(error) = store.fix_text(id, &raw, &body) {
+                ui.history.error = Some(error.to_string());
+            }
+        } else if let Some(entry) = ui.history.entries.iter_mut().find(|entry| entry.id == id) {
+            entry.raw_text = raw;
+            entry.final_text = body;
         }
-        ui.history.reload(ui.settings.labs.history_stats);
-    } else if let Some(entry) = ui.history.entries.iter_mut().find(|entry| entry.id == id) {
-        entry.final_text = body;
+        ui.history.copied = None;
+    } else {
+        #[cfg(hex_capture)]
+        {
+            let mut done = Ok(());
+            if in_heard && !same {
+                done = ui.captures.fix_heard(id, fix);
+            }
+            if written {
+                done = done.and_then(|()| ui.captures.fix_annotation(id, fix));
+            }
+            if let Err(error) = done {
+                ui.history.error = Some(format!("{error:#}"));
+                return;
+            }
+            super::unified::reread(ui);
+        }
     }
+    if again {
+        rewrite::start(ui, id);
+    } else {
+        rewrite::stop(ui, id);
+    }
+    rewrite::keep_open(ui, id, again);
 }
 
 /// A dictation's or annotation's text with each word pressable. In the card
@@ -316,6 +350,9 @@ pub(super) fn card(ui: &Ui, p: Paint, id: u64) -> Vec<El> {
 
 /// The line under a dictation: how to fix a word, then that it was saved.
 pub(super) fn hint(ui: &Ui, p: Paint, id: u64) -> El {
+    if let Some(progress) = rewrite::hint(ui, p, id) {
+        return progress.key("fix-hint");
+    }
     match &ui.history.fixed {
         Some((fixed, term)) if *fixed == id => {
             ld::meta_text(p, &format!("Saved “{term}”. You can find it in Words."))
@@ -358,7 +395,7 @@ pub(in crate::rune_ui) fn modal(ui: &Ui, p: Paint) -> Option<[El; 2]> {
         .gap(16.0)
         .child(side("fix-written", "What was written", Side::Written));
     if subject.rewritten() {
-        texts = texts.child(side("fix-heard", "What Oolha heard", Side::Heard));
+        texts = texts.child(side("fix-heard", "What Enbate7 heard", Side::Heard));
     }
     let picked = fix
         .picked

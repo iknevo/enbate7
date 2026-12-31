@@ -7,7 +7,6 @@ use std::thread;
 use std::time::Duration;
 
 use crate::desktop::i18n::tr;
-use crate::desktop::opencode_cli::{self, Trouble};
 use crate::dictation::processor::ModelCatalog;
 
 /// How often a stopped OpenCode service is looked for again while a pane
@@ -19,7 +18,7 @@ const OPENCODE_DOCS_URL: &str = "https://v2.opencode.ai/";
 pub(crate) enum ModelCatalogState {
     Loading,
     Loaded(ModelCatalog),
-    /// No OpenCode service answers; Oolha never starts one.
+    /// No OpenCode service answers; Enbate7 never starts one.
     NotRunning,
     Failed(String),
 }
@@ -52,9 +51,9 @@ pub(crate) fn opencode_unavailable_copy(
             reason: tr("Checking for OpenCode"),
             title: tr("Checking for OpenCode"),
             description: if meeting {
-                tr("Summary models show once Oolha connects to OpenCode.")
+                tr("Summary models show once Enbate7 connects to OpenCode.")
             } else {
-                tr("OpenCode transformation will be available after Oolha connects to OpenCode.")
+                tr("OpenCode transformation will be available after Enbate7 connects to OpenCode.")
             },
             error: None,
             can_retry: false,
@@ -65,7 +64,7 @@ pub(crate) fn opencode_unavailable_copy(
             reason: tr("OpenCode isn't running"),
             title: tr("OpenCode isn't running"),
             description: if meeting {
-                tr("Start OpenCode to choose a summary model. Oolha keeps the saved one.")
+                tr("Start OpenCode to choose a summary model. Enbate7 keeps the saved one.")
             } else {
                 tr("Install or start OpenCode to transform dictated text.")
             },
@@ -77,7 +76,7 @@ pub(crate) fn opencode_unavailable_copy(
         ModelCatalogState::Failed(error) => Some(OpenCodeUnavailableCopy {
             reason: tr("OpenCode is unavailable"),
             title: tr("OpenCode is unavailable"),
-            description: tr("Oolha could not load the OpenCode model catalog."),
+            description: tr("Enbate7 could not load the OpenCode model catalog."),
             error: Some(error.clone()),
             can_retry: true,
             retry_label: tr("Retry"),
@@ -98,18 +97,9 @@ fn bounded_opencode_error(error: &str) -> String {
     format!("{}…", &error[..end])
 }
 
-/// What a load found: the catalog, and why OpenCode's models are missing
-/// from it when Claude Code's are listed without them.
-pub(crate) type ModelCatalogLoad = (ModelCatalogState, Option<Trouble>);
-
-/// Loads the catalog, after starting OpenCode when `start_opencode`.
-pub(crate) fn start_model_catalog_load(start_opencode: bool) -> Receiver<ModelCatalogLoad> {
+pub(crate) fn start_model_catalog_load() -> Receiver<ModelCatalogState> {
     let (sender, receiver) = sync_channel(1);
     thread::spawn(move || {
-        let failed = start_opencode
-            .then(|| opencode_cli::start().err())
-            .flatten()
-            .map(|error| Trouble::Failed(bounded_opencode_error(&format!("{error:#}"))));
         let state = match crate::dictation::processor::load_model_catalog() {
             Ok(Some(catalog)) => ModelCatalogState::Loaded(catalog),
             Ok(None) => ModelCatalogState::NotRunning,
@@ -119,12 +109,7 @@ pub(crate) fn start_model_catalog_load(start_opencode: bool) -> Receiver<ModelCa
                 ModelCatalogState::Failed(error)
             }
         };
-        let listed = matches!(&state, ModelCatalogState::Loaded(catalog)
-            if catalog.models.iter().any(|model| model.provider != crate::dictation::claude_code::PROVIDER));
-        let trouble = (crate::app_paths::is_oolha() && !listed)
-            .then(|| failed.or_else(opencode_cli::trouble))
-            .flatten();
-        let _ = sender.send((state, trouble));
+        let _ = sender.send(state);
     });
     receiver
 }
@@ -177,7 +162,7 @@ pub(crate) fn open_opencode_docs() {
 /// entry.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum ModelDefault {
-    /// Oolha's own ranked pick, which OpenCode would not choose by itself.
+    /// Enbate7's own ranked pick, which OpenCode would not choose by itself.
     Automatic,
     /// OpenCode's own default model.
     OpenCode,
@@ -255,6 +240,9 @@ pub(crate) fn provider_label(provider: &str) -> String {
     if provider == crate::dictation::claude_code::PROVIDER {
         return "Claude Code".into();
     }
+    if provider == crate::dictation::local_model::PROVIDER {
+        return "On this computer".into();
+    }
     provider
         .split(['-', '_'])
         .filter(|part| !part.is_empty())
@@ -279,7 +267,6 @@ mod tests {
             name: "Example Rewrite".into(),
             provider: "opencode".into(),
             variants,
-            opencode_only: false,
         }
     }
 
@@ -289,7 +276,6 @@ mod tests {
             name: "Claude Haiku 4.5".into(),
             provider: "anthropic".into(),
             variants: Vec::new(),
-            opencode_only: false,
         }
     }
 
@@ -312,7 +298,7 @@ mod tests {
         assert_eq!(default.default, Some(ModelDefault::OpenCode));
     }
 
-    /// An unset model is Oolha's ranked pick whenever the catalog lists one, and
+    /// An unset model is Enbate7's ranked pick whenever the catalog lists one, and
     /// the row must not call that OpenCode's default.
     #[test]
     fn an_unset_model_on_a_ranked_catalog_is_automatic() {
@@ -359,7 +345,7 @@ mod tests {
         assert_eq!(copy.title, "OpenCode is unavailable");
         assert_eq!(
             copy.description,
-            "Oolha could not load the OpenCode model catalog."
+            "Enbate7 could not load the OpenCode model catalog."
         );
         assert_eq!(
             copy.error.as_deref(),
@@ -377,7 +363,7 @@ mod tests {
         assert_eq!(loading.title, "Checking for OpenCode");
         assert_eq!(
             loading.description,
-            "OpenCode transformation will be available after Oolha connects to OpenCode."
+            "OpenCode transformation will be available after Enbate7 connects to OpenCode."
         );
         assert!(!loading.can_retry);
         assert!(!loading.can_open_setup);

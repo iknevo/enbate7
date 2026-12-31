@@ -1,4 +1,4 @@
-//! Windows: Oolha's HTTPS stops at TLS 1.2 (#3593).
+//! Windows: Enbate7's HTTPS stops at TLS 1.2 (#3593).
 //!
 //! Through some managed proxies, Schannel's TLS 1.3 connections fail
 //! partway through a response with `SEC_E_INVALID_TOKEN` or a reset: the
@@ -20,7 +20,7 @@ use ureq::unversioned::transport::{
     Transport, TransportAdapter,
 };
 
-/// The newest TLS version Oolha's HTTPS asks Schannel for.
+/// The newest TLS version Enbate7's HTTPS asks Schannel for.
 pub const MAX: Protocol = Protocol::Tlsv12;
 
 /// An agent with `config` whose HTTPS connections stop at [`MAX`]: an HTTP
@@ -34,7 +34,7 @@ pub fn agent(config: ureq::config::Config) -> ureq::Agent {
     ureq::Agent::with_parts(config, connector, super::families::Interleaved)
 }
 
-/// The Schannel settings Oolha connects with.
+/// The Schannel settings Enbate7 connects with.
 pub fn connector() -> Result<TlsConnector, native_tls::Error> {
     TlsConnector::builder()
         .min_protocol_version(Some(Protocol::Tlsv12))

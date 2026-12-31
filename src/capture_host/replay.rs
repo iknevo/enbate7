@@ -3,10 +3,10 @@
 //! While `labs.annotate_replay` and `capture.enabled` are both on (and
 //! `SCClipBufferingOutput` exists on the running macOS), a single background
 //! `capture-replay` worker keeps one `SCStream` + `SCClipBufferingOutput`
-//! open on the focused/main display with Oolha's own overlays excluded. While
+//! open on the focused/main display with Enbate7's own overlays excluded. While
 //! the Lab is off, no worker thread, `SCStream`, or display listener exists.
 //!
-//! `oolha capture replay` exports the last 15 s into `<bundle>/recording.mp4`
+//! `enbate7 capture replay` exports the last 15 s into `<bundle>/recording.mp4`
 //! and feeds it through the normal Annotate bundle pipeline (`capture.json`,
 //! `scrawl.json`, keyframes, `contact-sheet.png`, clipboard copy, and router).
 //! Holding `capture.replay_hotkey` freezes the 15 s clip at the moment of the
@@ -369,7 +369,7 @@ impl Controller {
         }
     }
 
-    /// `oolha capture replay`: enqueues a silent 15 s export onto `capture-finish`
+    /// `enbate7 capture replay`: enqueues a silent 15 s export onto `capture-finish`
     /// without blocking the `recognition` event-loop thread.
     pub fn export_cli(
         &mut self,
@@ -406,7 +406,7 @@ impl Controller {
             if !crate::labs::annotate_replay() {
                 return Err(ControlReply::error(
                     "feature-off",
-                    "Annotate last 15 seconds is off; turn it on with: oolha labs on annotate-replay",
+                    "Annotate last 15 seconds is off; turn it on with: enbate7 labs on annotate-replay",
                 ));
             }
             if active_recording || self.narrating.is_some() {
@@ -424,7 +424,7 @@ impl Controller {
             let duration_secs = requested_replay_duration_secs()
                 .map_err(|msg| ControlReply::error("invalid-argument", msg))?;
             let Some(jobs) = finisher else {
-                return Err(ControlReply::error("busy", "Oolha is stopping"));
+                return Err(ControlReply::error("busy", "Enbate7 is stopping"));
             };
             if self.worker.is_none()
                 && let Err(err) = self.start_worker_now()
@@ -781,7 +781,7 @@ fn check_screen_permission() -> Option<ControlReply> {
         super::screen_access::ScreenAccess::Allowed => None,
         super::screen_access::ScreenAccess::NeedsRestart => Some(ControlReply::error(
             "permission",
-            "Screen Recording turns on after Oolha restarts",
+            "Screen Recording turns on after Enbate7 restarts",
         )),
         super::screen_access::ScreenAccess::Off => {
             super::permissions::report_capture(
@@ -790,7 +790,7 @@ fn check_screen_permission() -> Option<ControlReply> {
             );
             Some(ControlReply::error(
                 "permission",
-                "Screen Recording is off for Oolha",
+                "Screen Recording is off for Enbate7",
             ))
         }
     }

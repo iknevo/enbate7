@@ -211,7 +211,7 @@ pub fn layout_v_keycode() -> u16 {
     key_code_for_char('v').unwrap_or(KEY_V)
 }
 
-/// Whether this running copy of Oolha may record the screen, by `CGPreflightScreenCaptureAccess`.
+/// Whether this running copy of Enbate7 may record the screen, by `CGPreflightScreenCaptureAccess`.
 pub fn screen_capture_granted() -> bool {
     unsafe { CGPreflightScreenCaptureAccess() }
 }
@@ -535,7 +535,7 @@ fn selectable_window(
 ) -> bool {
     let (width, height) = size;
     let normal = layer == 0 && width >= 80.0 && height >= 80.0;
-    // Oolha's own floating chrome (the full-display picker overlay, HUD, capsules)
+    // Enbate7's own floating chrome (the full-display picker overlay, HUD, capsules)
     // is never a target, matching what the display path excludes, except for one
     // exact own panel explicitly allowed for still window picks.
     let panel = (1..crate::windows::PANEL_LAYER_MAX).contains(&layer)
@@ -1442,8 +1442,8 @@ mod tests {
     #[test]
     fn selectable_windows_allow_only_the_exact_permitted_own_panel() {
         let hex = 9;
-        let own = Some((hex, "Oolha"));
-        // A normal own window (Oolha's Settings) stays selectable.
+        let own = Some((hex, "Enbate7"));
+        // A normal own window (Enbate7's Settings) stays selectable.
         assert!(selectable_window(
             1,
             0,
@@ -1453,7 +1453,7 @@ mod tests {
             hex,
             None
         ));
-        // Oolha's own floating panels stay excluded without an exact allowance.
+        // Enbate7's own floating panels stay excluded without an exact allowance.
         assert!(!selectable_window(
             2,
             27,
@@ -1552,7 +1552,7 @@ mod tests {
     #[test]
     fn hud_windows_are_never_selectable_window_targets() {
         let hex = 9;
-        let own = Some((hex, "Oolha"));
+        let own = Some((hex, "Enbate7"));
         let (hud, history) = (40, 41);
 
         assert!(!selectable_window_excluding(
@@ -1618,11 +1618,11 @@ mod tests {
     #[test]
     fn layer_zero_capture_history_is_selectable_only_for_still_window_picks() {
         let hex = 9;
-        let own = Some((hex, "Oolha"));
+        let own = Some((hex, "Enbate7"));
         let (history, settings) = (41, 1);
 
         // Recording and Annotate pickers pass no own-window allowance: a
-        // layer-0 Capture History window stays out, while Oolha's normal
+        // layer-0 Capture History window stays out, while Enbate7's normal
         // layer-0 Settings window remains selectable.
         assert!(!selectable_window_excluding(
             history,
@@ -1670,7 +1670,7 @@ mod tests {
             &[],
             Some(history)
         ));
-        // Without a Capture History registration, another Oolha layer-0 window
+        // Without a Capture History registration, another Enbate7 layer-0 window
         // is unchanged, as is a foreign app's normal window.
         assert!(selectable_window_excluding(
             settings,

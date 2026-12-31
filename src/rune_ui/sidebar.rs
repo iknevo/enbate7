@@ -62,7 +62,7 @@ pub(super) enum Pane {
     General,
     /// Read-only reference for the current settings and platform.
     Shortcuts,
-    /// What Oolha does to every dictation and in some apps, read-only: the
+    /// What Enbate7 does to every dictation and in some apps, read-only: the
     /// person's agent edits it.
     Output,
     /// The old per-app editor, in the sidebar while Labs › Modes editor is on
@@ -547,7 +547,7 @@ fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
         // Only a check the person asked for says how it went (#1120); the
         // hourly check alone shows nothing.
         Some(DesktopUpdateStatus::Current) if ui.update_asked => {
-            Some(status_line(tr("Oolha is up to date"), c.text_muted))
+            Some(status_line(tr("Enbate7 is up to date"), c.text_muted))
         }
         Some(DesktopUpdateStatus::Failed) if ui.update_asked => {
             Some(status_line(tr("Couldn't check for updates"), c.text_muted))
@@ -599,8 +599,8 @@ fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
                 None => version,
             }
         }
-        // Oolha's version and commit, with no page of notes to link to.
-        _ if ui.pared_down => line("version", &oolha_version(), p.muted()),
+        // Enbate7's version and commit, with no page of notes to link to.
+        _ if ui.pared_down => line("version", &enbate7_version(), p.muted()),
         _ => version_line(ui, p, line("version", &version_label(), p.muted())),
     };
     // The refresh button pins to the right edge of the item column, so the
@@ -643,9 +643,9 @@ fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
             .center_y()
             .child(version)
             .child(
-                line("quit", tr("Quit Oolha"), c.text_muted)
+                line("quit", tr("Quit Enbate7"), c.text_muted)
                     .role("button")
-                    .label(tr("Quit Oolha"))
+                    .label(tr("Quit Enbate7"))
                     .hover(c.hover)
                     .press(c.pressed)
                     .focusable(true)
@@ -846,7 +846,7 @@ fn build_kind() -> BuildKind {
             version: crate::VERSION,
             commit: option_env!("HEX_COMMIT"),
         }
-    } else if crate::app_paths::is_oolha() {
+    } else if crate::app_paths::is_enbate7() {
         BuildKind::Test
     } else {
         BuildKind::Release
@@ -856,16 +856,16 @@ fn build_kind() -> BuildKind {
 /// Equal hit areas for the version, status links and credit.
 pub(super) const FOOTER_LINE: f32 = 24.0;
 
-/// Oolha's version, and the commit it was built from.
-fn oolha_version() -> String {
+/// Enbate7's version, and the commit it was built from.
+fn enbate7_version() -> String {
     // Pictures and tests render a fixed version.
     if cfg!(test) {
-        return "Oolha 0.0.0".to_owned();
+        return "Enbate7 0.0.0".to_owned();
     }
     let version = crate::VERSION;
     option_env!("HEX_COMMIT").map_or_else(
-        || format!("Oolha {version}"),
-        |commit| format!("Oolha {version} · {commit}"),
+        || format!("Enbate7 {version}"),
+        |commit| format!("Enbate7 {version} · {commit}"),
     )
 }
 

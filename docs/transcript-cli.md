@@ -2,27 +2,27 @@
 
 `hex` reads retained dictations and recorded meetings directly from disk on
 macOS, Windows, and Linux without starting or contacting a running app. On macOS,
-use `/Applications/Oolha.app/Contents/MacOS/oolha` if `hex` is not on your PATH.
+use `/Applications/Enbate7.app/Contents/MacOS/enbate7` if `hex` is not on your PATH.
 
 ```sh
-oolha history --since 3d --app 'OpenCode Beta' --grep problems --json
-oolha history --since 2026-10-20 --until 2026-10-21 --raw --oldest-first --limit 500
-oolha history --since 7d --search 'problems board' --json
-oolha history stats --since 7d --json   # Labs › Dictation stats
-oolha meetings list --since 7d --json
-oolha meetings show latest --md
-oolha meetings show 1790000500000-1002 --json
-oolha meetings show 1790000500000-1002 --from 113:03 --to 120:43 --md
-oolha meetings chapters latest --json
-oolha meetings show 1790003000000-1005 --chapter 2
-oolha meetings show latest --srt > call.srt
-oolha meetings search 'release schedule'
-oolha meetings search --meeting latest 'release schedule'
-oolha meetings search pricing --tag Acme --json     # Labs › Meeting tags
-oolha meetings list --tag Acme --since 7d --json
-oolha meetings tags list --prefix ac --json
-oolha meetings tags add 1790000500000-1002 Kickoff
-oolha meetings tags remove 1790000500000-1002 Kickoff
+enbate7 history --since 3d --app 'OpenCode Beta' --grep problems --json
+enbate7 history --since 2026-10-20 --until 2026-10-21 --raw --oldest-first --limit 500
+enbate7 history --since 7d --search 'problems board' --json
+enbate7 history stats --since 7d --json   # Labs › Dictation stats
+enbate7 meetings list --since 7d --json
+enbate7 meetings show latest --md
+enbate7 meetings show 1790000500000-1002 --json
+enbate7 meetings show 1790000500000-1002 --from 113:03 --to 120:43 --md
+enbate7 meetings chapters latest --json
+enbate7 meetings show 1790003000000-1005 --chapter 2
+enbate7 meetings show latest --srt > call.srt
+enbate7 meetings search 'release schedule'
+enbate7 meetings search --meeting latest 'release schedule'
+enbate7 meetings search pricing --tag Acme --json     # Labs › Meeting tags
+enbate7 meetings list --tag Acme --since 7d --json
+enbate7 meetings tags list --prefix ac --json
+enbate7 meetings tags add 1790000500000-1002 Kickoff
+enbate7 meetings tags remove 1790000500000-1002 Kickoff
 ```
 
 ## History filters apply before the limit
@@ -30,7 +30,7 @@ oolha meetings tags remove 1790000500000-1002 Kickoff
 `history` returns successful retained results, including Send and Voice Action.
 Each result has a timestamp, application, recorded processing mode if present,
 and final text. `--raw` adds the stored pre-processing transcript. Older entries
-may have no app or mode; Oolha does not infer missing metadata. With Labs › Keep
+may have no app or mode; Enbate7 does not infer missing metadata. With Labs › Keep
 recordings on, an entry whose WAV is still beside the store adds its absolute
 path as `recording` in JSON; every other entry omits it.
 
@@ -58,7 +58,7 @@ path as `recording` in JSON; every other entry omits it.
 
 ## History stats sum up what is retained
 
-`history stats` (Labs › Dictation stats, `oolha labs on history-stats`, off by
+`history stats` (Labs › Dictation stats, `enbate7 labs on history-stats`, off by
 default) prints a summary of the retained entries: dictations, words (the
 inserted text split on whitespace), words per minute (words over recorded
 audio minutes, counting only entries with audio; unknown without any), how
@@ -119,7 +119,7 @@ outside the list is an error. Plain `show` Markdown adds a `## Chapters` list
 when there are any.
 
 `show --srt` and `show --vtt` write timed subtitles to stdout instead, for
-example `oolha meetings show latest --vtt > call.vtt`. They take the same IDs, `--from`/`--to`, and `--chapter` as the other outputs
+example `enbate7 meetings show latest --vtt > call.vtt`. They take the same IDs, `--from`/`--to`, and `--chapter` as the other outputs
 and conflict with `--md`, `--json`, and each other. Each transcript entry (a
 speaker turn) becomes one cue timed by its offsets from the meeting's start,
 not by word timings: SRT numbers its cues, uses `HH:MM:SS,mmm` times, and
@@ -139,7 +139,7 @@ read around it with `show --from/--to`.
 
 ## Meeting tags (Labs)
 
-With Labs › Meeting tags on (`oolha labs on meeting-tags`), the commands read and
+With Labs › Meeting tags on (`enbate7 labs on meeting-tags`), the commands read and
 write the same tags as the Meetings pane:
 
 - `meetings list --tag NAME` lists only meetings with that tag, and
@@ -174,7 +174,7 @@ in `blog`, `Bob`, or `believe` once three passages say `blob`, and `media` does
 not pull in a word as common as `made`. When several words in a passage could
 stand for one term, the exact stem wins, then the higher score, the more
 trusted match, and the alphabetically first word, so results never vary between
-runs. `oolha history --search` uses the same ranking, with an entry's raw and
+runs. `enbate7 history --search` uses the same ranking, with an entry's raw and
 final text counted as one document (so a word in both counts once) and its
 better text as the hit.
 
@@ -193,7 +193,7 @@ rewrite that meeting's `manifest.json` (and its exported Markdown) on disk
 without contacting the app, which shows the change on its next rescan.
 `meetings delete <id>`, `meetings retranscribe <id>`,
 `meetings restore-transcript <id>`, and `meetings import <file>` go through
-the running Oolha over `/control`
+the running Enbate7 over `/control`
 ([`cli.md`](cli.md#commands)). A meeting transcribed again in another language
 carries `transcript_language` in its manifest.
 
@@ -211,7 +211,7 @@ meeting has none, `chapter`, which is omitted without `--chapter`, and a
 meeting's `speakers` and an entry's `speaker`, which are omitted unless the
 meeting has named speakers (macOS and Windows, `meetings.speaker_names`), and a
 meeting's `tags`, which is omitted while Labs › Meeting tags is off. `yearly`
-is always present in `oolha history stats` output, which refuses while Labs ›
+is always present in `enbate7 history stats` output, which refuses while Labs ›
 Dictation stats is off.
 JSON goes to stdout; errors go to stderr with a nonzero exit status. Empty
 results are successful responses. `truncated` reports the query's output limit,
@@ -236,7 +236,7 @@ type History = {
   }[]
 }
 
-type HistoryStats = { // oolha history stats --json
+type HistoryStats = { // enbate7 history stats --json
   version: 1
   retention: "off" | "day" | "week" | "month" | "forever"
   dictations: number
@@ -298,7 +298,7 @@ type MeetingShow = {
     start_ms: number // relative to the meeting start
     end_ms: number
     text: string
-    speaker?: string // a speakers[].id on a remote entry; omitted when Oolha is not sure who spoke
+    speaker?: string // a speakers[].id on a remote entry; omitted when Enbate7 is not sure who spoke
   }[]
 }
 type Chapter = {
@@ -308,7 +308,7 @@ type Chapter = {
   start_ms: number // relative to the meeting start
   end_ms: number // the next chapter's start, or the meeting's end (now while recording)
 }
-type MeetingSearch = { // oolha meetings search --json
+type MeetingSearch = { // enbate7 meetings search --json
   version: 1
   query: string
   meetings_searched: number
@@ -323,7 +323,7 @@ type MeetingSearch = { // oolha meetings search --json
   skipped: { id: string; reason: string }[]
   truncated: boolean
 }
-type MeetingTags = { // oolha meetings tags list --json
+type MeetingTags = { // enbate7 meetings tags list --json
   version: 1
   tags: { name: string; meetings: number }[]
 }
@@ -338,7 +338,7 @@ type MeetingChapters = {
 ## Reads never start or change the app
 
 These commands dispatch before logging, instance locking,
-local API startup, permissions, GUI, and Oolha Microphone. They open no microphone,
+local API startup, permissions, GUI, and Enbate7 Microphone. They open no microphone,
 load no model, make no network request, and create no files or directories.
 History reads one file descriptor, so an atomic replacement yields a complete
 old or new snapshot. Malformed history produces an error without recovery writes.

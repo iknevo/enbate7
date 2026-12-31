@@ -265,7 +265,7 @@ fn general(ui: &Ui, c: &mut Catalog) {
             Some(tr("Without processing")),
             tr_both("Dictate without processing"),
         )
-        .about(tr("Pastes your words as Oolha heard them"))
+        .about(tr("Pastes your words as Enbate7 heard them"))
         .keywords("raw plain verbatim hotkey keybind skip");
     }
     c.add(g, "transcription-language", None, tr_both("Language"))
@@ -338,7 +338,7 @@ fn general(ui: &Ui, c: &mut Catalog) {
             audio,
             tr_both("Screen & System Audio Recording"),
         )
-        .about(tr("Lets Oolha hear whether a tab is playing"))
+        .about(tr("Lets Enbate7 hear whether a tab is playing"))
         .keywords("permission browser tab pause media system audio");
     }
     let dictation = Some(tr("Dictation"));
@@ -372,13 +372,13 @@ fn general(ui: &Ui, c: &mut Catalog) {
             tr_both("Words on screen"),
         )
         .about(tr(
-            "Names in the window you're dictating into help Oolha spell them. Never saved",
+            "Names in the window you're dictating into help Enbate7 spell them. Never saved",
         ))
         .keywords("context names spelling window screen vocabulary");
     }
     if caps.learn_from_corrections {
         c.add(g, "learn-from-corrections", dictation, tr_both("Learn from corrections"))
-            .about(tr("When you fix a name in text Oolha just pasted, Oolha adds the corrected spelling to Vocabulary"))
+            .about(tr("When you fix a name in text Enbate7 just pasted, Enbate7 adds the corrected spelling to Vocabulary"))
             .keywords("fix spelling vocabulary auto learn");
     }
     #[cfg(any(target_os = "windows", target_os = "linux"))]
@@ -420,7 +420,7 @@ fn general(ui: &Ui, c: &mut Catalog) {
             g,
             "enable-on-launch",
             application,
-            tr_both("Start listening when Oolha opens"),
+            tr_both("Start listening when Enbate7 opens"),
         )
         .about(tr("Enable on launch"))
         .keywords("startup launch listen enable");
@@ -439,7 +439,7 @@ fn general(ui: &Ui, c: &mut Catalog) {
             .keywords("dock menu bar app icon hide");
     }
     c.add(g, "sound-set", application, tr_both("Sounds"))
-        .about(tr("Preview the tones Oolha plays when you dictate."))
+        .about(tr("Preview the tones Enbate7 plays when you dictate."))
         .keywords("sound volume tones beeps audio feedback chime");
     c.add(
         g,
@@ -478,7 +478,20 @@ fn output(ui: &Ui, c: &mut Catalog) {
                 Some("English"),
                 tr_both("OpenCode model"),
             )
-            .keywords("ai model claude code sonnet haiku opus provider translate");
+            .keywords(
+                "ai model claude code sonnet haiku opus gemma local offline provider translate",
+            );
+        }
+        if super::super::output::english::on_this_computer(ui) {
+            c.add(
+                o,
+                "local-model",
+                Some("English"),
+                english_only(super::super::output::english::download_title(
+                    &ui.models.local,
+                )),
+            )
+            .keywords("gemma local offline download delete memory translate");
         }
         if super::super::output::english::backup_shown(ui) {
             c.add(
@@ -813,7 +826,7 @@ fn annotate(ui: &Ui, c: &mut Catalog) {
                     a,
                     "capture-show-in-recordings",
                     annotations,
-                    tr_both("Show Oolha in screen recordings"),
+                    tr_both("Show Enbate7 in screen recordings"),
                 )
                 .about(tr("Include the capsule, ink, and HUD"))
                 .keywords("screen recording capsule ink hud visible");
@@ -1023,7 +1036,7 @@ fn capture(ui: &Ui, c: &mut Catalog) {
         .keywords("record screen movie video start stop");
         c.add(pane, "record-microphone", section, tr_both("Microphone"))
             .about(tr(
-                "If audio can’t be added to the video, Oolha saves it as a separate WAV file",
+                "If audio can’t be added to the video, Enbate7 saves it as a separate WAV file",
             ))
             .keywords("mic input audio sound");
         #[cfg(target_os = "macos")]
@@ -1139,7 +1152,7 @@ fn capture(ui: &Ui, c: &mut Catalog) {
             pane,
             "capture-show-in-recordings",
             section,
-            tr_both("Show Oolha in screen recordings"),
+            tr_both("Show Enbate7 in screen recordings"),
         )
         .about(tr("Include the capsule, ink, and HUD"))
         .keywords("screen recording capsule ink hud visible");

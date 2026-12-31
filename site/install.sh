@@ -1,24 +1,25 @@
 #!/bin/sh
-# Installs Oolha on macOS or Linux, for this person only and without sudo:
+# Installs Enbate7 on macOS or Linux, for this person only and without sudo:
 #
-#   curl -fsSL https://iknevo.github.io/oolha-downloads/install.sh | sh
+#   curl -fsSL https://iknevo.github.io/enbate7/install.sh | sh
 #
-# Running it again updates Oolha. To remove it, add "-s -- --uninstall" after
-# "sh". Settings, history and models are never touched.
+# Running it again updates Enbate7, and it replaces a copy from when Enbate7 was
+# called Oolha. To remove it, add "-s -- --uninstall" after "sh". Settings,
+# history and models are never touched.
 set -eu
 
-downloads=${OOLHA_DOWNLOADS:-https://github.com/iknevo/oolha-downloads/releases/latest/download}
+downloads=${ENBATE7_DOWNLOADS:-https://github.com/iknevo/enbate7/releases/latest/download}
 id=io.github.iknevo.oolha
 
 say() { printf '%s\n' "$*"; }
 fail() {
-  printf 'Oolha: %s\n' "$*" >&2
+  printf 'Enbate7: %s\n' "$*" >&2
   exit 1
 }
 
 # Downloads $1 into $work and checks it against the published SHA-256.
 fetch() {
-  say "Downloading Oolha…"
+  say "Downloading Enbate7…"
   curl -fL --retry 3 --progress-bar -o "$work/$1" "$downloads/$1" ||
     fail "the download failed. Check your connection and try again."
   curl -fsSL --retry 3 -o "$work/SHA256SUMS" "$downloads/SHA256SUMS" ||
@@ -34,7 +35,7 @@ fetch() {
   fi
 }
 
-# Whether the program at $1 itself is running; another copy of Oolha elsewhere
+# Whether the program at $1 itself is running; another copy of Enbate7 elsewhere
 # doesn't count and is left alone.
 running() {
   if [ "$system" = mac ]; then
@@ -50,7 +51,7 @@ running() {
 # Asks the program at $1 to quit, and waits for it.
 quit_running() {
   running "$1" || return 0
-  say "Closing the running Oolha…"
+  say "Closing the running Enbate7…"
   "$1" quit >/dev/null 2>&1 || fail "it is busy. Finish your dictation or quit it, then try again."
   tries=0
   while running "$1"; do
@@ -60,9 +61,19 @@ quit_running() {
   done
 }
 
+# Whether the app at $1 is a Mac copy from when Enbate7 was called Oolha.
+former_mac() {
+  [ "$(plutil -extract CFBundleIdentifier raw "$1/Contents/Info.plist" 2>/dev/null)" = "$id" ]
+}
+
+quit_former_mac() {
+  quit_running "$1/Contents/MacOS/oolha"
+  quit_running "$1/Contents/MacOS/enbate7"
+}
+
 mac_folder() {
-  if [ -n "${OOLHA_FOLDER:-}" ]; then
-    printf '%s' "$OOLHA_FOLDER"
+  if [ -n "${ENBATE7_FOLDER:-}" ]; then
+    printf '%s' "$ENBATE7_FOLDER"
   elif [ -w /Applications ]; then
     printf /Applications
   else
@@ -75,32 +86,37 @@ install_mac() {
     fail "this needs a Mac with Apple silicon (M1 or newer)."
   [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 15 ] || fail "this needs macOS 15 or later."
   folder=$(mac_folder)
-  app="$folder/Oolha.app"
-  fetch Oolha-macos-arm64.zip
-  ditto -x -k "$work/Oolha-macos-arm64.zip" "$work/new"
-  codesign --verify --deep --strict "$work/new/Oolha.app" 2>/dev/null ||
+  app="$folder/Enbate7.app"
+  fetch Enbate7-macos-arm64.zip
+  ditto -x -k "$work/Enbate7-macos-arm64.zip" "$work/new"
+  codesign --verify --deep --strict "$work/new/Enbate7.app" 2>/dev/null ||
     fail "the downloaded app is damaged. Try again."
-  quit_running "$app/Contents/MacOS/oolha"
+  quit_running "$app/Contents/MacOS/enbate7"
+  former="$folder/Oolha.app"
+  if former_mac "$former"; then quit_former_mac "$former"; else former=; fi
   mkdir -p "$folder"
   if [ -e "$app" ]; then
     mv "$app" "$work/old.app" || fail "the old version in $folder could not be replaced."
   fi
-  if ! ditto "$work/new/Oolha.app" "$app"; then
+  if ! ditto "$work/new/Enbate7.app" "$app"; then
     rm -rf "$app"
     [ ! -e "$work/old.app" ] || mv "$work/old.app" "$app"
     fail "it could not be copied to $folder."
   fi
-  say "Oolha is installed in $folder."
-  [ -n "${OOLHA_NO_OPEN:-}" ] || open "$app"
+  [ -z "$former" ] || rm -rf "$former"
+  say "Enbate7 is installed in $folder."
+  [ -n "${ENBATE7_NO_OPEN:-}" ] || open "$app"
   say "Allow the microphone and Accessibility when it asks."
 }
 
 uninstall_mac() {
-  app="$(mac_folder)/Oolha.app"
+  app="$(mac_folder)/Enbate7.app"
+  former="$(mac_folder)/Oolha.app"
+  if [ ! -e "$app" ] && former_mac "$former"; then app=$former; fi
   [ -e "$app" ] || fail "it is not in $(mac_folder)."
-  quit_running "$app/Contents/MacOS/oolha"
+  quit_former_mac "$app"
   rm -rf "$app"
-  say "Oolha is removed. Your settings, history and models are still in"
+  say "Enbate7 is removed. Your settings, history and models are still in"
   say "$HOME/Library/Application Support/oolha."
 }
 
@@ -112,7 +128,7 @@ missing_libraries() {
   fi
   [ -n "$(printf %s "$missing" | tr -d ' ')" ] || return 0
   say ""
-  say "Oolha still needs these system libraries:"
+  say "Enbate7 still needs these system libraries:"
   for library in $missing; do say "  $library"; done
   if command -v apt-get >/dev/null 2>&1; then
     say "On Ubuntu or Debian: sudo apt install libasound2t64 libvulkan1 mesa-vulkan-drivers libxkbcommon-x11-0 libopenblas0"
@@ -134,35 +150,42 @@ install_linux() {
     2.*) [ "${glibc#2.}" -ge 36 ] || fail "this needs a newer Linux, such as Debian 12 or Ubuntu 24.04." ;;
     *) fail "this needs a Linux with glibc, such as Debian, Ubuntu, Fedora or Arch." ;;
   esac
-  folder="$HOME/.local/opt/oolha"
+  folder="$HOME/.local/opt/enbate7"
+  former="$HOME/.local/opt/oolha"
   bin="$HOME/.local/bin"
   menu="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
-  fetch oolha-linux-x64.tar.gz
+  fetch enbate7-linux-x64.tar.gz
   mkdir -p "$work/new"
-  tar -xzf "$work/oolha-linux-x64.tar.gz" -C "$work/new"
-  [ -x "$work/new/oolha/oolha" ] || fail "the downloaded file is not what was expected."
-  quit_running "$folder/oolha"
+  tar -xzf "$work/enbate7-linux-x64.tar.gz" -C "$work/new"
+  [ -x "$work/new/enbate7/enbate7" ] || fail "the downloaded file is not what was expected."
+  quit_running "$folder/enbate7"
+  quit_running "$former/oolha"
   mkdir -p "$HOME/.local/opt" "$bin" "$menu"
   # Copied beside the old one first, so a full disk never leaves half a copy.
   rm -rf "$folder.new"
-  cp -R "$work/new/oolha" "$folder.new"
+  cp -R "$work/new/enbate7" "$folder.new"
   rm -rf "$folder"
   mv "$folder.new" "$folder"
   # What an update made in the app may have left beside it.
   rm -rf "$HOME/.local/opt/.Oolha-update-"*
-  if [ ! -e "$bin/oolha" ] || [ -L "$bin/oolha" ]; then
-    ln -sfn "$folder/oolha" "$bin/oolha"
+  if [ ! -e "$bin/enbate7" ] || [ -L "$bin/enbate7" ]; then
+    ln -sfn "$folder/enbate7" "$bin/enbate7"
   else
-    say "Left $bin/oolha alone: it is another program."
+    say "Left $bin/enbate7 alone: it is another program."
   fi
+  # The command people already use goes on working.
+  if [ "$(readlink "$bin/oolha" 2>/dev/null)" = "$former/oolha" ]; then
+    ln -sfn "$folder/enbate7" "$bin/oolha"
+  fi
+  rm -rf "$former"
   entry="$menu/$id.desktop"
   if [ ! -e "$entry" ] || grep -q '^X-Oolha-Managed=true' "$entry"; then
     cat > "$entry" <<ENTRY
 [Desktop Entry]
 Type=Application
-Name=Oolha
+Name=Enbate7
 Comment=Speak Egyptian Arabic, type English
-Exec="$folder/oolha"
+Exec="$folder/enbate7"
 Icon=$id
 Terminal=false
 Categories=Utility;Accessibility;
@@ -171,8 +194,8 @@ X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2
 X-Oolha-Managed=true
 ENTRY
   fi
-  say "Oolha is installed. Open it from your apps, or run $folder/oolha"
-  missing_libraries "$folder/oolha"
+  say "Enbate7 is installed. Open it from your apps, or run $folder/enbate7"
+  missing_libraries "$folder/enbate7"
   if [ -n "${WAYLAND_DISPLAY:-}" ]; then
     for tool in wl-copy:wl-clipboard wtype:wtype; do
       command -v "${tool%%:*}" >/dev/null 2>&1 || say "To paste on Wayland, also install ${tool##*:}."
@@ -181,16 +204,23 @@ ENTRY
 }
 
 uninstall_linux() {
-  folder="$HOME/.local/opt/oolha"
+  folder="$HOME/.local/opt/enbate7"
+  program="$folder/enbate7"
+  if [ ! -e "$folder" ] && [ -e "$HOME/.local/opt/oolha" ]; then
+    folder="$HOME/.local/opt/oolha"
+    program="$folder/oolha"
+  fi
   data="${XDG_DATA_HOME:-$HOME/.local/share}"
   [ -e "$folder" ] || fail "it is not in $folder."
-  quit_running "$folder/oolha"
+  quit_running "$program"
   rm -rf "$folder" "$HOME/.local/opt/.Oolha-update-"*
-  [ "$(readlink "$HOME/.local/bin/oolha" 2>/dev/null)" != "$folder/oolha" ] || rm -f "$HOME/.local/bin/oolha"
+  for command in enbate7 oolha; do
+    [ "$(readlink "$HOME/.local/bin/$command" 2>/dev/null)" != "$program" ] || rm -f "$HOME/.local/bin/$command"
+  done
   for entry in "$data/applications/$id.desktop" "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/$id.desktop"; do
     if grep -qs '^X-Oolha-Managed=true' "$entry"; then rm -f "$entry"; fi
   done
-  say "Oolha is removed. Your settings, history and models are still in"
+  say "Enbate7 is removed. Your settings, history and models are still in"
   say "$data/oolha."
 }
 
@@ -207,7 +237,7 @@ main() {
     Linux) system=linux ;;
     *) fail "on Windows, use the PowerShell command from the site." ;;
   esac
-  work=$(mktemp -d "${TMPDIR:-/tmp}/oolha-install.XXXXXX")
+  work=$(mktemp -d "${TMPDIR:-/tmp}/enbate7-install.XXXXXX")
   trap 'rm -rf "$work"' EXIT
   trap 'exit 1' HUP INT TERM
   "${action}_$system"

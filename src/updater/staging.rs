@@ -83,9 +83,9 @@ mod tests {
         path
     }
 
-    /// A stand-in for the installed `Oolha.app` in `root`.
+    /// A stand-in for the installed `Enbate7.app` in `root`.
     fn bundle(root: &Path) -> PathBuf {
-        let bundle = root.join("Oolha.app");
+        let bundle = root.join("Enbate7.app");
         fs::create_dir_all(bundle.join("Contents/MacOS")).unwrap();
         fs::write(bundle.join("Contents/MacOS/hex"), "running").unwrap();
         bundle
@@ -94,8 +94,8 @@ mod tests {
     /// A stand-in for `stage`'s `.<name>-update-<version>` folder.
     fn staged(root: &Path, version: &str) -> PathBuf {
         let staged = root.join(format!("{PREFIX}{version}"));
-        fs::create_dir_all(staged.join("Oolha.app/Contents")).unwrap();
-        fs::write(staged.join("Oolha.app/Contents/version"), version).unwrap();
+        fs::create_dir_all(staged.join("Enbate7.app/Contents")).unwrap();
+        fs::write(staged.join("Enbate7.app/Contents/version"), version).unwrap();
         staged
     }
 
@@ -132,7 +132,7 @@ mod tests {
         let bundle = bundle(&root);
         let replaced = staged(&root, "0.0.0-dev-1014");
         let staging = staged(&root, "0.0.0-dev-1017");
-        fs::write(replaced.join("Oolha.app/Contents/marker"), "replaced").unwrap();
+        fs::write(replaced.join("Enbate7.app/Contents/marker"), "replaced").unwrap();
 
         let failures = remove_beside(&bundle, Some(&staging));
 
@@ -187,7 +187,7 @@ mod tests {
     fn a_bundle_running_from_a_staging_folder_keeps_that_folder() {
         let root = temporary("inside");
         let staging = staged(&root, "0.0.0-dev-1046");
-        let bundle = staging.join("Oolha.app");
+        let bundle = staging.join("Enbate7.app");
 
         let failures = remove_beside(&bundle, None);
 
@@ -203,14 +203,14 @@ mod tests {
         let root = temporary("symlink");
         let bundle = bundle(&root);
         let precious = root.join("precious");
-        fs::create_dir_all(precious.join("Oolha.app")).unwrap();
+        fs::create_dir_all(precious.join("Enbate7.app")).unwrap();
         std::os::unix::fs::symlink(&precious, root.join(format!("{PREFIX}1.0.0"))).unwrap();
 
         let failures = remove_beside(&bundle, None);
 
         assert!(failures.is_empty());
         assert!(
-            precious.join("Oolha.app").exists(),
+            precious.join("Enbate7.app").exists(),
             "nothing behind it is touched"
         );
         assert!(

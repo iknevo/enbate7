@@ -1,6 +1,6 @@
 //! The developer routes: `POST /dev/control`, which hands a debug build's
-//! `oolha dev` commands to the window, and `POST /dev/accessibility-probe`,
-//! which reads another app's windows for `oolha dev call-window` in dev builds
+//! `enbate7 dev` commands to the window, and `POST /dev/accessibility-probe`,
+//! which reads another app's windows for `enbate7 dev call-window` in dev builds
 //! on macOS (`accessibility::probe`).
 
 use std::net::TcpStream;
@@ -113,8 +113,8 @@ fn control(body: &[u8], controls: Option<&SyncSender<DeveloperCall>>) -> HttpRes
     }
 }
 
-/// Whether this Oolha answers the probe: a dev build on macOS, the one OS
-/// whose Oolha has an Accessibility client to read another app with.
+/// Whether this Enbate7 answers the probe: a dev build on macOS, the one OS
+/// whose Enbate7 has an Accessibility client to read another app with.
 fn probe_offered() -> bool {
     #[cfg(target_os = "macos")]
     return crate::accessibility::probe::offered(crate::dev_build::is_dev_build());
@@ -137,7 +137,7 @@ fn probe(_body: &[u8]) -> HttpResponse {
     HttpResponse::code(404, "accessibility-probe-unavailable")
 }
 
-/// Asks the running Oolha for one read. The reply may hold a whole tree, so
+/// Asks the running Enbate7 for one read. The reply may hold a whole tree, so
 /// it may be far larger than a control reply.
 #[cfg(target_os = "macos")]
 pub fn accessibility_probe(
@@ -151,22 +151,22 @@ pub fn accessibility_probe(
         + std::time::Duration::from_secs(5);
     let (status, body) = super::discovery::post_json(PROBE_PATH, &body, wait, MAX_REPLY_BYTES)
         .wrap_err(
-            "the read runs in the running Oolha, which holds the Accessibility grant \
-             (start it with `oolha start`)",
+            "the read runs in the running Enbate7, which holds the Accessibility grant \
+             (start it with `enbate7 start`)",
         )?;
     if status != 200 {
         let code = super::error_code(status, &body);
         bail!(match code.as_str() {
             "accessibility-probe-unavailable" | "not_found" => {
-                "the running Oolha doesn't offer the call-window probe: it is a stable build, or \
+                "the running Enbate7 doesn't offer the call-window probe: it is a stable build, or \
                  an older one"
                     .to_string()
             }
-            _ => format!("Oolha refused the request ({code})"),
+            _ => format!("Enbate7 refused the request ({code})"),
         });
     }
     crate::accessibility::probe::Reply::from_json_slice(&body)
-        .wrap_err("Oolha sent an invalid call-window reply")
+        .wrap_err("Enbate7 sent an invalid call-window reply")
 }
 
 #[cfg(test)]
@@ -177,7 +177,7 @@ mod tests {
     use crate::desktop::events::EventLog;
     use crate::local_api::{API_VERSION, HealthResponse, LocalApi, LocalApiOptions};
 
-    /// A test build is a dev build, so macOS answers; no other OS's Oolha has
+    /// A test build is a dev build, so macOS answers; no other OS's Enbate7 has
     /// an Accessibility client. The request names a pid nothing has, so no
     /// app is asked anything.
     #[test]

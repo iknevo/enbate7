@@ -80,7 +80,7 @@ impl Worker {
     }
 
     /// Unloads a loaded GGUF model, freeing its memory, and keeps its
-    /// selection to reload. Apple Speech stays: it holds no model of Oolha's.
+    /// selection to reload. Apple Speech stays: it holds no model of Enbate7's.
     pub(super) fn park(&mut self) {
         let Some(parked) = self.slot.park() else {
             return;
@@ -92,7 +92,7 @@ impl Worker {
             parked
         };
         tracing::info!(model = ?selection.model, "parked the speech model");
-        // The device goes with the model: `oolha status` must not keep naming it.
+        // The device goes with the model: `enbate7 status` must not keep naming it.
         self.publish_slot();
     }
 }

@@ -33,6 +33,7 @@ pub(crate) mod italian_cleanup;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) mod listener_wake;
 pub(crate) mod live_text;
+pub(crate) mod local_model;
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 pub(crate) mod modes;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
@@ -600,7 +601,7 @@ struct Recording {
     recorded_through: Option<CaptureInstant>,
     /// How much of the recording precedes the press.
     pre_press: Duration,
-    /// Clip samples through which Oolha's output suppression has actually
+    /// Clip samples through which Enbate7's output suppression has actually
     /// reached the microphone, as the environment reported it. Zero when
     /// nothing was suppressed or the report has not arrived.
     output_suppression_through: usize,
@@ -792,6 +793,7 @@ impl Recording {
             return false;
         }
         self.intentional = true;
+        self.load_translation_model();
         #[cfg(target_os = "macos")]
         {
             self.begin_apple_warmth();
@@ -802,6 +804,14 @@ impl Recording {
             self.voice_filter = Some(crate::audio::hex_microphone::Dictation::begin());
         }
         true
+    }
+
+    /// Has the translation model on this computer ready when the words are,
+    /// with the same rule: only the app's own capture loads it.
+    fn load_translation_model(&self) {
+        if !matches!(self.environment, RecordingEnvironmentState::Disabled) {
+            crate::dictation::local_model::recording_started();
+        }
     }
 
     /// Starts keeping Apple's on-device model loaded for this recording, once
@@ -829,7 +839,7 @@ impl Recording {
         Some(self.head_ignored())
     }
 
-    /// Clip samples of Oolha's own audio at the capture's head, which a stream
+    /// Clip samples of Enbate7's own audio at the capture's head, which a stream
     /// that hears it has not lost any speech over.
     fn head_ignored(&self) -> usize {
         opening_head::ignored_head(self.pre_press, self.output_suppression_through)

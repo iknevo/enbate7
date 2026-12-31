@@ -1,15 +1,19 @@
-//! Output › English: Oolha's switch between writing English and pasting the
+//! Output › English: Enbate7's switch between writing English and pasting the
 //! words as spoken, and the AI model that writes it. Both edit Global, the
 //! mode every dictation uses unless an app has its own.
 
-use rune::El;
+use std::time::{Duration, Instant};
+
+use rune::{El, row};
 
 use super::super::Ui;
-use super::super::controls::{ButtonKind, Paint, button, setting_row, toggle_row};
+use super::super::controls::{
+    ButtonKind, Paint, button, described_row, icon_button, setting_row, toggle_row,
+};
 use super::super::models::{self, Target};
 use super::super::modes::Selection;
 use super::section;
-use crate::desktop::opencode_cli::Trouble;
+use crate::dictation::local_model::{self, Status};
 
 /// Whether the pane shows it, and so needs the model list.
 pub(in crate::rune_ui) fn shown(ui: &Ui) -> bool {
@@ -42,7 +46,11 @@ pub(super) fn english(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
         "write-in-english",
         "Write in English",
         if on {
-            "Turns what you say into English. Sends the text to the model below, never the audio"
+            if on_this_computer(ui) {
+                "Turns what you say into English, on this computer"
+            } else {
+                "Turns what you say into English. Sends the text to the model below, never the audio"
+            }
         } else {
             "Off: pastes your words in the language you said them"
         },
@@ -51,12 +59,33 @@ pub(super) fn english(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
     )];
     if on {
         rows.extend(models::rows(ui, p, Target::Mode(Selection::Default), layer));
+        if on_this_computer(ui) {
+            rows.push(download(ui, p));
+        } else if ui.models.no_claude() {
+            rows.push(setting_row(
+                p,
+                "no-claude",
+                "Claude Code isn't installed",
+                Some(if local_model::available() {
+                    "Install it and sign in, or choose Gemma above, which needs no account"
+                } else {
+                    "Install it and sign in, then check again"
+                }),
+                button(
+                    p,
+                    "check-for-ai",
+                    "Check again",
+                    ButtonKind::Secondary,
+                    |ui: &mut Ui, _| ui.models.reload(),
+                ),
+            ));
+        }
         if backup_shown(ui) {
             rows.push(toggle_row(
                 p,
                 "claude-backup",
                 "Use Claude if it fails",
-                "Claude Sonnet translates when this model is refused, stopped or too slow",
+                "Sends the text to Claude Sonnet when this model stops or is too slow",
                 rewrite.claude_backup,
                 |ui: &mut Ui| {
                     ui.update(|settings| {
@@ -67,71 +96,145 @@ pub(super) fn english(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
                 },
             ));
         }
-        if let Some(trouble) = ui.models.trouble() {
-            rows.push(opencode_trouble(ui, p, trouble));
-        } else if ui.models.nothing_found() {
-            rows.push(setting_row(
-                p,
-                "no-ai-found",
-                "No AI found on this computer",
-                Some("Install Claude Code and sign in, or start OpenCode, then check again"),
-                button(
-                    p,
-                    "check-for-ai",
-                    "Check again",
-                    ButtonKind::Secondary,
-                    |ui: &mut Ui, _| ui.models.reload(),
-                ),
-            ));
-        }
     }
     section(p, "english", "English", rows)
 }
 
-/// Why OpenCode's models aren't in the list, and what to do about it.
-fn opencode_trouble(ui: &Ui, p: Paint, trouble: &Trouble) -> El {
-    let (title, why) = match trouble {
-        Trouble::Stopped => (
-            "OpenCode isn't running",
-            "Its models are listed while it runs in the background",
-        ),
-        Trouble::Outdated => (
-            "OpenCode needs an update",
-            "Oolha works with OpenCode 2. Update OpenCode, then check again",
-        ),
-        Trouble::NoModels => (
-            "OpenCode listed no models",
-            "Sign in to a provider in OpenCode, then check again",
-        ),
-        Trouble::Failed(error) => ("OpenCode didn't start", error.as_str()),
+/// Whether the chosen model runs on this computer.
+pub(in crate::rune_ui) fn on_this_computer(ui: &Ui) -> bool {
+    let rewrite = &ui
+        .settings
+        .dictation_processing
+        .default_mode
+        .post_processing;
+    local_model::is(rewrite.model.as_deref())
+}
+
+/// What its row is called at each stage of the download.
+pub(in crate::rune_ui) fn download_title(status: &Status) -> &'static str {
+    match status {
+        Status::Missing => "Download Gemma 4",
+        Status::Downloading(_) => "Downloading Gemma 4",
+        Status::Checking => "Checking the download",
+        Status::Failed(_) => "The download stopped",
+        Status::Ready => "Gemma 4 is on this computer",
+    }
+}
+
+/// The chosen model's own files: getting them, how far that is, and removing
+/// them again.
+fn download(ui: &Ui, p: Paint) -> El {
+    let press = |key, label, kind, act: fn()| {
+        button(p, key, label, kind, move |ui: &mut Ui, _| {
+            if ui.live() {
+                act();
+                ui.models.local = local_model::status();
+            }
+        })
     };
-    let control = if ui.models.starting() {
-        button(
-            p,
-            "start-opencode",
-            "Starting…",
-            ButtonKind::Secondary,
-            |_: &mut Ui, _| {},
-        )
-        .disabled(true)
-    } else if matches!(trouble, Trouble::Stopped | Trouble::Failed(_)) {
-        button(
-            p,
-            "start-opencode",
-            "Start OpenCode",
-            ButtonKind::Secondary,
-            |ui: &mut Ui, _| ui.models.start_opencode(),
-        )
-    } else {
-        button(
-            p,
-            "check-for-ai",
-            "Check again",
-            ButtonKind::Secondary,
-            |ui: &mut Ui, _| ui.models.reload(),
+    let get = |label| {
+        press(
+            "local-download",
+            label,
+            ButtonKind::Primary,
+            local_model::download,
         )
     };
-    setting_row(p, "opencode-trouble", title, Some(why), control)
+    let stop = || {
+        press(
+            "local-cancel",
+            "Cancel",
+            ButtonKind::Secondary,
+            local_model::cancel,
+        )
+    };
+    let (about, control) = match &ui.models.local {
+        Status::Missing => (
+            (
+                format!(
+                    "{}, once. Then it works offline, with no account",
+                    local_model::size()
+                ),
+                p.muted(),
+            ),
+            get("Download"),
+        ),
+        Status::Failed(why) => ((why.clone(), p.danger()), get("Try again")),
+        Status::Downloading(part) => (
+            (
+                format!("{}. You can close this window", local_model::size()),
+                p.muted(),
+            ),
+            row()
+                .key("local-progress")
+                .gap(8.0)
+                .center_y()
+                .child(
+                    rune_kit::Progress::new(Some(*part))
+                        .show_value()
+                        .build(p.k)
+                        .key("bar")
+                        .w(120.0),
+                )
+                .child(stop()),
+        ),
+        Status::Checking => (("A few seconds".to_owned(), p.muted()), stop()),
+        Status::Ready => (
+            (
+                format!(
+                    "Uses {} of memory while you dictate, and gives it back 5 minutes later",
+                    local_model::MEMORY
+                ),
+                p.muted(),
+            ),
+            delete(ui, p),
+        ),
+    };
+    let title = download_title(&ui.models.local);
+    described_row(p, "local-model", title, Some(about), control)
+}
+
+/// A double click on Delete lands partly on the question that takes its
+/// place, so for this long it isn't an answer.
+const DOUBLE_CLICK: Duration = Duration::from_millis(500);
+
+/// Asks once more before 4 GB have to be downloaded again, with a × to say no.
+fn delete(ui: &Ui, p: Paint) -> El {
+    if ui.output.delete_armed.is_none() {
+        return button(
+            p,
+            "local-delete",
+            "Delete",
+            ButtonKind::Secondary,
+            |ui: &mut Ui, _| ui.output.delete_armed = Some(Instant::now()),
+        );
+    }
+    let sure = button(
+        p,
+        "local-delete-sure",
+        &format!("Delete {}?", local_model::size()),
+        ButtonKind::Danger,
+        |ui: &mut Ui, _| {
+            let asked = ui.output.delete_armed;
+            if asked.is_some_and(|asked| asked.elapsed() < DOUBLE_CLICK) {
+                return;
+            }
+            ui.output.delete_armed = None;
+            if ui.live() {
+                local_model::delete();
+                ui.models.local = local_model::status();
+            }
+        },
+    );
+    let keep = icon_button(p, "local-keep", p.k.glyph.close, "Cancel", |ui: &mut Ui| {
+        ui.output.delete_armed = None;
+    });
+    row()
+        .key("local-delete-ask")
+        .gap(8.0)
+        .center_y()
+        .child(sure)
+        .child(keep)
 }
 
 fn flip(ui: &mut Ui) {
@@ -141,10 +244,10 @@ fn flip(ui: &mut Ui) {
     });
 }
 
-/// The section as a new Oolha shows it: on, written by Claude Code.
+/// The section as a new Enbate7 shows it: on, written by Claude Code.
 pub(in crate::rune_ui) fn fixture(ui: &mut Ui) {
     ui.output.english = true;
-    ui.models = models::Models::fixture_claude_code();
+    ui.models = models::Models::fixture_enbate7(Status::Missing);
     let rewrite = &mut ui
         .settings
         .dictation_processing
@@ -155,19 +258,14 @@ pub(in crate::rune_ui) fn fixture(ui: &mut Ui) {
     ui.pane = super::super::Pane::Output;
 }
 
-/// Another provider's model, so the backup switch shows.
-pub(in crate::rune_ui) fn backup_fixture(ui: &mut Ui) {
+/// The model on this computer, with its download at `status`.
+pub(in crate::rune_ui) fn local_fixture(ui: &mut Ui, status: Status) {
     fixture(ui);
+    ui.models = models::Models::fixture_enbate7(status);
     let rewrite = &mut ui
         .settings
         .dictation_processing
         .default_mode
         .post_processing;
-    rewrite.model = Some("example/paid".into());
-}
-
-/// Claude Code beside an OpenCode that is installed but stopped.
-pub(in crate::rune_ui) fn stopped_fixture(ui: &mut Ui) {
-    fixture(ui);
-    ui.models = models::Models::fixture_trouble(Trouble::Stopped);
+    rewrite.model = Some(local_model::KEY.into());
 }

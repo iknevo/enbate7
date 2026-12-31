@@ -739,7 +739,7 @@ mod tests {
 
     #[test]
     fn a_saved_rule_for_any_app_is_enforced_by_the_next_capture() {
-        // OpenCode (Rune), Ghostty and a browser: general-purpose apps Oolha never
+        // OpenCode (Rune), Ghostty and a browser: general-purpose apps Enbate7 never
         // offers a rule for on its own, yet a rule the user saved is theirs.
         for id in [
             "anomaly.opencode-rune",

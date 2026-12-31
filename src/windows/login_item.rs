@@ -8,21 +8,32 @@ use winreg::enums::{HKEY_CURRENT_USER, KEY_READ};
 use crate::desktop::login_item::{LoginItemStatus, from_rune};
 
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-const VALUE_NAME: &str = "Oolha";
+const VALUE_NAME: &str = "Enbate7";
+
+/// The name of the `Run` value. A copy installed as `Oolha.exe`, Enbate7's first
+/// name, keeps the value it already has, which its uninstaller removes.
+fn value_name() -> &'static str {
+    let former = std::env::current_exe().is_ok_and(|program| {
+        program
+            .file_name()
+            .is_some_and(|name| name.eq_ignore_ascii_case("Oolha.exe"))
+    });
+    if former { "Oolha" } else { VALUE_NAME }
+}
 
 fn rune_options() -> rune::login_item::LoginItemOptions {
     rune::login_item::LoginItemOptions::new()
-        .app_id(VALUE_NAME)
+        .app_id(value_name())
         .args(["app", "--hidden"])
 }
 
 /// Return the Windows startup status, including `RequiresApproval` when the
-/// user disabled Oolha in Task Manager or Windows Startup Apps.
+/// user disabled Enbate7 in Task Manager or Windows Startup Apps.
 pub fn status() -> LoginItemStatus {
     from_rune(rune::login_item::status_with(&rune_options()))
 }
 
-/// Register or unregister Oolha for Windows startup and return the resulting
+/// Register or unregister Enbate7 for Windows startup and return the resulting
 /// status (including `RequiresApproval` when blocked in Startup Apps).
 pub fn set_status(enabled: bool) -> Result<LoginItemStatus> {
     rune::login_item::set_enabled_with(enabled, &rune_options())
@@ -40,14 +51,14 @@ fn is_registered() -> Result<bool> {
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(false),
         Err(error) => return Err(error).wrap_err("could not read Windows startup applications"),
     };
-    match key.get_value::<String, _>(VALUE_NAME) {
+    match key.get_value::<String, _>(value_name()) {
         Ok(_) => Ok(true),
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(false),
-        Err(error) => Err(error).wrap_err("could not read the Oolha startup registration"),
+        Err(error) => Err(error).wrap_err("could not read the Enbate7 startup registration"),
     }
 }
 
-/// Return whether Oolha is registered and approved to launch at Windows login.
+/// Return whether Enbate7 is registered and approved to launch at Windows login.
 pub fn is_enabled() -> Result<bool> {
     Ok(is_registered()? && status() == LoginItemStatus::Enabled)
 }
@@ -61,11 +72,11 @@ pub fn repoint(executable: &Path) -> Result<()> {
     }
     write_startup_command(
         executable,
-        "could not repoint the Oolha startup registration",
+        "could not repoint the Enbate7 startup registration",
     )
 }
 
-/// Points Launch at login at this Oolha when it starts another version of the
+/// Points Launch at login at this Enbate7 when it starts another version of the
 /// same managed install. Setup and install-windows.ps1 switch
 /// `current-version` without touching the Run value, which names a
 /// version's `hex.exe`, so after a manual upgrade signing in started the
@@ -81,12 +92,14 @@ pub fn follow_current_version() -> Result<()> {
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
         Err(error) => return Err(error).wrap_err("could not read Windows startup applications"),
     };
-    let command = match key.get_value::<String, _>(VALUE_NAME) {
+    let command = match key.get_value::<String, _>(value_name()) {
         Ok(command) => command,
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
-        Err(error) => return Err(error).wrap_err("could not read the Oolha startup registration"),
+        Err(error) => {
+            return Err(error).wrap_err("could not read the Enbate7 startup registration");
+        }
     };
-    let executable = std::env::current_exe().wrap_err("could not locate the Oolha executable")?;
+    let executable = std::env::current_exe().wrap_err("could not locate the Enbate7 executable")?;
     let support = crate::app_paths::support_dir()?;
     let current = std::fs::read_to_string(support.join("current-version")).ok();
     if !starts_another_version(&command, &executable, &support, current.as_deref()) {
@@ -94,11 +107,11 @@ pub fn follow_current_version() -> Result<()> {
     }
     write_startup_command(
         &executable,
-        "could not repoint the Oolha startup registration",
+        "could not repoint the Enbate7 startup registration",
     )?;
     tracing::info!(
         previous = %command,
-        "pointed Launch at login at this version of Oolha"
+        "pointed Launch at login at this version of Enbate7"
     );
     Ok(())
 }
@@ -135,7 +148,7 @@ fn write_startup_command(executable: &Path, context: &'static str) -> Result<()>
     let (key, _) = RegKey::predef(HKEY_CURRENT_USER)
         .create_subkey(RUN_KEY)
         .wrap_err("could not open Windows startup applications")?;
-    key.set_value(VALUE_NAME, &startup_command(executable))
+    key.set_value(value_name(), &startup_command(executable))
         .wrap_err(context)?;
     Ok(())
 }
@@ -151,8 +164,8 @@ mod tests {
     #[test]
     fn startup_command_quotes_paths_with_spaces() {
         assert_eq!(
-            startup_command(Path::new(r"C:\Program Files\Oolha\hex.exe")),
-            r#""C:\Program Files\Oolha\hex.exe" app --hidden"#
+            startup_command(Path::new(r"C:\Program Files\Enbate7\hex.exe")),
+            r#""C:\Program Files\Enbate7\hex.exe" app --hidden"#
         );
     }
 

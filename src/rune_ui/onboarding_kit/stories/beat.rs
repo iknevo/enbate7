@@ -4,7 +4,7 @@
 
 use super::Step;
 
-/// A running `"Without Oolha"` typing scene on the demo beat.
+/// A running `"Without Enbate7"` typing scene on the demo beat.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct TypingRun {
     pub(crate) from: f64,
@@ -16,23 +16,23 @@ pub(crate) struct TypingRun {
 /// Sub-phase of the demo beat (`Parked..=Done`).
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum DemoPhase {
-    /// `"Without Oolha"`, waiting for the Launch Room's row or playing it out.
+    /// `"Without Enbate7"`, waiting for the Launch Room's row or playing it out.
     Parked,
-    /// `"With Oolha"` rewound and waiting for the shortcut.
+    /// `"With Enbate7"` rewound and waiting for the shortcut.
     YourTurn { voice_from: f64, hud_from: f64 },
-    /// `"With Oolha"` shortcut down and voice take playing.
+    /// `"With Enbate7"` shortcut down and voice take playing.
     Hearing {
         voice_from: f64,
         hud_from: f64,
         take_from: f64,
     },
-    /// `"With Oolha"` answer spoken, holding before score or permissions.
+    /// `"With Enbate7"` answer spoken, holding before score or permissions.
     Heard {
         voice_from: f64,
         hud_from: f64,
         take_from: f64,
     },
-    /// Non-first-run score screen after `"With Oolha"`.
+    /// Non-first-run score screen after `"With Enbate7"`.
     Done {
         voice_from: Option<f64>,
         hud_from: Option<f64>,
@@ -46,9 +46,9 @@ pub(crate) struct DemoBeat {
     pub(crate) parked_from: f64,
     pub(crate) typing: Option<TypingRun>,
     pub(crate) phase: DemoPhase,
-    /// How many `"Without Oolha"` bubbles have flown out of the field so far.
+    /// How many `"Without Enbate7"` bubbles have flown out of the field so far.
     pub(crate) sent_seen: usize,
-    /// Whether `"With Oolha"`'s reply has flown out of the field.
+    /// Whether `"With Enbate7"`'s reply has flown out of the field.
     pub(crate) hex_seen: bool,
 }
 

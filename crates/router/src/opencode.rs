@@ -1016,7 +1016,7 @@ pub fn send_bundle(bundle_dir: &Path, session: &str) -> Result<Posted> {
             "uri": file_uri(&directory.join(&bundle.contact_sheet)),
             "name": bundle.contact_sheet,
             "mime": bundle.contact_sheet_mime(),
-            "description": "Oolha contact sheet: the capture's keyframes in order",
+            "description": "Enbate7 contact sheet: the capture's keyframes in order",
         })]
     } else {
         inline_contact_sheet(&directory, &bundle)
@@ -1067,7 +1067,7 @@ pub fn send_bundle(bundle_dir: &Path, session: &str) -> Result<Posted> {
     Ok(posted)
 }
 
-/// `summary` with its `[oolha-annotate … · <folder>]` header naming `seen` instead of `host`,
+/// `summary` with its `[enbate7-annotate … · <folder>]` header naming `seen` instead of `host`,
 /// so an agent reads the same openable folder in the header and the "Recorded at" line. A
 /// summary whose first line isn't that header passes through unchanged.
 pub fn header_folder_as(summary: &str, host: &str, seen: &str) -> String {
@@ -1077,7 +1077,7 @@ pub fn header_folder_as(summary: &str, host: &str, seen: &str) -> String {
     let (first, rest) = summary.split_once('\n').unwrap_or((summary, ""));
     let tail = format!(" · {host}]");
     match first.strip_suffix(tail.as_str()) {
-        Some(head) if head.starts_with("[oolha-annotate ") => {
+        Some(head) if head.starts_with("[enbate7-annotate ") => {
             let newline = if summary.contains('\n') { "\n" } else { "" };
             format!("{head} · {seen}]{newline}{rest}")
         }
@@ -1150,7 +1150,7 @@ fn inline_contact_sheet(directory: &Path, bundle: &ScrawlBundle) -> Vec<serde_js
         "uri": format!("data:{mime};base64,{encoded}"),
         "name": name,
         "mime": mime,
-        "description": "Oolha contact sheet: the capture's keyframes in order",
+        "description": "Enbate7 contact sheet: the capture's keyframes in order",
     })]
 }
 
@@ -1729,10 +1729,10 @@ mod host_transport {
     fn header_folder_is_renamed_only_in_the_header() {
         let host = r"C:\Users\u\captures\a.hexannotation";
         let seen = "/mnt/c/Users/u/captures/a.hexannotation";
-        let summary = format!("[oolha-annotate 0:09 · App · {host}]\n- #1 (0:01) “see {host}”\n");
+        let summary = format!("[enbate7-annotate 0:09 · App · {host}]\n- #1 (0:01) “see {host}”\n");
         assert_eq!(
             header_folder_as(&summary, host, seen),
-            format!("[oolha-annotate 0:09 · App · {seen}]\n- #1 (0:01) “see {host}”\n")
+            format!("[enbate7-annotate 0:09 · App · {seen}]\n- #1 (0:01) “see {host}”\n")
         );
         assert_eq!(header_folder_as(&summary, host, host), summary);
         let other = format!("Some notes · {host}]\n");
@@ -1741,7 +1741,7 @@ mod host_transport {
 
     /// The real host's summary header names the capture folder on this machine.
     fn summary_with_windows_path(_bundle: &ScrawlBundle, directory: &Path) -> String {
-        format!("[oolha-annotate · captured · {}]", directory.display())
+        format!("[enbate7-annotate · captured · {}]", directory.display())
     }
 
     /// A host transport whose answer and directory mapping a test sets.
@@ -1911,7 +1911,7 @@ mod host_transport {
             let expected = mapped.unwrap_or(&canonical);
             assert!(text.contains(expected), "{text}");
             assert!(
-                text.starts_with(&format!("[oolha-annotate · captured · {expected}]")),
+                text.starts_with(&format!("[enbate7-annotate · captured · {expected}]")),
                 "the summary header names the folder as the server sees it: {text}"
             );
             if mapped.is_some() {

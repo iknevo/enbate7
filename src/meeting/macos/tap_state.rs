@@ -30,10 +30,10 @@ pub(super) fn next_rebuild_wait(wait: Duration) -> Duration {
     (wait * 2).clamp(NEVER_DELIVERED_REBUILD, NEVER_DELIVERED_REBUILD_MAX)
 }
 
-/// Combines CoreAudio's per-process output activity (excluding Oolha itself)
+/// Combines CoreAudio's per-process output activity (excluding Enbate7 itself)
 /// with hardware output-device activity (excluding our own tap aggregate).
 ///
-/// - If no non-Oolha process is running output, returns `false` even when Oolha's
+/// - If no non-Enbate7 process is running output, returns `false` even when Enbate7's
 ///   own warm feedback tone keeps the hardware device running.
 /// - If no hardware output device is running anywhere, returns `false` even if
 ///   a suspended process still reports a stale flag.

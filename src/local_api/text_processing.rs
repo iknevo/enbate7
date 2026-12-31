@@ -98,7 +98,7 @@ fn language(path: &str) -> Option<String> {
 }
 
 /// Reads the text and answers with it and its processed form. Returns
-/// `None` when Oolha is quitting and the client should get no answer.
+/// `None` when Enbate7 is quitting and the client should get no answer.
 pub(super) fn respond(
     stream: &mut TcpStream,
     admitted: Admitted,

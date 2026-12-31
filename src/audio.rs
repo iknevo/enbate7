@@ -1,4 +1,4 @@
-//! The microphone Oolha captures from: the inputs Settings offers, the one
+//! The microphone Enbate7 captures from: the inputs Settings offers, the one
 //! stream it keeps open and reopens, and the routes that say when the OS's
 //! devices changed.
 

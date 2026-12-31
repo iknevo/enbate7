@@ -15,7 +15,7 @@ pub(in crate::rune_ui) enum FirstRun {
     Failed,
     /// The model is installed.
     Ready,
-    /// The model is installed, and the desktop asks before Oolha's first
+    /// The model is installed, and the desktop asks before Enbate7's first
     /// paste (GNOME and KDE on Wayland).
     PasteAccess,
 }

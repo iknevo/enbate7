@@ -288,7 +288,7 @@ fn primary_subtag(tag: &str) -> Option<String> {
 /// unchanged for English or for strings missing from the table, so dynamic
 /// values pass through safely.
 pub(crate) fn tr(english: &str) -> &str {
-    if !crate::app_paths::is_oolha() {
+    if !crate::app_paths::is_enbate7() {
         return translated(english);
     }
     // The rewrite is no longer OpenCode's alone.
@@ -298,12 +298,12 @@ pub(crate) fn tr(english: &str) -> &str {
             "Turns what you say into English. Sends the text to the model below, never the audio."
         }
         "OpenCode model" => "AI model",
-        // Oolha has no Labs to turn it on in.
-        "Turn on Labs › Smaller model files to use it." => "Oolha can't use this kind of file.",
-        // Only Hyprland answers this way, and only before 0.57 offers Oolha
+        // Enbate7 has no Labs to turn it on in.
+        "Turn on Labs › Smaller model files to use it." => "Enbate7 can't use this kind of file.",
+        // Only Hyprland answers this way, and only before 0.57 offers Enbate7
         // its keys directly.
-        "Your desktop assigns this key itself, so Oolha can't confirm it" => {
-            "Changing this key does nothing here: Hyprland sets it in its own config. Update to Hyprland 0.57 or newer and Oolha sets it itself."
+        "Your desktop assigns this key itself, so Enbate7 can't confirm it" => {
+            "Changing this key does nothing here: Hyprland sets it in its own config. Update to Hyprland 0.57 or newer and Enbate7 sets it itself."
         }
         _ => translated(english),
     }

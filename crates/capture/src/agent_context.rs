@@ -1040,7 +1040,7 @@ mod tests {
         };
         let overlay = WindowEntry {
             layer: 25,
-            ..window(9, "Oolha")
+            ..window(9, "Enbate7")
         };
         b.windows = vec![
             WindowSnapshot {
@@ -1066,7 +1066,7 @@ mod tests {
             all.contains("· 0:04 OpenCode window closed “The whole window closes.”"),
             "{all}"
         );
-        assert!(!all.contains("Secret") && !all.contains("Oolha"), "{all}");
+        assert!(!all.contains("Secret") && !all.contains("Enbate7"), "{all}");
     }
 
     #[test]

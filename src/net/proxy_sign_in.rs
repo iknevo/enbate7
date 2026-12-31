@@ -29,7 +29,7 @@ const MAX_HEAD: usize = 32 * 1024;
 /// The largest 407 body read past to keep its connection for the next step.
 const MAX_BODY: usize = 1024 * 1024;
 
-/// A Windows sign-in a proxy offers, in the order Oolha prefers them.
+/// A Windows sign-in a proxy offers, in the order Enbate7 prefers them.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Scheme {
     /// SPNEGO: Windows picks Kerberos, else NTLM.

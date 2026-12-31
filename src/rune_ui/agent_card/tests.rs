@@ -71,7 +71,7 @@ fn window(scene: &str, home: &std::path::Path, env: Option<cli::Environment>) ->
     rt
 }
 
-/// An Oolha.app under `root`, a home, and the two system folders, none of them
+/// An Enbate7.app under `root`, a home, and the two system folders, none of them
 /// this computer's.
 #[cfg(unix)]
 fn mac(root: &TempDir) -> (cli::Environment, std::path::PathBuf) {
@@ -79,7 +79,7 @@ fn mac(root: &TempDir) -> (cli::Environment, std::path::PathBuf) {
     let homebrew = root.path().join("homebrew");
     let exe = root
         .path()
-        .join("Applications/Oolha.app/Contents/MacOS/hex");
+        .join("Applications/Enbate7.app/Contents/MacOS/hex");
     std::fs::create_dir_all(&home).unwrap();
     std::fs::create_dir_all(&homebrew).unwrap();
     std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
@@ -149,12 +149,12 @@ fn the_card_is_second_on_general_and_on_screen_when_the_window_opens() {
         }
     }
     for title in [
-        "Teach me about Oolha and help me configure it",
+        "Teach me about Enbate7 and help me configure it",
         "Find misheard words in my history and add them to Vocabulary",
         "Summarize my last meeting",
         "Copies agent instructions with anoma.ly/hex/skill.md",
-        "oolha history --since 7d · oolha vocabulary add",
-        "oolha meetings show latest",
+        "enbate7 history --since 7d · enbate7 vocabulary add",
+        "enbate7 meetings show latest",
     ] {
         assert!(shows(&rt, title), "{title}");
     }
@@ -180,15 +180,15 @@ fn a_prompt_copies_its_words_and_says_copied() {
     }
     assert_eq!(
         Prompt::Teach.text(),
-        "Read https://anoma.ly/hex/skill.md and run `oolha status --json` and `oolha settings list --json`, then teach me what Oolha can do and help me configure it for how I work."
+        "Read https://anoma.ly/hex/skill.md and run `enbate7 status --json` and `enbate7 settings list --json`, then teach me what Enbate7 can do and help me configure it for how I work."
     );
     assert_eq!(
         Prompt::Vocabulary.text(),
-        "Read my recent Oolha dictation history (`oolha history --since 7d --json`), find any words or names it keeps mishearing, and add them to my Oolha vocabulary using `oolha vocabulary add`."
+        "Read my recent Enbate7 dictation history (`enbate7 history --since 7d --json`), find any words or names it keeps mishearing, and add them to my Enbate7 vocabulary using `enbate7 vocabulary add`."
     );
     assert_eq!(
         Prompt::Meeting.text(),
-        "Read my most recent Oolha meeting (`oolha meetings show latest`) and summarize the key decisions and action items."
+        "Read my most recent Enbate7 meeting (`enbate7 meetings show latest`) and summarize the key decisions and action items."
     );
 }
 
@@ -197,13 +197,13 @@ fn a_prompt_copies_its_words_and_says_copied() {
 #[test]
 fn the_hex_skill_documents_every_command_a_prompt_names() {
     for command in [
-        "oolha status --json",
-        "oolha settings list --json",
-        "oolha history --since 7d",
-        "oolha vocabulary add",
-        "oolha vocabulary list",
-        "oolha vocabulary remove",
-        "oolha meetings show latest",
+        "enbate7 status --json",
+        "enbate7 settings list --json",
+        "enbate7 history --since 7d",
+        "enbate7 vocabulary add",
+        "enbate7 vocabulary list",
+        "enbate7 vocabulary remove",
+        "enbate7 meetings show latest",
     ] {
         assert!(
             agent_install::HEX_SKILL.contains(command),
@@ -325,7 +325,7 @@ fn the_label_line_names_what_is_left_to_install() {
     let foreign = with(Fixture::Ready, OwnedByAnother);
     assert_eq!(foreign.next_step(), None);
     assert_eq!(foreign.ready_label(), None);
-    // A skill managed through a symlink is never Oolha's to write.
+    // A skill managed through a symlink is never Enbate7's to write.
     let mut linked = AgentCard::fixture(Fixture::Ready);
     linked.statuses[0].skill = SkillState::Outdated;
     linked.statuses[0].linked = true;
@@ -385,7 +385,7 @@ fn one_press_leaves_another_program_s_hex_and_still_writes_the_skill() {
     let mut rt = window("mac-settings", &home, Some(env));
     assert!(
         shows(&rt, "Install skill"),
-        "the link isn't Oolha's to make, so the button doesn't offer it"
+        "the link isn't Enbate7's to make, so the button doesn't offer it"
     );
     tap(&mut rt, "agent-install");
     assert_eq!(
@@ -478,7 +478,7 @@ fn the_sheet_installs_one_agent_at_a_time_and_copies_the_mcp_command() {
     );
 
     tap(&mut rt, "agent-mcp-copy");
-    assert_eq!(rt.copy_request.as_deref(), Some("oolha mcp"));
+    assert_eq!(rt.copy_request.as_deref(), Some("enbate7 mcp"));
     assert!(shows(&rt, "Copied"));
 }
 
@@ -655,7 +655,7 @@ fn the_sheet_s_header_offers_everything_left_or_says_ready() {
         "the link is an install"
     );
     // A skill managed elsewhere and an agent that isn't here are never
-    // Oolha's to write.
+    // Enbate7's to write.
     let mut linked = AgentCard::fixture(Fixture::Ready);
     for status in &mut linked.statuses {
         status.skill = SkillState::Outdated;
@@ -746,7 +746,7 @@ fn each_row_of_the_sheet_is_named_and_says_its_state() {
         "Owned by another program: ~/.local/bin/hex"
     );
     assert!(shows(&foreign, "Owned by another program") && shows(&foreign, "~/.local/bin/hex"));
-    // Oolha's own link in a folder PATH doesn't name: the row warns in place
+    // Enbate7's own link in a folder PATH doesn't name: the row warns in place
     // of calling it installed.
     let mut off_path = AgentCard::fixture(Fixture::Foreign);
     off_path.cli.as_mut().unwrap().state = cli::State::Installed;

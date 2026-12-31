@@ -273,7 +273,7 @@ impl IndicatorModel {
     }
 
     /// Whether the HUD is recording hands-free (locked from the HUD, a double
-    /// tap, or `oolha dictation start`): its hover control is Submit.
+    /// tap, or `enbate7 dictation start`): its hover control is Submit.
     pub fn is_hands_free(&self) -> bool {
         !self.holding && matches!(self.state, HudState::Recording { .. })
     }

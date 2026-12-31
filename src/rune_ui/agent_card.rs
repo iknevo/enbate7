@@ -1,9 +1,9 @@
 //! General's Control with an agent card, second on the page: three prompts
-//! to copy into a coding agent, each over the oolha commands behind it, and on
+//! to copy into a coding agent, each over the enbate7 commands behind it, and on
 //! the label's line one press that links hex onto PATH (macOS) and writes
-//! the oolha skill for every agent found here. Once that is done the line
+//! the enbate7 skill for every agent found here. Once that is done the line
 //! shows a quiet status that opens the Agent setup sheet ([`sheet`]): the
-//! Command-line tool, each agent's skill, and `oolha mcp` for apps without a
+//! Command-line tool, each agent's skill, and `enbate7 mcp` for apps without a
 //! shell.
 //!
 //! The folders are read when the window loads, when it comes forward, when
@@ -34,7 +34,7 @@ const PROMPT_INSET: f32 = 4.0;
 /// How long a row says Copied.
 const COPIED_FOR: Duration = Duration::from_secs(2);
 /// The command the sheet's MCP row copies.
-const MCP_COMMAND: &str = "oolha mcp";
+const MCP_COMMAND: &str = "enbate7 mcp";
 
 /// One thing to say to an agent. A press copies [`Prompt::text`].
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -68,7 +68,7 @@ impl Prompt {
     /// What the person would say, in their language.
     fn title(self) -> &'static str {
         match self {
-            Self::Teach => tr("Teach me about Oolha and help me configure it"),
+            Self::Teach => tr("Teach me about Enbate7 and help me configure it"),
             Self::Vocabulary => tr("Find misheard words in my history and add them to Vocabulary"),
             Self::Meeting => tr("Summarize my last meeting"),
         }
@@ -82,8 +82,8 @@ impl Prompt {
                 tr("Copies agent instructions with anoma.ly/hex/skill.md"),
                 false,
             ),
-            Self::Vocabulary => ("oolha history --since 7d · oolha vocabulary add", true),
-            Self::Meeting => ("oolha meetings show latest", true),
+            Self::Vocabulary => ("enbate7 history --since 7d · enbate7 vocabulary add", true),
+            Self::Meeting => ("enbate7 meetings show latest", true),
         }
     }
 
@@ -92,13 +92,13 @@ impl Prompt {
     pub(super) const fn text(self) -> &'static str {
         match self {
             Self::Teach => {
-                "Read https://anoma.ly/hex/skill.md and run `oolha status --json` and `oolha settings list --json`, then teach me what Oolha can do and help me configure it for how I work."
+                "Read https://anoma.ly/hex/skill.md and run `enbate7 status --json` and `enbate7 settings list --json`, then teach me what Enbate7 can do and help me configure it for how I work."
             }
             Self::Vocabulary => {
-                "Read my recent Oolha dictation history (`oolha history --since 7d --json`), find any words or names it keeps mishearing, and add them to my Oolha vocabulary using `oolha vocabulary add`."
+                "Read my recent Enbate7 dictation history (`enbate7 history --since 7d --json`), find any words or names it keeps mishearing, and add them to my Enbate7 vocabulary using `enbate7 vocabulary add`."
             }
             Self::Meeting => {
-                "Read my most recent Oolha meeting (`oolha meetings show latest`) and summarize the key decisions and action items."
+                "Read my most recent Enbate7 meeting (`enbate7 meetings show latest`) and summarize the key decisions and action items."
             }
         }
     }
@@ -111,13 +111,13 @@ pub(super) enum Copied {
     Mcp,
 }
 
-/// The card's state: every agent's oolha skill and, where Oolha makes it, the
+/// The card's state: every agent's enbate7 skill and, where Enbate7 makes it, the
 /// hex link.
 #[derive(Default)]
 pub(super) struct AgentCard {
     /// Where the agents' folders are. None in a scene, which reads no disk.
     paths: Option<agent_install::Paths>,
-    /// The link's surroundings, where Oolha links hex itself (macOS). None in
+    /// The link's surroundings, where Enbate7 links hex itself (macOS). None in
     /// a scene, and where the installer puts hex on PATH (Linux, Windows).
     env: Option<cli::Environment>,
     /// The home folder a row's path reads from as `~`: this computer's, or
@@ -175,7 +175,7 @@ impl AgentCard {
             .filter(|status| status.found && !status.linked && status.skill != SkillState::Current)
     }
 
-    /// How many agents read this Oolha's skill.
+    /// How many agents read this Enbate7's skill.
     fn ready_agents(&self) -> usize {
         self.statuses
             .iter()
@@ -236,7 +236,7 @@ impl AgentCard {
     }
 
     /// The status the label line shows once nothing is left to install.
-    /// None while another program's hex stands where Oolha's link would: the
+    /// None while another program's hex stands where Enbate7's link would: the
     /// sheet says so, and the line only offers it.
     fn ready_label(&self) -> Option<String> {
         if self.cli_state() == Some(cli::State::OwnedByAnother) {
@@ -249,7 +249,7 @@ impl AgentCard {
         })
     }
 
-    /// Links hex where Oolha links it, then writes the skill for every agent
+    /// Links hex where Enbate7 links it, then writes the skill for every agent
     /// found here, and reads both again.
     fn install_all(&mut self) {
         self.error = None;
@@ -280,7 +280,7 @@ impl AgentCard {
         match cli::install(env) {
             Ok(status) => self.cli = Some(status),
             Err(cli::LinkError::Translocation) => {
-                self.cli_error = Some(tr("Move Oolha to Applications first").to_owned());
+                self.cli_error = Some(tr("Move Enbate7 to Applications first").to_owned());
             }
             Err(cli::LinkError::Io(error)) => self.cli_error = Some(error),
         }

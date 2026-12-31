@@ -50,7 +50,7 @@ pub enum OutputTarget {
     /// Programmatic `/dictations` API capture: no processing, no signature, no
     /// insertion, no Paste Last, no History.
     Service,
-    /// `oolha dictation stop --print`: processed as a paste, then handed to the
+    /// `enbate7 dictation stop --print`: processed as a paste, then handed to the
     /// waiting command instead of pasted. Paste Last skips it.
     Print,
     /// A printing stop of a raw dictation: the transcript as heard.
@@ -712,7 +712,7 @@ mod tests {
             None,
             &mut adapter,
             None,
-            "Sent from Oolha",
+            "Sent from Enbate7",
             true,
             false,
             false,
@@ -738,7 +738,7 @@ mod tests {
             Some(&history),
             &mut adapter,
             None,
-            "Sent from Oolha",
+            "Sent from Enbate7",
             true,
             false,
             false,
@@ -759,7 +759,7 @@ mod tests {
         for (target, expected_text, expected_signed, expected_plan) in [
             (
                 OutputTarget::Paste,
-                "ship it\nSent from Oolha",
+                "ship it\nSent from Enbate7",
                 true,
                 Some(InsertPlan::Paste {
                     send: false,
@@ -768,7 +768,7 @@ mod tests {
             ),
             (
                 OutputTarget::CopyOnlyPaste,
-                "ship it\nSent from Oolha",
+                "ship it\nSent from Enbate7",
                 true,
                 Some(InsertPlan::CopyOnly),
             ),
@@ -790,7 +790,7 @@ mod tests {
                 None,
                 &mut adapter,
                 None,
-                "Sent from Oolha",
+                "Sent from Enbate7",
                 true,
                 false,
                 false,
@@ -869,12 +869,12 @@ mod tests {
         for (target, expected_text, reads) in [
             (
                 OutputTarget::Paste,
-                "fix \"panic at main.rs:4\" now\nSent from Oolha",
+                "fix \"panic at main.rs:4\" now\nSent from Enbate7",
                 1,
             ),
             (
                 OutputTarget::CopyOnlyPaste,
-                "fix \"panic at main.rs:4\" now\nSent from Oolha",
+                "fix \"panic at main.rs:4\" now\nSent from Enbate7",
                 1,
             ),
             (OutputTarget::Print, "fix \"panic at main.rs:4\" now", 1),
@@ -891,7 +891,7 @@ mod tests {
                 None,
                 &mut adapter,
                 Some(crate::dictation::clipboard_phrase::DEFAULT_PHRASE),
-                "Sent from Oolha",
+                "Sent from Enbate7",
                 true,
                 false,
                 false,
@@ -977,7 +977,7 @@ mod tests {
             Some(&history),
             &mut adapter,
             None,
-            "Sent from Oolha",
+            "Sent from Enbate7",
             true,
             false,
             false,
@@ -988,12 +988,12 @@ mod tests {
         assert_eq!(error, "couldn't switch back");
         let (last, recorded) = adapter.remembered.pop().unwrap();
         assert!(recorded, "a failed paste is still kept in History");
-        assert_eq!(last.text(), "keep this\nSent from Oolha");
+        assert_eq!(last.text(), "keep this\nSent from Enbate7");
         assert!(last.standalone());
         let entries = history.recent(5);
         assert_eq!(entries.len(), 1);
         assert_eq!(Some(entries[0].id), last.entry());
-        assert_eq!(entries[0].final_text, "keep this\nSent from Oolha");
+        assert_eq!(entries[0].final_text, "keep this\nSent from Enbate7");
         assert_eq!(entries[0].kind, HistoryKind::Dictation);
 
         // A later dictation that pastes doesn't take the kept one's place.
@@ -1100,7 +1100,7 @@ mod tests {
             Some(&history),
             &mut adapter,
             None,
-            "Sent from Oolha",
+            "Sent from Enbate7",
             true,
             false,
             false,
@@ -1162,7 +1162,7 @@ mod tests {
             Some(&history),
             &mut translation,
             None,
-            "Sent from Oolha",
+            "Sent from Enbate7",
             true,
             true,
             true,

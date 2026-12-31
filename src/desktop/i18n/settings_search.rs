@@ -7,7 +7,7 @@
 pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
     ("Meetings is off", ["Spotkania są wyłączone", "会议已关闭", "会議はオフです", "Besprechungen sind aus", "Las reuniones están desactivadas", "Зустрічі вимкнено"]),
     ("Annotate is off", ["Adnotacje są wyłączone", "Annotate 已关闭", "Annotate はオフです", "Annotate ist aus", "Annotate está desactivado", "Annotate вимкнено"]),
-    ("Oolha is still saving what you typed. Try again in a moment.", ["Oolha wciąż zapisuje to, co wpisano. Spróbuj ponownie za chwilę.", "Oolha 仍在保存你输入的内容。请稍后再试。", "Oolha はまだ入力内容を保存しています。しばらくしてからもう一度お試しください。", "Oolha speichert deine Eingabe noch. Versuche es gleich noch einmal.", "Oolha aún está guardando lo que escribiste. Inténtalo de nuevo en un momento.", "Oolha ще зберігає введене. Спробуйте ще раз за мить."]),
+    ("Enbate7 is still saving what you typed. Try again in a moment.", ["Enbate7 wciąż zapisuje to, co wpisano. Spróbuj ponownie za chwilę.", "Enbate7 仍在保存你输入的内容。请稍后再试。", "Enbate7 はまだ入力内容を保存しています。しばらくしてからもう一度お試しください。", "Enbate7 speichert deine Eingabe noch. Versuche es gleich noch einmal.", "Enbate7 aún está guardando lo que escribiste. Inténtalo de nuevo en un momento.", "Enbate7 ще зберігає введене. Спробуйте ще раз за мить."]),
     ("1 result", ["1 wynik", "1 个结果", "1 件の結果", "1 Ergebnis", "1 resultado", "1 результат"]),
     ("{} results", ["Wyniki: {}", "{} 个结果", "{} 件の結果", "{} Ergebnisse", "{} resultados", "Результатів: {}"]),
     ("Show all {} labs", ["Pokaż wszystkie laboratoria ({})", "显示全部 {} 个实验功能", "ラボをすべて表示（{} 件）", "Alle {} Labs anzeigen", "Mostrar los {} labs", "Показати всі лабораторії ({})"]),
@@ -17,8 +17,8 @@ pub(super) const FRENCH: &[(&str, &str)] = &[
     ("Meetings is off", "Les réunions sont désactivées"),
     ("Annotate is off", "Annotate est désactivé"),
     (
-        "Oolha is still saving what you typed. Try again in a moment.",
-        "Oolha enregistre encore ce que vous avez saisi. Réessayez dans un instant.",
+        "Enbate7 is still saving what you typed. Try again in a moment.",
+        "Enbate7 enregistre encore ce que vous avez saisi. Réessayez dans un instant.",
     ),
     ("1 result", "1 résultat"),
     ("{} results", "{} résultats"),
@@ -29,8 +29,8 @@ pub(super) const PORTUGUESE: &[(&str, &str)] = &[
     ("Meetings is off", "As reuniões estão desativadas"),
     ("Annotate is off", "O Annotate está desativado"),
     (
-        "Oolha is still saving what you typed. Try again in a moment.",
-        "O Oolha ainda está salvando o que você digitou. Tente de novo em instantes.",
+        "Enbate7 is still saving what you typed. Try again in a moment.",
+        "O Enbate7 ainda está salvando o que você digitou. Tente de novo em instantes.",
     ),
     ("1 result", "1 resultado"),
     ("{} results", "{} resultados"),
@@ -41,8 +41,8 @@ pub(super) const RUSSIAN: &[(&str, &str)] = &[
     ("Meetings is off", "Встречи выключены"),
     ("Annotate is off", "Annotate выключен"),
     (
-        "Oolha is still saving what you typed. Try again in a moment.",
-        "Oolha всё ещё сохраняет введённое. Повторите попытку через мгновение.",
+        "Enbate7 is still saving what you typed. Try again in a moment.",
+        "Enbate7 всё ещё сохраняет введённое. Повторите попытку через мгновение.",
     ),
     ("1 result", "1 результат"),
     ("{} results", "Результатов: {}"),
@@ -53,8 +53,8 @@ pub(super) const HUNGARIAN: &[(&str, &str)] = &[
     ("Meetings is off", "A megbeszélések ki vannak kapcsolva"),
     ("Annotate is off", "Az Annotálás ki van kapcsolva"),
     (
-        "Oolha is still saving what you typed. Try again in a moment.",
-        "Az Oolha még menti a beírt szöveget. Próbálja újra egy pillanat múlva.",
+        "Enbate7 is still saving what you typed. Try again in a moment.",
+        "Az Enbate7 még menti a beírt szöveget. Próbálja újra egy pillanat múlva.",
     ),
     ("1 result", "1 találat"),
     ("{} results", "{} találat"),
@@ -65,8 +65,8 @@ pub(super) const TURKISH: &[(&str, &str)] = &[
     ("Meetings is off", "Toplantılar kapalı"),
     ("Annotate is off", "Annotate kapalı"),
     (
-        "Oolha is still saving what you typed. Try again in a moment.",
-        "Oolha yazdıklarınızı hâlâ kaydediyor. Birazdan tekrar deneyin.",
+        "Enbate7 is still saving what you typed. Try again in a moment.",
+        "Enbate7 yazdıklarınızı hâlâ kaydediyor. Birazdan tekrar deneyin.",
     ),
     ("1 result", "1 sonuç"),
     ("{} results", "{} sonuç"),

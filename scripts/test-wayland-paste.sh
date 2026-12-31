@@ -55,16 +55,16 @@ if [[ "${1:-}" == --inside ]]; then
     sleep 0.05
   done
   "$HEX_WAYLAND_APP_BINARY" status >/dev/null
-  # A second launch forwards Activate to the running Oolha and exits; the
+  # A second launch forwards Activate to the running Enbate7 and exits; the
   # window opens in the service's own process.
   open_window() {
     "$HEX_WAYLAND_APP_BINARY" app >>"$HEX_WAYLAND_APP_LOG" 2>&1
     for ((attempt = 0; attempt < 200; attempt++)); do
       kill -0 "$service"
-      if swaymsg -t get_tree -r | grep '"name": "Oolha"' >/dev/null; then break; fi
+      if swaymsg -t get_tree -r | grep '"name": "Enbate7"' >/dev/null; then break; fi
       sleep 0.05
     done
-    swaymsg -t get_tree -r | grep '"name": "Oolha"' >/dev/null
+    swaymsg -t get_tree -r | grep '"name": "Enbate7"' >/dev/null
     swaymsg -t get_tree -r | grep "\"pid\": $service," >/dev/null
     swaymsg -t get_tree -r | grep '"app_id": "io.github.iknevo.oolha"' >/dev/null
   }
@@ -74,10 +74,10 @@ if [[ "${1:-}" == --inside ]]; then
   "$HEX_WAYLAND_TEST_TARGET" "$HEX_WAYLAND_PASTE_OUTPUT" &
   target=$!
   for ((attempt = 0; attempt < 100; attempt++)); do
-    if swaymsg -t get_tree -r | grep '"name": "Oolha Wayland Test"' >/dev/null; then break; fi
+    if swaymsg -t get_tree -r | grep '"name": "Enbate7 Wayland Test"' >/dev/null; then break; fi
     sleep 0.05
   done
-  swaymsg -t get_tree -r | grep '"name": "Oolha Wayland Test"' >/dev/null
+  swaymsg -t get_tree -r | grep '"name": "Enbate7 Wayland Test"' >/dev/null
   wtype -p v -p VoidSymbol -s 60000 &
   keyboard=$!
   for ((attempt = 0; attempt < 100; attempt++)); do
@@ -92,14 +92,14 @@ if [[ "${1:-}" == --inside ]]; then
   wait "$target" 2>/dev/null || true
   target=
 
-  # Closing the window keeps Oolha; a later launch opens it again.
+  # Closing the window keeps Enbate7; a later launch opens it again.
   swaymsg '[app_id="io.github.iknevo.oolha"] kill' >/dev/null
   for ((attempt = 0; attempt < 100; attempt++)); do
-    if ! swaymsg -t get_tree -r | grep '"name": "Oolha"' >/dev/null; then break; fi
+    if ! swaymsg -t get_tree -r | grep '"name": "Enbate7"' >/dev/null; then break; fi
     sleep 0.05
   done
-  if swaymsg -t get_tree -r | grep '"name": "Oolha"' >/dev/null; then
-    echo "The Oolha window did not close." >&2
+  if swaymsg -t get_tree -r | grep '"name": "Enbate7"' >/dev/null; then
+    echo "The Enbate7 window did not close." >&2
     exit 1
   fi
   sleep 0.5

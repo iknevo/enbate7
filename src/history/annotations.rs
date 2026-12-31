@@ -1,5 +1,5 @@
 //! Annotate's captures (annotations and replays) for the Captures pane: the
-//! Oolha and legacy packages from the last 30 days, read in place.
+//! Enbate7 and legacy packages from the last 30 days, read in place.
 //! Nothing is copied or indexed; the
 //! bundles are the record. A scan runs on a thread of its own, at most every
 //! few seconds while the pane asks, and reads again only the bundles whose
@@ -35,7 +35,7 @@ pub struct Annotation {
     pub app: Option<String>,
     /// What was said over it.
     pub words: String,
-    /// Oolha: what was heard, when the words were rewritten in English.
+    /// Enbate7: what was heard, when the words were rewritten in English.
     pub heard: Option<String>,
     pub timed: Vec<CaptureWord>,
     /// The session it was sent to.

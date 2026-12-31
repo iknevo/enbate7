@@ -1,10 +1,10 @@
-//! The `hex` control client: parses a command, sends it to the running Oolha,
+//! The `hex` control client: parses a command, sends it to the running Enbate7,
 //! and prints the answer for a person or, with `--json`, the versioned reply.
 //!
 //! Exit codes: 0 when the command ran (or there was nothing to change), 1
-//! when Oolha refused or failed it, 2 for usage errors (clap), 3 when Oolha
-//! isn't running, and 4 when `dictation stop --print` or `oolha transcribe`
-//! heard no speech. Nothing here launches Oolha except `start` and `restart`.
+//! when Enbate7 refused or failed it, 2 for usage errors (clap), 3 when Enbate7
+//! isn't running, and 4 when `dictation stop --print` or `enbate7 transcribe`
+//! heard no speech. Nothing here launches Enbate7 except `start` and `restart`.
 
 use std::io::Write;
 pub(crate) mod annotate_read;
@@ -39,7 +39,7 @@ pub struct Output {
 /// The control commands at the top of `hex`.
 #[derive(Subcommand, Debug)]
 pub enum ControlCli {
-    /// Show what the running Oolha is doing.
+    /// Show what the running Enbate7 is doing.
     ///
     /// Recording, meeting, model, features, permissions, window, version,
     /// pid, and memory footprint.
@@ -47,12 +47,12 @@ pub enum ControlCli {
         #[command(flatten)]
         output: Output,
     },
-    /// Open Oolha if it isn't running, and wait until it answers.
+    /// Open Enbate7 if it isn't running, and wait until it answers.
     Start {
         #[command(flatten)]
         output: Output,
     },
-    /// Quit Oolha.
+    /// Quit Enbate7.
     ///
     /// Refused while a meeting or dictation is in progress unless --force.
     Quit {
@@ -62,7 +62,7 @@ pub enum ControlCli {
         #[command(flatten)]
         output: Output,
     },
-    /// Quit and reopen Oolha (or open it if it isn't running).
+    /// Quit and reopen Enbate7 (or open it if it isn't running).
     Restart {
         /// Restart even while recording; the recording is lost.
         #[arg(long)]
@@ -112,12 +112,12 @@ pub enum ControlCli {
     /// the text.
     ///
     /// Reads WAV, M4A/MP4/MOV (AAC, ALAC), CAF, AIFF, MP3, FLAC, Ogg and
-    /// WebM (Vorbis, Opus). Works with Oolha stopped. Nothing is pasted, saved
+    /// WebM (Vorbis, Opus). Works with Enbate7 stopped. Nothing is pasted, saved
     /// to History, or processed.
     Transcribe {
         /// The recording to transcribe.
         file: std::path::PathBuf,
-        /// A model id from `oolha model list` (default: the selected model).
+        /// A model id from `enbate7 model list` (default: the selected model).
         #[arg(long)]
         model: Option<String>,
         /// A language the model supports (default: the saved language).
@@ -146,7 +146,7 @@ pub enum ControlCli {
         #[command(subcommand)]
         command: ModelCommand,
     },
-    /// Open the Oolha window at a pane, or close it.
+    /// Open the Enbate7 window at a pane, or close it.
     Window {
         #[command(subcommand)]
         command: WindowCommand,
@@ -156,7 +156,7 @@ pub enum ControlCli {
         #[command(subcommand)]
         command: OnboardingCommand,
     },
-    /// Check for an Oolha update now; Oolha shows what it finds.
+    /// Check for an Enbate7 update now; Enbate7 shows what it finds.
     CheckForUpdates {
         #[command(flatten)]
         output: Output,
@@ -174,11 +174,11 @@ pub enum ControlCli {
         command: VocabularyCommand,
     },
     /// Read retained dictation history without starting the app, or clear
-    /// it in the running Oolha (`oolha history clear --yes`).
+    /// it in the running Enbate7 (`enbate7 history clear --yes`).
     #[command(args_conflicts_with_subcommands = true)]
     History(crate::control::transcript_cli::HistoryArgs),
     /// Read and search recorded meetings without starting the app; record
-    /// and stop them in the running Oolha.
+    /// and stop them in the running Enbate7.
     Meetings {
         #[command(subcommand)]
         command: crate::control::transcript_cli::MeetingsCommand,
@@ -200,14 +200,14 @@ pub enum ControlCli {
         #[command(subcommand)]
         command: Option<crate::labs::LabsCommand>,
     },
-    /// Replaced by `oolha labs`.
+    /// Replaced by `enbate7 labs`.
     #[command(hide = true)]
     Experiments {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
     /// Annotate: record your screen with drawing and narration in the
-    /// running Oolha, then list and send what you recorded (`oolha capture`
+    /// running Enbate7, then list and send what you recorded (`enbate7 capture`
     /// still works).
     #[command(name = "annotate", alias = "capture")]
     Annotate {
@@ -221,7 +221,7 @@ pub enum ControlCli {
         #[arg(value_enum)]
         shell: clap_complete::Shell,
     },
-    /// Print Oolha's recent log lines; works without Oolha running.
+    /// Print Enbate7's recent log lines; works without Enbate7 running.
     Logs {
         /// Read process.log (Rust and native diagnostics) instead of the
         /// live.ndjson event log.
@@ -240,7 +240,7 @@ pub enum ControlCli {
 pub enum CommandsCommand {
     /// Create ~/.config/hex with a starter config, or refresh its typings.
     Init,
-    /// Load ~/.config/hex's config as Oolha would and report what it registers
+    /// Load ~/.config/hex's config as Enbate7 would and report what it registers
     /// or why it fails.
     Check,
 }
@@ -273,7 +273,7 @@ pub enum SettingsCommand {
     ///
     /// Values are JSON (`true`, `0.4`, `"option+space"`, `null` for none);
     /// `transcription.model` and `transcription.language` select a model
-    /// without downloading it. With Oolha stopped, writes settings.json
+    /// without downloading it. With Enbate7 stopped, writes settings.json
     /// directly.
     Apply {
         /// A JSON file, or `-` for standard input.
@@ -292,7 +292,7 @@ pub enum ModelCommand {
     },
     /// Switch to an installed model. Never downloads.
     Use {
-        /// A model id from `oolha model list`.
+        /// A model id from `enbate7 model list`.
         model: String,
         /// A language the model supports (default: its best match for the
         /// current language), or a comma list such as en,es: Auto, picking
@@ -303,7 +303,7 @@ pub enum ModelCommand {
         output: Output,
     },
     /// Download a model, then switch to it. Without a model, the selected
-    /// one. On Linux and Windows it downloads here when Oolha isn't running.
+    /// one. On Linux and Windows it downloads here when Enbate7 isn't running.
     Install {
         model: Option<String>,
         #[arg(long)]
@@ -329,7 +329,7 @@ pub enum ModelCommand {
         #[arg(long)]
         language: Option<String>,
     },
-    /// The transcribe.cpp compute devices Oolha can use. Linux and Windows.
+    /// The transcribe.cpp compute devices Enbate7 can use. Linux and Windows.
     Devices,
     /// Load and prewarm an installed model here. Linux and Windows.
     Check {
@@ -345,7 +345,7 @@ pub enum ModelCommand {
         #[arg(long)]
         language: Option<String>,
     },
-    /// Copy a GGUF speech model into Oolha after checking its header,
+    /// Copy a GGUF speech model into Enbate7 after checking its header,
     /// and print its id. The original is left as it is.
     Import {
         path: std::path::PathBuf,
@@ -355,10 +355,10 @@ pub enum ModelCommand {
     },
     /// Rename an imported or found model.
     Rename { model: String, name: String },
-    /// Check Oolha's copy of an import (or a found file) again; a copy whose contents
+    /// Check Enbate7's copy of an import (or a found file) again; a copy whose contents
     /// still match is ready again.
     Repair { model: String },
-    /// Delete a downloaded model or Oolha's copy of an import, or forget a found
+    /// Delete a downloaded model or Enbate7's copy of an import, or forget a found
     /// file (it stays); never the selected model.
     Remove { model: String },
 }
@@ -385,7 +385,7 @@ pub enum WindowCommand {
         #[command(flatten)]
         output: Output,
     },
-    /// Close the window. Oolha keeps running in the menu bar.
+    /// Close the window. Enbate7 keeps running in the menu bar.
     Hide {
         #[command(flatten)]
         output: Output,
@@ -444,8 +444,8 @@ pub fn run(command: ControlCli, top_level: impl FnOnce() -> clap::Command) -> u8
                 }
                 return launch::start(output);
             }
-            // Oolha's instance outlives its local API, so take a handle on the
-            // process to wait for before Oolha gets the quit.
+            // Enbate7's instance outlives its local API, so take a handle on the
+            // process to wait for before Enbate7 gets the quit.
             #[cfg(not(target_os = "macos"))]
             let restarting = crate::local_api::watch_running();
             #[cfg(target_os = "linux")]
@@ -472,7 +472,7 @@ pub fn run(command: ControlCli, top_level: impl FnOnce() -> clap::Command) -> u8
             output,
         } => {
             if let Err(error) = super::check_flags(action, print, raw, mic.is_some()) {
-                eprintln!("oolha: {}", error.message);
+                eprintln!("enbate7: {}", error.message);
                 return 2;
             }
             send(
@@ -578,7 +578,7 @@ pub fn run(command: ControlCli, top_level: impl FnOnce() -> clap::Command) -> u8
     }
 }
 
-/// `oolha model install`: the running Oolha downloads in the background;
+/// `enbate7 model install`: the running Enbate7 downloads in the background;
 /// without one, Linux and Windows download here and macOS through an
 /// embedded service it starts, then the model is selected.
 fn install_model(model: Option<String>, language: Option<String>, output: Output) -> u8 {
@@ -601,8 +601,8 @@ fn install_model(model: Option<String>, language: Option<String>, output: Output
         ) {
             return fail(&format!("{error:#}"));
         }
-        // macOS runs models only in an Oolha process, so an embedded service
-        // downloads it, as `oolha transcribe` does with Oolha stopped.
+        // macOS runs models only in an Enbate7 process, so an embedded service
+        // downloads it, as `enbate7 transcribe` does with Enbate7 stopped.
         #[cfg(target_os = "macos")]
         {
             embedded::exit_on_interrupt();
@@ -619,10 +619,10 @@ fn install_model(model: Option<String>, language: Option<String>, output: Output
     send(ControlCommand::ModelInstall { model, language }, output)
 }
 
-/// `model install` with no Oolha running: make the switch the app would have
-/// made. An Oolha that started while the model downloaded takes the choice;
+/// `model install` with no Enbate7 running: make the switch the app would have
+/// made. An Enbate7 that started while the model downloaded takes the choice;
 /// otherwise it is saved under the service lock `settings apply` uses, so a
-/// starting Oolha is never written behind. An unchanged selection needs neither.
+/// starting Enbate7 is never written behind. An unchanged selection needs neither.
 fn select_installed(
     selection: &crate::transcription::models::TranscriptionSelection,
     output: Output,
@@ -652,19 +652,19 @@ fn select_installed(
         Handoff::Done(code) => code,
         #[cfg(target_os = "linux")]
         Handoff::OlderHex => fail(&format!(
-            "the model is installed, but an older Oolha is still running; \
-             run `oolha restart`, then `oolha model use {}`",
+            "the model is installed, but an older Enbate7 is still running; \
+             run `enbate7 restart`, then `enbate7 model use {}`",
             selection.model.as_str()
         )),
         Handoff::Deadline => fail(&format!(
-            "the model is installed, but Oolha is starting and holds its settings; \
-             run `oolha model use {}` once it answers",
+            "the model is installed, but Enbate7 is starting and holds its settings; \
+             run `enbate7 model use {}` once it answers",
             selection.model.as_str()
         )),
     }
 }
 
-/// Hands a downloaded model to an Oolha that started while it downloaded.
+/// Hands a downloaded model to an Enbate7 that started while it downloaded.
 fn select_in_running_hex(
     selection: &crate::transcription::models::TranscriptionSelection,
     output: Output,
@@ -709,14 +709,14 @@ fn selection(
         .map_err(|error| color_eyre::eyre::eyre!(error.message))
 }
 
-/// `oolha model status|devices|check|transcribe`, run in this process.
+/// `enbate7 model status|devices|check|transcribe`, run in this process.
 #[cfg(not(target_os = "macos"))]
 fn offline_model(command: ModelCommand) -> u8 {
     use crate::transcription::models::{definition, model_path};
     use crate::transcription::readiness::readiness;
     report((|| match command {
         ModelCommand::Status { model, language } => {
-            // Found catalog files count as installed, as `oolha model list` says.
+            // Found catalog files count as installed, as `enbate7 model list` says.
             let _ = crate::transcription::found_models::scan();
             let selection = selection(model, language)?;
             let model = definition(selection.model);
@@ -765,7 +765,7 @@ fn offline_model(command: ModelCommand) -> u8 {
             );
             Ok(())
         }
-        _ => unreachable!("Oolha carries out the other model commands"),
+        _ => unreachable!("Enbate7 carries out the other model commands"),
     })())
 }
 
@@ -775,13 +775,13 @@ fn offline_model(_: ModelCommand) -> u8 {
     print(
         ControlReply::error(
             "unsupported",
-            "this `oolha model` command is for Linux and Windows; use `oolha model list`",
+            "this `enbate7 model` command is for Linux and Windows; use `enbate7 model list`",
         ),
         Output::default(),
     )
 }
 
-/// The exit code of a command that runs here rather than in Oolha.
+/// The exit code of a command that runs here rather than in Enbate7.
 fn report(result: color_eyre::Result<()>) -> u8 {
     match result {
         Ok(()) => 0,
@@ -789,7 +789,7 @@ fn report(result: color_eyre::Result<()>) -> u8 {
     }
 }
 
-/// `oolha meetings`: record, stop, and copy in the running Oolha; the rest
+/// `enbate7 meetings`: record, stop, and copy in the running Enbate7; the rest
 /// read the meetings folder here.
 fn meetings(command: crate::control::transcript_cli::MeetingsCommand) -> u8 {
     use crate::control::transcript_cli::MeetingsCommand;
@@ -835,7 +835,7 @@ fn meetings(command: crate::control::transcript_cli::MeetingsCommand) -> u8 {
     }
 }
 
-/// `oolha mcp`: logs to stderr only (stdout carries MCP messages) and touches
+/// `enbate7 mcp`: logs to stderr only (stdout carries MCP messages) and touches
 /// no app state.
 fn mcp(meetings_dir: Option<std::path::PathBuf>) -> color_eyre::Result<()> {
     tracing_subscriber::fmt()
@@ -853,7 +853,7 @@ fn mcp(meetings_dir: Option<std::path::PathBuf>) -> color_eyre::Result<()> {
     crate::meeting::mcp::run(root)
 }
 
-/// `oolha annotate` (alias `oolha capture`).
+/// `enbate7 annotate` (alias `enbate7 capture`).
 #[derive(Subcommand, Debug)]
 pub enum CaptureCommand {
     /// Start recording a capture.
@@ -969,16 +969,16 @@ pub enum CaptureCommand {
     Skill,
 }
 
-/// Runs `oolha capture`: on macOS through the running Oolha; on Linux the
+/// Runs `enbate7 capture`: on macOS through the running Enbate7; on Linux the
 /// folder reads (`list`, `show`, `route`, `send`) run here, and the
-/// recording commands go to the running Oolha's listener; on Windows every
-/// command goes to the running Oolha. The agent reads (`inspect`, `zoom`,
+/// recording commands go to the running Enbate7's listener; on Windows every
+/// command goes to the running Enbate7. The agent reads (`inspect`, `zoom`,
 /// `frames`, and `skill`) run here, in the CLI process, on every OS. A build
 /// without the capture engine answers `unsupported`.
 pub fn capture(command: CaptureCommand) -> u8 {
     use crate::control::{ControlCommand as C, ScrawlCaptureAction as A};
     // The reads run here, on every OS: they only touch bundle files and the
-    // video decoder, so Oolha needn't be running.
+    // video decoder, so Enbate7 needn't be running.
     let (command, output) = match command {
         CaptureCommand::Inspect(args) => return annotate_read::inspect(args),
         CaptureCommand::Zoom(args) => return annotate_read::zoom(args),
@@ -1058,7 +1058,7 @@ pub fn capture(command: CaptureCommand) -> u8 {
         let reply = match command {
             C::ScrawlCaptureList { limit } => crate::capture_host::list_captures(limit),
             C::ScrawlCaptureShow { capture } => crate::capture_host::show_capture(&capture),
-            // The running Oolha's router sends, so its Undo can take it back.
+            // The running Enbate7's router sends, so its Undo can take it back.
             C::ScrawlCaptureSend {
                 capture,
                 to,
@@ -1075,7 +1075,7 @@ pub fn capture(command: CaptureCommand) -> u8 {
     }
 }
 
-/// `oolha annotate route --url`: the dry run runs here, on every OS, and never needs Oolha
+/// `enbate7 annotate route --url`: the dry run runs here, on every OS, and never needs Enbate7
 /// running or a capture.
 fn explain_route_url(url: &str, output: Output) -> u8 {
     match crate::capture_host::routing::explain_url(url) {
@@ -1113,21 +1113,21 @@ pub fn settings(command: SettingsCommand) -> u8 {
     }
 }
 
-/// How handing settings to a running Oolha went, or why it couldn't wait.
+/// How handing settings to a running Enbate7 went, or why it couldn't wait.
 enum Handoff {
-    /// The running Oolha took the work, or the lock was free and the work was
+    /// The running Enbate7 took the work, or the lock was free and the work was
     /// written here; holds that command's exit code.
     Done(u8),
-    /// On Linux, an Oolha too old for `hex` commands answers on its socket.
+    /// On Linux, an Enbate7 too old for `hex` commands answers on its socket.
     #[cfg(target_os = "linux")]
     OlderHex,
-    /// An Oolha held the settings lock and didn't answer before the deadline.
+    /// An Enbate7 held the settings lock and didn't answer before the deadline.
     Deadline,
 }
 
-/// `settings apply`'s wait, shared with `model install`: an Oolha that holds the
+/// `settings apply`'s wait, shared with `model install`: an Enbate7 that holds the
 /// service lock may have read settings.json already, so hand the work to the
-/// Oolha that answers (`send`), or write it here while the lock is held
+/// Enbate7 that answers (`send`), or write it here while the lock is held
 /// (`write`). Only a lock that never answers gives up.
 fn hand_off(send: impl FnOnce() -> u8, write: impl FnOnce() -> u8) -> Handoff {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(35);
@@ -1135,7 +1135,7 @@ fn hand_off(send: impl FnOnce() -> u8, write: impl FnOnce() -> u8) -> Handoff {
         if running() {
             return Handoff::Done(send());
         }
-        // An Oolha that holds the service lock may have read settings.json
+        // An Enbate7 that holds the service lock may have read settings.json
         // already; wait for it to answer instead of writing behind it.
         #[cfg(target_os = "linux")]
         let lock = crate::desktop::instance::acquire("service");
@@ -1152,8 +1152,8 @@ fn hand_off(send: impl FnOnce() -> u8, write: impl FnOnce() -> u8) -> Handoff {
     }
 }
 
-/// `oolha settings apply`: the running Oolha saves and adopts the settings, so
-/// it never overwrites them from memory; with no Oolha running they are
+/// `enbate7 settings apply`: the running Enbate7 saves and adopts the settings, so
+/// it never overwrites them from memory; with no Enbate7 running they are
 /// written to settings.json here.
 fn apply_settings(file: &std::path::Path, output: Output) -> u8 {
     use std::io::Read;
@@ -1189,7 +1189,7 @@ fn apply_settings(file: &std::path::Path, output: Output) -> u8 {
         Handoff::Deadline => print(
             ControlReply::error(
                 "busy",
-                "Oolha is starting but didn't answer; run `oolha settings apply` again",
+                "Enbate7 is starting but didn't answer; run `enbate7 settings apply` again",
             ),
             output,
         ),
@@ -1217,7 +1217,7 @@ fn apply_offline(values: &serde_json::Map<String, serde_json::Value>) -> Control
     result.unwrap_or_else(ControlReply::from)
 }
 
-/// `oolha history clear`; the confirmation is asked here, before Oolha is.
+/// `enbate7 history clear`; the confirmation is asked here, before Enbate7 is.
 pub fn clear_history(confirm: bool, output: Output) -> u8 {
     if !confirm {
         return print(
@@ -1238,14 +1238,14 @@ pub fn send(command: ControlCommand, output: Output) -> u8 {
     }
 }
 
-/// Every OS reaches the running Oolha through its local API's owner-only
+/// Every OS reaches the running Enbate7 through its local API's owner-only
 /// discovery file and bearer-authenticated `POST /control`.
 fn running() -> bool {
     crate::local_api::running_pid().is_some()
 }
 
-/// `oolha settings set key value` in the running Oolha, which saves and applies
-/// it; `None` when no Oolha runs.
+/// `enbate7 settings set key value` in the running Enbate7, which saves and applies
+/// it; `None` when no Enbate7 runs.
 pub(crate) fn set_in_running_hex(key: &str, value: &str) -> Option<ControlReply> {
     running().then(|| {
         call(ControlRequest::new(ControlCommand::SettingsSet {
@@ -1265,10 +1265,10 @@ fn call(request: ControlRequest) -> Result<ControlResponse, ControlReply> {
 }
 
 pub(crate) fn not_running() -> ControlReply {
-    ControlReply::error("not-running", "Oolha is not running; run `oolha start`")
+    ControlReply::error("not-running", "Enbate7 is not running; run `enbate7 start`")
 }
 
-/// Why no Oolha answered `/control`: on Linux an older Oolha an update left
+/// Why no Enbate7 answered `/control`: on Linux an older Enbate7 an update left
 /// running answers only on its socket (#915).
 fn absent() -> ControlReply {
     #[cfg(target_os = "linux")]
@@ -1278,17 +1278,17 @@ fn absent() -> ControlReply {
     not_running()
 }
 
-/// An older Oolha that predates `hex` commands over the local API.
+/// An older Enbate7 that predates `hex` commands over the local API.
 #[cfg(target_os = "linux")]
 fn older_hex() -> ControlReply {
     ControlReply::error(
         "outdated",
-        "an older Oolha is still running (Oolha was updated) and doesn't take `hex` commands; run `oolha restart`",
+        "an older Enbate7 is still running (Enbate7 was updated) and doesn't take `hex` commands; run `enbate7 restart`",
     )
 }
 
-/// `oolha restart` with an older Oolha running: restarts its systemd unit into
-/// the installed build, then waits until the new Oolha answers.
+/// `enbate7 restart` with an older Enbate7 running: restarts its systemd unit into
+/// the installed build, then waits until the new Enbate7 answers.
 #[cfg(target_os = "linux")]
 fn restart_older_hex() -> ControlReply {
     use std::time::{Duration, Instant};
@@ -1296,7 +1296,7 @@ fn restart_older_hex() -> ControlReply {
     if !crate::linux::service::supervised() {
         return ControlReply::error(
             "failed",
-            "an older Oolha is running outside its systemd unit; quit it from its window or tray, then run `oolha start`",
+            "an older Enbate7 is running outside its systemd unit; quit it from its window or tray, then run `enbate7 start`",
         );
     }
     if let Err(error) = crate::linux::service::restart() {
@@ -1305,11 +1305,11 @@ fn restart_older_hex() -> ControlReply {
     let started = Instant::now();
     while started.elapsed() < Duration::from_secs(20) {
         if running() {
-            return ControlReply::done("Restarted Oolha");
+            return ControlReply::done("Restarted Enbate7");
         }
         std::thread::sleep(Duration::from_millis(200));
     }
-    ControlReply::done("Restarted Oolha; it isn't answering yet (it may be loading its model)")
+    ControlReply::done("Restarted Enbate7; it isn't answering yet (it may be loading its model)")
 }
 
 fn logs(process: bool, lines: usize, follow: bool) -> u8 {
@@ -1395,7 +1395,7 @@ fn logs(process: bool, lines: usize, follow: bool) -> u8 {
 }
 
 fn fail(message: &str) -> u8 {
-    eprintln!("oolha: {message}");
+    eprintln!("enbate7: {message}");
     EXIT_REFUSED
 }
 
@@ -1430,7 +1430,7 @@ mod tests {
         assert_eq!(exit_code(&reply), EXIT_REFUSED);
         assert!(matches!(
             &reply,
-            ControlReply::Error { code, message } if code == "outdated" && message.contains("oolha restart")
+            ControlReply::Error { code, message } if code == "outdated" && message.contains("enbate7 restart")
         ));
     }
 
@@ -1491,7 +1491,7 @@ mod tests {
         report.meeting.elapsed_seconds = Some(3723);
         report.features.meetings = true;
         let text = human_status(&report);
-        assert!(text.starts_with("Oolha 2.3.1 (pid 42, 412 MB)\n"));
+        assert!(text.starts_with("Enbate7 2.3.1 (pid 42, 412 MB)\n"));
         assert!(text.contains("Meeting      recording “Design sync” for 1:02:03\n"));
         assert!(text.ends_with("Labs         none\n"));
         report.labs = vec!["live-text".into(), "meeting-shortcut".into()];

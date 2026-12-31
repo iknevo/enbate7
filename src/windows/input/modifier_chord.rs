@@ -20,10 +20,10 @@ impl CallbackState {
         // is a chord meant for another application. Its press takes the hold
         // away in the hold's first moments: past the chord window recording
         // goes on, as on macOS (#3481), unless the modifiers now held start
-        // another Oolha shortcut such as Paste Last's Ctrl+Alt+V. Labs › Hold
+        // another Enbate7 shortcut such as Paste Last's Ctrl+Alt+V. Labs › Hold
         // through other keys keeps it too, as for keys. Alt's release then
-        // passes through unmasked, since Oolha swallowed
-        // nothing the app would read as Alt alone — unless Oolha later swallows
+        // passes through unmasked, since Enbate7 swallowed
+        // nothing the app would read as Alt alone — unless Enbate7 later swallows
         // a key of this chord (Paste Last's V re-arms the mask).
         let joining_modifier =
             is_down && self.trigger_vk.is_none() && !self.binding.names_modifier(vk);
@@ -96,7 +96,7 @@ impl CallbackState {
         }
     }
 
-    /// Whether the modifiers held now are another Oolha shortcut's, so a
+    /// Whether the modifiers held now are another Enbate7 shortcut's, so a
     /// modifier joining the dictation hands the hold over to it.
     fn holds_another_shortcut(&self) -> bool {
         [

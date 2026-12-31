@@ -376,7 +376,7 @@ fn separator(p: Paint, key: String) -> El {
 }
 
 /// A folder as a label for the row that chooses it: a path under the home
-/// folder reads from `~` ("~/Pictures/Oolha Shots"), else it reads whole.
+/// folder reads from `~` ("~/Pictures/Enbate7 Shots"), else it reads whole.
 pub(super) fn folder_label(folder: &std::path::Path) -> String {
     crate::app_paths::home_dir()
         .and_then(|home| {
@@ -1038,7 +1038,7 @@ pub(super) enum ButtonKind {
     Danger,
 }
 
-/// Builds push buttons at Oolha's sizes, which keep tighter padding and
+/// Builds push buttons at Enbate7's sizes, which keep tighter padding and
 /// corners than the kit's `ControlSize`s of the same height.
 pub(super) trait PushSize {
     /// 28 pt, the kit's Large height.

@@ -46,7 +46,7 @@ impl Highlight {
                 20261029,
                 "sounds",
                 tr("Sounds"),
-                tr("Preview the tones Oolha plays when you dictate."),
+                tr("Preview the tones Enbate7 plays when you dictate."),
                 "open-sounds".to_owned(),
                 tr("Sounds"),
             ),

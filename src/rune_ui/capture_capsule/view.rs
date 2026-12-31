@@ -648,7 +648,7 @@ pub(super) fn glyph(p: Paint, lead: Lead, thumb: Option<&rune::Pixels>) -> El {
     glyph.absolute(8.0, (CHIP_H - CHECK) * 0.5)
 }
 
-/// The kit's ✕, at the size Oolha's icon buttons draw it.
+/// The kit's ✕, at the size Enbate7's icon buttons draw it.
 pub(super) fn close_glyph(p: Paint) -> El {
     rune::icon(p.k.glyph.close, 16.0).color(p.muted())
 }

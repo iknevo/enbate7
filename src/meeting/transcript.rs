@@ -665,7 +665,7 @@ impl ChunkModel {
     /// detected speech returns an empty transcript without the model.
     fn transcribe(&mut self, samples: &[f32]) -> Result<Chunked> {
         if crate::desktop::process_exit::quitting() {
-            return Ok(Chunked::Unavailable(eyre!("Oolha is quitting")));
+            return Ok(Chunked::Unavailable(eyre!("Enbate7 is quitting")));
         }
         let speech_bounds = match speech_bounds(samples) {
             ChunkSpeech::Silent => return Ok(Chunked::Done(SpokenTranscript::default())),
@@ -682,7 +682,7 @@ impl ChunkModel {
         // Quitting drops the dictation engine; a model loaded now would
         // outlast the drain.
         if crate::desktop::process_exit::quitting() {
-            return Ok(Chunked::Unavailable(eyre!("Oolha is quitting")));
+            return Ok(Chunked::Unavailable(eyre!("Enbate7 is quitting")));
         }
         let engine = crate::transcription::engine::TranscriptionEngine::shared();
         if let Some(engine) = &engine
@@ -716,7 +716,7 @@ impl ChunkModel {
             )));
         }
         if crate::desktop::process_exit::quitting() {
-            return Ok(Chunked::Unavailable(eyre!("Oolha is quitting")));
+            return Ok(Chunked::Unavailable(eyre!("Enbate7 is quitting")));
         }
         let model = match load_model(&mut self.owned, &selection) {
             Ok(model) => model,
@@ -785,7 +785,7 @@ impl ChunkModel {
             return FinalChunk::Silent;
         }
         if crate::desktop::process_exit::quitting() {
-            return FinalChunk::Fatal(eyre!("Oolha is quitting"));
+            return FinalChunk::Fatal(eyre!("Enbate7 is quitting"));
         }
         let speech_bounds = match speech_bounds(&chunk.samples) {
             ChunkSpeech::Silent => return FinalChunk::Silent,
@@ -1144,7 +1144,7 @@ pub(super) use progress::Counters;
 mod reader;
 pub use reader::TranscriptReader;
 
-/// Debug CLI `oolha meeting echo <dir>`: replays a recording's tracks and
+/// Debug CLI `enbate7 meeting echo <dir>`: replays a recording's tracks and
 /// reports how many microphone lines echo suppression keeps, before (words
 /// only, one entry per model segment) and after (signal plus words, one
 /// entry per sentence). The microphone is placed `microphone_offset_ms`
@@ -1656,7 +1656,7 @@ mod tests {
     #[test]
     fn a_quiet_microphone_chunk_reaches_the_transcriber_raised_and_a_system_chunk_unchanged() {
         // Speech near -52 dBFS, the level a call app's voice processing can
-        // leave Oolha's own track at when its peaks sit near 0.01 full scale, so
+        // leave Enbate7's own track at when its peaks sit near 0.01 full scale, so
         // every chunk is quiet but not silent.
         let quiet = speech(4)
             .iter()

@@ -26,7 +26,7 @@ speech is the separate `transcription` selection. Two explicit switches choose
 which routes use the selected remote backend:
 
 - `remote_transcription.use_for.dictation` (off by default) routes listener
-  dictation (a shortcut, `oolha dictation`, or the local API's `/dictations`).
+  dictation (a shortcut, `enbate7 dictation`, or the local API's `/dictations`).
 - `remote_transcription.use_for.annotate` (off by default) routes full
   Annotate screen captures (including replay).
 
@@ -67,7 +67,7 @@ audio only to the remote model, with no error and no silent local fallback.
 
 Everything else stays local even while remote dictation is active: Meetings,
 the read-only local APIs (`/streams` and `/transcriptions`),
-drop-transcribe, `oolha transcribe`, Screenshots/standalone clips, phone
+drop-transcribe, `enbate7 transcribe`, Screenshots/standalone clips, phone
 captures, and History's local Transcribe again.
 
 ### OpenCode Console (`console`)
@@ -120,17 +120,17 @@ to remote requests.
 ### Custom API (`custom`)
 
 Custom API is configured on Card 1 of the Remote dictation dialog (backend
-`custom`), powered by the `opencode-ai` crate over Oolha's `src/net` stack
+`custom`), powered by the `opencode-ai` crate over Enbate7's `src/net` stack
 (platform roots and system proxy behavior are preserved). Its provider and
-model picker uses Oolha's static, bundled models.dev v2 snapshot
+model picker uses Enbate7's static, bundled models.dev v2 snapshot
 (`src/models_dev/snapshot.json.gz` plus built-in ASR providers, embedded at
 compile time and offline-only: no network, disk cache, or hot-update runs in
-Oolha; maintainers regenerate the snapshot with `scripts/update-models-dev.py`).
+Enbate7; maintainers regenerate the snapshot with `scripts/update-models-dev.py`).
 A manual **Custom provider** mode covers custom endpoints. Both `http://` and
 `https://` base URLs are allowed; other schemes are rejected. Loopback hosts
 (`localhost`,
 `127.0.0.0/8`, `::1`) bypass the proxy. Redirects are not followed, the
-connect timeout stays 15 seconds, and the exchange itself has no Oolha-imposed
+connect timeout stays 15 seconds, and the exchange itself has no Enbate7-imposed
 deadline (responses are capped at 64 MiB).
 
 Eight protocols are supported:
@@ -176,7 +176,7 @@ OpenCode requests are disabled.
 ### OpenCode (local) (`opencode`)
 
 Reuses an already-running OpenCode server discovered through the existing
-`service*.json` loopback/WSL discovery; Oolha never launches, probes, or
+`service*.json` loopback/WSL discovery; Enbate7 never launches, probes, or
 searches for an OpenCode binary. If no compatible server is running, the
 backend fails explicitly.
 
@@ -201,7 +201,7 @@ and optional prompt. It supports both ASR models and audio-chat models.
 A user-supplied OpenCode V2 server, configured with `base_url` in the Remote
 Dictation card. Both `http://` and `https://` URLs are allowed; other schemes
 are rejected. Loopback hosts (`localhost`, `127.0.0.0/8`, `::1`) bypass the
-proxy; other hosts use Oolha's `src/net` platform roots and system proxy
+proxy; other hosts use Enbate7's `src/net` platform roots and system proxy
 behavior. Redirects are not followed, connecting keeps the 15-second cap, and
 the base URL may include a path prefix (trailing slashes are stripped).
 
@@ -234,7 +234,7 @@ reload it when needed. Output processing, personal transforms, History, and
 paste are unchanged. Remote jobs share one serial worker queue (two waiting
 jobs plus one active; excess work fails safely). Queue wait and the exchange
 have no fixed overall deadline; connecting is still bounded by the same
-15-second cap as other Oolha requests. A panicking or stopped worker fails its
+15-second cap as other Enbate7 requests. A panicking or stopped worker fails its
 waiter; there is no automatic retry.
 
 Programmatic `/dictations` captures are Service jobs: never processed or pasted, and
@@ -247,7 +247,7 @@ unbounded. A remote programmatic capture has no partials and its 201 reply
 
 Failed remote dictations show the full diagnostic message in the in-app
 multi-line failure notice and the Settings status banner.
-For diagnosis, `oolha logs` tails `live.ndjson` and `oolha logs --process` tails
+For diagnosis, `enbate7 logs` tails `live.ndjson` and `enbate7 logs --process` tails
 `process.log`; on Linux the service journal is also available through
 `journalctl`. Failure messages include the HTTP status and sanitized server
 error fields, preserve newlines, and never include passwords, tokens, or raw
@@ -295,13 +295,13 @@ the dialog edits these ordinary settings keys:
   images). `labs.local_ocr` is local-only and never adds OCR context to remote
   requests.
 
-`oolha status` shows `Local model`, `Remote model` (model, backend, and
+`enbate7 status` shows `Local model`, `Remote model` (model, backend, and
 readiness state or summary), and `Use remote` (active `dictation` /
 `annotate` routes, or `none`) when Labs › Remote dictation is on; the
 upstream single `Model` line is unchanged when the lab is off. `StatusReport`
 keeps `CONTROL_VERSION = 6` and adds an optional `remote` object
 (`backend`, `model`, `readiness`, `use_for`) when the lab is on. `permissions.transcription_model` reflects remote readiness while
-remote dictation is active, and `oolha model list` does not mark a local model
+remote dictation is active, and `enbate7 model list` does not mark a local model
 selected while remote dictation handles dictation.
 
 Console tokens, device codes, catalog data, session JSON, the Custom API

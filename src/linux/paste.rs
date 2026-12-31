@@ -43,7 +43,7 @@ const PORTAL_CLIPBOARD_SETTLE: Duration = Duration::from_millis(150);
 /// the paster's lifetime instead, since it notifies on every session start
 /// (#2508).
 const PORTAL_IDLE: Duration = Duration::from_secs(15);
-/// How long an X11 paste waits for modifiers no Oolha shortcut holds.
+/// How long an X11 paste waits for modifiers no Enbate7 shortcut holds.
 const MODIFIER_WAIT_LIMIT: Duration = Duration::from_secs(2);
 
 pub(crate) struct LinuxPaster {
@@ -301,10 +301,10 @@ const WL_COPY_MISSING: &str =
     "wl-copy is not installed. Install the wl-clipboard package, then try again.";
 
 /// What a Wayland session warns with when only `wtype` could paste and it is
-/// missing: Oolha copies each transcript and the person presses Ctrl+V.
-const WTYPE_MISSING: &str = "wtype is not installed, so Oolha copies your words and you press Ctrl+V. Install the wtype package to paste automatically.";
+/// missing: Enbate7 copies each transcript and the person presses Ctrl+V.
+const WTYPE_MISSING: &str = "wtype is not installed, so Enbate7 copies your words and you press Ctrl+V. Install the wtype package to paste automatically.";
 
-/// What Settings and `oolha status` warn with while this Wayland session can't
+/// What Settings and `enbate7 status` warn with while this Wayland session can't
 /// copy or paste at all, or can't paste on its own.
 pub(crate) fn missing_wayland_helper() -> Option<&'static str> {
     if !LinuxSession::detect().is_wayland() {
@@ -314,7 +314,7 @@ pub(crate) fn missing_wayland_helper() -> Option<&'static str> {
     missing_wl_copy(path.as_deref()).or_else(|| missing_wtype(path.as_deref(), only_wtype_pastes))
 }
 
-/// The notice Settings and `oolha status` show while one runs.
+/// The notice Settings and `enbate7 status` show while one runs.
 pub(crate) fn listener_warning(running: bool) -> Option<String> {
     if !running {
         return None;
@@ -515,7 +515,7 @@ impl LinuxPaster {
 
     /// Starts a job that owns the clipboard until it restores: cancels any
     /// pending paste restore, adopts the clipboard that paste replaced when
-    /// there is one, or snapshots the clipboard now. `None` when Oolha cannot
+    /// there is one, or snapshots the clipboard now. `None` when Enbate7 cannot
     /// read it; the job still runs, and its result stays on the clipboard.
     pub(crate) fn begin_clipboard_job(&mut self) -> Result<Option<Snapshot>> {
         self.settle.wait();
@@ -954,7 +954,7 @@ fn chord_keys(chord: Chord, with_shift: bool) -> Vec<String> {
     keys
 }
 
-/// Waits until the X server reports no held modifiers. While one of Oolha's
+/// Waits until the X server reports no held modifiers. While one of Enbate7's
 /// shortcuts is down, a newer capture owns them, so its predecessor stays
 /// queued for as long as it is held. Otherwise the wait ends after `limit`
 /// and the paste goes ahead: XWayland's modifier state goes stale while a
@@ -977,7 +977,7 @@ fn wait_for_modifiers(
         if began.elapsed() >= limit && !shortcut_held() {
             tracing::warn!(
                 waited_ms = began.elapsed().as_millis() as u64,
-                "modifiers still read as held with no Oolha shortcut down; pasting anyway"
+                "modifiers still read as held with no Enbate7 shortcut down; pasting anyway"
             );
             return Ok(());
         }

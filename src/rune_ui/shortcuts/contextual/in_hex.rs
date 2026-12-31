@@ -1,9 +1,9 @@
-//! Shortcuts that work while the Oolha window is active.
+//! Shortcuts that work while the Enbate7 window is active.
 
 use super::super::{Entry, Ui};
 use super::keys;
 
-const GROUP: &str = "In Oolha";
+const GROUP: &str = "In Enbate7";
 
 pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
     rows.push(Entry::new(
@@ -58,15 +58,15 @@ pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
         rows.push(Entry::new(
             "shortcuts-hex-hide",
             GROUP,
-            "Hide Oolha",
+            "Hide Enbate7",
             "",
             keys::parts(&["⌘", "H"]),
-            "hide oolha window command h",
+            "hide enbate7 window command h",
         ));
         rows.push(Entry::new(
             "shortcuts-hex-quit",
             GROUP,
-            "Quit Oolha",
+            "Quit Enbate7",
             "",
             keys::parts(&["⌘", "Q"]),
             "quit exit hex command q",
@@ -75,7 +75,7 @@ pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
         rows.push(Entry::new(
             "shortcuts-hex-quit",
             GROUP,
-            "Quit Oolha",
+            "Quit Enbate7",
             "",
             keys::parts(&["Ctrl", "Q"]),
             "quit exit hex ctrl q",

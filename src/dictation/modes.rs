@@ -57,7 +57,7 @@ impl ModeRuntime {
     }
 
     /// [`Self::process`] with a cancellation flag the stages check, for work
-    /// that ends early when Oolha quits.
+    /// that ends early when Enbate7 quits.
     pub fn process_cancellable(
         &self,
         raw_text: &str,
@@ -314,7 +314,7 @@ mod tests {
             processing.default_mode.replacements =
                 vec![crate::dictation::text_replacements::TextReplacement {
                     matched_phrase: "hex".into(),
-                    output: "Oolha".into(),
+                    output: "Enbate7".into(),
                 }];
             processing.modes = vec![DictationMode {
                 replacements: vec![crate::dictation::text_replacements::TextReplacement {
@@ -338,7 +338,7 @@ mod tests {
             crate::dictation::processor::Source::Dictation,
         );
 
-        assert_eq!(processed.text, "Use OpenCode in Oolha.");
+        assert_eq!(processed.text, "Use OpenCode in Enbate7.");
         assert!(processed.observation.is_none());
     }
 

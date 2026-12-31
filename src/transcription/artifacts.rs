@@ -176,7 +176,7 @@ pub(super) const COHERE_2_NANO_ARTIFACT: GgufArtifact = GgufArtifact {
 // minpeter's KoASR Nano 450M v5.1.3 (Apache-2.0), a Korean and Korean-English
 // fine-tune of Cohere Transcribe 2.0 Nano (#4463). The file has Nano's
 // `cohere_v2` graph and its 580 F32 + 335 Q8_0 tensors at the same size, so it
-// runs on the same runtime with no engine change; Oolha checked the size,
+// runs on the same runtime with no engine change; Enbate7 checked the size,
 // checksum, and header of this revision.
 pub(super) const KOASR_NANO_ARTIFACT: GgufArtifact = GgufArtifact {
     filename: Cow::Borrowed("koasr-nano-450m-v5.1.3-Q8_0.gguf"),
@@ -229,7 +229,7 @@ pub(super) const PARAKEET_ULTRA_ARTIFACT: GgufArtifact = GgufArtifact {
     variant: Cow::Borrowed("tdt-0.6b-ultra"),
 };
 // NVIDIA's Nemotron 3.5 ASR Streaming 0.6B (OpenMDW-1.1), a cache-aware
-// FastConformer with a language-prompted RNN-T. Oolha converted
+// FastConformer with a language-prompted RNN-T. Enbate7 converted
 // nvidia/nemotron-3.5-asr-streaming-0.6b at 24b151a (the .nemo,
 // 210214ed…) with transcribe.cpp 7045d1c's Parakeet converter and quantized
 // it to Q8_0: all 653 tensors match this file byte for byte, and the
@@ -247,7 +247,7 @@ pub(super) const NEMOTRON_3_5_ASR_ARTIFACT: GgufArtifact = GgufArtifact {
     variant: Cow::Borrowed("nemotron-3.5-asr-streaming-0.6b"),
 };
 // ai-sage's GigaAM v3 e2e RNN-T (MIT), Russian only, cased and punctuated.
-// Oolha converted the `v3_e2e_rnnt` checkpoint that salute-developers/GigaAM
+// Enbate7 converted the `v3_e2e_rnnt` checkpoint that salute-developers/GigaAM
 // at 6e4b027c downloads and checks (MD5 2730de75…) with transcribe.cpp
 // 7045d1c's GigaAM converter and quantized it to Q8_0: all 560 tensors
 // match this file byte for byte, and the metadata differs only by four
@@ -267,7 +267,7 @@ pub(super) const GIGAAM_V3_E2E_RNNT_ARTIFACT: GgufArtifact = GgufArtifact {
 // The National Library of Norway's NB-Whisper Medium (Apache-2.0), a
 // Whisper medium fine-tune for Norwegian: NbAiLab's own whisper.cpp Q5_0
 // file at nb-whisper-medium 0ed074d5, which transcribe.cpp loads as Whisper.
-// Oolha also converted the same revision's weights with transcribe.cpp
+// Enbate7 also converted the same revision's weights with transcribe.cpp
 // 7045d1c's Whisper converter at Q8_0 (832 MB): it scored 6.75% on FLEURS
 // Norwegian against this file's 6.68%, so the authors' smaller file stays.
 pub(super) const NB_WHISPER_MEDIUM_ARTIFACT: GgufArtifact = GgufArtifact {
@@ -289,7 +289,7 @@ pub(super) const NB_WHISPER_MEDIUM_ARTIFACT: GgufArtifact = GgufArtifact {
 // later `strict` tag, which replaced only model.safetensors, so the card's
 // default-checkpoint figures apply. Its file is also called
 // `ggml-model-q5_0.bin`, the same as NbAiLab's Norwegian file at exactly the
-// same size, so Oolha stores its copy under `stored_as` instead.
+// same size, so Enbate7 stores its copy under `stored_as` instead.
 pub(super) const KB_WHISPER_MEDIUM_ARTIFACT: GgufArtifact = GgufArtifact {
     filename: Cow::Borrowed("ggml-model-q5_0.bin"),
     stored_as: Some("kb-whisper-medium-q5_0.bin"),
@@ -303,7 +303,7 @@ pub(super) const KB_WHISPER_MEDIUM_ARTIFACT: GgufArtifact = GgufArtifact {
 };
 // IBM's Granite Speech 5.0 470M TurboCTC (Apache-2.0), the multilingual,
 // cased and punctuated release at ibm-granite 1dd23f46 (handy-computer's
-// file is the earlier English-only, lowercase checkpoint). Oolha converted it
+// file is the earlier English-only, lowercase checkpoint). Enbate7 converted it
 // with transcribe.cpp 7045d1c's Granite 5 converter, patched only to accept
 // the release's missing legacy `preprocessor_config.json` and to list its
 // seven languages, and quantized it to Q8_0: the result matches this file
@@ -320,9 +320,9 @@ pub(super) const GRANITE_SPEECH_5_ARTIFACT: GgufArtifact = GgufArtifact {
     variant: Cow::Borrowed("granite-speech-5.0-470m-turboctc"),
 };
 pub(super) const GRANITE_SPEECH_5_LANGUAGES: &[&str] = &["en", "fr", "de", "es", "pt", "it", "ja"];
-/// The languages Nemotron 3.5 transcribes that Oolha names, as the locales
+/// The languages Nemotron 3.5 transcribes that Enbate7 names, as the locales
 /// its language prompt takes (`runtime_language`). Its card also lists
-/// Norwegian Bokmål, which Oolha doesn't offer it for yet.
+/// Norwegian Bokmål, which Enbate7 doesn't offer it for yet.
 pub(super) const NEMOTRON_3_5_LOCALES: &[(&str, &str)] = &[
     ("en", "en-US"),
     ("es", "es-ES"),

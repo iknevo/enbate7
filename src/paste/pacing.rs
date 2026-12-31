@@ -4,7 +4,7 @@
 //! and can read a shortcut posted in one instant as its bare key, typing "v"
 //! instead of pasting (#1048). They keep [`REMOTE_GAP`] between events. A
 //! local app reads the modifier flags every event carries, so it gets
-//! [`LOCAL_GAP`], and the paste lands about 36 ms sooner. An app Oolha can't
+//! [`LOCAL_GAP`], and the paste lands about 36 ms sooner. An app Enbate7 can't
 //! name gets the remote pace.
 //!
 //! Clients that sync the clipboard to a remote session in the background

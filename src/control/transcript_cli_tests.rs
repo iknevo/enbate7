@@ -189,7 +189,7 @@ fn history_stats_parse_sum_retained_entries_and_need_the_labs_toggle() {
     assert!(require_history_stats(true).is_ok());
 }
 
-/// The rollup follows Dictation stats now: `oolha history stats` refuses before
+/// The rollup follows Dictation stats now: `enbate7 history stats` refuses before
 /// reading anything while the lab is off, so the JSON always includes it.
 #[test]
 fn history_stats_json_includes_the_yearly_rollup_with_dictation_stats() {

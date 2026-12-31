@@ -1,14 +1,19 @@
 ---
-name: Oolha
-description: Dictation that stays out of the way, in ink, blue and paper
+name: Enbate7
+description: A quiet app in the colours of a living room at night, and a site that is a film set in it
 colors:
-  ink: "#101318"
-  navy: "#102471"
-  cobalt: "#1D48A4"
-  cobalt-on-ink: "#3F6CBE"
-  sky: "#759ED8"
-  paper: "#EEEFE8"
-  pearl: "#E3DCCB"
+  ink: "#0E1C19"
+  wall: "#14504B"
+  wall-deep: "#0D3834"
+  cream: "#F3EAD0"
+  lamplight: "#F2B445"
+  subtitle: "#FFE65A"
+  paper: "#FCF9F0"
+  film-black: "#0B0908"
+  film-ink: "#15100A"
+  film-soft: "#D9CDAE"
+  wine: "#5E1621"
+  night: "#14224A"
 typography:
   title:
     fontFamily: "Inter"
@@ -22,47 +27,66 @@ typography:
     fontWeight: 440
     lineHeight: "20px"
     letterSpacing: "-0.04px"
+  film-title:
+    fontFamily: "Aref Ruqaa"
+    fontSize: "74px"
+    fontWeight: 700
+    lineHeight: 1.12
+  film-subtitle:
+    fontFamily: "Encode Sans Semi Condensed"
+    fontSize: "74px"
+    fontWeight: 700
+    lineHeight: 1.14
+  film-body:
+    fontFamily: "Encode Sans Semi Condensed"
+    fontSize: "19px"
+    fontWeight: 500
+    lineHeight: 1.5
 rounded:
   sm: "4px"
   md: "6px"
   lg: "8px"
 components:
   button-primary:
-    backgroundColor: "{colors.cobalt}"
-    textColor: "#FFFFFF"
+    backgroundColor: "{colors.lamplight}"
+    textColor: "{colors.ink}"
     rounded: "{rounded.sm}"
 ---
 
-# Design System: Oolha
+# Design System: Enbate7
 
 ## Overview
 
-A dark blue gradient with film grain, light breaking in at its edges. The app
-takes its colours from that picture and keeps the picture itself for three
-places: the app icon, the first-run pages and the top of the site.
+One room, seen two ways. **The site and the icon** are an old Egyptian film: a man
+in his living room at night, in pixel art. **The app** is the same room with
+nobody in it: its colours and its lamp, but no pixels, no man and no film
+lettering, because settings are for reading. Only the first-run pages show the
+light itself, as a grainy gradient.
 
 Layout, sizes and components are in `docs/design-system.md`. This file is about
 the look.
 
 ## Colors
 
-`src/rune_ui/theme.rs` holds the app's colours, and `:root` in
-`site/index.html` the site's.
+`src/rune_ui/theme.rs` holds the app's colours.
 
-- **Ink**: the dark theme's panel, and the light theme's text.
-- **Navy**: tints the borders and hovers of the light theme, and the gradient.
-- **Cobalt**: primary buttons, and in the light theme switches and links. On ink
-  it is a step brighter (cobalt-on-ink), or a switch would not stand out.
-- **Sky**: links, the selected page's icon and focus rings in the dark theme,
-  and the dictation indicator while the person speaks.
-- **Paper**: the light theme's sidebar, and the dark theme's text.
-- **Pearl**: highlights on the site.
+- **Ink**: a green so dark it is nearly black. The dark theme's panel, and the
+  light theme's text.
+- **Lamplight**: in the dark theme, whatever is on or can be pressed: switches,
+  links, primary buttons and the selected page's icon. What lies on it is ink.
+- **Wall**: the same in the light theme, where lamplight is too pale. What lies on
+  it is white.
+- **Cream**: the dark theme's text. **Paper** is the light theme's panel, with a
+  deeper cream beside it.
+- **Subtitle yellow**: English being typed, and in the dark theme the focus ring.
 
-The dictation indicator follows the system's theme. On ink its traces are sky
-while the person speaks and cobalt-on-ink while Oolha writes; on the light
-panel, cobalt and then a lighter blue. Around the notch it is always dark.
+The dictation indicator follows the system's theme, and its colours are the
+site's: cream while the person speaks, as his Arabic is, and subtitle yellow while
+Enbate7 writes. On the light panel they are wall green and then a brown amber.
+Around the notch it is always dark.
 
-Red, green and amber are only for errors, success and warnings.
+Red, bright green and orange are only for errors, success and warnings. Orange,
+not amber, so that a warning never looks like a switch that is on.
 
 **The Gradient Rule.** The gradient never goes behind settings. Where it is used,
 words sit where it is plain, and its brightest pixel behind them still gives
@@ -70,7 +94,33 @@ words sit where it is plain, and its brightest pixel behind them still gives
 
 ## Typography
 
-Inter for everything. Arabic falls back to the system's Arabic typeface.
+Inter for everything in the app. Arabic falls back to the system's Arabic
+typeface.
+
+## The Film
+
+The site (`:root` in `site/index.html` holds its colours) is one film. He talks
+in Arabic, and English appears underneath, which is what the app does.
+
+- **Subtitle yellow** is only for English that has been typed and for the action.
+- **Wall green, wine, night and lamplight** are the set. Each part of the page is
+  one of them from edge to edge, with no cards.
+- **Film black** is the strip under the picture and the end; **cream** is the
+  text on all of them but lamplight, which takes film ink.
+- **Aref Ruqaa** letters the Arabic and the titles. **Encode Sans Semi
+  Condensed** sets subtitles and text.
+- **Pixel art** draws him and his world. In one scene every pixel is the same size
+  and a whole number of the screen's. Light is dithered between flat colours,
+  never a smooth gradient. Buttons and keys have notched corners to match; the
+  letters stay smooth.
+- The man is always lying on his front: bald, no glasses, one full beard with the
+  moustache in it, striped pyjamas, slippers. The stripes follow his back.
+- Motion is his: his leg swings, his mouth moves and his hand goes down while the
+  key is held, and the subtitle types itself. Reduce Motion stops all of it.
+
+The icon is the same scene, 64 pixels square (`app/enbate7/icon.png`). At 48
+pixels and under it is only his face (`icon-small.png`), and in the menu bar the
+one-colour face in 16.
 
 ## Elevation & Depth
 
@@ -80,7 +130,9 @@ overlays, never for groups of settings.
 ## Do's and Don'ts
 
 - **Do** change a colour in `theme.rs`, then run its contrast tests.
-- **Do** draw icons and gradients in `app/oolha/draw.swift`, which writes every
-  file that uses them.
+- **Do** edit the icon as a picture, then run `app/enbate7/draw.swift`, which
+  writes every file that uses it.
+- **Don't** bring the pixel art or the film's lettering into the app's window, or
+  the gradient to the site.
 - **Don't** write a colour in a view.
 - **Don't** put more than one primary button on a screen.

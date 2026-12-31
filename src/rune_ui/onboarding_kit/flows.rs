@@ -43,12 +43,12 @@ pub(super) fn view(p: Paint, s: &Onboard) -> El {
         .children(page)
 }
 
-/// Oolha's gradient behind the pages, drawn by `app/oolha/draw.swift`. It is
+/// Enbate7's gradient behind the pages, drawn by `app/enbate7/draw.swift`. It is
 /// dark where the words are in the dark theme and pale there in the light one.
 fn backdrop(p: Paint) -> Option<El> {
     static DARK: OnceLock<Option<rune::Image>> = OnceLock::new();
     static LIGHT: OnceLock<Option<rune::Image>> = OnceLock::new();
-    if !crate::app_paths::is_oolha() {
+    if !crate::app_paths::is_enbate7() {
         return None;
     }
     let (kept, bytes): (_, &'static [u8]) = if p.k.dark {
@@ -224,9 +224,9 @@ fn pill_flow(p: Paint, s: &Onboard) -> Vec<El> {
             }))
             .child(mic_line(p, parked && s.can_hear(), s.listening_peak()));
     let words = if s.can_hear() {
-        "Hold a key and talk. Oolha types it wherever your cursor is."
+        "Hold a key and talk. Enbate7 types it wherever your cursor is."
     } else {
-        "Oolha starts listening once the speech model has downloaded."
+        "Enbate7 starts listening once the speech model has downloaded."
     };
     let (key, title, lead) = match s.step() {
         Step::Pick | Step::Started => ("intro", "Talk instead of typing", words),
@@ -234,7 +234,7 @@ fn pill_flow(p: Paint, s: &Onboard) -> Vec<El> {
         Step::Heard | Step::Done => (
             "heard",
             "That's it",
-            "Oolha pastes wherever your cursor is, in any app.",
+            "Enbate7 pastes wherever your cursor is, in any app.",
         ),
         _ => ("turn", "Your turn", "Answer Jay with your voice."),
     };
@@ -277,7 +277,7 @@ fn fill_flow(p: Paint, s: &Onboard) -> Vec<El> {
                     p,
                     "intro",
                     "Talk instead of typing",
-                    "Hold a key and talk. Oolha types it wherever your cursor is.",
+                    "Hold a key and talk. Enbate7 types it wherever your cursor is.",
                 ))
                 .child(action(language_pick(p, Onboard::pick))),
         ];
@@ -418,7 +418,7 @@ fn shout_flow(p: Paint, s: &Onboard) -> Vec<El> {
             p,
             "intro",
             "Say something",
-            "Hold a key and talk. Oolha types it wherever your cursor is.",
+            "Hold a key and talk. Enbate7 types it wherever your cursor is.",
         ),
         Step::Parked if !s.can_hear() => heading(
             p,
@@ -430,7 +430,7 @@ fn shout_flow(p: Paint, s: &Onboard) -> Vec<El> {
             p,
             "heard",
             "That's it",
-            "Oolha pastes wherever your cursor is, in any app.",
+            "Enbate7 pastes wherever your cursor is, in any app.",
         ),
         _ => heading(p, "turn", "Say anything", "It doesn't have to be good."),
     };

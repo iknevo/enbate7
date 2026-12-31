@@ -47,7 +47,7 @@ pub enum DeveloperReply {
     },
 }
 
-/// `oolha dev voice-filter`: offline renders, run in the `hex` process before
+/// `enbate7 dev voice-filter`: offline renders, run in the `hex` process before
 /// any startup.
 #[cfg(target_os = "macos")]
 #[derive(clap::Subcommand)]

@@ -38,9 +38,10 @@ use vocabulary_menu::refresh_vocabulary;
 
 const IDLE_ICON_PNG: &[u8] = include_bytes!("../../assets/icons/menubar-idle@2x.png");
 const RECORDING_ICON_PNG: &[u8] = include_bytes!("../../assets/icons/menubar-recording@2x.png");
-const OOLHA_IDLE_ICON_PNG: &[u8] = include_bytes!("../../assets/icons/oolha-menubar-idle@2x.png");
-const OOLHA_RECORDING_ICON_PNG: &[u8] =
-    include_bytes!("../../assets/icons/oolha-menubar-recording@2x.png");
+const ENBATE7_IDLE_ICON_PNG: &[u8] =
+    include_bytes!("../../assets/icons/enbate7-menubar-idle@2x.png");
+const ENBATE7_RECORDING_ICON_PNG: &[u8] =
+    include_bytes!("../../assets/icons/enbate7-menubar-recording@2x.png");
 const STATUS_ICON_POINTS: f64 = 18.0;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -76,7 +77,7 @@ pub enum StatusItemAction {
     /// leaves or returns.
     ToggleMeetingMicrophoneMute,
     CopyLastMeetingTranscript,
-    /// Pause Oolha, or Resume Oolha while shortcuts are suspended (Labs › Pause
+    /// Pause Enbate7, or Resume Enbate7 while shortcuts are suspended (Labs › Pause
     /// from menu bar).
     TogglePause,
     /// Start or stop an annotation (Annotate on and Scrawl.app not owning it).
@@ -86,7 +87,7 @@ pub enum StatusItemAction {
     /// The recording row: the Meetings pane.
     OpenMeetings,
     /// Recent captures strip: open Screenshot History overlay (when private
-    /// history is enabled) or Oolha's History pane.
+    /// history is enabled) or Enbate7's History pane.
     ViewCaptureHistory,
     /// The update item: check, download, or restart into an update.
     Update,
@@ -346,7 +347,7 @@ objc2::define_class!(
             let _ = self.ivars().actions.try_send(StatusItemAction::StopMeeting);
         }
 
-        /// Labs › Mute the microphone while recording: Oolha's microphone leaves
+        /// Labs › Mute the microphone while recording: Enbate7's microphone leaves
         /// the recording while the call's audio keeps it.
         #[unsafe(method(muteMeeting:))]
         fn mute_meeting(&self, _sender: &AnyObject) {
@@ -777,7 +778,7 @@ pub fn install() -> Result<Receiver<StatusItemAction>> {
         MainThreadMarker::new().ok_or_else(|| eyre!("status item requires the main thread"))?;
     let (actions, receiver) = sync_channel(8);
     let target = StatusItemTarget::new(actions, mtm);
-    let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str("Oolha"));
+    let menu = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str("Enbate7"));
     let meeting_sections_menu =
         NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str("Copy Section"));
     let recent_menu = NSMenu::initWithTitle(
@@ -896,8 +897,8 @@ pub fn install() -> Result<Receiver<StatusItemAction>> {
     let button = item
         .button(mtm)
         .ok_or_else(|| eyre!("status item button is unavailable"))?;
-    let (idle, recording) = if crate::app_paths::is_oolha() {
-        (OOLHA_IDLE_ICON_PNG, OOLHA_RECORDING_ICON_PNG)
+    let (idle, recording) = if crate::app_paths::is_enbate7() {
+        (ENBATE7_IDLE_ICON_PNG, ENBATE7_RECORDING_ICON_PNG)
     } else {
         (IDLE_ICON_PNG, RECORDING_ICON_PNG)
     };
@@ -973,7 +974,7 @@ pub fn install() -> Result<Receiver<StatusItemAction>> {
 fn status_bar_icon(png: &[u8], accessibility_description: &str) -> Result<Retained<NSImage>> {
     let data = NSData::with_bytes(png);
     let image = NSImage::initWithData(NSImage::alloc(), &data)
-        .ok_or_else(|| eyre!("could not decode Oolha status item icon"))?;
+        .ok_or_else(|| eyre!("could not decode Enbate7 status item icon"))?;
     image.setSize(NSSize::new(STATUS_ICON_POINTS, STATUS_ICON_POINTS));
     image.setTemplate(true);
     image.setAccessibilityDescription(Some(&NSString::from_str(accessibility_description)));
@@ -1031,13 +1032,13 @@ fn icon_shown(hide: bool, meeting_active: bool) -> bool {
     !hide || meeting_active
 }
 
-/// Labs › Pause from menu bar's row: Pause Oolha while shortcuts run, Resume
-/// Oolha while they are paused or a resume waits for a neutral keyboard.
+/// Labs › Pause from menu bar's row: Pause Enbate7 while shortcuts run, Resume
+/// Enbate7 while they are paused or a resume waits for a neutral keyboard.
 fn pause_title(suspended: bool) -> String {
     if suspended {
-        tr("Resume Oolha").into()
+        tr("Resume Enbate7").into()
     } else {
-        tr("Pause Oolha").into()
+        tr("Pause Enbate7").into()
     }
 }
 
@@ -1168,7 +1169,7 @@ pub fn clip_recording() -> bool {
     capture_menu::active_clip_elapsed().is_some()
 }
 
-/// Refreshes the Capture section, active screen-recording rows, red Oolha logo
+/// Refreshes the Capture section, active screen-recording rows, red Enbate7 logo
 /// tint + timer, and recent captures when settings or clip state change.
 pub fn update_capture_menu(settings: &AppSettings) {
     let Some(mtm) = MainThreadMarker::new() else {
@@ -1252,10 +1253,10 @@ fn sync_status_button(
     }
 }
 
-/// Shows Pause Oolha while Labs › Pause from menu bar is on, reads Resume Oolha
+/// Shows Pause Enbate7 while Labs › Pause from menu bar is on, reads Resume Enbate7
 /// while shortcuts are suspended, and resumes at once if the lab turned off
 /// under a pause. The title follows the pause state itself, so it reads
-/// Resume Oolha while a resume waits for a neutral keyboard too.
+/// Resume Enbate7 while a resume waits for a neutral keyboard too.
 pub fn update_pause() {
     let on = crate::labs::pause_menu();
     if !on && crate::shortcut_pause::suspended() {
@@ -1587,7 +1588,7 @@ mod tests {
                 "Record Meeting".into(),
                 "—".into(),
                 "Start Dictation".into(),
-                "Pause Oolha".into(),
+                "Pause Enbate7".into(),
                 "Annotate".into(),
                 "Paste Last".into(),
                 "Copy Last Dictation Audio".into(),
@@ -1735,10 +1736,10 @@ mod tests {
     #[test]
     fn the_pause_row_reads_pause_or_resume() {
         // Suspended covers a pause and the resume that waits for a neutral
-        // keyboard, so the row never says Pause Oolha while keys are inert.
-        assert_eq!(pause_title(false), "Pause Oolha");
-        assert_eq!(pause_title(true), "Resume Oolha");
-        assert_eq!(Row::PauseHex.title().as_deref(), Some("Pause Oolha"));
+        // keyboard, so the row never says Pause Enbate7 while keys are inert.
+        assert_eq!(pause_title(false), "Pause Enbate7");
+        assert_eq!(pause_title(true), "Resume Enbate7");
+        assert_eq!(Row::PauseHex.title().as_deref(), Some("Pause Enbate7"));
         assert!(Row::PauseHex.action().is_some());
         assert!(Row::PauseHex.starts_hidden());
     }
@@ -1800,10 +1801,10 @@ mod tests {
     #[test]
     fn status_bar_icons_load_as_18pt_retina_templates() {
         for (png, description) in [
-            (IDLE_ICON_PNG, "Oolha"),
-            (RECORDING_ICON_PNG, "Oolha is recording a meeting"),
-            (OOLHA_IDLE_ICON_PNG, "Oolha"),
-            (OOLHA_RECORDING_ICON_PNG, "Oolha is recording a meeting"),
+            (IDLE_ICON_PNG, "Enbate7"),
+            (RECORDING_ICON_PNG, "Enbate7 is recording a meeting"),
+            (ENBATE7_IDLE_ICON_PNG, "Enbate7"),
+            (ENBATE7_RECORDING_ICON_PNG, "Enbate7 is recording a meeting"),
         ] {
             let icon = status_bar_icon(png, description).unwrap();
             assert!(icon.isTemplate());

@@ -1,4 +1,4 @@
-//! Oolha's window on every OS, on Rune.
+//! Enbate7's window on every OS, on Rune.
 //!
 //! The window talks to a host in the same process: on Linux the dictation
 //! host beside it (`linux_host`); on Windows and macOS the runtime thread
@@ -161,7 +161,7 @@ const WINDOW_TICK: Duration = Duration::from_millis(250);
 /// active capture, model preparation, pending drafts, or live-polling pane).
 const IDLE_WINDOW_TICK: Duration = Duration::from_secs(2);
 
-/// Runs the Linux window's app on the main thread until Oolha quits: the
+/// Runs the Linux window's app on the main thread until Enbate7 quits: the
 /// window side of `linux_app`'s seam. It starts without a window; each
 /// `Activate` opens or focuses it with the launcher's activation token, and
 /// closing it keeps the app, its state, and the host running.
@@ -174,7 +174,7 @@ pub(crate) fn run_app(
 ) -> Result<(), String> {
     use crate::linux::service::{Activation, Control};
     // `linux::app::run` registers `rune::fast_exit` so normal quits sync
-    // Wayland surfaces, run Oolha's drain (meetings, listener, socket, local API,
+    // Wayland surfaces, run Enbate7's drain (meetings, listener, socket, local API,
     // history), and end via `_exit(0)` without running Vulkan/C++ destructors.
     rune::set_app_id(crate::linux::portal::APP_ID);
     let mut app = self::app(Some(host.clone()))
@@ -248,8 +248,8 @@ pub(crate) fn run_app(
         })
         .expect("could not start the window request thread");
     // Rune r399 prints a startup error and exits the process from `run` on
-    // native targets. Oolha's window is optional (no display, no GPU), so take
-    // the error and let `run_window` report it and keep Oolha running (#979).
+    // native targets. Enbate7's window is optional (no display, no GPU), so take
+    // the error and let `run_window` report it and keep Enbate7 running (#979).
     let result = app.try_run();
     if result.is_ok() {
         // Quitting is marked before `linux::app::run` drains meetings and workers.
@@ -283,21 +283,21 @@ fn managed_note() -> &'static str {
     tr("Managed by your organization")
 }
 
-/// A `hex://` link the system opened with Oolha; anything else is ignored.
+/// A `hex://` link the system opened with Enbate7; anything else is ignored.
 #[cfg(target_os = "macos")]
 fn on_open_url(ui: &mut Ui, link: &str, tx: &mut Tx) {
     let Some(target) = deep_link::parse(link, deep_link::scheme()) else {
-        tracing::warn!("ignored a link opened with Oolha");
+        tracing::warn!("ignored a link opened with Enbate7");
         return;
     };
     match target {
         Ok(target) => deep_link::open(ui, target, tx),
-        Err(why) => tracing::warn!(%why, "ignored a link opened with Oolha"),
+        Err(why) => tracing::warn!(%why, "ignored a link opened with Enbate7"),
     }
     crate::macos_rune::bring_window_forward();
 }
 
-/// `oolha app -- --snap …`: a headless render of a fixture scene.
+/// `enbate7 app -- --snap …`: a headless render of a fixture scene.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(crate) fn render_app(rune_args: Vec<String>) -> rune::App<Ui> {
     onboarding_kit::set_live_window(false);
@@ -342,7 +342,7 @@ fn build(init: impl FnOnce() -> Ui + 'static) -> rune::App<Ui> {
     app
 }
 
-/// Where the menu bar, a meeting, or a `oolha window show` sends the window.
+/// Where the menu bar, a meeting, or a `enbate7 window show` sends the window.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Destination {
     Settings,
@@ -359,7 +359,7 @@ pub(crate) enum Destination {
     RoutingRules,
 }
 
-/// Where `oolha window show` opens the window. While Meetings is off, its
+/// Where `enbate7 window show` opens the window. While Meetings is off, its
 /// pane shows the opt-in.
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn destination(pane: Option<crate::control::Pane>) -> Destination {
@@ -412,13 +412,13 @@ pub(crate) fn show(ui: &mut Ui, destination: Destination, tx: &mut Tx) {
 pub(crate) use history::unified::show_all_history;
 pub(crate) use platform::{capabilities, capability};
 
-/// `oolha onboarding reset`: replays the first run in the window now; the
+/// `enbate7 onboarding reset`: replays the first run in the window now; the
 /// window also shows why it couldn't.
 pub(crate) fn restart_onboarding(ui: &mut Ui, tx: &mut Tx) -> Result<(), String> {
     onboarding_kit::live::restart(ui, tx).inspect_err(|why| ui.error = Some(why.clone()))
 }
 
-/// The pane the window shows, by its `oolha window show` name: General is
+/// The pane the window shows, by its `enbate7 window show` name: General is
 /// still `settings` there.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn current_pane(ui: &Ui) -> &'static str {
@@ -441,8 +441,8 @@ pub(crate) fn update_check_asked(ui: &mut Ui) {
     ui.update_asked = true;
 }
 
-/// `oolha app -- --snap out.png --scene …`: a headless render of a fixture
-/// scene, or `live` for the running Oolha's `oolha status`.
+/// `enbate7 app -- --snap out.png --scene …`: a headless render of a fixture
+/// scene, or `live` for the running Enbate7's `enbate7 status`.
 #[cfg(target_os = "linux")]
 pub(crate) fn render() {
     rune::run_with(spec(), WindowCompositor::default());
@@ -466,7 +466,7 @@ pub(crate) fn fixed_window() -> rune::WindowOptions {
 
 fn spec() -> AppSpec<Ui> {
     AppSpec {
-        title: "Oolha".into(),
+        title: "Enbate7".into(),
         size: WINDOW_SIZE,
         min_size: Some(MIN_WINDOW_SIZE),
         init: Ui::fixture_base,
@@ -504,7 +504,7 @@ struct ServiceView {
     transcription: DesktopTranscriptionSnapshot,
     update_status: DesktopUpdateStatus,
     update_notes: Option<crate::desktop::host::UpdateNotes>,
-    /// Why this Oolha can't update itself, beside Download update (Windows).
+    /// Why this Enbate7 can't update itself, beside Download update (Windows).
     update_blocked: Option<&'static str>,
     /// The service is recording or saving a shortcut.
     editing: bool,
@@ -558,7 +558,7 @@ pub(crate) struct Ui {
     shortcuts: TextEdit,
     /// The panes whose Advanced fold is open.
     advanced: Vec<Pane>,
-    /// Oolha's shorter window: no Meetings, Labs, What's new, agent cards,
+    /// Enbate7's shorter window: no Meetings, Labs, What's new, agent cards,
     /// updates, or credit line.
     pared_down: bool,
     /// The Labs page shows in place of a pane.
@@ -579,7 +579,7 @@ pub(crate) struct Ui {
     translation_preview: Option<crate::translate::ResultView>,
     capture: Capture,
     vocabulary: vocabulary::VocabularyEditor,
-    /// General's Control with an agent card: each agent's oolha skill and the
+    /// General's Control with an agent card: each agent's enbate7 skill and the
     /// hex link.
     agent_card: agent_card::AgentCard,
     /// The model the service was last seen preparing, and since when.
@@ -607,7 +607,7 @@ pub(crate) struct Ui {
     found: found::FoundState,
     explainer: explainer::Explainer,
     sound_sets: sound_sets::SoundSets,
-    /// Meetings › Settings' Calls sheet and the calls Oolha has seen.
+    /// Meetings › Settings' Calls sheet and the calls Enbate7 has seen.
     calls: calls::Calls,
     /// Meetings › Computer audio's app and output lists (Labs).
     meeting_audio: meetings::audio_source::Listing,
@@ -626,7 +626,7 @@ pub(crate) struct Ui {
     hud_copied: bool,
     /// HUD Lab saved Dot scope's tuning, until the next change.
     hud_saved: bool,
-    /// Settings saves and Quit Oolha a fixture recorded.
+    /// Settings saves and Quit Enbate7 a fixture recorded.
     saved: usize,
     quit_requested: bool,
     /// The person asked for an update check (the footer or the menu bar),
@@ -739,7 +739,7 @@ impl Ui {
             find: Default::default(),
             shortcuts: Default::default(),
             advanced: Vec::new(),
-            pared_down: crate::app_paths::is_oolha(),
+            pared_down: crate::app_paths::is_enbate7(),
             labs_open: false,
             #[cfg(hex_capture)]
             capture_folds: capture::Folds::default(),
@@ -1100,7 +1100,7 @@ impl Ui {
     /// Adopts settings the host saved, unless they are the stale copy of an
     /// edit this window just made. An editor with typing not yet saved
     /// keeps it; every other editor and setting is adopted beneath, so the
-    /// draft's save never writes back what another writer (`oolha settings
+    /// draft's save never writes back what another writer (`enbate7 settings
     /// set`, a capture's saved rule) changed meanwhile.
     fn adopt(&mut self, service: AppSettings) -> bool {
         if service.source.revision != 0 && service.source.revision <= self.settings.source.revision
@@ -1210,6 +1210,7 @@ impl Ui {
         self.close_dialogs();
         self.output.prompt_copied = false;
         self.output.fix_copied = None;
+        self.output.delete_armed = None;
         self.history.clear_armed = false;
         self.history.delete_armed = None;
         history::words::leave(self);
@@ -1271,7 +1272,7 @@ fn on_key(ui: &mut Ui, event: &rune::KeyEvent, tx: &mut Tx) -> bool {
     if find_popover::open_key(ui, event, tx) || shortcuts::on_key(ui, event, tx) {
         return true;
     }
-    // Ctrl+Q quits Oolha on Linux, as Quit Oolha in the sidebar does (#808).
+    // Ctrl+Q quits Enbate7 on Linux, as Quit Enbate7 in the sidebar does (#808).
     // macOS's menu bar owns ⌘Q; Windows quits from its tray.
     #[cfg(target_os = "linux")]
     if event.key == rune::Key::Command('q') && !event.mods.shift && !event.mods.alt {
@@ -1671,7 +1672,7 @@ fn window_focused(ui: &mut Ui, focused: bool, tx: &mut Tx) {
         }
     }
     // Screen Recording is often switched on in System Settings, so the
-    // Annotate pane reads it again as soon as Oolha comes back.
+    // Annotate pane reads it again as soon as Enbate7 comes back.
     #[cfg(hex_capture)]
     if focused && matches!(ui.pane, Pane::Annotate | Pane::Capture) && ui.platform.scrawl.is_some()
     {
@@ -1685,7 +1686,7 @@ fn window_focused(ui: &mut Ui, focused: bool, tx: &mut Tx) {
 }
 
 #[cfg(test)]
-mod oolha_tests;
+mod enbate7_tests;
 #[cfg(all(test, target_os = "linux"))]
 mod tests;
 

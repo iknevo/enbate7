@@ -20,7 +20,7 @@ pub(crate) fn dictation_transcribing() -> bool {
 
 /// Waits, up to `budget`, while dictation transcribes on the engine, so a
 /// capture's words queue behind only the dictation already sent. `false` when
-/// Oolha is quitting. A capture that only records returns at once.
+/// Enbate7 is quitting. A capture that only records returns at once.
 pub(crate) fn wait_for_dictation_transcription(budget: Duration) -> bool {
     let started = Instant::now();
     while dictation_transcribing()

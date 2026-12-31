@@ -1,6 +1,6 @@
-//! The local API a one-shot command talks to: the running Oolha's, chosen once
-//! from its discovery file, or with no Oolha running an embedded
-//! `oolha service --embedded` this command starts and owns, the way the
+//! The local API a one-shot command talks to: the running Enbate7's, chosen once
+//! from its discovery file, or with no Enbate7 running an embedded
+//! `enbate7 service --embedded` this command starts and owns, the way the
 //! TypeScript SDK owns its direct child. The child never publishes itself,
 //! exits when its stdin closes, and is released on every exit: success,
 //! failure, and Ctrl-C.
@@ -31,8 +31,8 @@ struct Owned {
     stdin: Option<ChildStdin>,
 }
 
-/// The running Oolha's endpoint, or a started embedded service's when no Oolha
-/// runs. An Oolha that runs but can't be used is an error, never a reason to
+/// The running Enbate7's endpoint, or a started embedded service's when no Enbate7
+/// runs. An Enbate7 that runs but can't be used is an error, never a reason to
 /// start a second service beside it.
 pub(super) fn endpoint() -> Result<Endpoint, String> {
     match crate::local_api::discover() {
@@ -47,8 +47,8 @@ fn lock() -> std::sync::MutexGuard<'static, Option<Owned>> {
 }
 
 fn start() -> Result<Endpoint, String> {
-    let executable =
-        std::env::current_exe().map_err(|error| format!("couldn't find Oolha itself: {error}"))?;
+    let executable = std::env::current_exe()
+        .map_err(|error| format!("couldn't find Enbate7 itself: {error}"))?;
     let mut command = crate::desktop::background_process::command(executable);
     command
         .args(["service", "--embedded"])
@@ -61,20 +61,20 @@ fn start() -> Result<Endpoint, String> {
     std::os::unix::process::CommandExt::process_group(&mut command, 0);
     let mut child = command
         .spawn()
-        .map_err(|error| format!("couldn't start Oolha's transcription service: {error}"))?;
+        .map_err(|error| format!("couldn't start Enbate7's transcription service: {error}"))?;
     let pid = child.id();
     let stdout = child.stdout.take();
     let stdin = child.stdin.take();
     *lock() = Some(Owned { child, stdin });
     let line = stdout
-        .ok_or_else(|| "Oolha's transcription service has no output".to_owned())
+        .ok_or_else(|| "Enbate7's transcription service has no output".to_owned())
         .and_then(ready_line);
     let endpoint =
         line.and_then(|line| Endpoint::embedded(&line, pid).map_err(|error| format!("{error:#}")));
     if endpoint.is_err() {
         release();
     }
-    endpoint.map_err(|error| format!("Oolha's transcription service didn't start: {error}"))
+    endpoint.map_err(|error| format!("Enbate7's transcription service didn't start: {error}"))
 }
 
 /// The one line the child prints once it listens, read on a thread so a

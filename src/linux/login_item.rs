@@ -1,6 +1,6 @@
 //! Launch at login on Linux: the XDG autostart entry
-//! `~/.config/autostart/io.github.iknevo.oolha.desktop`, named for Oolha's app id, the
-//! same managed file the installer writes. Oolha only replaces or removes an entry that carries its
+//! `~/.config/autostart/io.github.iknevo.oolha.desktop`, named for Enbate7's app id, the
+//! same managed file the installer writes. Enbate7 only replaces or removes an entry that carries its
 //! `X-Oolha-Managed=true` mark; the file on disk is the only state.
 
 use std::fs;
@@ -47,10 +47,10 @@ fn refresh_in(directory: &Path, launcher: &Path) -> Result<()> {
         && program(&current).is_none_or(|program| superseded(&program, launcher))
         && launcher.is_file()
     {
-        tracing::info!(entry = %entry.display(), "pointed Launch at login at this Oolha");
+        tracing::info!(entry = %entry.display(), "pointed Launch at login at this Enbate7");
         self::entry(launcher)
     } else {
-        crate::linux::portal::with_icon(&current)
+        crate::linux::portal::with_name(&crate::linux::portal::with_icon(&current))
     };
     if refreshed == current {
         return Ok(());
@@ -100,7 +100,7 @@ pub(crate) fn program(entry: &str) -> Option<PathBuf> {
     }
 }
 
-/// Whether the desktop starts Oolha at login: its autostart entry, or a user
+/// Whether the desktop starts Enbate7 at login: its autostart entry, or a user
 /// target that wants `oolha.service`, as the Home Manager module's `autostart`
 /// or `systemctl --user enable oolha.service` sets up (#1164).
 pub fn is_enabled() -> Result<bool> {
@@ -115,22 +115,22 @@ pub fn is_enabled() -> Result<bool> {
     }
 }
 
-/// Writes or removes Oolha's autostart entry: through the desktop's Background
-/// portal where it has one (#812), else Oolha's own managed file.
+/// Writes or removes Enbate7's autostart entry: through the desktop's Background
+/// portal where it has one (#812), else Enbate7's own managed file.
 pub fn set_enabled(enabled: bool) -> Result<()> {
     let mut changed = CHANGES
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     *changed = true;
-    // systemd starts Oolha at login; that unit is the user's (or Home
+    // systemd starts Enbate7 at login; that unit is the user's (or Home
     // Manager's) to enable, and an autostart entry beside it would only
-    // start Oolha twice.
+    // start Enbate7 twice.
     if service_enabled() {
         if enabled {
             return Ok(());
         }
         bail!(
-            "Oolha starts at login through its systemd user service (oolha.service); \
+            "Enbate7 starts at login through its systemd user service (oolha.service); \
              turn it off where it was enabled, such as programs.hex.autostart in \
              Home Manager or `systemctl --user disable oolha.service`"
         );
@@ -141,7 +141,7 @@ pub fn set_enabled(enabled: bool) -> Result<()> {
         && !ours(entry)
     {
         bail!(
-            "{} is not Oolha's; edit or remove it yourself",
+            "{} is not Enbate7's; edit or remove it yourself",
             path.display()
         );
     }
@@ -163,9 +163,9 @@ pub fn set_enabled(enabled: bool) -> Result<()> {
     }
 }
 
-/// Tells the desktop's Background portal, once at startup, that Oolha runs in
+/// Tells the desktop's Background portal, once at startup, that Enbate7 runs in
 /// the background, keeping Launch at login as it is. Asked only while the
-/// autostart entry is absent or Oolha's: any request rewrites or removes it.
+/// autostart entry is absent or Enbate7's: any request rewrites or removes it.
 pub fn announce_background() {
     let changed = CHANGES
         .lock()
@@ -214,7 +214,7 @@ fn service_enabled_in(units: &Path) -> bool {
 static CHANGES: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
 
 /// The autostart entry's contents; a symlink or anything but a regular file
-/// reads as empty, which is never Oolha's, so Oolha leaves it alone.
+/// reads as empty, which is never Enbate7's, so Enbate7 leaves it alone.
 fn read(path: &Path) -> Result<Option<String>> {
     match fs::symlink_metadata(path) {
         Ok(metadata) if !metadata.file_type().is_file() => return Ok(Some(String::new())),
@@ -231,8 +231,8 @@ fn read(path: &Path) -> Result<Option<String>> {
     }
 }
 
-/// Oolha's own entry: its managed mark, or the Background portal's, which
-/// writes the entry under Oolha's app id when Oolha asks (#812).
+/// Enbate7's own entry: its managed mark, or the Background portal's, which
+/// writes the entry under Enbate7's app id when Enbate7 asks (#812).
 fn ours(entry: &str) -> bool {
     entry.lines().map(str::trim).any(|line| {
         line == MANAGED_MARK || line == format!("X-XDP-Autostart={}", crate::linux::portal::APP_ID)
@@ -242,7 +242,7 @@ fn ours(entry: &str) -> bool {
 /// The executable the entry starts: a managed install's `current/hex`,
 /// which outlives the version directory this process runs from.
 pub(crate) fn launcher() -> Result<PathBuf> {
-    let executable = std::env::current_exe().wrap_err("could not locate the Oolha executable")?;
+    let executable = std::env::current_exe().wrap_err("could not locate the Enbate7 executable")?;
     // Linux names a running binary that was removed or replaced "… (deleted)".
     let executable = match executable
         .to_str()
@@ -266,7 +266,7 @@ pub(crate) fn launcher() -> Result<PathBuf> {
 /// A version manager's shim for `executable` (mise, asdf: `<root>/shims/hex`
 /// beside `<root>/installs/…/hex`), which outlives the version it runs: only
 /// one inside the home directory, the user's own and writable by no one else,
-/// that runs Oolha from the home directory (a shim whose tool has no version set
+/// that runs Enbate7 from the home directory (a shim whose tool has no version set
 /// there fails).
 fn shim(executable: &Path) -> Option<PathBuf> {
     let home = dirs::home_dir()?;
@@ -320,7 +320,7 @@ fn trusted(shim: &Path) -> bool {
         })
 }
 
-/// Whether `shim --help`, run from `home`, says it's Oolha (other tools are
+/// Whether `shim --help`, run from `home`, says it's Enbate7 (other tools are
 /// called `hex` too).
 fn runs_hex(shim: &Path, home: &Path) -> bool {
     use std::process::{Command, Stdio};
@@ -377,7 +377,7 @@ fn entry(executable: &Path) -> String {
     format!(
         "[Desktop Entry]\n\
          Type=Application\n\
-         Name=Oolha\n\
+         Name=Enbate7\n\
          Comment=Local voice dictation\n\
          Exec={} start\n\
          Icon={}\n\
@@ -467,15 +467,13 @@ mod tests {
         let entry = directory.join("io.github.iknevo.oolha.desktop");
         fs::write(
             &entry,
-            "[Desktop Entry]\nIcon=audio-input-microphone\nX-Oolha-Managed=true\n",
+            "[Desktop Entry]\nIcon=audio-input-microphone\nX-Oolha-Managed=true\nName=Oolha\n",
         )
         .unwrap();
         refresh_in(&directory, Path::new("/bin/sh")).unwrap();
-        assert!(
-            fs::read_to_string(&entry)
-                .unwrap()
-                .contains("\nIcon=io.github.iknevo.oolha\n")
-        );
+        let refreshed = fs::read_to_string(&entry).unwrap();
+        assert!(refreshed.contains("\nIcon=io.github.iknevo.oolha\n"));
+        assert!(refreshed.contains("\nName=Enbate7\n"));
         fs::remove_dir_all(directory).unwrap();
     }
 

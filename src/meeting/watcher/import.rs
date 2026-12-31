@@ -40,7 +40,7 @@ pub(super) fn start_import(
         });
         return;
     }
-    // `oolha meetings import` claimed before sending; the pane's button
+    // `enbate7 meetings import` claimed before sending; the pane's button
     // claims here, so neither starts beside the other.
     let claim = match request.claim.take() {
         Some(claim) => claim,

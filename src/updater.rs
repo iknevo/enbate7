@@ -1,7 +1,7 @@
-//! The in-app updater. Oolha looks for its own releases ([`oolha`]) 10 seconds
+//! The in-app updater. Enbate7 looks for its own releases ([`enbate7`]) 10 seconds
 //! after launch, then daily or on "Check for updates".
 //!
-//! The rest is shared with the app Oolha was forked from, a client of the
+//! The rest is shared with the app Enbate7 was forked from, a client of the
 //! Anomaly release service, whose checks only the unit tests still use. There,
 //! one worker polls the channel's manifest hourly, decides with the
 //! protocol's client rules, and for a direct install downloads the target,
@@ -10,18 +10,18 @@
 //! release replaces it, and Restart to update checks once more before it
 //! switches over. Versions are display text and never compared: whenever the
 //! channel's current release is not the running build (its target SHA-256,
-//! else its exact version), Oolha takes it, and switching channels does so
+//! else its exact version), Enbate7 takes it, and switching channels does so
 //! after the user confirms. Package-managed installs only learn the command to run;
 //! source builds, test builds, and installs whose administrator set
 //! `DisableUpdates` never check. Manifests are not signed: HTTPS, the
 //! manifest's SHA-256, and (macOS, Windows) the code signature are the
 //! integrity checks.
 
+mod enbate7;
 #[cfg(any(not(target_os = "macos"), test))]
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 mod install;
 pub(crate) mod notes;
-mod oolha;
 #[cfg_attr(target_os = "linux", path = "updater/linux.rs")]
 #[cfg_attr(target_os = "macos", path = "updater/macos.rs")]
 #[cfg_attr(target_os = "windows", path = "updater/windows.rs")]
@@ -47,7 +47,7 @@ use protocol::{Decision, Install};
 
 use platform::Staged;
 #[cfg(target_os = "macos")]
-pub use platform::finish_on_launch;
+pub use platform::{finish_on_launch, take_new_name};
 #[cfg(target_os = "macos")]
 pub(crate) use presentation::menu_title;
 #[cfg_attr(target_os = "macos", allow(unused_imports))]
@@ -74,14 +74,14 @@ const RESTART_MANIFEST_TIMEOUT: Duration = Duration::from_secs(15);
 /// How this install receives updates, which decides what the updater does.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Method {
-    /// Our installer's receipt (or, on macOS, a writable `Oolha.app`): Oolha
+    /// Our installer's receipt (or, on macOS, a writable `Enbate7.app`): Enbate7
     /// downloads and stages updates itself on this channel.
     Direct { channel: String },
-    /// A direct install Oolha cannot replace (macOS: a read-only or translocated
+    /// A direct install Enbate7 cannot replace (macOS: a read-only or translocated
     /// location); updates link to the download.
     DownloadOnly,
     /// A package manager (`aur`, `deb-x64`, `rpm-arm64`, `nix`, `brew`, …) updates
-    /// it; Oolha shows its command once it serves a newer version.
+    /// it; Enbate7 shows its command once it serves a newer version.
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     Package(&'static str),
     /// Built from a checkout, which updates it.
@@ -245,7 +245,7 @@ impl Core {
             {
                 DesktopUpdateStatus::ReadyToRestart
             }
-            // A package manager updates Oolha: its own checks only look for
+            // A package manager updates Enbate7: its own checks only look for
             // the manager's command, so they show nothing of their own.
             Phase::Checking { .. } | Phase::Idle | Phase::Error if packaged => {
                 DesktopUpdateStatus::PackageManager
@@ -396,7 +396,7 @@ impl Core {
     }
 
     /// Switches to the newest staged update once Restart to update's final
-    /// check has run, whatever its result. True when Oolha now quits. A meeting
+    /// check has run, whatever its result. True when Enbate7 now quits. A meeting
     /// that started recording since the click keeps the update staged and the
     /// restart waiting, and a quit that began during the check never swaps: the
     /// drain installs the update itself.
@@ -473,7 +473,7 @@ struct Shared {
     worker_running: AtomicBool,
     worker_done: Mutex<bool>,
     worker_done_signal: Condvar,
-    /// A package manager installed Oolha, so "up to date" is its to say.
+    /// A package manager installed Enbate7, so "up to date" is its to say.
     packaged: bool,
     /// Why this install can't update itself (Windows), shown with Download
     /// update.
@@ -524,8 +524,8 @@ pub struct Updater {
 impl Updater {
     pub fn start() -> Self {
         let method = platform::method();
-        // A debug build is somebody working on Oolha.
-        let checkout = crate::app_paths::is_oolha() && cfg!(debug_assertions);
+        // A debug build is somebody working on Enbate7.
+        let checkout = crate::app_paths::is_enbate7() && cfg!(debug_assertions);
         let disabled = if updates_off_by_env() {
             Some(DesktopUpdateStatus::Unavailable)
         } else if crate::app_paths::is_local_build() {
@@ -534,7 +534,7 @@ impl Updater {
             Some(DesktopUpdateStatus::Managed)
         // An `HEX_X86_BASELINE=ivybridge` source build targets an older processor
         // than every published artifact, so it never takes one: installing it
-        // would leave an Oolha that can't start. A source build never checks,
+        // would leave an Enbate7 that can't start. A source build never checks,
         // downloads, or installs, and its footer says so.
         } else if method == Method::Source || checkout || cfg!(hex_x86_ivybridge) {
             Some(DesktopUpdateStatus::SourceBuild)
@@ -645,9 +645,9 @@ impl Updater {
             lock(&self.shared.core).phase,
             Phase::Available(Available::Download { .. })
         )
-        // Oolha's link goes to its install command, which needs no excuse.
+        // Enbate7's link goes to its install command, which needs no excuse.
         .then_some(self.shared.blocked)
-        .filter(|_| !crate::app_paths::is_oolha())
+        .filter(|_| !crate::app_paths::is_enbate7())
         .flatten()
     }
 
@@ -662,7 +662,7 @@ impl Updater {
 
     /// Carries out an update control: check now, open the download, or
     /// restart into the staged update. A restart finishes on the worker;
-    /// [`Self::take_restart`] says when Oolha must quit.
+    /// [`Self::take_restart`] says when Enbate7 must quit.
     pub fn act(&self, action: &DesktopAction) -> Result<()> {
         match action {
             DesktopAction::CheckForUpdates => self.check_now(),
@@ -688,7 +688,7 @@ impl Updater {
     }
 
     /// The outcome of Restart to update, once: `Ok` when the update starts
-    /// as soon as Oolha quits, which the caller must now do.
+    /// as soon as Enbate7 quits, which the caller must now do.
     pub fn take_restart(&self) -> Option<Result<()>> {
         lock(&self.shared.core).take_restart()
     }
@@ -715,7 +715,7 @@ impl Updater {
             _ => return,
         };
         if let Err(error) = crate::desktop::opencode_catalog::open_url(&url) {
-            tracing::warn!(%error, "could not open the Oolha download");
+            tracing::warn!(%error, "could not open the Enbate7 download");
         }
     }
 
@@ -728,7 +728,7 @@ impl Updater {
 }
 
 /// `HEX_DISABLE_UPDATES=1` turns this launch's updater off, as a test build
-/// has it: no checks, no network, nothing offered. For copies of Oolha that
+/// has it: no checks, no network, nothing offered. For copies of Enbate7 that
 /// must stay quiet, such as benchmarks (docs/perf.md).
 fn updates_off_by_env() -> bool {
     std::env::var_os("HEX_DISABLE_UPDATES").is_some_and(|value| value == "1")
@@ -777,10 +777,10 @@ fn wait(shared: &Shared, delay: Duration) -> bool {
 }
 
 /// How often a channel is checked: Dev every few minutes, others hourly,
-/// Oolha's releases daily.
+/// Enbate7's releases daily.
 fn check_interval(channel: &str) -> Duration {
-    if crate::app_paths::is_oolha() {
-        oolha::CHECK_INTERVAL
+    if crate::app_paths::is_enbate7() {
+        enbate7::CHECK_INTERVAL
     } else if channel == "dev" {
         DEV_CHECK_INTERVAL
     } else {
@@ -795,7 +795,7 @@ fn run(shared: &Shared, method: &Method) {
         return;
     }
     #[cfg(not(target_os = "macos"))]
-    if crate::app_paths::is_oolha() {
+    if crate::app_paths::is_enbate7() {
         install::finish();
     }
     loop {
@@ -872,10 +872,10 @@ fn check(
     } else {
         MANIFEST_TIMEOUT
     };
-    if crate::app_paths::is_oolha() {
-        return oolha::check(shared, method, cache, &updates, staged, timeout);
+    if crate::app_paths::is_enbate7() {
+        return enbate7::check(shared, method, cache, &updates, staged, timeout);
     }
-    // Read each check, so a change from the window or `oolha settings` applies
+    // Read each check, so a change from the window or `enbate7 settings` applies
     // at the next one.
     let setting = AppSettings::saved_update_channel();
     let home = home_channel(method, BUILD_CHANNEL, crate::VERSION);
@@ -993,7 +993,7 @@ fn check(
             .and_then(|console| platform::stage(&file, console.as_deref(), &version));
             #[cfg(not(target_os = "windows"))]
             let staged = platform::stage(&file, &version);
-            let staged = staged.wrap_err_with(|| format!("could not stage Oolha {version}"))?;
+            let staged = staged.wrap_err_with(|| format!("could not stage Enbate7 {version}"))?;
             if let Some(next) = adopt(shared, staged, target.sha256, &version) {
                 return Ok(next);
             }
@@ -1602,7 +1602,7 @@ mod tests {
             core.restart = Restart::Requested;
             assert!(
                 core.finish_restart(Phase::Staged, None, false),
-                "the quit already installed the update; Oolha still quits"
+                "the quit already installed the update; Enbate7 still quits"
             );
             assert!(matches!(core.restart, Restart::Done(Ok(()))));
             assert!(matches!(core.phase, Phase::Applied));
@@ -1710,7 +1710,7 @@ mod tests {
 
     #[test]
     fn a_release_that_finishes_staging_after_a_quit_installed_one_is_discarded() {
-        // Oolha is still running: the release becomes the staged update.
+        // Enbate7 is still running: the release becomes the staged update.
         for phase in [
             Phase::Staged,
             Phase::Checking {

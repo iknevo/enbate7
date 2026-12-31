@@ -78,7 +78,7 @@ const PACKAGES: [(&str, &[&str], &str); 3] = [
 const SOURCE_MARKER: &str = "source-build";
 
 /// The activated executable, behind the switched `current` link.
-/// (Oolha's own: the folder `install.rs` unpacked the update into.)
+/// (Enbate7's own: the folder `install.rs` unpacked the update into.)
 #[derive(Clone, Debug)]
 pub struct Staged(pub(super) PathBuf);
 
@@ -95,7 +95,7 @@ pub fn blocked() -> Option<&'static str> {
 }
 
 pub fn method() -> Method {
-    if crate::app_paths::is_oolha() {
+    if crate::app_paths::is_enbate7() {
         return super::install::method();
     }
     // geteuid has no preconditions and does not mutate process state.
@@ -185,11 +185,11 @@ pub fn stage(file: &Path, version: &str) -> Result<Staged> {
 }
 
 pub fn restart_into(staged: &Staged) -> Result<()> {
-    if crate::app_paths::is_oolha() {
+    if crate::app_paths::is_enbate7() {
         return super::install::restart_into(&staged.0);
     }
     if !staged.0.is_file() {
-        bail!("the prepared Oolha update is no longer installed");
+        bail!("the prepared Enbate7 update is no longer installed");
     }
     crate::linux::service::schedule_restart()
 }
@@ -250,7 +250,7 @@ fn activate(support: &Path, version: &str, staging: &Path) -> Result<PathBuf> {
             && name.to_str().is_some_and(is_version_name)
             && let Err(error) = fs::remove_dir_all(entry.path())
         {
-            tracing::warn!(%error, path = %entry.path().display(), "could not prune an old Oolha version");
+            tracing::warn!(%error, path = %entry.path().display(), "could not prune an old Enbate7 version");
         }
     }
     Ok(current.join("hex"))

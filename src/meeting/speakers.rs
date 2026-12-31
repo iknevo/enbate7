@@ -34,8 +34,8 @@ use super::{MeetingManifest, MeetingSource, TranscriptEntry};
 // Naming speakers from what a call app shows, or clustering voices on audio.
 //
 // The reader and what it reads through are macOS and Windows only: they
-// take the snapshot Oolha's Accessibility client (macOS) or UI Automation
-// reader (Windows) makes, and Linux Oolha has no such client yet. The rules
+// take the snapshot Enbate7's Accessibility client (macOS) or UI Automation
+// reader (Windows) makes, and Linux Enbate7 has no such client yet. The rules
 // that name or diarize a transcript from saved evidence and audio are every
 // OS's.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -93,13 +93,13 @@ impl SpeakerId {
     }
 
     /// Reads an id as it is saved: `s` and a number, written the one way
-    /// Oolha writes it.
+    /// Enbate7 writes it.
     pub(super) fn parse(saved: &str) -> Option<Self> {
         let id = Self::numbered(saved.strip_prefix('s')?.parse().ok()?)?;
         (id.to_string() == saved).then_some(id)
     }
 
-    /// A saved line's `speaker`. Anything that is not an id Oolha could have
+    /// A saved line's `speaker`. Anything that is not an id Enbate7 could have
     /// minted reads as no speaker, so the line is called by its track and
     /// the transcript still opens.
     pub(super) fn saved<'de, D: Deserializer<'de>>(saved: D) -> Result<Option<Self>, D::Error> {
@@ -182,7 +182,7 @@ impl fmt::Debug for VoiceCluster {
 
 /// A speaker's display name, cleaned: one line, single spaces, nothing
 /// invisible, no [`MARKUP`], at most [`NAME_CHARS`] characters, and never
-/// one of Oolha's own labels (`You`, `Them`, `Speaker`, `Notes`, or
+/// one of Enbate7's own labels (`You`, `Them`, `Speaker`, `Notes`, or
 /// `Speaker <digits>`), so that nobody on a call can make their words read
 /// as `You` or impersonate an anonymous voice cluster. Holding one is the
 /// proof; nothing downstream checks again.

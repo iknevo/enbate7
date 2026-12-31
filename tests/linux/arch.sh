@@ -20,7 +20,7 @@ ls -l /dev/dri || true
 SEATD_VTBOUND=0 seatd -u tester > /results/seatd.log 2>&1 &
 sleep 1
 status=0
-su tester -c "cd ~ && GITHUB_ACTIONS=true OOLHA_DOWNLOADS='${OOLHA_DOWNLOADS:-}' XDG_RUNTIME_DIR=/run/user/1000 dbus-run-session bash /repo/tests/linux/hyprland.sh /results" || status=$?
+su tester -c "cd ~ && GITHUB_ACTIONS=true ENBATE7_DOWNLOADS='${ENBATE7_DOWNLOADS:-}' XDG_RUNTIME_DIR=/run/user/1000 dbus-run-session bash /repo/tests/linux/hyprland.sh /results" || status=$?
 # The machine's own user uploads these.
 chmod -R a+rX /results
 exit $status

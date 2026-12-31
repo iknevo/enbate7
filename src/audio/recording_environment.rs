@@ -27,7 +27,7 @@ mod ducking;
 /// Mute's control: macOS's virtual main volume, which it keeps balanced.
 const VIRTUAL_MAIN_VOLUME: [u8; 4] = *b"vmvc";
 
-/// A media player Oolha may pause while recording and resume afterwards.
+/// A media player Enbate7 may pause while recording and resume afterwards.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 enum MediaPlayer {
     Music,
@@ -145,7 +145,7 @@ pub fn wait_until_restored(deadline: Duration) -> bool {
             return true;
         }
         if started.elapsed() >= deadline {
-            tracing::warn!("Oolha quit before restoring output or media after recording");
+            tracing::warn!("Enbate7 quit before restoring output or media after recording");
             return false;
         }
         thread::sleep(Duration::from_millis(10));

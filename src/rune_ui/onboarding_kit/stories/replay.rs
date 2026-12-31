@@ -16,7 +16,7 @@ const ON: bool = cfg!(hex_dev_onboarding);
 /// How fast the download shows, at most.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum Speed {
-    /// As fast as Oolha downloads it.
+    /// As fast as Enbate7 downloads it.
     #[default]
     Real,
     Mbps100,
@@ -60,7 +60,7 @@ pub(crate) struct Replay {
 }
 
 impl Replay {
-    /// Holds Oolha's real `download` to the chosen speed, and logs how long
+    /// Holds Enbate7's real `download` to the chosen speed, and logs how long
     /// it showed for once it finishes. A model already in place shows
     /// nothing.
     pub(crate) fn show(&mut self, download: &mut Download, now: f64) {
@@ -128,14 +128,14 @@ impl Onboard {
         self.replay.speed = self.replay.speed.next();
     }
 
-    /// `"Without Oolha"` from the top: the conversation opens as it would
-    /// after `"Setting up Oolha"`.
+    /// `"Without Enbate7"` from the top: the conversation opens as it would
+    /// after `"Setting up Enbate7"`.
     fn opener(&mut self) {
         self.jump_to_demo();
         self.auto_due_at = Some(self.now);
     }
 
-    /// `"With Oolha"` from the top, `"Without Oolha"` just behind it.
+    /// `"With Enbate7"` from the top, `"Without Enbate7"` just behind it.
     fn with_hex(&mut self) {
         self.jump_to_demo();
         let now = self.now;

@@ -118,7 +118,7 @@ fn tr_both(english: &'static str) -> Words {
     }
 }
 
-/// Oolha's own text, which has no translations yet.
+/// Enbate7's own text, which has no translations yet.
 fn english_only(english: &'static str) -> Words {
     Words {
         shown: english,
@@ -343,7 +343,7 @@ fn focus_key(key: &'static str) -> &'static str {
 /// Why a result didn't open, while typing elsewhere waits to be saved.
 fn blocked_note(p: Paint) -> El {
     text(tr(
-        "Oolha is still saving what you typed. Try again in a moment.",
+        "Enbate7 is still saving what you typed. Try again in a moment.",
     ))
     .key("find-blocked")
     .font(p.k.ty.small)

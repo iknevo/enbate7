@@ -502,7 +502,7 @@ impl ClipBufferSession {
         })
     }
 
-    /// Updates Oolha's excluded overlay windows in place without resetting the
+    /// Updates Enbate7's excluded overlay windows in place without resetting the
     /// 15 s rolling clip buffer.
     pub fn update_exclusions(
         &self,

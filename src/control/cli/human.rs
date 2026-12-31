@@ -33,7 +33,7 @@ pub(crate) fn print(reply: ControlReply, output: Output) -> u8 {
         ControlReply::ScrawlCaptureDetail(detail) => print!("{}", human_capture_detail(&detail)),
         ControlReply::ScrawlCaptureRoute { explanation } => print!("{explanation}"),
         ControlReply::Transcript { text } => println!("{text}"),
-        ControlReply::Error { message, .. } => eprintln!("oolha: {message}"),
+        ControlReply::Error { message, .. } => eprintln!("enbate7: {message}"),
     }
     code
 }
@@ -97,7 +97,7 @@ pub(super) fn human_captures(captures: &[crate::control::ScrawlCaptureSummary]) 
         .collect()
 }
 
-/// `1792933491953.scrawl  2026-10-26 14:02  0:04  window · Brave  12 words  → Oolha`
+/// `1792933491953.scrawl  2026-10-26 14:02  0:04  window · Brave  12 words  → Enbate7`
 pub(super) fn capture_line(capture: &crate::control::ScrawlCaptureSummary) -> String {
     let seconds = capture.duration_ms / 1_000;
     let mut line = format!(
@@ -163,7 +163,7 @@ pub(super) fn human_capture_detail(detail: &crate::control::ScrawlCaptureDetail)
     out
 }
 
-/// `2026-10-26 14:02` in local time where Oolha knows it.
+/// `2026-10-26 14:02` in local time where Enbate7 knows it.
 pub(super) fn local_minute(ms: u64) -> String {
     let iso = crate::meeting::query::iso_local(ms);
     iso.get(..16)
@@ -256,7 +256,7 @@ pub(super) fn human_models(models: &[ModelInfo]) -> String {
 
 pub(super) fn human_vocabulary(entries: &[VocabularyEntry]) -> String {
     if entries.is_empty() {
-        return "The vocabulary is empty; `oolha vocabulary add <term>` adds one\n".into();
+        return "The vocabulary is empty; `enbate7 vocabulary add <term>` adds one\n".into();
     }
     entries
         .iter()
@@ -393,7 +393,7 @@ pub(super) fn human_status(report: &StatusReport) -> String {
         }
         None => String::new(),
     };
-    // Where the model runs, when the running Oolha reports it: on the CPU the
+    // Where the model runs, when the running Enbate7 reports it: on the CPU the
     // line names only the backend, and macOS does not report one.
     let speech = report
         .model
@@ -424,7 +424,7 @@ pub(super) fn human_status(report: &StatusReport) -> String {
         _ => "closed".into(),
     };
     format!(
-        "Oolha {} (pid {}{memory})\n\
+        "Enbate7 {} (pid {}{memory})\n\
          Listener     {}\n\
          Capture      {capture}{pending}\n\
          Meeting      {meeting}\n\
@@ -492,7 +492,7 @@ fn backend_name(kind: &str) -> String {
 /// CPU for its K-quant weights (#3590).
 fn labs_off_reason(import: bool, needs_cpu: bool) -> &'static str {
     if import && needs_cpu {
-        "it runs only with the speech engine on the CPU (oolha settings set transcription_device cpu)"
+        "it runs only with the speech engine on the CPU (enbate7 settings set transcription_device cpu)"
     } else {
         "its Labs toggle is off"
     }

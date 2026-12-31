@@ -202,7 +202,7 @@ pub(in crate::rune_ui) fn folder_controls(
 }
 
 /// The saves-folder chooser, one at a time, starting where shots go now (or
-/// its parent folder before the default `Pictures/Oolha` folder has been made).
+/// its parent folder before the default `Pictures/Enbate7` folder has been made).
 fn choose_folder(ui: &mut Ui, still: bool) {
     if !ui.live() || folder_state(ui).pending.is_some() {
         return;
@@ -321,9 +321,9 @@ mod tests {
         ui.settings.screenshots.record_hotkey = None;
         ui.settings.screenshots.folder = Some(
             if caps.os == Os::Windows {
-                r"C:\Videos\Oolha"
+                r"C:\Videos\Enbate7"
             } else {
-                "/home/demo/Videos/Oolha"
+                "/home/demo/Videos/Enbate7"
             }
             .into(),
         );

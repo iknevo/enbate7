@@ -160,7 +160,7 @@ fn basics_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
         }
     } else if crate::labs::Feature::ModelSwitchShortcut.on(&ui.settings) {
         // The desktop binds the key (Desktop shortcuts lists its command),
-        // but the other model is still Oolha's to choose (#4606).
+        // but the other model is still Enbate7's to choose (#4606).
         rows.extend(model_switch::rows(ui, p, layer));
     }
     rows.push(language_row(ui, p, layer).into());
@@ -190,7 +190,7 @@ fn basics_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
         (Some(_), Some(label)) if !remote_enabled => {
             (Some((label.to_string(), p.muted())), picker_button)
         }
-        // Oolha can't listen without the selected model: say so, with the
+        // Enbate7 can't listen without the selected model: say so, with the
         // download's progress, or Download and Add model file… when none
         // runs, as after Continue without a model (#894).
         (Some(progress), _) if !remote_enabled => {
@@ -199,7 +199,7 @@ fn basics_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
                 super::model_import::download_failure(ui),
             ) {
                 (Some(_), _) => (
-                    tr("Oolha can't listen until the speech model has downloaded").to_string(),
+                    tr("Enbate7 can't listen until the speech model has downloaded").to_string(),
                     p.muted(),
                 ),
                 (None, Some(error)) => {
@@ -263,13 +263,13 @@ fn basics_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
 }
 
 /// The selected speech model's download, while it is not installed, so
-/// Oolha can't listen yet. Fixtures that name no installed models say nothing,
+/// Enbate7 can't listen yet. Fixtures that name no installed models say nothing,
 /// so their rows never depend on this machine's models.
 pub(super) fn missing_model(ui: &Ui) -> Option<crate::desktop::onboarding::ModelProgress> {
     if !ui.live() && ui.picker.installed.is_none() {
         return None;
     }
-    // A saved import that is missing or changed: Oolha listens with a
+    // A saved import that is missing or changed: Enbate7 listens with a
     // downloaded model in its place, and the row's notice says how to fix it.
     if ui.settings.transcription.model.is_labs_gated()
         && super::model_import::selection_notice(ui).is_some()
@@ -296,7 +296,7 @@ fn configure_shortcuts_row(ui: &Ui, p: Paint) -> Option<El> {
                 "configure-shortcuts",
                 &KEYBOARD,
                 tr("Desktop shortcuts"),
-                Some(tr("Change the keys your desktop gave Oolha")),
+                Some(tr("Change the keys your desktop gave Enbate7")),
                 row_button(
                     p,
                     "configure-shortcuts-control",
@@ -343,7 +343,7 @@ fn microphone_release_row(ui: &Ui, p: Paint) -> CardRow {
 }
 
 /// Labs › Also pause the browser's permission, under Pause media on macOS:
-/// Oolha hears the browser through System Audio Recording, asked for here,
+/// Enbate7 hears the browser through System Audio Recording, asked for here,
 /// never while you dictate.
 fn pause_browser_rows(ui: &Ui, p: Paint) -> Vec<El> {
     let on = ui.settings.pause_browser_media;
@@ -361,7 +361,7 @@ fn pause_browser_rows(ui: &Ui, p: Paint) -> Vec<El> {
             "pause-browser-audio",
             &SPEAKER,
             tr("Screen & System Audio Recording"),
-            Some(tr("Lets Oolha hear whether a tab is playing")),
+            Some(tr("Lets Enbate7 hear whether a tab is playing")),
             permission_control(
                 p,
                 "pause-browser-allow",
@@ -437,7 +437,7 @@ fn microphone_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
     let mac = ui.platform.caps.os == super::platform::Os::Macos;
     let lid_note = |built_in: &str| match default_name {
         Some(name) => tr_named(
-            "{built_in} is off while the lid is closed, so Oolha listens to {input}",
+            "{built_in} is off while the lid is closed, so Enbate7 listens to {input}",
             &[("built_in", built_in), ("input", name)],
         ),
         None => tr_fill("{} is off while the lid is closed", built_in),
@@ -446,7 +446,7 @@ fn microphone_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
         // Linux records through ALSA's default device, which here goes to a
         // sound card directly, so no listed microphone is reached (#3970).
         _ if devices.default_bypasses_sound_server => Some(
-            tr("Oolha is recording from another sound card, not this microphone. Install pipewire-alsa, then restart Oolha.")
+            tr("Enbate7 is recording from another sound card, not this microphone. Install pipewire-alsa, then restart Enbate7.")
                 .to_owned(),
         ),
         Some(_) if saved_off.is_some() => saved_off.map(lid_note),
@@ -459,7 +459,7 @@ fn microphone_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
         }),
         None if devices.default_is_hex_microphone => default_name.map(|name| {
             tr_fill(
-                "Hex Microphone is the system default, so Oolha listens to {}",
+                "Hex Microphone is the system default, so Enbate7 listens to {}",
                 name,
             )
         }),
@@ -470,7 +470,7 @@ fn microphone_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
             .zip(default_name)
             .map(|(bluetooth, input)| {
                 tr_named(
-                    "{bluetooth} is Bluetooth, so Oolha listens to {input}",
+                    "{bluetooth} is Bluetooth, so Enbate7 listens to {input}",
                     &[("bluetooth", bluetooth), ("input", input)],
                 )
             }),
@@ -571,7 +571,7 @@ fn shown_level(level: f32) -> f32 {
     f32::from(level_step(level)) / LEVEL_STEPS
 }
 const MIC_LEVEL: f32 = 14.0;
-/// Three short bars, as tall as Oolha hears it.
+/// Three short bars, as tall as Enbate7 hears it.
 fn mic_bars(p: Paint, level: f32, tint: Color) -> El {
     const WEIGHTS: [f32; 3] = [0.6, 1.0, 0.75];
     let mut bars = row()
@@ -594,7 +594,7 @@ fn mic_bars(p: Paint, level: f32, tint: Color) -> El {
 
 const LEVEL_FRAME: Duration = Duration::from_millis(33);
 
-/// What the microphone row's level shows: the audio Oolha receives from the
+/// What the microphone row's level shows: the audio Enbate7 receives from the
 /// microphone in use, or nothing while none arrives (released while idle,
 /// failed, or not allowed), as flat, dimmed bars.
 pub(super) struct MicLevel {
@@ -748,7 +748,7 @@ fn launch_at_login_rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
         &POWER,
         v2_copy(
             rows_v2(ui),
-            tr("Open Oolha at login"),
+            tr("Open Enbate7 at login"),
             tr("Launch at login"),
         ),
         None,
@@ -778,8 +778,8 @@ fn dictation(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
     let vocabulary_note = super::vocabulary::unused_note(ui);
     let vocabulary_note = vocabulary_note
         .as_deref()
-        .or(v2.then(|| tr("Names and terms Oolha should spell your way")));
-    // Oolha keeps saved words in History, beside the dictations they fix.
+        .or(v2.then(|| tr("Names and terms Enbate7 should spell your way")));
+    // Enbate7 keeps saved words in History, beside the dictations they fix.
     if !ui.history.words {
         rows.push(
             icon_row(
@@ -831,7 +831,7 @@ fn dictation(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
                 v2_copy(
                     v2,
                     tr("Spells names from the window you're dictating into. Never saved"),
-                    tr("Names in the window you're dictating into help Oolha spell them. Never saved"),
+                    tr("Names in the window you're dictating into help Enbate7 spell them. Never saved"),
                 ),
                 settings.screen_vocabulary,
                 |ui: &mut Ui| {
@@ -851,8 +851,8 @@ fn dictation(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
                 v2_copy(v2, tr("Learn from your fixes"), tr("Learn from corrections")),
                 v2_copy(
                     v2,
-                    tr("When you correct a pasted word, Oolha adds it to Vocabulary"),
-                    tr("When you fix a name in text Oolha just pasted, Oolha adds the corrected spelling to Vocabulary"),
+                    tr("When you correct a pasted word, Enbate7 adds it to Vocabulary"),
+                    tr("When you fix a name in text Enbate7 just pasted, Enbate7 adds the corrected spelling to Vocabulary"),
                 ),
                 settings.learn_from_corrections,
                 |ui: &mut Ui| {
@@ -1024,7 +1024,7 @@ fn pasting(ui: &Ui, p: Paint) -> Vec<CardRow> {
     }
     if clipboard_note_shown(ui) {
         let copy = tr(
-            "This desktop doesn't let Oolha put your clipboard back after a paste. Turn on Labs › Restore clipboard on GNOME to try it.",
+            "This desktop doesn't let Enbate7 put your clipboard back after a paste. Turn on Labs › Restore clipboard on GNOME to try it.",
         );
         rows.push(note("clipboard-restore-note", copy, p.muted()).into());
     }
@@ -1050,7 +1050,7 @@ pub(super) fn application(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow
                 p,
                 "enable-on-launch",
                 &PLAY,
-                tr("Start listening when Oolha opens"),
+                tr("Start listening when Enbate7 opens"),
                 None,
                 settings.enable_on_launch,
                 |ui: &mut Ui| {
@@ -1068,7 +1068,7 @@ pub(super) fn application(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow
                 "dock-icon",
                 &DOCK,
                 v2_copy(v2, tr("Show in Dock"), tr("Show Dock icon")),
-                v2.then(|| tr("Oolha always stays in the menu bar")),
+                v2.then(|| tr("Enbate7 always stays in the menu bar")),
                 settings.show_dock_icon,
                 |ui: &mut Ui| {
                     let show = !ui.settings.show_dock_icon;
@@ -1316,30 +1316,30 @@ fn speech_engine_row(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> CardRow {
     #[cfg(target_os = "linux")]
     let vulkan_missing = false;
     let vulkan_note = (ui.live() && vulkan_missing).then(|| {
-        tr("Oolha uses the CPU because the graphics driver's Vulkan is missing or too old. Update the GPU driver to use the GPU.")
+        tr("Enbate7 uses the CPU because the graphics driver's Vulkan is missing or too old. Update the GPU driver to use the GPU.")
             .to_owned()
     });
-    // Launched on CPU, Oolha loaded no GPU driver (#1253).
+    // Launched on CPU, Enbate7 loaded no GPU driver (#1253).
     let restart_note = (ui.live() && crate::transcription::local_transcriber::gpu_after_restart())
-        .then(|| tr("Turns on when Oolha restarts").to_owned());
+        .then(|| tr("Turns on when Enbate7 restarts").to_owned());
     // The last two launches crashed starting the GPU. Re-picking Auto or GPU
     // retries, even though the setting may already say GPU (#662).
     let crash_note = (ui.live()
         && device != TranscriptionDevice::Cpu
         && crate::transcription::gpu_health::crash_fallback())
     .then(|| {
-        tr("Oolha crashed twice starting the GPU, so speech runs on the CPU. Choose Auto or GPU to try it again.")
+        tr("Enbate7 crashed twice starting the GPU, so speech runs on the CPU. Choose Auto or GPU to try it again.")
             .to_owned()
     });
     // This process fell back after the GPU ran out of memory (#1984). The
-    // record is not saved, so it goes away when a GPU loads again or Oolha
+    // record is not saved, so it goes away when a GPU loads again or Enbate7
     // restarts.
     let out_of_memory_note = (ui.live() && device != TranscriptionDevice::Cpu)
         .then(crate::transcription::gpu_health::out_of_memory_fallback)
         .flatten()
         .map(|failure| {
             tr_named(
-                "Oolha switched to the CPU because {device} failed during transcription (out of memory). Restart Oolha to use the GPU again.",
+                "Enbate7 switched to the CPU because {device} failed during transcription (out of memory). Restart Enbate7 to use the GPU again.",
                 &[("device", failure.device.as_str())],
             )
         });

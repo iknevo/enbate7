@@ -499,7 +499,7 @@ impl Runtime {
         true
     }
 
-    /// Feeds one foreground read to the app switcher. Oolha's own window and a
+    /// Feeds one foreground read to the app switcher. Enbate7's own window and a
     /// moment with no application in front carry no mode, so they leave the
     /// last match and any switch it scheduled alone. A dictation that records
     /// or transcribes, or a meeting that records, holds a due switch until it
@@ -568,7 +568,7 @@ impl Runtime {
             changed = true;
         }
         changed |= self.switch_with_keyboard(now);
-        // Read the frontmost application only while the lab is on. Oolha's own
+        // Read the frontmost application only while the lab is on. Enbate7's own
         // window names no mode and is ignored.
         if self.settings.labs.app_model_switching {
             let (application, bundle_name) =
@@ -591,7 +591,7 @@ impl Runtime {
                 .flatten();
             let result = result.and_then(|selection| {
                 crate::transcription::models::validate(&selection).map_err(|e| e.to_string())?;
-                // Only a preparation that changes what Oolha runs replaces the
+                // Only a preparation that changes what Enbate7 runs replaces the
                 // saved choice: a check of that same model, or of a lost
                 // import's fallback, leaves the saved selection alone.
                 let effective =

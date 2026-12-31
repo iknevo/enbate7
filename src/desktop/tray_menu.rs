@@ -1,7 +1,7 @@
 //! What the tray menu offers: the downloaded models the macOS menu bar and
 //! the Linux and Windows trays list, and the tray menu those two share
-//! (status, Show Oolha, Paste last dictation, the meeting items, the model
-//! picker, updates, Enable / Disable Oolha, Quit Oolha). Each tray maps a picked [`TrayCommand`]
+//! (status, Show Enbate7, Paste last dictation, the meeting items, the model
+//! picker, updates, Enable / Disable Enbate7, Quit Enbate7). Each tray maps a picked [`TrayCommand`]
 //! onto its own runtime.
 
 use crate::app_settings::{
@@ -234,13 +234,13 @@ mod tray {
 
         pub(crate) fn tooltip(&self) -> &'static str {
             if self.recording() {
-                tr("Oolha Dictation: recording")
+                tr("Enbate7 Dictation: recording")
             } else if self.transcribing() {
-                tr("Oolha Dictation: transcribing")
+                tr("Enbate7 Dictation: transcribing")
             } else if self.update.is_some() {
-                tr("Oolha Dictation: update available")
+                tr("Enbate7 Dictation: update available")
             } else {
-                tr("Oolha Dictation")
+                tr("Enbate7 Dictation")
             }
         }
 
@@ -258,7 +258,7 @@ mod tray {
                 menu.push(TrayItem::action("status", status).enabled(false));
                 menu.push(TrayItem::Separator);
             }
-            menu.push(TrayItem::action("show", tr("Show Oolha")));
+            menu.push(TrayItem::action("show", tr("Show Enbate7")));
             menu.push(
                 TrayItem::action("paste-last", tr("Paste last dictation")).enabled(self.listening),
             );
@@ -368,8 +368,8 @@ mod tray {
                 }
                 menu.push(TrayItem::Separator);
             }
-            menu.push(TrayItem::action("toggle", tr("Enable / Disable Oolha")));
-            menu.push(TrayItem::action("quit", tr("Quit Oolha")));
+            menu.push(TrayItem::action("toggle", tr("Enable / Disable Enbate7")));
+            menu.push(TrayItem::action("quit", tr("Quit Enbate7")));
             menu
         }
     }
@@ -542,7 +542,7 @@ mod tests {
             Some(TrayCommand::PasteLast)
         );
         assert_eq!(TrayCommand::from_id("status"), None);
-        assert_eq!(view.tooltip(), "Oolha Dictation: recording");
+        assert_eq!(view.tooltip(), "Enbate7 Dictation: recording");
         // Meetings on adds its items after Paste last dictation.
         let meeting = TrayView {
             meetings: Some(MeetingTray::Recording),
@@ -653,7 +653,7 @@ mod tests {
             &DesktopUpdateStatus::Current,
             Vec::new(),
         );
-        assert_eq!(stopped.tooltip(), "Oolha Dictation");
+        assert_eq!(stopped.tooltip(), "Enbate7 Dictation");
     }
 
     #[cfg(not(target_os = "macos"))]
@@ -775,7 +775,7 @@ mod tests {
         );
         assert_eq!(
             shown(DesktopUpdateStatus::Current),
-            [line("Oolha is up to date"), check.clone()]
+            [line("Enbate7 is up to date"), check.clone()]
         );
         assert_eq!(
             shown(DesktopUpdateStatus::Failed),

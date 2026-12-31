@@ -29,4 +29,4 @@ awk -v current="$current" -v version="$version" '
 ' "$root/Cargo.lock" > "$root/Cargo.lock.next"
 mv "$root/Cargo.lock.next" "$root/Cargo.lock"
 grep -q "^version = \"$version\"" "$root/Cargo.toml"
-echo "Building Oolha as $version." >&2
+echo "Building Enbate7 as $version." >&2

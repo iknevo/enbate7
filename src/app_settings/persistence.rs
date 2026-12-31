@@ -103,7 +103,7 @@ impl LaunchNote {
 impl AppSettings {
     /// The saved Speech engine (`transcription_device`), read without
     /// loading, normalizing, or writing anything else, for a command that
-    /// never loads settings (`oolha model import`). Auto when unreadable.
+    /// never loads settings (`enbate7 model import`). Auto when unreadable.
     #[cfg_attr(target_os = "macos", allow(dead_code))]
     pub fn saved_transcription_device() -> super::TranscriptionDevice {
         #[derive(Deserialize)]
@@ -134,7 +134,7 @@ impl AppSettings {
                         Some(LaunchNote::Unparseable(reason.launch_note()))
                     }
                     Some(LoadIssue::Unreadable) => Some(LaunchNote::Failed(
-                        "Oolha couldn't read settings.json and started with defaults. Your file wasn't changed; restart Oolha once it can be read.".into(),
+                        "Enbate7 couldn't read settings.json and started with defaults. Your file wasn't changed; restart Enbate7 once it can be read.".into(),
                     )),
                     None => None,
                 };
@@ -145,7 +145,7 @@ impl AppSettings {
                 LaunchLoad {
                     settings: Self::default(),
                     note: Some(LaunchNote::Failed(format!(
-                        "Oolha couldn't read its settings and started with defaults. ({error:#})"
+                        "Enbate7 couldn't read its settings and started with defaults. ({error:#})"
                     ))),
                 }
             }
@@ -185,7 +185,7 @@ impl AppSettings {
     /// Publishes the saved values the embedded transcription service reads:
     /// the Labs switches transcription checks (Labs › Vocabulary help
     /// gates the list), the vocabulary and its boost, and, on Linux and
-    /// Windows, the speech engine. `oolha transcribe` and the TypeScript SDK's
+    /// Windows, the speech engine. `enbate7 transcribe` and the TypeScript SDK's
     /// direct child start that service without the app's launch, so nothing
     /// else publishes these for it; this writes nothing.
     pub(crate) fn apply_for_embedded_service() -> Option<Self> {
@@ -423,7 +423,7 @@ impl AppSettings {
         // They may be stale defaults, so a fixed file must be loaded instead.
         if self.source.revision != 0 && !self.source.writable {
             return Err(eyre!(
-                "settings.json couldn't be read when Oolha loaded it. Restart Oolha to load the fixed file. Nothing was saved."
+                "settings.json couldn't be read when Enbate7 loaded it. Restart Enbate7 to load the fixed file. Nothing was saved."
             ));
         }
         match &original {
@@ -598,13 +598,13 @@ pub(crate) enum LoadIssue {
 }
 
 impl LoadIssue {
-    /// What a running Oolha says when a saved edit can't be adopted.
+    /// What a running Enbate7 says when a saved edit can't be adopted.
     #[cfg(target_os = "linux")]
     pub(crate) fn reload_error(&self) -> String {
         match self {
             Self::Unparseable(reason) => reason.reload_error(),
             Self::Unreadable => {
-                "Oolha couldn't read settings.json; keeping the settings it already has.".into()
+                "Enbate7 couldn't read settings.json; keeping the settings it already has.".into()
             }
         }
     }
@@ -636,7 +636,7 @@ impl Unparseable {
 
     fn launch_note(&self) -> String {
         format!(
-            "Oolha couldn't read settings.json and started with defaults. Your file wasn't changed; fix or remove it, then restart Oolha. ({})",
+            "Enbate7 couldn't read settings.json and started with defaults. Your file wasn't changed; fix or remove it, then restart Enbate7. ({})",
             self.reason()
         )
     }
@@ -644,16 +644,16 @@ impl Unparseable {
     /// The error a save returns; nothing is written.
     fn save_error(&self) -> String {
         format!(
-            "settings.json {}. Fix or remove it, then restart Oolha. Nothing was saved.",
+            "settings.json {}. Fix or remove it, then restart Enbate7. Nothing was saved.",
             self.sentence()
         )
     }
 
-    /// What a running Oolha says when a saved edit isn't a JSON object.
+    /// What a running Enbate7 says when a saved edit isn't a JSON object.
     #[cfg(target_os = "linux")]
     fn reload_error(&self) -> String {
         format!(
-            "settings.json {}. Fix or remove it, then restart Oolha.",
+            "settings.json {}. Fix or remove it, then restart Enbate7.",
             self.sentence()
         )
     }

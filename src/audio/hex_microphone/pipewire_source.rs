@@ -1,18 +1,18 @@
 //! Hex Microphone on Linux: a PipeWire virtual source that `pw-cat`
 //! (shipped with PipeWire) plays the filtered microphone into. Apps list it
 //! as an input like any microphone. Nothing is installed and no root is
-//! needed: it exists while the Voice Filter is on and Oolha runs, since `pw-cat`
-//! ends when Oolha closes its input.
+//! needed: it exists while the Voice Filter is on and Enbate7 runs, since `pw-cat`
+//! ends when Enbate7 closes its input.
 
 use super::*;
 use std::io::{ErrorKind, Read, Write};
 use std::os::fd::AsRawFd;
 use std::process::{Child, ChildStdin, Command, Stdio};
 
-/// A low session priority keeps WirePlumber from choosing Oolha
-/// Microphone as the default input, which Oolha itself would record.
+/// A low session priority keeps WirePlumber from choosing Enbate7
+/// Microphone as the default input, which Enbate7 itself would record.
 const PROPERTIES: &str = "{ media.class = Audio/Source node.name = hex_microphone \
-    node.description = \"Hex Microphone\" application.name = Oolha \
+    node.description = \"Hex Microphone\" application.name = Enbate7 \
     priority.session = 1 priority.driver = 1 }";
 /// Frames per write (11 ms): half the pipe, so one block waits in the
 /// pipe while the next gathers, and large enough that the ring's

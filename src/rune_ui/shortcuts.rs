@@ -59,7 +59,7 @@ const GROUPS: &[&str] = &[
     "Screenshot editor",
     "Paste Last picker",
     "Sending an annotation",
-    "In Oolha",
+    "In Enbate7",
     "Lists and dialogs",
     "Recording a shortcut",
 ];

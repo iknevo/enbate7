@@ -112,7 +112,7 @@ pub enum HistoryKind {
     Dictation,
     Send,
     VoiceAction,
-    /// `oolha dictation stop --print`: never pasted, so Paste Last skips it.
+    /// `enbate7 dictation stop --print`: never pasted, so Paste Last skips it.
     Printed,
     /// Dictate without processing: pasted as heard, with no step run.
     Raw,
@@ -687,12 +687,25 @@ impl HistoryStore {
         })
     }
 
-    /// Writes `text` as entry `id`'s inserted text after a word in it was
-    /// fixed. Its transcript stays as it was heard.
-    pub fn fix_text(&mut self, id: u64, text: &str) -> io::Result<bool> {
+    /// Writes entry `id`'s transcript and inserted text after a word in
+    /// either was fixed.
+    pub fn fix_text(&mut self, id: u64, raw: &str, text: &str) -> io::Result<bool> {
         self.change(id, |entry| {
+            entry.raw_text = truncated(raw, MAX_TEXT_BYTES);
             entry.final_text = truncated(text, MAX_TEXT_BYTES);
             true
+        })
+    }
+
+    /// Writes `text` as entry `id`'s inserted text, made from the transcript
+    /// `raw`. Returns whether it still has that transcript.
+    pub fn rewrite_text(&mut self, id: u64, raw: &str, text: &str) -> io::Result<bool> {
+        self.change(id, |entry| {
+            let current = entry.raw_text == raw;
+            if current {
+                entry.final_text = truncated(text, MAX_TEXT_BYTES);
+            }
+            current
         })
     }
 

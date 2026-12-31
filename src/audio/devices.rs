@@ -30,7 +30,7 @@ pub struct InputDevices {
     /// Linux, ALSA's devices while the sound server's microphones are
     /// listed instead, so one saved before stays chosen, not "not connected".
     pub also_opens: Vec<String>,
-    /// Linux: ALSA's default device, which Oolha records through, goes to a
+    /// Linux: ALSA's default device, which Enbate7 records through, goes to a
     /// sound card directly instead of the sound server whose microphones
     /// are listed (no `pipewire-alsa`), so neither a pick nor System default
     /// reaches the microphone named (#3970).

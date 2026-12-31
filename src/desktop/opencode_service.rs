@@ -1,13 +1,13 @@
 //! The running OpenCode service, reached without starting anything: its
 //! owner-only registration names a loopback URL and password, `/api/info`
 //! confirms the registered process still answers, and requests are plain
-//! authenticated HTTP over `TcpStream`. Nothing here runs an OpenCode
-//! executable (`opencode_cli` starts a stopped service); when no service
-//! answers, OpenCode isn't running, and when one answers `/api/info` with 404 it predates the current OpenCode 2.
+//! authenticated HTTP over `TcpStream`. Enbate7 never runs an OpenCode
+//! executable; when no service answers, OpenCode isn't running, and when
+//! one answers `/api/info` with 404 it predates the current OpenCode 2.
 //!
 //! On Windows, with Labs › OpenCode in WSL on, a WSL service that answers
 //! is used ahead of a Windows one; the Windows registration is the fallback
-//! when WSL answers nothing, and a WSL service gets Oolha's workspace as a
+//! when WSL answers nothing, and a WSL service gets Enbate7's workspace as a
 //! Linux path.
 
 mod wsl;
@@ -370,7 +370,7 @@ impl Service {
         self.wsl.as_ref()?.directory(host)
     }
 
-    /// Oolha's OpenCode workspace as this service sees it: a Linux path inside
+    /// Enbate7's OpenCode workspace as this service sees it: a Linux path inside
     /// WSL, else the host path.
     fn workspace(&self, directory: &Path) -> Result<String> {
         match &self.wsl {
@@ -673,7 +673,7 @@ fn poll_millis(timeout: Duration) -> i32 {
     timeout.as_millis().clamp(1, i32::MAX as u128) as i32
 }
 
-/// Creates Oolha's OpenCode workspace on first use and returns the path
+/// Creates Enbate7's OpenCode workspace on first use and returns the path
 /// OpenCode should see.
 fn host_workspace(directory: &Path) -> Result<String> {
     fs::create_dir_all(directory).wrap_err_with(|| {

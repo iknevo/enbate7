@@ -40,7 +40,7 @@ pub(crate) enum SwitchError {
     LabOff,
     /// No other model is saved yet.
     NoOther,
-    /// The saved other choice isn't a model Oolha can switch to.
+    /// The saved other choice isn't a model Enbate7 can switch to.
     Invalid(String),
     /// The model that runs now can't run, so there is no way back.
     CurrentUnavailable(String),
@@ -108,7 +108,7 @@ pub(crate) struct Plan {
 }
 
 /// The swap `settings` describe, if pressing the shortcut would do one:
-/// the lab on, a saved other choice Oolha can switch to, and something to
+/// the lab on, a saved other choice Enbate7 can switch to, and something to
 /// switch back to. `Ok(None)` is the choice already running: no reload and
 /// no save. Installation is the preparation's job: this only says what to
 /// prepare.
@@ -155,7 +155,7 @@ pub(crate) fn planned(settings: &AppSettings) -> Result<Option<Plan>, SwitchErro
     Ok(Some(Plan { to, other }))
 }
 
-/// Whether `plan`'s model is installed, the fast check `oolha model use` and
+/// Whether `plan`'s model is installed, the fast check `enbate7 model use` and
 /// the hosts make before starting preparation. Preparation still verifies
 /// and loads it before anything is saved.
 pub(crate) fn installed(plan: &Plan) -> Result<(), SwitchError> {

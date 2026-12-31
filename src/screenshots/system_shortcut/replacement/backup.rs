@@ -14,7 +14,7 @@ const FILE_NAME: &str = "screenshot-shortcuts-backup.json";
 
 pub(super) fn path() -> Result<PathBuf> {
     let support = crate::app_paths::support_dir()
-        .map_err(|error| anyhow!("could not locate Oolha's support folder: {error}"))?;
+        .map_err(|error| anyhow!("could not locate Enbate7's support folder: {error}"))?;
     Ok(support.join(FILE_NAME))
 }
 

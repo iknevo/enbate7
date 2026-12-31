@@ -23,7 +23,7 @@ pub struct RecordedAudio {
     /// Where the samples live when they were streamed to disk: reading them
     /// back is only needed by a path that shifts or rewrites the audio.
     pub(crate) streamed: Option<std::path::PathBuf>,
-    /// Where the audio stops on the capture's clock (ms), when Oolha had to stop
+    /// Where the audio stops on the capture's clock (ms), when Enbate7 had to stop
     /// keeping it: a streamed capture's disk guard, or a failed write.
     pub(crate) audio_stopped_at_ms: Option<u64>,
     pub(crate) sample_count: usize,
@@ -87,7 +87,7 @@ impl RecordedAudio {
         }
     }
 
-    /// Records where the audio stops on the capture's clock, when Oolha had to
+    /// Records where the audio stops on the capture's clock, when Enbate7 had to
     /// stop keeping it: a streamed capture's disk guard, or a failed write.
     #[must_use]
     pub fn stopping_audio_at(mut self, ms: Option<u64>) -> Self {

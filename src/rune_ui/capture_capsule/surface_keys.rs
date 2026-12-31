@@ -1,6 +1,6 @@
-//! The open search's keys from the capsule's own surface, where Oolha has no
+//! The open search's keys from the capsule's own surface, where Enbate7 has no
 //! key tap to feed it: Linux Wayland with layer-shell (#4339). macOS and
-//! Windows hand the search its keys from Oolha's tap or hook, and their overlay
+//! Windows hand the search its keys from Enbate7's tap or hook, and their overlay
 //! never takes the keyboard. Here the capsule asks for the keyboard while its
 //! search types, and gives it back as soon as the search closes (Escape, a
 //! click outside the capsule, or the keys going elsewhere), a session is

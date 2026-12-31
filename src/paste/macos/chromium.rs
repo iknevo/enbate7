@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 // Chromium 155 and 156 on macOS can drop a ⌘V that races its own pasteboard
-// change notification, however long Oolha waits first (#136, #212). The bug
+// change notification, however long Enbate7 waits first (#136, #212). The bug
 // arrived with Chromium CL 8217390 and is fixed by CL 8503629 in 157.
 const CLIPBOARD_RACE_CHROMIUM: RangeInclusive<u32> = 155..=156;
 

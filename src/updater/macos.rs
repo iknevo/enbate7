@@ -1,10 +1,10 @@
-//! macOS installs: a `Oolha.app` this user can replace updates itself. The
+//! macOS installs: a `Enbate7.app` this user can replace updates itself. The
 //! update ZIP is unpacked beside the installed bundle (same volume), its code
-//! signature must come from Oolha's own certificate, and on "Restart to
+//! signature must come from Enbate7's own certificate, and on "Restart to
 //! update" (or quit) the two bundles swap atomically (`renamex_np` with `RENAME_SWAP`). The old
 //! bundle stays beside it until the new version launches and removes it; a
 //! newer release staged while one waits removes the folder of the one it
-//! replaces, so an Oolha that runs for days keeps one folder, not one per build.
+//! replaces, so an Enbate7 that runs for days keeps one folder, not one per build.
 //! A read-only, translocated, or root-owned location links to the site instead
 //! of escalating. Administrators turn updates off with `DisableUpdates` in
 //! the `io.github.iknevo.oolha` defaults domain.
@@ -24,10 +24,10 @@ use super::staging::{self, PREFIX};
 pub const TARGET: &str = "macos-arm64";
 pub const DOWNLOAD_TARGET: &str = "macos-arm64-dmg";
 const BUNDLE_ID: &str = "io.github.iknevo.oolha";
-/// Oolha, signed with the certificate `scripts/oolha-signing.sh` made on the
+/// Enbate7, signed with the certificate `scripts/enbate7-signing.sh` made on the
 /// Mac that makes releases. macOS keeps its permissions for the same reason, and
 /// `scripts/make-release.sh` checks the app against the same file.
-const REQUIREMENT: &str = include_str!("../../app/oolha-update-requirement.txt");
+const REQUIREMENT: &str = include_str!("../../app/enbate7-update-requirement.txt");
 
 /// An unpacked, verified bundle and the installed bundle it replaces.
 #[derive(Clone, Debug)]
@@ -46,7 +46,7 @@ impl Staged {
     }
 }
 
-/// The running `Oolha.app`, when this executable is inside one.
+/// The running `Enbate7.app`, when this executable is inside one.
 fn installed_bundle() -> Option<PathBuf> {
     let executable = std::env::current_exe().ok()?.canonicalize().ok()?;
     let bundle = executable.parent()?.parent()?.parent()?;
@@ -84,7 +84,7 @@ pub fn running_sha256() -> Option<String> {
     None
 }
 
-/// Oolha replaces the bundle by renaming it inside its parent directory, so
+/// Enbate7 replaces the bundle by renaming it inside its parent directory, so
 /// both must be writable by this user, on a writable volume, and not a
 /// Gatekeeper App Translocation copy.
 fn replaceable(bundle: &Path) -> bool {
@@ -119,15 +119,15 @@ fn warn_unremoved(failures: Vec<staging::Failure>) {
         tracing::warn!(
             error = %failure.error,
             path = %failure.path.display(),
-            "could not remove an earlier Oolha update"
+            "could not remove an earlier Enbate7 update"
         );
     }
 }
 
 /// Removes the unpacked updates a newer staged release replaced: every
 /// sibling with the staging prefix except the one `staged` unpacks into.
-/// Called once `staged` is the update Oolha holds, so a newer build leaves one
-/// folder, not one per build, however long Oolha runs.
+/// Called once `staged` is the update Enbate7 holds, so a newer build leaves one
+/// folder, not one per build, however long Enbate7 runs.
 pub fn remove_superseded(staged: &Staged) {
     let Some(folder) = staged.update.parent() else {
         return;
@@ -135,7 +135,7 @@ pub fn remove_superseded(staged: &Staged) {
     warn_unremoved(staging::remove_beside(&staged.installed, Some(folder)));
 }
 
-/// Removes an unpacked update Oolha will not use: a check that finished after a
+/// Removes an unpacked update Enbate7 will not use: a check that finished after a
 /// quit had already installed the update it would have replaced.
 pub fn discard(staged: &Staged) {
     let Some(folder) = staged.update.parent() else {
@@ -145,20 +145,20 @@ pub fn discard(staged: &Staged) {
         tracing::warn!(
             error = %error,
             path = %folder.display(),
-            "could not remove an unused Oolha update"
+            "could not remove an unused Enbate7 update"
         );
     }
 }
 
 pub fn stage(archive: &Path, version: &str) -> Result<Staged> {
     let installed =
-        installed_bundle().ok_or_else(|| eyre!("Oolha is not running from Oolha.app"))?;
+        installed_bundle().ok_or_else(|| eyre!("Enbate7 is not running from Enbate7.app"))?;
     let parent = installed
         .parent()
-        .ok_or_else(|| eyre!("Oolha.app has no parent folder"))?;
+        .ok_or_else(|| eyre!("Enbate7.app has no parent folder"))?;
     let staging = parent.join(format!("{PREFIX}{version}"));
     unpack(archive, &staging)?;
-    let update = staging.join("Oolha.app");
+    let update = staging.join("Enbate7.app");
     let result = verify_bundle(&update, version, REQUIREMENT);
     if let Err(error) = result {
         let _ = fs::remove_dir_all(&staging);
@@ -218,7 +218,7 @@ fn verify_bundle(bundle: &Path, version: &str, requirement: &str) -> Result<()> 
         .wrap_err("could not run codesign")?;
     if !output.status.success() {
         bail!(
-            "the update's code signature is not Oolha's: {}",
+            "the update's code signature is not Enbate7's: {}",
             String::from_utf8_lossy(&output.stderr).trim()
         );
     }
@@ -233,7 +233,7 @@ fn swap(staged: &Staged) -> Result<()> {
     // Both paths are NUL-terminated and outlive the call.
     if unsafe { libc::renamex_np(from.as_ptr(), to.as_ptr(), libc::RENAME_SWAP) } != 0 {
         return Err(std::io::Error::last_os_error())
-            .wrap_err("could not swap in the updated Oolha.app");
+            .wrap_err("could not swap in the updated Enbate7.app");
     }
     Ok(())
 }
@@ -243,19 +243,58 @@ fn swap(staged: &Staged) -> Result<()> {
 /// and never brings another copy forward instead.
 pub fn restart_into(staged: &Staged) -> Result<()> {
     swap(staged)?;
+    open_after_quit(&staged.installed, false)
+}
+
+fn open_after_quit(bundle: &Path, hidden: bool) -> Result<()> {
     Command::new("/bin/sh")
         .args([
             "-c",
-            "while kill -0 \"$HEX_PID\" 2>/dev/null; do sleep 0.2; done; exec /usr/bin/open ${HEX_APPLICATION_SUPPORT_DIR:+-n --env \"HEX_APPLICATION_SUPPORT_DIR=$HEX_APPLICATION_SUPPORT_DIR\"} \"$HEX_BUNDLE\"",
+            "while kill -0 \"$HEX_PID\" 2>/dev/null; do sleep 0.2; done; exec /usr/bin/open ${HEX_APPLICATION_SUPPORT_DIR:+-n --env \"HEX_APPLICATION_SUPPORT_DIR=$HEX_APPLICATION_SUPPORT_DIR\"} \"$HEX_BUNDLE\" ${HEX_HIDDEN:+--args app --hidden}",
         ])
         .env("HEX_PID", std::process::id().to_string())
-        .env("HEX_BUNDLE", &staged.installed)
+        .env("HEX_BUNDLE", bundle)
+        .envs(hidden.then_some(("HEX_HIDDEN", "1")))
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .wrap_err("could not schedule the updated Oolha")?;
+        .wrap_err("could not schedule the updated Enbate7")?;
     Ok(())
+}
+
+/// Enbate7 was called Oolha until 4.0. A copy updated from then still lies in
+/// `Oolha.app`: renames that and opens it again once this process has exited,
+/// which the caller must then do. Returns whether it did.
+pub fn take_new_name(hidden: bool) -> bool {
+    let Some(bundle) = installed_bundle().filter(|bundle| replaceable(bundle)) else {
+        return false;
+    };
+    let named = match rename_former(&bundle) {
+        Ok(Some(named)) => named,
+        Ok(None) => return false,
+        Err(error) => {
+            tracing::warn!(%error, "could not rename Oolha.app");
+            return false;
+        }
+    };
+    if let Err(error) = open_after_quit(&named, hidden) {
+        tracing::warn!(error = %format!("{error:#}"), "could not open Enbate7.app");
+        let _ = fs::rename(&named, &bundle);
+        return false;
+    }
+    true
+}
+
+/// Renames `bundle` if it still has the former name and no other Enbate7 is
+/// beside it, and returns its new path.
+fn rename_former(bundle: &Path) -> std::io::Result<Option<PathBuf>> {
+    let named = bundle.with_file_name("Enbate7.app");
+    if bundle.file_name().is_none_or(|name| name != "Oolha.app") || named.exists() {
+        return Ok(None);
+    }
+    fs::rename(bundle, &named)?;
+    Ok(Some(named))
 }
 
 /// Quitting with an update ready installs it for the next launch.
@@ -288,9 +327,9 @@ mod tests {
         assert!(status.success());
     }
 
-    /// A minimal ad-hoc signed `Oolha.app` with `identifier` and `version`.
+    /// A minimal ad-hoc signed `Enbate7.app` with `identifier` and `version`.
     fn bundle(root: &Path, identifier: &str, version: &str) -> PathBuf {
-        let bundle = root.join("Oolha.app");
+        let bundle = root.join("Enbate7.app");
         fs::create_dir_all(bundle.join("Contents/MacOS")).unwrap();
         fs::copy("/usr/bin/true", bundle.join("Contents/MacOS/hex")).unwrap();
         fs::write(
@@ -320,7 +359,7 @@ mod tests {
         let named = format!("identifier \"{BUNDLE_ID}\"");
         // An ad-hoc signature satisfies a plain identifier requirement…
         verify_bundle(&app, "9.9.9", &named).unwrap();
-        // …but never Oolha's own certificate.
+        // …but never Enbate7's own certificate.
         let error = verify_bundle(&app, "9.9.9", REQUIREMENT).unwrap_err();
         assert!(error.to_string().contains("code signature"), "{error}");
         assert!(verify_bundle(&app, "9.9.8", &named).is_err());
@@ -335,11 +374,11 @@ mod tests {
     #[test]
     fn the_swap_exchanges_bundles_and_launch_cleanup_removes_the_old_one() {
         let root = temporary("swap");
-        let installed = root.join("Oolha.app");
+        let installed = root.join("Enbate7.app");
         fs::create_dir_all(installed.join("Contents")).unwrap();
         fs::write(installed.join("Contents/version"), "old").unwrap();
         let staging = root.join(format!("{PREFIX}9.9.9"));
-        let update = staging.join("Oolha.app");
+        let update = staging.join("Enbate7.app");
         fs::create_dir_all(update.join("Contents")).unwrap();
         fs::write(update.join("Contents/version"), "new").unwrap();
 
@@ -363,17 +402,32 @@ mod tests {
         let _ = fs::remove_dir_all(root);
     }
 
+    #[test]
+    fn only_a_bundle_with_the_former_name_is_renamed() {
+        let root = temporary("rename");
+        let (former, named) = (root.join("Oolha.app"), root.join("Enbate7.app"));
+        fs::create_dir_all(former.join("Contents")).unwrap();
+        assert_eq!(rename_former(&former).unwrap(), Some(named.clone()));
+        assert!(named.join("Contents").exists() && !former.exists());
+        assert_eq!(rename_former(&named).unwrap(), None);
+        // Another Enbate7 is never replaced.
+        fs::create_dir_all(&former).unwrap();
+        assert_eq!(rename_former(&former).unwrap(), None);
+        assert!(former.exists());
+        let _ = fs::remove_dir_all(root);
+    }
+
     /// A newer staged release replaces the earlier one, so only one folder
-    /// survives however many builds a long-running Oolha stages.
+    /// survives however many builds a long-running Enbate7 stages.
     #[test]
     fn a_newer_staged_release_removes_the_folder_of_the_one_it_replaces() {
         let root = temporary("restage");
-        let installed = root.join("Oolha.app");
+        let installed = root.join("Enbate7.app");
         fs::create_dir_all(installed.join("Contents")).unwrap();
         let replaced = root.join(format!("{PREFIX}0.0.0-dev-1014"));
-        fs::create_dir_all(replaced.join("Oolha.app/Contents")).unwrap();
+        fs::create_dir_all(replaced.join("Enbate7.app/Contents")).unwrap();
         let staging = root.join(format!("{PREFIX}0.0.0-dev-1017"));
-        let update = staging.join("Oolha.app");
+        let update = staging.join("Enbate7.app");
         fs::create_dir_all(update.join("Contents")).unwrap();
 
         remove_superseded(&Staged {
@@ -391,7 +445,7 @@ mod tests {
     fn a_zip_unpacks_beside_the_bundle_and_replaces_older_staging() {
         let root = temporary("unpack");
         let app = bundle(&root.join("source"), BUNDLE_ID, "9.9.9");
-        let archive = root.join("Oolha.zip");
+        let archive = root.join("Enbate7.zip");
         let status = Command::new("/usr/bin/ditto")
             .args(["-c", "-k", "--keepParent"])
             .arg(&app)
@@ -404,7 +458,7 @@ mod tests {
         unpack(&archive, &staging).unwrap();
         assert!(!staging.join("stale").exists());
         verify_bundle(
-            &staging.join("Oolha.app"),
+            &staging.join("Enbate7.app"),
             "9.9.9",
             &format!("identifier \"{BUNDLE_ID}\""),
         )
@@ -415,11 +469,11 @@ mod tests {
     #[test]
     fn translocated_and_read_only_locations_are_not_replaceable() {
         let root = temporary("replaceable");
-        let app = root.join("Oolha.app");
+        let app = root.join("Enbate7.app");
         fs::create_dir_all(&app).unwrap();
         assert!(replaceable(&app));
-        assert!(!replaceable(&root.join("AppTranslocation/x/Oolha.app")));
-        assert!(!replaceable(Path::new("/System/Applications/Oolha.app")));
+        assert!(!replaceable(&root.join("AppTranslocation/x/Enbate7.app")));
+        assert!(!replaceable(Path::new("/System/Applications/Enbate7.app")));
         let _ = fs::remove_dir_all(root);
     }
 }

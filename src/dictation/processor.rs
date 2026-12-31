@@ -268,7 +268,7 @@ impl Profile {
             }
         }
         profile.skip_under_words = settings.skip_under_words;
-        if crate::app_paths::is_oolha() && settings.claude_backup {
+        if crate::app_paths::is_enbate7() && settings.claude_backup {
             profile.backup = Some(crate::dictation::claude_code::default_model());
         }
         profile.deadline(Duration::from_secs(settings.deadline_seconds.max(1)))
@@ -395,6 +395,20 @@ impl Profiles {
                 profiles = profiles.browser_host(host.clone(), profile.clone());
             }
         }
+        if crate::app_paths::is_enbate7() {
+            use crate::dictation::local_model;
+            local_model::want(
+                profiles
+                    .saved
+                    .iter()
+                    .filter(|profile| profile.ai_enabled)
+                    .find(|profile| {
+                        let model = profile.model.as_ref();
+                        model.is_some_and(|model| model.provider == local_model::PROVIDER)
+                    })
+                    .map(|profile| instructions(&profile.prompt)),
+            );
+        }
         profiles
     }
 
@@ -495,7 +509,7 @@ impl Profiles {
         self.default.ai_enabled
     }
 
-    /// Oolha: that mode's rewrite of an annotation, whose words come in one
+    /// Enbate7: that mode's rewrite of an annotation, whose words come in one
     /// part for each picture. Every part comes back in its place, or none do.
     #[cfg(hex_capture)]
     pub(crate) fn rewrite_parts(&self, parts: &[String]) -> Result<Vec<String>, String> {
@@ -527,7 +541,7 @@ impl Profiles {
                 let (text, mut observation) =
                     generate_observed(&prompt, model, deadline, &cancelled, &profile.name, started);
                 if let Some(text) = &text {
-                    written = read_parts(text, heard.len());
+                    written = read_parts(text, &heard);
                     if written.is_none() {
                         observation.fallback = Some("the parts came back mixed up".into());
                     }
@@ -854,7 +868,7 @@ impl Profiles {
             },
         );
         let text = text.map(|text| {
-            if crate::app_paths::is_oolha() {
+            if crate::app_paths::is_enbate7() {
                 crate::dictation::vocabulary::correct_rewrite(&text, &vocabulary)
             } else {
                 text
@@ -877,7 +891,7 @@ impl Profiles {
             ),
         }
         if let Some(reason) = &observation.fallback
-            && crate::app_paths::is_oolha()
+            && crate::app_paths::is_enbate7()
             && is_dictation
             && !cancelled.load(std::sync::atomic::Ordering::Acquire)
         {
@@ -926,7 +940,7 @@ fn with_style(
     processed
 }
 
-/// One generation's text and the model that wrote it, when Oolha named one
+/// One generation's text and the model that wrote it, when Enbate7 named one
 /// (`None` when OpenCode's own default model answered).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Generated {
@@ -1059,7 +1073,7 @@ fn observed(
 
 /// What a processing log line names for the model that ran: the named model
 /// that answered, or on failure the one the request asked for; OpenCode's own
-/// default when no model was named and it answered; and Oolha's automatic
+/// default when no model was named and it answered; and Enbate7's automatic
 /// choice when no named model answered at all.
 fn model_label(observation: &ProcessingObservation) -> &str {
     match observation.model.as_deref() {
@@ -1070,7 +1084,7 @@ fn model_label(observation: &ProcessingObservation) -> &str {
 }
 
 /// What a processing log line names when the request named no model and
-/// Oolha's automatic ranked choice had no model answer.
+/// Enbate7's automatic ranked choice had no model answer.
 const AUTOMATIC_MODEL: &str = "automatic";
 
 /// What a processing log line names when the request asked for no model:
@@ -1083,10 +1097,6 @@ pub struct ModelChoice {
     pub name: String,
     pub provider: String,
     pub variants: Vec<String>,
-    /// OpenCode's free tier, which "require[s] OpenCode; use paid models or Go
-    /// from other clients" (opencode.ai/docs/zen). Its service refuses these
-    /// for a rewrite, so Oolha lists them but doesn't offer them.
-    pub opencode_only: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -1098,7 +1108,7 @@ pub struct ModelCatalog {
 }
 
 impl ModelCatalog {
-    /// Whether an unset model key gets Oolha's own ranked pick instead of
+    /// Whether an unset model key gets Enbate7's own ranked pick instead of
     /// OpenCode's default model. [`build_model_catalog`] sets the default
     /// from the ranked list exactly when this is true.
     pub fn automatic_default(&self) -> bool {
@@ -1217,25 +1227,6 @@ struct ModelInfo {
     enabled: bool,
     capabilities: ModelCapabilities,
     variants: Vec<ModelVariant>,
-    #[serde(default)]
-    cost: Vec<ModelCost>,
-}
-
-#[derive(Clone, Deserialize)]
-struct ModelCost {
-    input: f64,
-    output: f64,
-}
-
-/// A model of OpenCode's own that it charges nothing for. Another provider's
-/// zero, such as a local model's, says nothing about OpenCode's free tier.
-fn opencode_free_tier(model: &ModelInfo) -> bool {
-    model.provider_id == "opencode"
-        && !model.cost.is_empty()
-        && model
-            .cost
-            .iter()
-            .all(|cost| cost.input == 0.0 && cost.output == 0.0)
 }
 
 #[derive(Clone, Deserialize)]
@@ -1307,41 +1298,32 @@ fn ranked_candidates_for(
     catalog.ranked_candidates(None)
 }
 
-/// The running service's model catalog. Reads OpenCode's registration and
+/// The models a mode can choose. In Enbate7 that is [`enbate7_catalog`]; else
+/// the running OpenCode service's. Reads OpenCode's registration and
 /// talks loopback HTTP; never starts anything. Call off the UI thread.
 /// `None` when OpenCode isn't running; an obsolete OpenCode is an error that
 /// says to update it.
 pub fn load_model_catalog() -> Result<Option<ModelCatalog>> {
-    let opencode = load_opencode_catalog();
-    if crate::app_paths::is_oolha() {
-        with_claude_code(opencode, crate::dictation::claude_code::choices())
+    if crate::app_paths::is_enbate7() {
+        Ok(enbate7_catalog(
+            crate::dictation::claude_code::choices(),
+            crate::dictation::local_model::choices(),
+        ))
     } else {
-        opencode
+        load_opencode_catalog()
     }
 }
 
-/// `opencode`'s catalog with Claude Code's models first. Claude Code alone is
-/// enough, so a stopped or failing OpenCode only leaves its own models out.
-fn with_claude_code(
-    opencode: Result<Option<ModelCatalog>>,
-    claude: Vec<ModelChoice>,
-) -> Result<Option<ModelCatalog>> {
-    if claude.is_empty() {
-        return opencode;
-    }
-    let mut catalog = opencode
-        .unwrap_or_else(|error| {
-            tracing::warn!(%error, "could not load the OpenCode models; listing Claude Code's");
-            None
-        })
-        .unwrap_or(ModelCatalog {
-            models: Vec::new(),
-            default_key: None,
-            default_name: None,
-            default_variant: None,
-        });
-    catalog.models.splice(0..0, claude);
-    Ok(Some(catalog))
+/// Enbate7's own list: Claude Code's models, then the one that runs on this
+/// computer. `None` with neither.
+fn enbate7_catalog(claude: Vec<ModelChoice>, local: Vec<ModelChoice>) -> Option<ModelCatalog> {
+    let models: Vec<_> = claude.into_iter().chain(local).collect();
+    (!models.is_empty()).then_some(ModelCatalog {
+        models,
+        default_key: None,
+        default_name: None,
+        default_variant: None,
+    })
 }
 
 fn load_opencode_catalog() -> Result<Option<ModelCatalog>> {
@@ -1371,7 +1353,6 @@ fn build_model_catalog(models: Vec<ModelInfo>, default: Option<ModelInfo>) -> Mo
         .filter_map(|model| {
             let key = format!("{}/{}", model.provider_id, model.id);
             seen.insert(key.clone()).then_some(ModelChoice {
-                opencode_only: opencode_free_tier(&model),
                 key,
                 name: model.name,
                 provider: model.provider_id,
@@ -1507,10 +1488,15 @@ fn prompt(
         .map(crate::dictation::caret_prompt::section)
         .unwrap_or_default();
     format!(
-        "{PROTOCOL_PROMPT}\n\nProfile instructions:\n{}\n\n{}Foreground application: {application}\nBrowser host: {host}\n\n{caret}Raw transcript:\n<transcript>\n{transcript}\n</transcript>",
-        profile.prompt,
+        "{}\n\n{}Foreground application: {application}\nBrowser host: {host}\n\n{caret}Raw transcript:\n<transcript>\n{transcript}\n</transcript>",
+        instructions(&profile.prompt),
         vocabulary_lines(vocabulary)
     )
+}
+
+/// What every prompt of a mode starts with, the same for each dictation.
+pub(super) fn instructions(profile: &str) -> String {
+    format!("{PROTOCOL_PROMPT}\n\nProfile instructions:\n{profile}")
 }
 
 /// The longest an annotation waits to be written before it is copied as heard.
@@ -1537,19 +1523,25 @@ fn parts_prompt(profile: &Profile, parts: &[String], vocabulary: &[VocabularyEnt
     )
 }
 
-/// The `count` numbered parts in `text`, or `None` unless each is there once
-/// and in order.
+/// The numbered parts in `text`, one for each that was `heard`, or `None`
+/// unless each is there once and in order.
 #[cfg(hex_capture)]
-fn read_parts(text: &str, count: usize) -> Option<Vec<String>> {
+fn read_parts(text: &str, heard: &[String]) -> Option<Vec<String>> {
     let mut parts: Vec<String> = Vec::new();
     for line in text.lines().map(str::trim).filter(|line| !line.is_empty()) {
         let numbered = line
             .strip_prefix('[')
             .and_then(|line| line.split_once(']'))
-            .and_then(|(number, rest)| Some((number.trim().parse::<usize>().ok()?, rest)));
+            .and_then(|(number, rest)| Some((number.trim().parse::<usize>().ok()?, rest)))
+            .filter(|(number, _)| *number > 0);
         match numbered {
-            Some((number, rest)) if number == parts.len() + 1 => parts.push(rest.trim().to_owned()),
-            Some(_) => return None,
+            Some((number, rest)) => {
+                parts.extend(unsaid(heard, parts.len(), number - 1));
+                if number != parts.len() + 1 {
+                    return None;
+                }
+                parts.push(rest.trim().to_owned());
+            }
             None => {
                 let part = parts.last_mut()?;
                 if !part.is_empty() {
@@ -1559,7 +1551,21 @@ fn read_parts(text: &str, count: usize) -> Option<Vec<String>> {
             }
         }
     }
-    (parts.len() == count).then_some(parts)
+    parts.extend(unsaid(heard, parts.len(), heard.len()));
+    (parts.len() == heard.len()).then_some(parts)
+}
+
+/// Empty parts for the ones from `from` up to `to` that had no words: a small
+/// model leaves those numbers out, and nothing is lost.
+#[cfg(hex_capture)]
+fn unsaid(heard: &[String], from: usize, to: usize) -> Vec<String> {
+    heard
+        .get(from..to)
+        .into_iter()
+        .flatten()
+        .take_while(|part| part.trim().is_empty())
+        .map(|_| String::new())
+        .collect()
 }
 
 /// The vocabulary as prompt lines, so a rewrite spells its terms right;
@@ -1604,13 +1610,23 @@ fn generate_cancellable(
     deadline: Duration,
     cancelled: &AtomicBool,
 ) -> Result<Generated> {
-    if let Some(model) = model.filter(|model| {
-        crate::app_paths::is_oolha() && model.provider == crate::dictation::claude_code::PROVIDER
-    }) {
-        let text = crate::dictation::claude_code::generate(prompt, &model.id, deadline, cancelled)?;
+    if crate::app_paths::is_enbate7() {
+        use crate::dictation::{claude_code, local_model};
+        // A saved choice from when OpenCode was offered gets the default.
+        let chosen = model
+            .filter(|model| {
+                [claude_code::PROVIDER, local_model::PROVIDER].contains(&model.provider.as_str())
+            })
+            .cloned()
+            .unwrap_or_else(claude_code::default_model);
+        let text = if chosen.provider == local_model::PROVIDER {
+            local_model::generate(prompt, deadline, cancelled)?
+        } else {
+            claude_code::generate(prompt, &chosen.id, deadline, cancelled)?
+        };
         return Ok(Generated {
             text,
-            model: Some(model.clone()),
+            model: Some(chosen),
         });
     }
     let started = Instant::now();
@@ -1646,7 +1662,7 @@ fn generation_service(
     if crate::policy::Policy::current().locks(lock) {
         return Err(eyre!(lock.refusal()));
     }
-    let service = crate::desktop::opencode_cli::find_or_start(
+    let service = crate::desktop::opencode_service::find_cancellable(
         remaining_generation_deadline(started, deadline)?,
         cancelled,
     );
@@ -1814,7 +1830,9 @@ mod tests {
     #[cfg(hex_capture)]
     #[test]
     fn an_annotations_parts_come_back_in_their_places() {
-        let read = |text: &str| read_parts(text, 2);
+        let parts =
+            |parts: &[&str]| -> Vec<String> { parts.iter().map(|part| part.to_string()).collect() };
+        let read = |text: &str| read_parts(text, &parts(&["واحد", "اتنين"]));
         let both = Some(vec!["One.".to_owned(), "Two.".to_owned()]);
         assert_eq!(read("[1] One.\n[2] Two."), both);
         assert_eq!(read("[1]\nOne.\n\n[2]\nTwo.\n"), both);
@@ -1831,6 +1849,14 @@ mod tests {
         ] {
             assert_eq!(read(wrong), None, "{wrong}");
         }
+        // A number left out is fine where nothing was said, and only there.
+        let gaps = parts(&["", "", "تلاتة", ""]);
+        assert_eq!(
+            read_parts("[3] Three.", &gaps),
+            Some(parts(&["", "", "Three.", ""]))
+        );
+        assert_eq!(read_parts("[2] Three.", &gaps), None);
+        assert_eq!(read_parts("[4] Three.", &gaps), None);
         let prompt = parts_prompt(
             &Profile::new("Global", "Write English."),
             &["واحد\nاتنين".into(), "تلاتة".into()],
@@ -1857,7 +1883,7 @@ mod tests {
             )
             .unwrap();
             println!("{:?}\n{text}\n", started.elapsed());
-            let written = read_parts(&text, parts.len()).expect("every part");
+            let written = read_parts(&text, &parts).expect("every part");
             for part in written.iter().filter(|part| !part.is_empty()) {
                 assert!(part.ends_with(['.', '?', '!']), "half a sentence: {text}");
             }
@@ -1958,67 +1984,74 @@ mod tests {
         );
     }
 
+    /// Runs the downloaded model, so only when asked for, like
+    /// `local_model::tests::live_gemma_writes_english`.
+    #[cfg(hex_capture)]
     #[test]
-    fn only_opencodes_own_free_models_are_kept_to_opencode() {
-        let models = [("opencode", 0), ("opencode", 3), ("github-copilot", 0)]
-            .iter()
-            .enumerate()
-            .map(|(index, (provider, price))| {
-                serde_json::json!({
-                    "id": format!("m{index}"),
-                    "providerID": provider,
-                    "name": "M",
-                    "enabled": true,
-                    "capabilities": { "output": ["text"] },
-                    "variants": [],
-                    "cost": [{ "input": price, "output": price, "cache": { "read": 0, "write": 0 } }],
-                })
-            })
-            .collect::<Vec<_>>();
-        let models: ModelsResponse =
-            serde_json::from_value(serde_json::json!({ "data": models })).unwrap();
-        let only: Vec<bool> = build_model_catalog(models.data, None)
-            .models
-            .iter()
-            .map(|model| model.opencode_only)
-            .collect();
-        assert_eq!(only, [true, false, false]);
+    #[ignore = "runs the downloaded model"]
+    fn live_gemma_keeps_an_annotations_parts() {
+        let profile = Profile::new("Global", crate::dictation::claude_code::ENGLISH_PROMPT);
+        let long = "احنا محتاجين نراجع الـ onboarding كله من الأول، لأن المستخدمين بيقفوا عند خطوة الـ permissions ومش بيكملوا. ".repeat(12);
+        for parts in [
+            &[
+                "الزرار ده كبير أوي",
+                "صغره شوية",
+                "واللون بتاعه غلط خليه أزرق",
+            ][..],
+            &[
+                "افتح الـ menu وبعدين",
+                "دوس على",
+                "save. وبعد كده ارجع للـ home",
+            ],
+            &["", "هنا فيه مشكلة في الـ spacing", ""],
+            &[
+                "الـ title ده",
+                "خليه أربعتاشر بدل ستاشر",
+                "",
+                "وشيل الـ shadow",
+                "من الكارت كله",
+            ],
+            &[&long],
+        ] {
+            let parts: Vec<String> = parts.iter().map(|part| part.to_string()).collect();
+            let started = Instant::now();
+            let text = crate::dictation::local_model::generate(
+                &parts_prompt(&profile, &parts, &[]),
+                PARTS_DEADLINE,
+                &AtomicBool::new(false),
+            );
+            let read = text.as_ref().ok().and_then(|text| read_parts(text, &parts));
+            println!("{:.1}s {read:?}", started.elapsed().as_secs_f32());
+            if read.is_none() {
+                println!("✗ {text:?}");
+            }
+        }
     }
 
     #[test]
-    fn claude_code_leads_the_catalog_with_or_without_opencode() {
+    fn claude_code_leads_the_model_on_this_computer() {
         let choice = |key: &str| ModelChoice {
             key: key.into(),
             name: key.into(),
             provider: key.split_once('/').unwrap().0.into(),
             variants: Vec::new(),
-            opencode_only: false,
-        };
-        let opencode = || ModelCatalog {
-            models: vec![choice("opencode/free")],
-            default_key: Some("opencode/free".into()),
-            default_name: None,
-            default_variant: None,
         };
         let claude = || vec![choice("claude-code/sonnet")];
-        let keys = |result: Result<Option<ModelCatalog>>| -> Vec<String> {
-            let catalog = result.unwrap().unwrap();
+        let local = || vec![choice("local/gemma-4-e4b")];
+        let keys = |claude, local| -> Vec<String> {
+            let catalog = enbate7_catalog(claude, local).unwrap();
+            assert!(
+                !catalog.automatic_default(),
+                "a model runs only when chosen"
+            );
             catalog.models.into_iter().map(|model| model.key).collect()
         };
         assert_eq!(
-            keys(with_claude_code(Ok(Some(opencode())), claude())),
-            ["claude-code/sonnet", "opencode/free"]
+            keys(claude(), local()),
+            ["claude-code/sonnet", "local/gemma-4-e4b"]
         );
-        for stopped in [Ok(None), Err(eyre!("failed"))] {
-            assert_eq!(
-                keys(with_claude_code(stopped, claude())),
-                ["claude-code/sonnet"]
-            );
-        }
-        assert!(with_claude_code(Ok(None), Vec::new()).unwrap().is_none());
-        // Automatic stays OpenCode's: Claude Code runs only when chosen.
-        let both = with_claude_code(Ok(None), vec![choice("claude-code/claude-haiku-4-5")]);
-        assert!(!both.unwrap().unwrap().automatic_default());
+        assert_eq!(keys(Vec::new(), local()), ["local/gemma-4-e4b"]);
+        assert!(enbate7_catalog(Vec::new(), Vec::new()).is_none());
     }
 
     #[test]
@@ -3442,7 +3475,7 @@ mod tests {
 
     /// A catalog read before OpenCode lists its providers has no ranked
     /// model; the next generation must read the catalog again instead of
-    /// reusing that empty list until Oolha restarts (#3050).
+    /// reusing that empty list until Enbate7 restarts (#3050).
     #[test]
     fn an_empty_catalog_is_read_again_by_the_next_generation() {
         let loaded = r#"{"data":[{"id":"gemini-3.1-flash-lite","providerID":"google","name":"Gemini 3.1 Flash Lite","enabled":true,"capabilities":{"output":["text"]},"variants":[]}]}"#;
@@ -3571,7 +3604,6 @@ mod tests {
                 .iter()
                 .map(|v| ModelVariant { id: (*v).into() })
                 .collect(),
-            cost: Vec::new(),
         };
         let heavy_default = model_info("example", "heavy-agent", "Heavy Agent", &["high"]);
         let models = vec![
@@ -3657,7 +3689,6 @@ mod tests {
                 .iter()
                 .map(|v| ModelVariant { id: (*v).into() })
                 .collect(),
-            cost: Vec::new(),
         }
     }
 

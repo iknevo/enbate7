@@ -1,4 +1,4 @@
-//! Oolha on macOS (`oolha app`): one menu-bar process.
+//! Enbate7 on macOS (`enbate7 app`): one menu-bar process.
 //!
 //! - The main thread runs Rune's event loop (`rune::App`, windowless and
 //!   kept running, as an accessory app) and, beside it on the same AppKit
@@ -15,7 +15,7 @@
 //!   local API keep their own threads.
 //!
 //! Closing the window hides it, and so do ⌘Q and the Dock's Quit while it is
-//! open ([`quit`](mod@quit)). Quit (menu bar, `oolha quit`, `oolha restart`
+//! open ([`quit`](mod@quit)). Quit (menu bar, `enbate7 quit`, `enbate7 restart`
 //! and the onboarding relaunch after scheduling the new copy, or Ctrl-C) ends
 //! the loop, then stops and joins everything and ends the process with
 //! `_exit` ([`crate::desktop::process_exit`]). AppKit's own terminate
@@ -178,11 +178,11 @@ impl RuntimeHandle {
             // choice, so it cannot later undo the newer manual choice.
             self.requests
                 .send(Request::InputSourceChanged(source))
-                .map_err(|_| eyre!("Oolha's runtime stopped"))?;
+                .map_err(|_| eyre!("Enbate7's runtime stopped"))?;
         }
         self.requests
             .send(request)
-            .map_err(|_| eyre!("Oolha's runtime stopped"))
+            .map_err(|_| eyre!("Enbate7's runtime stopped"))
     }
 
     pub(crate) fn published(&self) -> Option<Arc<Published>> {
@@ -240,7 +240,7 @@ pub(crate) fn update_status() -> DesktopUpdateStatus {
     )
 }
 
-/// Quits Oolha from any thread.
+/// Quits Enbate7 from any thread.
 pub(crate) fn quit() {
     if let Some(window) = WINDOW.get() {
         window.quit();
@@ -299,8 +299,11 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
     let Some(mtm) = MainThreadMarker::new() else {
         return Err(eyre!("desktop startup requires the main thread"));
     };
+    if crate::app_paths::is_enbate7() && crate::updater::take_new_name(hidden) {
+        return Ok(());
+    }
     // Rune ends a quitting app with `_exit` unless it is told an app has work
-    // after the loop. Oolha does: the drain below joins the listener, stops a
+    // after the loop. Enbate7 does: the drain below joins the listener, stops a
     // meeting recording, and installs a staged update.
     rune::orderly_exit();
     shutdown.store(false, Ordering::Relaxed);
@@ -315,7 +318,7 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
     crate::keyboard::initialize_layout()?;
     crate::updater::finish_on_launch();
     let _ = UPDATER.set(crate::updater::Updater::start());
-    // An Oolha.app nobody has linked puts `hex` on PATH for agents, on a thread
+    // An Enbate7.app nobody has linked puts `hex` on PATH for agents, on a thread
     // of its own; any other launch leaves PATH alone.
     crate::agent_install::cli::auto_install_for_app_bundle();
     // Never a silent launch failure: invalid settings start with defaults
@@ -461,7 +464,7 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
     };
     RUNTIME
         .set(handle.clone())
-        .map_err(|_| eyre!("the Oolha runtime already started"))?;
+        .map_err(|_| eyre!("the Enbate7 runtime already started"))?;
     let runtime_settings = settings.clone();
     let runtime = thread::Builder::new()
         .name("hex-runtime".into())
@@ -489,9 +492,9 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
     let mut app = window::window_policy(app, fixed);
     let window = app.handle();
     let _ = WINDOW.set(window.clone());
-    // The status item is created inside the loop; Oolha can't run without a
+    // The status item is created inside the loop; Enbate7 can't run without a
     // way back to its window, so a failed item opens the window there.
-    // With the Dock icon shown, Oolha starts windowless and opens the window
+    // With the Dock icon shown, Enbate7 starts windowless and opens the window
     // once AppKit says the launch wasn't a login item.
     let launch_window = if settings_error.is_some() {
         LaunchWindow::Open
@@ -554,7 +557,7 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
     // Labs › Screenshots: its own picker and the thumbnail.
     #[cfg(hex_capture)]
     crate::screenshots::install(&mut app);
-    // `oolha dictation` and `oolha paste-last` go straight to the listener; the
+    // `enbate7 dictation` and `enbate7 paste-last` go straight to the listener; the
     // rest reach the main thread's pump.
     let (pump_calls, pump_call_receiver) = mpsc::sync_channel(8);
     let control_runtime = handle.clone();
@@ -667,7 +670,7 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
         });
     }
     // Rune r399 prints a startup error and exits the process from `run` on
-    // native targets, which would end Oolha without stopping its workers or
+    // native targets, which would end Enbate7 without stopping its workers or
     // flushing the event log. The menu bar, HUD, and pump live in this loop,
     // so take the error here and stop the way Quit does, with the reason in
     // the process log and a failed launch's exit status. The Linux window
@@ -686,10 +689,10 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
                 .copied()
                 .or_else(|| panic.downcast_ref::<String>().map(String::as_str))
                 .unwrap_or("a panic without a message");
-            Err(format!("the Oolha window panicked: {reason}"))
+            Err(format!("the Enbate7 window panicked: {reason}"))
         });
     if let Err(error) = &started {
-        tracing::error!(%error, "the Oolha window failed; Oolha stops");
+        tracing::error!(%error, "the Enbate7 window failed; Enbate7 stops");
     }
 
     PUMP.with(|slot| {
@@ -758,7 +761,7 @@ struct Launch {
 }
 
 /// AppKit's terminate (the quit Apple event, logout) calls `exit` right after
-/// this notification, so Oolha finishes there ([`crate::desktop::process_exit`]).
+/// this notification, so Enbate7 finishes there ([`crate::desktop::process_exit`]).
 fn observe_termination(target: &MenuTarget) {
     // SAFETY: the target outlives the observer (kept in LAUNCH, then PUMP,
     // for the app's life), and the selector matches its method.
@@ -787,7 +790,7 @@ fn start_main_thread_after(seconds: f64) {
 /// the pump's timer; the first call does, later ones do nothing.
 fn start_main_thread() {
     let Some(mtm) = MainThreadMarker::new() else {
-        tracing::error!("Oolha's main-thread setup ran off the main thread");
+        tracing::error!("Enbate7's main-thread setup ran off the main thread");
         return;
     };
     let Some(Launch { mut pump, target }) = LAUNCH.with(|slot| slot.borrow_mut().take()) else {
@@ -798,7 +801,7 @@ fn start_main_thread() {
     }) {
         Ok(actions) => Some(actions),
         Err(error) => {
-            tracing::error!(%error, "could not install Oolha status item; opening the window");
+            tracing::error!(%error, "could not install Enbate7 status item; opening the window");
             show(&pump.window, Destination::Settings);
             None
         }
@@ -1014,7 +1017,7 @@ impl Pump {
                 show_vocabulary(&self.window, false);
             }
             // Labs › Dictate from menu bar: what the dictation shortcut and
-            // `oolha dictation toggle` do, into the app in front.
+            // `enbate7 dictation toggle` do, into the app in front.
             StatusItemAction::ToggleDictation => {
                 let ready = self
                     .runtime
@@ -1171,7 +1174,7 @@ impl Pump {
                 }
             }
             // Labs › Pause from menu bar: only keyboard shortcuts stop; the
-            // menu's own actions keep working. The row says Resume Oolha while
+            // menu's own actions keep working. The row says Resume Enbate7 while
             // a resume waits, and choosing it again leaves it waiting.
             StatusItemAction::TogglePause => {
                 crate::shortcut_pause::toggle();

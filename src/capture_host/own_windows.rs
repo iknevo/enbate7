@@ -1,4 +1,4 @@
-//! Oolha's own windows: which a capture leaves out of its recording, and
+//! Enbate7's own windows: which a capture leaves out of its recording, and
 //! which it looks through for clicks.
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -20,7 +20,7 @@ pub use hud_windows::{HudWindowRegistration, hud_window_ids, is_hud_window, regi
 #[cfg(test)]
 mod tests;
 
-/// Oolha's windows a capture leaves out of its recording, one per role. A
+/// Enbate7's windows a capture leaves out of its recording, one per role. A
 /// capture reads them when it starts.
 pub(super) static OWN_WINDOWS: Mutex<OwnWindowIds> = Mutex::new(OwnWindowIds {
     capsule: None,
@@ -61,13 +61,13 @@ impl OwnWindowIds {
     }
 }
 
-/// Which of Oolha's windows a capture leaves out.
+/// Which of Enbate7's windows a capture leaves out.
 #[derive(Clone, Copy, Debug)]
 pub enum OwnWindow {
     /// A panel far larger than the pill: click-through but for the pill
     /// ([`super::set_capsule_pill`]).
     Capsule,
-    /// Click-through, so a click on it never counts as a click on Oolha.
+    /// Click-through, so a click on it never counts as a click on Enbate7.
     Ink,
     /// The on-screen picker, hidden before the capture it starts records.
     Picker,
@@ -220,7 +220,7 @@ fn sync_active_hud_exclusions(old: &[u32], new: &[u32]) {
     }
 }
 
-/// What a capture leaves out of its recording (every window Oolha named) and
+/// What a capture leaves out of its recording (every window Enbate7 named) and
 /// looks through for clicks: the ink overlay, and the capsule's panel, which
 /// lets clicks through everywhere but its pill. Clicks on the pill never
 /// reach the engine ([`super::CapsulePill`]).
@@ -252,23 +252,23 @@ pub(super) fn own_windows_of(own: &OwnWindowIds) -> OwnWindows {
 }
 
 /// `capture.show_overlays_in_recordings`: while set, a capture records every
-/// window of Oolha's, its overlays included. A recording capture follows a
+/// window of Enbate7's, its overlays included. A recording capture follows a
 /// change at once.
 static OWN_WINDOWS_RECORDED: LazyLock<Arc<AtomicBool>> = LazyLock::new(Arc::default);
 
-/// Explicitly allows (or clears) one Oolha overlay window in recordings even
+/// Explicitly allows (or clears) one Enbate7 overlay window in recordings even
 /// when `capture.show_overlays_in_recordings` is off.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn allow_own_window_in_capture(window: Option<u32>) {
     scrawl_capture::set_allowed_own_window(window);
 }
 
-/// Lets captures record Oolha's own windows, or leaves them out again.
+/// Lets captures record Enbate7's own windows, or leaves them out again.
 pub fn record_own_windows(recorded: bool) {
     OWN_WINDOWS_RECORDED.store(recorded, Ordering::Release);
 }
 
-/// Whether screen recordings may show Oolha's overlays, as last saved.
+/// Whether screen recordings may show Enbate7's overlays, as last saved.
 pub fn own_windows_recorded() -> bool {
     OWN_WINDOWS_RECORDED.load(Ordering::Acquire)
 }

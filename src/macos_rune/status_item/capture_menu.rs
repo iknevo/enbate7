@@ -405,7 +405,7 @@ impl CaptureMenuItems {
 
     /// Updates visibility, titles, icons (on first reveal), and key
     /// equivalents. Returns the button timer text (`" mm:ss"`) while a screen
-    /// clip records, else `None`, for the red Oolha logo and timer.
+    /// clip records, else `None`, for the red Enbate7 logo and timer.
     pub(super) fn refresh(&self, settings: &AppSettings) -> Option<String> {
         let screenshots_on = crate::labs::capture();
         let recording_on = crate::app_settings::screen_recording_on();

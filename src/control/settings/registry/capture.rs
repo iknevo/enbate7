@@ -27,12 +27,12 @@ pub const CAPTURE_KEYS: &[Key] = &[
     key(
         "capture.transcriber",
         Kind::Choice(&["parakeet", "apple"]),
-        "What transcribes a capture's narration: Oolha's loaded model or Apple's",
+        "What transcribes a capture's narration: Enbate7's loaded model or Apple's",
     ),
     optional(
         "capture.folder",
         Kind::Path,
-        "Folder for new captures; none uses the annotations folder in Oolha's application data",
+        "Folder for new captures; none uses the annotations folder in Enbate7's application data",
     ),
     optional(
         "capture.media_days",
@@ -62,7 +62,7 @@ pub const CAPTURE_KEYS: &[Key] = &[
     key(
         "capture.show_overlays_in_recordings",
         Kind::Bool,
-        "Let screen recordings, captures included, show Oolha's capsules, ink, and HUD (for demos)",
+        "Let screen recordings, captures included, show Enbate7's capsules, ink, and HUD (for demos)",
     ),
 ];
 #[cfg(not(hex_capture))]

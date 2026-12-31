@@ -1,4 +1,4 @@
-//! The one Linux Oolha process: the dictation host (listener, shortcut
+//! The one Linux Enbate7 process: the dictation host (listener, shortcut
 //! registration, model preparation, updates, History writes, paste), the
 //! single-instance socket, and the window and HUD, opened on demand and
 //! closed without stopping anything.
@@ -145,12 +145,12 @@ struct LinuxDesktopHost {
     status: ListenerStatus,
     error: Option<String>,
     dismissed_failure_at: Option<u64>,
-    /// What Oolha's GNOME custom shortcuts were last written for (#781).
+    /// What Enbate7's GNOME custom shortcuts were last written for (#781).
     gnome_shortcuts: Option<String>,
     /// Restart to update handed over to the new version, which waits for this
     /// one to quit.
     replaced: bool,
-    /// Oolha is quitting, so its GNOME shortcuts stay put (#3681).
+    /// Enbate7 is quitting, so its GNOME shortcuts stay put (#3681).
     quitting: bool,
     settings_error: Option<String>,
     settings: AppSettings,
@@ -230,7 +230,7 @@ struct Shared {
     /// Whether the window shows, as its app reports it.
     window_visible: Mutex<Option<WindowVisible>>,
     /// Why the window's app stopped, once it panicked (#979): the window
-    /// and overlays are gone until Oolha restarts.
+    /// and overlays are gone until Enbate7 restarts.
     window_failure: Mutex<Option<String>>,
     shutdown: &'static AtomicBool,
 }
@@ -255,7 +255,7 @@ impl HostHandle {
         }))
     }
 
-    /// The window's "Quit Oolha": drains accepted work, then exits.
+    /// The window's "Quit Enbate7": drains accepted work, then exits.
     pub(crate) fn quit(&self) {
         self.0.shutdown.store(true, Ordering::Release);
         self.notify();
@@ -336,7 +336,7 @@ impl HostHandle {
         *self.0.waker.lock().unwrap() = Some(waker);
     }
 
-    /// `oolha status` asks `visible` whether the window shows.
+    /// `enbate7 status` asks `visible` whether the window shows.
     pub(crate) fn set_window_visible(&self, visible: WindowVisible) {
         *self.0.window_visible.lock().unwrap() = Some(visible);
         self.notify();
@@ -445,7 +445,7 @@ impl HostHandle {
 }
 
 /// Becomes the Linux instance: claims the data root, starts the host, and
-/// runs the window's event loop on this (the main) thread until `oolha quit`,
+/// runs the window's event loop on this (the main) thread until `enbate7 quit`,
 /// a signal, or the window's Quit. `activation` opens the window at once.
 pub(crate) fn run(
     event_path: PathBuf,
@@ -454,13 +454,13 @@ pub(crate) fn run(
 ) -> Result<()> {
     let mut server = linux_service::Server::bind()?;
     if let Err(error) = crate::linux::icons::install() {
-        tracing::warn!(%error, "could not install Oolha's icon");
+        tracing::warn!(%error, "could not install Enbate7's icon");
     }
     if let Err(error) = crate::linux::portal::tidy_desktop_entries() {
         tracing::warn!(%error, "could not tidy the desktop entry");
     }
     if let Err(error) = crate::linux::login_item::tidy() {
-        tracing::warn!(%error, "could not tidy Oolha's autostart entry");
+        tracing::warn!(%error, "could not tidy Enbate7's autostart entry");
     }
     // Off the main thread: the portal may take a moment to answer.
     let _ = std::thread::Builder::new()
@@ -469,7 +469,7 @@ pub(crate) fn run(
     crate::labs::log_launch();
     // Once, at startup: a Wayland session without wl-copy can record but
     // never copy or paste, one where only a missing wtype could paste leaves
-    // Ctrl+V to the person, and Settings and `oolha status` repeat this warning.
+    // Ctrl+V to the person, and Settings and `enbate7 status` repeat this warning.
     crate::linux::paste::missing_wayland_helper().inspect(|warning| tracing::warn!("{warning}"));
     crate::audio::hex_microphone::host_service();
     let launch = AppSettings::load_for_launch();
@@ -517,7 +517,7 @@ pub(crate) fn run(
     let tray =
         crate::linux::tray::start(host.clone(), published.clone(), control.clone(), shutdown);
     linux_service::notify("READY=1");
-    tracing::info!(pid = std::process::id(), "Oolha instance ready");
+    tracing::info!(pid = std::process::id(), "Enbate7 instance ready");
 
     let worker = {
         let host = host.clone();
@@ -555,8 +555,8 @@ fn publish_if_changed<T: PartialEq>(slot: &Mutex<Option<T>>, value: T) -> bool {
 }
 
 /// The one seam between the process and its window, on the main thread
-/// until Oolha quits. `first` opens the window at once. A missing display or
-/// GPU fails the window, never Oolha.
+/// until Enbate7 quits. `first` opens the window at once. A missing display or
+/// GPU fails the window, never Enbate7.
 fn run_window(
     host: &HostHandle,
     requests: Receiver<Control>,
@@ -572,15 +572,15 @@ fn run_window(
         Err(panic) => panic_reason(panic.as_ref()),
     };
     // A broken display connection means the session ended. Systemd stops a
-    // supervised Oolha; any other quits as `oolha quit` does, since it can no
+    // supervised Enbate7; any other quits as `enbate7 quit` does, since it can no
     // longer paste and would keep the next session's launch out (#3336).
     if display_connection_lost(&failed) && !linux_service::supervised() {
-        tracing::warn!(%failed, "the desktop session ended; Oolha quits");
+        tracing::warn!(%failed, "the desktop session ended; Enbate7 quits");
         host.quit();
         return;
     }
-    tracing::error!(%failed, "the Oolha window failed; Oolha keeps running without it");
-    // `oolha window show` and `oolha status` say so instead of reporting
+    tracing::error!(%failed, "the Enbate7 window failed; Enbate7 keeps running without it");
+    // `enbate7 window show` and `enbate7 status` say so instead of reporting
     // a window that can no longer open (#979).
     host.window_failed(failed);
     while !shutdown.load(Ordering::Acquire) {
@@ -605,11 +605,11 @@ fn panic_reason(panic: &(dyn std::any::Any + Send)) -> String {
         .unwrap_or_else(|| "no reason given".into())
 }
 
-/// What `oolha status` and `oolha window show` report once the window failed.
+/// What `enbate7 status` and `enbate7 window show` report once the window failed.
 fn window_failure_message(reason: &str) -> String {
     let reason = reason.lines().next().unwrap_or(reason);
     format!(
-        "The Oolha window and recording HUD stopped ({reason}). Dictation still works; restart Oolha to try again."
+        "The Enbate7 window and recording HUD stopped ({reason}). Dictation still works; restart Enbate7 to try again."
     )
 }
 
@@ -726,9 +726,9 @@ impl LinuxDesktopHost {
         self.refresh_personal_commands();
     }
 
-    /// Adopts `settings.json` when something other than Oolha changed it, so
+    /// Adopts `settings.json` when something other than Enbate7 changed it, so
     /// its modes reach the listener and the window's next save keeps the
-    /// edit. Oolha's own saves read back equal and change nothing.
+    /// edit. Enbate7's own saves read back equal and change nothing.
     fn reload_changed_settings(&mut self) {
         if cfg!(test) || self.shortcut_edit.is_some() {
             return;
@@ -751,7 +751,7 @@ impl LinuxDesktopHost {
             Ok((settings, None)) => {
                 // Only the adopted snapshot gains permission to save.
                 if settings != self.settings {
-                    tracing::info!("settings.json changed outside Oolha; applying it");
+                    tracing::info!("settings.json changed outside Enbate7; applying it");
                 }
                 self.adopt_settings(settings);
             }
@@ -840,8 +840,8 @@ impl LinuxDesktopHost {
         self.status = ListenerStatus::Enabling;
     }
 
-    /// Enable and Disable also decide whether Oolha listens at its next launch,
-    /// so a disabled Oolha stays disabled after a restart (#575).
+    /// Enable and Disable also decide whether Enbate7 listens at its next launch,
+    /// so a disabled Enbate7 stays disabled after a restart (#575).
     fn remember_listening(&mut self, enabled: bool) {
         if self.settings.enable_on_launch == enabled {
             return;
@@ -854,10 +854,10 @@ impl LinuxDesktopHost {
         }
     }
 
-    /// Keeps Oolha's GNOME custom shortcuts (#781) in step: written while Oolha
-    /// listens with them on, for its current shortcuts; removed when Oolha is
+    /// Keeps Enbate7's GNOME custom shortcuts (#781) in step: written while Enbate7
+    /// listens with them on, for its current shortcuts; removed when Enbate7 is
     /// disabled or they're turned off. Quitting leaves them in place: they
-    /// only run `hex` commands, which do nothing while Oolha isn't running.
+    /// only run `hex` commands, which do nothing while Enbate7 isn't running.
     fn sync_gnome_shortcuts(&mut self) {
         if self.quitting || !self.settings_valid || !crate::linux::portal::gnome() {
             return;
@@ -871,7 +871,7 @@ impl LinuxDesktopHost {
         if self.gnome_shortcuts.as_deref() == Some(key.as_str()) {
             return;
         }
-        // Nothing to remove that this Oolha wrote or was asked to keep.
+        // Nothing to remove that this Enbate7 wrote or was asked to keep.
         if !wanted && self.gnome_shortcuts.is_none() && !self.settings.gnome_keyboard_shortcuts {
             self.gnome_shortcuts = Some(key);
             return;
@@ -883,7 +883,10 @@ impl LinuxDesktopHost {
             crate::linux::gnome_shortcuts::remove()
         };
         match result {
-            Ok(()) => tracing::info!(written = wanted, "updated Oolha's GNOME keyboard shortcuts"),
+            Ok(()) => tracing::info!(
+                written = wanted,
+                "updated Enbate7's GNOME keyboard shortcuts"
+            ),
             Err(error) => {
                 self.error = Some(format!(
                     "Could not update GNOME keyboard shortcuts: {error:#}"
@@ -920,7 +923,7 @@ impl LinuxDesktopHost {
         }
         self.switch_with_keyboard();
         // Restart to update puts the new version in place after the updater's
-        // final check, and Oolha quits for it. A restart that never happened
+        // final check, and Enbate7 quits for it. A restart that never happened
         // must not reopen the window on the next launch.
         match self.updater.take_restart() {
             Some(Ok(())) => self.replaced = true,
@@ -929,7 +932,7 @@ impl LinuxDesktopHost {
                     let _ = std::fs::remove_file(marker);
                 }
                 if !DesktopAction::RestartIntoUpdate.is_meeting_hold(&error) {
-                    self.error = Some(format!("Could not restart Oolha: {error:#}"));
+                    self.error = Some(format!("Could not restart Enbate7: {error:#}"));
                 }
             }
             None => {}
@@ -960,7 +963,7 @@ impl LinuxDesktopHost {
                 match result {
                     Ok(prepared) => {
                         let selection = prepared.selection.clone();
-                        // Only a preparation that changes what Oolha runs
+                        // Only a preparation that changes what Enbate7 runs
                         // replaces the saved choice: a check of that same
                         // model, or of a lost import's fallback, leaves the
                         // saved selection alone.
@@ -1135,7 +1138,7 @@ impl LinuxDesktopHost {
             return;
         }
         // A valid file clears the parse error even when it loads the settings
-        // already running (a fixed file equal to what Oolha had in memory).
+        // already running (a fixed file equal to what Enbate7 had in memory).
         self.settings_error = None;
         if self.settings_valid && settings == self.settings {
             self.settings.source = settings.source;
@@ -1456,7 +1459,7 @@ impl LinuxDesktopHost {
                     if action.is_meeting_hold(&error) {
                         return Ok(());
                     }
-                    self.error = Some(format!("Could not restart Oolha: {error:#}"));
+                    self.error = Some(format!("Could not restart Enbate7: {error:#}"));
                     return Err(error);
                 }
                 // Only an accepted restart relaunches with the window open;
@@ -1572,7 +1575,7 @@ mod tests {
         assert!(display_connection_lost(
             "run: the display connection failed: Broken pipe (os error 32)"
         ));
-        // A protocol error is Oolha's window misbehaving; dictation keeps going.
+        // A protocol error is Enbate7's window misbehaving; dictation keeps going.
         assert!(!display_connection_lost(
             "run: the display connection failed: Protocol error 2 on object wl_surface@7"
         ));
@@ -1695,7 +1698,7 @@ mod tests {
             crate::app_settings::LaunchLoad {
                 settings: host_for_edit(false).settings.clone(),
                 note: Some(crate::app_settings::LaunchNote::Unparseable(
-                    "Oolha couldn't read settings.json and started with defaults.".into(),
+                    "Enbate7 couldn't read settings.json and started with defaults.".into(),
                 )),
             },
         );

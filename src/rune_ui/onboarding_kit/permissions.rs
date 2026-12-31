@@ -1,15 +1,15 @@
 //! The permission steps of `"Prototypes/Onboarding/First run"`: the
 //! microphone before the practice and Accessibility after it, featuring:
 //!
-//! - One `440 pt` column shared by Oolha's setup card, System Settings, and the
+//! - One `440 pt` column shared by Enbate7's setup card, System Settings, and the
 //!   floating drag guide, with every app icon aligned on one vertical spine
 //!   (`x = 26 pt`).
 //! - Calm, zero-bounce permission state pills (`Allow` -> `Asking…` ->
 //!   `✓ Allowed`) with no harsh blinking or glow.
 //! - Escaping Accessibility panel: when Accessibility is requested, the helper
-//!   panel inside Oolha's card detaches, leaving a recessed outline socket
+//!   panel inside Enbate7's card detaches, leaving a recessed outline socket
 //!   behind, and floats down across the screen to dock underneath System
-//!   Settings. Then the Oolha row lifts cleanly out of that guide into an
+//!   Settings. Then the Enbate7 row lifts cleanly out of that guide into an
 //!   expanding slot in System Settings' Accessibility list.
 
 use rune::{
@@ -193,12 +193,12 @@ pub(crate) enum Perm {
 fn heading(p: Paint, motion: Motion, which: Perm) -> El {
     let (title, lead) = match which {
         Perm::Microphone => (
-            tr("Let Oolha hear you"),
-            tr("Oolha listens only while you hold your shortcut."),
+            tr("Let Enbate7 hear you"),
+            tr("Enbate7 listens only while you hold your shortcut."),
         ),
         Perm::Accessibility => (
             tr("Make it work everywhere"),
-            tr("Let Oolha notice your shortcut and type your words in any app."),
+            tr("Let Enbate7 notice your shortcut and type your words in any app."),
         ),
     };
     heading_with(p, motion, which, title, lead)
@@ -225,7 +225,7 @@ fn heading_with(p: Paint, motion: Motion, which: Perm, title: &str, lead: &str) 
     )
 }
 
-/// The microphone alone: Oolha's row, then macOS's prompt under it.
+/// The microphone alone: Enbate7's row, then macOS's prompt under it.
 fn microphone_stage(p: Paint, e: f64, mic: PermState, reduced: bool) -> El {
     let k = p.k;
     let card = col()
@@ -264,7 +264,7 @@ fn microphone_stage(p: Paint, e: f64, mic: PermState, reduced: bool) -> El {
 }
 
 /// The real first run's permissions: macOS's own prompt and System Settings
-/// with Oolha's guide, and the rows follow what macOS reports.
+/// with Enbate7's guide, and the rows follow what macOS reports.
 fn live_page(p: Paint, live: &Live, s: &Onboard, which: Perm) -> El {
     let motion = s.motion;
     if let Some(paste) = live.paste {
@@ -277,11 +277,11 @@ fn live_page(p: Paint, live: &Live, s: &Onboard, which: Perm) -> El {
         ItemStatus::Denied | ItemStatus::Waiting if windows => {
             tr("Turn on “Let desktop apps access your microphone” in Windows Settings.")
         }
-        ItemStatus::Denied => tr("Switch on Oolha in System Settings"),
+        ItemStatus::Denied => tr("Switch on Enbate7 in System Settings"),
         _ if live.release_microphone => tr("Opens only while you dictate"),
         _ if windows => tr("Ready the moment you press the shortcut"),
         _ => tr(
-            "Ready the moment you press the shortcut. macOS shows the mic in use while Oolha runs; you can change that in Settings",
+            "Ready the moment you press the shortcut. macOS shows the mic in use while Enbate7 runs; you can change that in Settings",
         ),
     };
     let mic_row = perm_row(
@@ -308,14 +308,14 @@ fn live_page(p: Paint, live: &Live, s: &Onboard, which: Perm) -> El {
     let card = match which {
         Perm::Accessibility if live.accessibility_row => {
             let ax_desc = match live.accessibility {
-                ItemStatus::Stale => tr("An older Oolha entry can keep this off"),
-                // macOS 27.3's list takes no dragged tile: Oolha is added with +
+                ItemStatus::Stale => tr("An older Enbate7 entry can keep this off"),
+                // macOS 27.3's list takes no dragged tile: Enbate7 is added with +
                 // or from the Privacy & Security notification.
                 ItemStatus::Waiting if !live.accessibility_drag_supported => {
-                    tr("Click the Privacy & Security notification, or add Oolha with +")
+                    tr("Click the Privacy & Security notification, or add Enbate7 with +")
                 }
-                ItemStatus::Waiting => tr("Switch on Oolha in System Settings"),
-                ItemStatus::Restart => tr("Turns on when Oolha restarts"),
+                ItemStatus::Waiting => tr("Switch on Enbate7 in System Settings"),
+                ItemStatus::Restart => tr("Turns on when Enbate7 restarts"),
                 _ => tr("Notices the shortcut and pastes your words"),
             };
             card.children((!mic_ready).then(|| separator(p, "sep0")))
@@ -341,7 +341,7 @@ fn live_page(p: Paint, live: &Live, s: &Onboard, which: Perm) -> El {
         _ => card,
     };
     let action = if live.restart {
-        Button::new(tr("Restart Oolha"))
+        Button::new(tr("Restart Enbate7"))
             .variant(ButtonVariant::Contrast)
             .on_press(super::live::restart_hex)
             .build_push(k)
@@ -356,7 +356,7 @@ fn live_page(p: Paint, live: &Live, s: &Onboard, which: Perm) -> El {
             p,
             motion,
             which,
-            tr("Let Oolha hear you"),
+            tr("Let Enbate7 hear you"),
             tr("Windows has the microphone turned off for desktop apps."),
         )
     } else {
@@ -364,7 +364,7 @@ fn live_page(p: Paint, live: &Live, s: &Onboard, which: Perm) -> El {
     };
     let relaunch = live.relaunch_failed.then(|| {
         text(tr(
-            "Quit and reopen Oolha to finish setup. macOS applies some permissions only after a restart.",
+            "Quit and reopen Enbate7 to finish setup. macOS applies some permissions only after a restart.",
         ))
         .key("relaunch-notice")
         .font(LEAD)
@@ -388,15 +388,15 @@ fn live_page(p: Paint, live: &Live, s: &Onboard, which: Perm) -> El {
         .child(row().key("action").h(ACTION_H).center().child(action))
 }
 
-/// GNOME and KDE on Wayland: Oolha pastes through the desktop's
+/// GNOME and KDE on Wayland: Enbate7 pastes through the desktop's
 /// RemoteDesktop portal, whose dialog asks once (#932). This page says what
 /// it is for before Allow opens it.
 fn paste_page(p: Paint, paste: PasteAccess, motion: Motion) -> El {
     let k = p.k;
     let desc = if paste == PasteAccess::Declined {
-        tr("Without it, Oolha copies your words and you press Ctrl+V.")
+        tr("Without it, Enbate7 copies your words and you press Ctrl+V.")
     } else {
-        tr("Oolha only sends the paste keystroke. It never sees your screen.")
+        tr("Enbate7 only sends the paste keystroke. It never sees your screen.")
     };
     let allow = |label: &str, primary: bool| {
         Button::new(label)
@@ -444,13 +444,13 @@ fn paste_page(p: Paint, paste: PasteAccess, motion: Motion) -> El {
                 .gap(8.0)
                 .items_center()
                 .child(
-                    text(tr("Let Oolha paste for you"))
+                    text(tr("Let Enbate7 paste for you"))
                         .key("title")
                         .font(title_font(p))
                         .color(p.text()),
                 )
                 .child(
-                    text(tr("Oolha needs this to type your words into your apps. Your desktop asks once, and may call it remote desktop."))
+                    text(tr("Enbate7 needs this to type your words into your apps. Your desktop asks once, and may call it remote desktop."))
                         .key("lead")
                         .font(LEAD)
                         .color(p.muted())
@@ -519,7 +519,7 @@ fn stage(p: Paint, e: f64, mic: PermState, ax: PermState, reduced: bool) -> El {
 
     let mut stage = el().key("permissions-stage").size(COL_W, STAGE_H);
 
-    // 1. Oolha's own permissions card at the top of the `440 pt` column.
+    // 1. Enbate7's own permissions card at the top of the `440 pt` column.
     stage = stage.child(float_off(
         setup_card(p, mic, ax, tray_open, escaped),
         float_u(e, AX_FLOAT),
@@ -535,7 +535,7 @@ fn stage(p: Paint, e: f64, mic: PermState, ax: PermState, reduced: bool) -> El {
         );
     }
 
-    // 3. The Accessibility helper panel: sits inside Oolha's card at `AX_TRAY_OPEN`,
+    // 3. The Accessibility helper panel: sits inside Enbate7's card at `AX_TRAY_OPEN`,
     //    then escapes out of the card at `AX_ESCAPE` and floats down to dock
     //    underneath System Settings (`GUIDE_Y`), then launches the drag row!
     if tray_open {
@@ -548,7 +548,7 @@ fn stage(p: Paint, e: f64, mic: PermState, ax: PermState, reduced: bool) -> El {
 fn setup_card(p: Paint, mic: PermState, ax: PermState, tray_open: bool, escaped: bool) -> El {
     let k = p.k;
     let ax_desc = if ax == PermState::Asking {
-        "Drag Oolha into System Settings below"
+        "Drag Enbate7 into System Settings below"
     } else {
         "Notices the shortcut and pastes your words"
     };
@@ -591,7 +591,7 @@ fn setup_card(p: Paint, mic: PermState, ax: PermState, tray_open: bool, escaped:
     k.elevate(card, &k.elevation.raised)
 }
 
-/// Recessed outline left behind inside Oolha's card once the helper panel escapes.
+/// Recessed outline left behind inside Enbate7's card once the helper panel escapes.
 fn socket_outline(p: Paint, escaped: bool) -> El {
     let k = p.k;
     row()
@@ -613,7 +613,7 @@ fn socket_outline(p: Paint, escaped: bool) -> El {
         }))
 }
 
-/// Oolha's setup card in the first run's column: the permissions, and the
+/// Enbate7's setup card in the first run's column: the permissions, and the
 /// model step's found models.
 pub(super) fn card(p: Paint) -> El {
     let k = p.k;
@@ -759,7 +759,7 @@ fn microphone_prompt(p: Paint, pressed: bool) -> El {
         .border(p.hair, k.c.border_weak)
         .child(badge)
         .child(
-            text("“Oolha” would like to access the microphone.")
+            text("“Enbate7” would like to access the microphone.")
                 .key("title")
                 .font(TextStyle {
                     weight: if k.dark { 560.0 } else { 600.0 },
@@ -771,7 +771,7 @@ fn microphone_prompt(p: Paint, pressed: bool) -> El {
                 .w(PROMPT_W - 36.0),
         )
         .child(
-            text("Oolha listens only while you hold your shortcut.")
+            text("Enbate7 listens only while you hold your shortcut.")
                 .key("body")
                 .font(k.ty.small)
                 .color(p.muted())
@@ -872,11 +872,11 @@ fn settings_window(p: Paint, e: f64, reduced: bool) -> El {
         );
         if landed {
             list = list.child(
-                settings_app_row(p, "hex-landed", "Oolha", hex_app_icon(p), e >= SWITCH_ON)
+                settings_app_row(p, "hex-landed", "Enbate7", hex_app_icon(p), e >= SWITCH_ON)
                     .transition(Transition::opacity()),
             );
         } else {
-            // Subtle drop-target highlight waiting to catch the dragged Oolha row.
+            // Subtle drop-target highlight waiting to catch the dragged Enbate7 row.
             list = list.child(
                 row()
                     .key("drop-slot")
@@ -908,9 +908,9 @@ fn settings_window(p: Paint, e: f64, reduced: bool) -> El {
     k.elevate(win, &k.elevation.floating)
 }
 
-/// The panel that sits inside Oolha's card, detaches at `AX_ESCAPE` leaving an
+/// The panel that sits inside Enbate7's card, detaches at `AX_ESCAPE` leaving an
 /// outline behind, floats down underneath System Settings, and then launches
-/// the `Oolha` drag row straight up the `x = 26 pt` spine into the list.
+/// the `Enbate7` drag row straight up the `x = 26 pt` spine into the list.
 fn escaping_guide_and_drag(p: Paint, e: f64, reduced: bool) -> El {
     let k = p.k;
     let esc_u = if e < AX_ESCAPE {
@@ -938,7 +938,7 @@ fn escaping_guide_and_drag(p: Paint, e: f64, reduced: bool) -> El {
     let tile_w = LIST_W;
 
     let instruction = (esc_u > 0.35).then(|| {
-        text("↑  Drag Oolha into the Accessibility list above")
+        text("↑  Drag Enbate7 into the Accessibility list above")
             .key("guide-instruction")
             .font(k.ty.small_medium)
             .color(p.text())
@@ -948,7 +948,7 @@ fn escaping_guide_and_drag(p: Paint, e: f64, reduced: bool) -> El {
     });
 
     // When `tile_taken`, ONLY the empty recessed slot remains — zero duplicate
-    // ghost `"Oolha"` text underneath the lifted chip!
+    // ghost `"Enbate7"` text underneath the lifted chip!
     let inner_slot = if tile_taken {
         el().key("guide-tile-empty")
             .absolute(tile_x, tile_y)
@@ -970,7 +970,7 @@ fn escaping_guide_and_drag(p: Paint, e: f64, reduced: bool) -> El {
             .offset_motion(Anim::INSTANT)
             .child(hex_app_icon(p))
             .child(
-                text("Oolha")
+                text("Enbate7")
                     .key("name")
                     .font(k.ty.small_medium)
                     .color(p.text()),
@@ -1040,7 +1040,7 @@ fn drag_progress(e: f64, reduced: bool) -> Option<f32> {
     Some(smoothstep(((e - DRAG.0) / (DRAG.1 - DRAG.0)) as f32))
 }
 
-/// The lifted `Oolha` row travelling up the `x = 26 pt` icon spine from the
+/// The lifted `Enbate7` row travelling up the `x = 26 pt` icon spine from the
 /// docked guide into Row 3 of System Settings' Accessibility list.
 fn dragged_row(p: Paint, u: f32) -> El {
     let k = p.k;
@@ -1063,7 +1063,7 @@ fn dragged_row(p: Paint, u: f32) -> El {
         .offset_motion(Anim::INSTANT)
         .child(hex_app_icon(p))
         .child(
-            text("Oolha")
+            text("Enbate7")
                 .key("name")
                 .font(k.ty.small_medium)
                 .color(p.text()),

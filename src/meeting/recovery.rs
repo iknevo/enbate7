@@ -1,4 +1,4 @@
-//! Meetings Oolha left unfinished, and the launch recovery that finishes them.
+//! Meetings Enbate7 left unfinished, and the launch recovery that finishes them.
 //!
 //! A quit or crash can kill the recorder before it finalises its WAVs: their
 //! `data` chunk still says 0 bytes and the manifest still says Recording. The
@@ -37,7 +37,7 @@ const MAX_RECOVERY_ATTEMPTS: u32 = 2;
 /// before loading its own model, as a recording without one does.
 const ENGINE_GRACE: Duration = Duration::from_secs(30);
 
-/// Finishes, once per launch, the transcripts of meetings Oolha quit while
+/// Finishes, once per launch, the transcripts of meetings Enbate7 quit while
 /// recording or that a crash left unfinished. It waits for the dictation
 /// engine so the work borrows its model rather than loading a second copy.
 pub(crate) struct PendingFinals {
@@ -73,7 +73,7 @@ impl PendingFinals {
             self.swept = true;
             super::sweep::remove_orphaned_imports();
         }
-        // A pass that stopped for a recording is offered again once Oolha is
+        // A pass that stopped for a recording is offered again once Enbate7 is
         // idle, so a backlog never competes with live audio.
         if self.stopped.swap(false, Ordering::AcqRel) {
             self.checked = false;
@@ -191,8 +191,8 @@ pub(super) fn stranded_among(meetings: &[MeetingManifest]) -> Vec<String> {
 
 /// Whether the launch pass could finish this meeting now. Retention only
 /// waits for unfinished meetings while it can: with Meetings off or no
-/// installed model they expire like any other. A reader process (`oolha mcp`,
-/// `oolha meetings`) never applied settings, so it mirrors the app's choice
+/// installed model they expire like any other. A reader process (`enbate7 mcp`,
+/// `enbate7 meetings`) never applied settings, so it mirrors the app's choice
 /// from `settings.json` instead of its in-memory flags.
 pub(super) fn can_recover() -> bool {
     if crate::app_settings::meetings_enabled() {

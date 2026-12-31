@@ -1,5 +1,5 @@
 //! Links that open the window on a page: `hex://labs`,
-//! `hex://labs/<feature>` (`oolha labs link <feature>` prints it), and
+//! `hex://labs/<feature>` (`enbate7 labs link <feature>` prints it), and
 //! `hex://settings/<pane>` (`hex-test://` in a test build). A Labs link
 //! opens the store, on Enabled with `?tab=on`, on a chip with
 //! `?category=<id>`, searching with `?search=<words>`, and on a lab's group
@@ -10,13 +10,13 @@ use rune::Tx;
 use super::labs::LabsLink;
 use super::{Pane, Ui};
 
-/// Longer links are ignored: they come from outside Oolha.
+/// Longer links are ignored: they come from outside Enbate7.
 const MAX_LINK: usize = 2048;
 
-/// The scheme this build registers: a test build's never opens the real Oolha.
+/// The scheme this build registers: a test build's never opens the real Enbate7.
 pub(crate) fn scheme() -> &'static str {
-    if crate::app_paths::is_oolha() {
-        "oolha"
+    if crate::app_paths::is_enbate7() {
+        "enbate7"
     } else {
         "hex"
     }
@@ -146,7 +146,7 @@ pub(crate) fn open(ui: &mut Ui, target: Target, tx: &mut Tx) {
                     ui.select_pane(pane, tx);
                 }
                 _ => {
-                    tracing::warn!(pane = %name, "a settings link named no pane this Oolha shows");
+                    tracing::warn!(pane = %name, "a settings link named no pane this Enbate7 shows");
                     super::show(ui, super::Destination::Settings, tx);
                 }
             }

@@ -5,10 +5,10 @@
 //! capture the focused window, but GNOME 41 restricted that interface to
 //! trusted core components. GNOME 49 and current main allow only
 //! org.gnome.SettingsDaemon.MediaKeys and
-//! org.freedesktop.impl.portal.desktop.gnome. Oolha must not claim either name
+//! org.freedesktop.impl.portal.desktop.gnome. Enbate7 must not claim either name
 //! to bypass that check.
 //!
-//! The private method also cannot provide a memory-only result to Oolha: an
+//! The private method also cannot provide a memory-only result to Enbate7: an
 //! empty filename makes the shell put the PNG on the clipboard, while a
 //! non-empty filename writes a file. The generic Screenshot portal is not a
 //! substitute: its current GNOME backend has no active-window target, and

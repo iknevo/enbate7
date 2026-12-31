@@ -48,14 +48,14 @@ impl CapturesCache {
     }
 }
 
-/// Short display title for a capture row, stripping Oolha's `"Oolha Screenshot "`
-/// or `"Oolha Recording "` filename prefix so timestamps remain legible.
+/// Short display title for a capture row, stripping Enbate7's `"Enbate7 Screenshot "`
+/// or `"Enbate7 Recording "` filename prefix so timestamps remain legible.
 #[cfg_attr(not(hex_capture), allow(dead_code))]
 pub(super) fn format_title(entry: &CaptureEntry) -> String {
     let raw = entry.name();
     if let Some(name) = raw
-        .strip_prefix("Oolha Screenshot ")
-        .or_else(|| raw.strip_prefix("Oolha Recording "))
+        .strip_prefix("Enbate7 Screenshot ")
+        .or_else(|| raw.strip_prefix("Enbate7 Recording "))
         // Saved before the app had its own name.
         .or_else(|| raw.strip_prefix("Hex Screenshot "))
         .or_else(|| raw.strip_prefix("Hex Recording "))
@@ -814,19 +814,23 @@ mod tests {
     fn format_title_strips_hex_prefixes_and_preserves_custom_names() {
         let s = shot(
             1,
-            "/tmp/Oolha Screenshot 2026-12-21 at 14.51.09.png",
+            "/tmp/Enbate7 Screenshot 2026-12-21 at 14.51.09.png",
             [1440, 900],
         );
         assert_eq!(format_title(&s), "2026-12-21 at 14.51.09");
 
-        let r = recording(2, "/tmp/Oolha Recording 2026-12-21 at 14.55.00.mp4", 18_000);
+        let r = recording(
+            2,
+            "/tmp/Enbate7 Recording 2026-12-21 at 14.55.00.mp4",
+            18_000,
+        );
         assert_eq!(format_title(&r), "2026-12-21 at 14.55.00");
 
         let custom = shot(3, "/tmp/Quarterly Dashboard.png", [800, 600]);
         assert_eq!(format_title(&custom), "Quarterly Dashboard");
 
-        let bare_prefix = shot(4, "/tmp/Oolha Screenshot.png", [800, 600]);
-        assert_eq!(format_title(&bare_prefix), "Oolha Screenshot");
+        let bare_prefix = shot(4, "/tmp/Enbate7 Screenshot.png", [800, 600]);
+        assert_eq!(format_title(&bare_prefix), "Enbate7 Screenshot");
 
         let empty = shot(5, "", [800, 600]);
         assert_eq!(format_title(&empty), "Screenshot");
@@ -836,14 +840,14 @@ mod tests {
     fn format_meta_renders_dimensions_or_duration_and_format() {
         let png = shot(
             1,
-            "/tmp/Oolha Screenshot 2026-12-21 at 14.51.09.png",
+            "/tmp/Enbate7 Screenshot 2026-12-21 at 14.51.09.png",
             [1440, 900],
         );
         assert_eq!(format_meta(&png), "1440×900 · PNG");
 
         let jpg = shot(
             2,
-            "/tmp/Oolha Screenshot 2026-12-21 at 14.51.09.jpg",
+            "/tmp/Enbate7 Screenshot 2026-12-21 at 14.51.09.jpg",
             [2560, 1440],
         );
         assert_eq!(format_meta(&jpg), "2560×1440 · JPG");
@@ -854,7 +858,11 @@ mod tests {
         let unknown_size = shot(4, "/tmp/no-dims.png", [0, 0]);
         assert_eq!(format_meta(&unknown_size), "PNG");
 
-        let rec = recording(5, "/tmp/Oolha Recording 2026-12-21 at 14.55.00.mp4", 18_000);
+        let rec = recording(
+            5,
+            "/tmp/Enbate7 Recording 2026-12-21 at 14.55.00.mp4",
+            18_000,
+        );
         assert_eq!(format_meta(&rec), "00:18 · MP4");
 
         let long_rec = recording(6, "/tmp/demo.mov", 125_000);

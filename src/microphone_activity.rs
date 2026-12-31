@@ -115,7 +115,7 @@ fn deduplicated(
     applications
 }
 
-/// One of the browsers Oolha knows, or one of their audio helpers.
+/// One of the browsers Enbate7 knows, or one of their audio helpers.
 #[cfg(test)]
 fn browser_bundle(bundle_id: &str, name: Option<&str>) -> bool {
     is_browser_id(canonical_bundle_id_for(bundle_id, name))
@@ -141,7 +141,7 @@ impl BrowserProcesses {
 }
 
 #[cfg(target_os = "macos")]
-/// The Core Audio process objects of the running browsers, Oolha excluded.
+/// The Core Audio process objects of the running browsers, Enbate7 excluded.
 pub(crate) fn browser_process_objects(which: BrowserProcesses) -> Result<Vec<AudioObjectID>> {
     Ok(browser_processes(which)?
         .into_iter()
@@ -150,7 +150,7 @@ pub(crate) fn browser_process_objects(which: BrowserProcesses) -> Result<Vec<Aud
 }
 
 #[cfg(target_os = "macos")]
-/// The running browsers, Oolha excluded, each once by the bundle ID a media
+/// The running browsers, Enbate7 excluded, each once by the bundle ID a media
 /// command reaches it by: the browser's canonical one, or a Safari web app's
 /// own, whose media session is the web app's rather than Safari's (#4063).
 pub(crate) fn browser_applications(which: BrowserProcesses) -> Result<Vec<String>> {
@@ -264,8 +264,8 @@ pub(crate) struct OutputProcess {
     pub(crate) running_output: bool,
 }
 
-/// Whether a bundle id is this app: a meeting's tap never includes Oolha's own audio,
-/// and its pane never lists Oolha.
+/// Whether a bundle id is this app: a meeting's tap never includes Enbate7's own audio,
+/// and its pane never lists Enbate7.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn is_hex_bundle(bundle_id: &str) -> bool {
     bundle_id.eq_ignore_ascii_case("io.github.iknevo.oolha")
@@ -276,7 +276,7 @@ pub(crate) fn is_hex_bundle(bundle_id: &str) -> bool {
 /// once each and sorted so two readings compare. A process idle now is tapped
 /// anyway, so a helper that starts playing later is heard without rebuilding
 /// the tap; only the set of processes changes it. An app with no processes at
-/// all records silence until it starts, never every output; Oolha's own
+/// all records silence until it starts, never every output; Enbate7's own
 /// processes are never among them.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn app_process_objects(id: &str, processes: &[OutputProcess]) -> Vec<u32> {
@@ -305,7 +305,7 @@ pub(crate) fn app_output_running(id: &str) -> Option<bool> {
 }
 
 #[cfg(target_os = "macos")]
-/// Whether any Core Audio process other than Oolha reports active output right
+/// Whether any Core Audio process other than Enbate7 reports active output right
 /// now, including CLI tools and daemons without a bundle identifier. `None`
 /// when Core Audio's process list cannot be read.
 pub(crate) fn any_other_process_running_output() -> Option<bool> {
@@ -329,7 +329,7 @@ pub(crate) fn any_other_process_running_output() -> Option<bool> {
 }
 
 #[cfg(target_os = "macos")]
-/// Every Core Audio process object, Oolha's own processes excluded, with the
+/// Every Core Audio process object, Enbate7's own processes excluded, with the
 /// app each belongs to: a helper process is its app's, so a browser's audio
 /// service belongs to the browser. Only Core Audio's process metadata is
 /// read, never audio.
@@ -382,7 +382,7 @@ pub(crate) fn output_process_objects() -> Result<Vec<OutputProcess>> {
 }
 
 #[cfg(target_os = "macos")]
-/// The applications playing output now, Oolha excluded, for Labs › Choose
+/// The applications playing output now, Enbate7 excluded, for Labs › Choose
 /// meeting audio: each canonical bundle id (else its own) and a display
 /// name. A helper process is named as its app, once; only Core Audio's
 /// process metadata is read, never audio.
@@ -535,7 +535,7 @@ fn input_channel_count(device: AudioObjectID) -> u32 {
 
 #[cfg(target_os = "macos")]
 /// The process IDs recording from the input device `uid`, read from Core
-/// Audio's process metadata: devices only, never audio samples. Oolha's own
+/// Audio's process metadata: devices only, never audio samples. Enbate7's own
 /// process is included; a caller that records excludes itself. A failed
 /// per-process read, including a listed device's UID, fails the whole call,
 /// so a dropped pid is never mistaken for an app that stopped recording.
@@ -1640,7 +1640,7 @@ mod tests {
                 Some("app.zen-browser.zen"),
                 true,
             ),
-            ("anomaly.hex", "Oolha", None, false),
+            ("anomaly.hex", "Enbate7", None, false),
             ("zoom", "Zoom", Some("us.zoom.xos"), false),
             (
                 "ms-teams.exe",

@@ -3,7 +3,7 @@
 //! between. With `?events=lifecycle` (Labs › Meeting events for other apps)
 //! it also receives `meeting.starting`, `started`, `stopping`,
 //! `transcribing`, `discarded`, and `failed`. Only the id is sent; clients
-//! read the rest with `oolha meetings show <id>`.
+//! read the rest with `enbate7 meetings show <id>`.
 
 use std::io::Write;
 use std::net::TcpStream;

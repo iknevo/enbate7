@@ -1,5 +1,5 @@
 //! One PipeWire video stream on the screen-cast portal's remote. `libpipewire-0.3` is loaded
-//! when a capture starts, so Oolha neither builds nor ships against it, and nothing changes for
+//! when a capture starts, so Enbate7 neither builds nor ships against it, and nothing changes for
 //! a desktop without it until a capture is asked for.
 //!
 //! The stream offers 32-bit RGB as a linear DMA-BUF (what most compositors hand out) and the
@@ -823,7 +823,7 @@ impl Stream {
                 self.listener.stream,
                 DIRECTION_INPUT,
                 self.node,
-                // Oolha maps buffers itself (`Stream::map`), so a buffer PipeWire removes is never
+                // Enbate7 maps buffers itself (`Stream::map`), so a buffer PipeWire removes is never
                 // unmapped while the recorder still copies from it.
                 STREAM_FLAG_AUTOCONNECT,
                 params.as_mut_ptr(),

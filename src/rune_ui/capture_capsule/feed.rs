@@ -1,6 +1,6 @@
 //! The capsule's side of the capture: it follows the newest capture in
 //! `capture_host`'s published snapshot from its start to its outcome, and
-//! hands presses back to the listener as `oolha capture` commands.
+//! hands presses back to the listener as `enbate7 capture` commands.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -26,7 +26,7 @@ pub(crate) struct Follow {
     /// to save it, not to start it.
     began: bool,
     /// The settled capture the previous snapshot held: `None` before the
-    /// first snapshot, so an outcome from before Oolha started moves nothing.
+    /// first snapshot, so an outcome from before Enbate7 started moves nothing.
     last_seen: Option<Option<PathBuf>>,
     /// The captures the previous snapshot held recording or finishing: a
     /// failure among them is a background capture's, never a start's.
@@ -52,7 +52,7 @@ impl Follow {
     /// shortcut started it on the pointer's display; its first click,
     /// scroll, or stroke folds them. A start that failed before any
     /// snapshot showed it recording still shows its failure. A capture it
-    /// never showed otherwise (one that settled before Oolha started, or one a
+    /// never showed otherwise (one that settled before Enbate7 started, or one a
     /// chip discarded) moves nothing.
     pub(crate) fn next(&mut self, snapshot: &CaptureSnapshot) -> Vec<Input> {
         let mut inputs = Vec::new();
@@ -243,7 +243,7 @@ impl Follow {
                 inputs.push(Input::Delivered(Delivered::Sent { to }));
             }
             Some(RouteDelivery::Sending { .. }) => inputs.push(Input::Sending),
-            // A send the capsule knows of, or one from `oolha capture send`.
+            // A send the capsule knows of, or one from `enbate7 capture send`.
             Some(RouteDelivery::Sent { .. }) => inputs.push(Input::Settled),
             Some(RouteDelivery::TakenBack) => inputs.push(Input::Undone(Undone::TakenBack)),
             Some(RouteDelivery::TooLate { .. }) => inputs.push(Input::Undone(Undone::TooLate)),
@@ -427,7 +427,7 @@ pub(crate) struct CaptureOverlays {
 impl CaptureOverlays {
     /// Adds the three overlays, hidden, and starts following captures. They
     /// make their GPU surfaces only to show, and on macOS and Windows their
-    /// windows too, so an Oolha that never annotates holds none: idle
+    /// windows too, so an Enbate7 that never annotates holds none: idle
     /// screen-sized panels emptied macOS 27's Mission Control Space
     /// thumbnails (#1315).
     pub(crate) fn install(app: &mut rune::App<crate::rune_ui::Ui>) -> Self {
@@ -610,11 +610,11 @@ fn first_frame(images: &rune::ImageCache, bundle: &std::path::Path) -> Option<ru
 }
 
 /// Carries out a press or key on the capsule: Finish and Cancel end the
-/// capture as `oolha capture stop|cancel` would, a chip discards the
+/// capture as `enbate7 capture stop|cancel` would, a chip discards the
 /// recording, the picker starts what it picked, and Record (or the
 /// shortcut) without a pick records the display under the pointer. Runs on the
 /// main thread, so it only queues the commands.
-/// Starts a live Oolha Annotate capture on an explicit target (e.g. from the
+/// Starts a live Enbate7 Annotate capture on an explicit target (e.g. from the
 /// screenshot editor's Annotate button).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn start_target(target: CaptureTarget) {
@@ -703,7 +703,7 @@ pub(crate) fn act(action: Action) {
     }
 }
 
-/// Whether this Oolha can't record the screen now, read afresh.
+/// Whether this Enbate7 can't record the screen now, read afresh.
 fn screen_off() -> bool {
     crate::capture_host::permission_state(CaptureNeed::ScreenRecording, true).is_some()
 }
@@ -714,7 +714,7 @@ fn show_helper(capsule: &CaptureCapsule, need: CaptureNeed, asked_by: AskedBy) {
     watch_grant(capsule.clone(), need);
 }
 
-/// The pointer. Wayland tells Oolha nothing of it: the portal picks the
+/// The pointer. Wayland tells Enbate7 nothing of it: the portal picks the
 /// screen.
 #[cfg(target_os = "linux")]
 fn pointer() -> [f64; 2] {

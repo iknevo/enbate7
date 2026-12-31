@@ -1,18 +1,18 @@
-//! Who owns the microphone (dictation) key while Oolha runs, and whether a
+//! Who owns the microphone (dictation) key while Enbate7 runs, and whether a
 //! press this process took is still waiting for its release.
 //!
 //! macOS sends that key as a normal keyDown/keyUp for virtual key code 176
-//! with SecondaryFn set. Oolha reads it at a session tap
+//! with SecondaryFn set. Enbate7 reads it at a session tap
 //! (`suppression::dictation_key`), because macOS's own Dictation shortcut is
-//! matched before Oolha's annotated-session key tap and the app. That tap asks
+//! matched before Enbate7's annotated-session key tap and the app. That tap asks
 //! this type what each press is, and remembers the one press it took so the
 //! release is taken too while the tap is still there, even when the binding or
 //! the recording changed in between. Turning the lab off removes the tap and
 //! forgets what it took.
 //!
 //! The decision lives here, away from the tap, so it can be tested on every
-//! OS: a press is Oolha's only with Labs › Microphone key alone on, while nothing
-//! pauses Oolha, and only when a shortcut is being recorded or one of Oolha's
+//! OS: a press is Enbate7's only with Labs › Microphone key alone on, while nothing
+//! pauses Enbate7, and only when a shortcut is being recorded or one of Enbate7's
 //! shortcuts matches it. Everything else stays macOS's.
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
@@ -21,11 +21,11 @@ use super::hotkeys::MICROPHONE_KEY_CODE;
 /// What the microphone key is for at this press.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum MicrophoneKeyTap {
-    /// Not Oolha's: macOS's, untouched by the tap.
+    /// Not Enbate7's: macOS's, untouched by the tap.
     Pass,
-    /// Oolha's shortcut: fed to the listener, which matches it like any key.
+    /// Enbate7's shortcut: fed to the listener, which matches it like any key.
     Listener { down: bool },
-    /// Oolha is recording a shortcut: fed to the recorder in the window.
+    /// Enbate7 is recording a shortcut: fed to the recorder in the window.
     Recorder { down: bool },
 }
 
@@ -44,14 +44,14 @@ pub(crate) struct MicrophoneKey {
 impl MicrophoneKey {
     /// What the session tap does with one key event.
     ///
-    /// `bound` says one of Oolha's shortcuts matches this press (the tap asks
+    /// `bound` says one of Enbate7's shortcuts matches this press (the tap asks
     /// `RuntimeHotkey::matches_key_press`, so modifiers count and a key that
-    /// only matches with others held is not Oolha's alone), `capturing` is
+    /// only matches with others held is not Enbate7's alone), `capturing` is
     /// `hotkey_capture_active`, and `paused` is Labs › Pause from menu bar,
     /// which suspends every shortcut. Recording takes the key before any
     /// binding: the chord being recorded replaces the old one.
     ///
-    /// A release is Oolha's only if this key took the press. A press that passes
+    /// A release is Enbate7's only if this key took the press. A press that passes
     /// through forgets anything left behind, so a release that never arrived
     /// cannot claim a later press's release.
     pub(crate) fn take(
@@ -106,7 +106,7 @@ impl MicrophoneKey {
 mod tests {
     use super::*;
 
-    /// The mic key is Oolha's only with its lab on and a reason to take it.
+    /// The mic key is Enbate7's only with its lab on and a reason to take it.
     #[test]
     fn the_microphone_key_is_hexs_only_while_its_lab_wants_it() {
         let mut key = MicrophoneKey::default();
@@ -174,7 +174,7 @@ mod tests {
         );
     }
 
-    /// A press Oolha took keeps its release while the tap that took it is still
+    /// A press Enbate7 took keeps its release while the tap that took it is still
     /// there, even if the lab turns off between the two.
     #[test]
     fn a_taken_press_is_released_by_the_tap_that_took_it() {

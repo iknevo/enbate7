@@ -6,7 +6,7 @@
 #[rustfmt::skip]
 pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
     ("Sign in to proxies with Windows", ["Logowanie do serwerów proxy przez Windows", "使用 Windows 登录代理", "Windows でプロキシにサインイン", "Bei Proxys mit Windows anmelden", "Iniciar sesión en proxies con Windows", "Вхід до проксі через Windows"]),
-    ("When your network's proxy asks for a sign-in, Oolha signs in with your Windows account so model downloads get through.", ["Gdy serwer proxy twojej sieci prosi o zalogowanie, Oolha loguje się twoim kontem Windows, aby pobieranie modeli działało.", "当你所在网络的代理要求登录时，Oolha 会使用你的 Windows 帐户登录，让模型下载顺利完成。", "ネットワークのプロキシがサインインを求めると、Oolha があなたの Windows アカウントでサインインし、モデルをダウンロードできるようにします。", "Wenn der Proxy deines Netzwerks eine Anmeldung verlangt, meldet sich Oolha mit deinem Windows-Konto an, damit Modell-Downloads durchkommen.", "Cuando el proxy de tu red pide iniciar sesión, Oolha inicia sesión con tu cuenta de Windows para que las descargas de modelos funcionen.", "Коли проксі вашої мережі просить увійти, Oolha входить із вашим обліковим записом Windows, щоб моделі завантажувалися."]),
+    ("When your network's proxy asks for a sign-in, Enbate7 signs in with your Windows account so model downloads get through.", ["Gdy serwer proxy twojej sieci prosi o zalogowanie, Enbate7 loguje się twoim kontem Windows, aby pobieranie modeli działało.", "当你所在网络的代理要求登录时，Enbate7 会使用你的 Windows 帐户登录，让模型下载顺利完成。", "ネットワークのプロキシがサインインを求めると、Enbate7 があなたの Windows アカウントでサインインし、モデルをダウンロードできるようにします。", "Wenn der Proxy deines Netzwerks eine Anmeldung verlangt, meldet sich Enbate7 mit deinem Windows-Konto an, damit Modell-Downloads durchkommen.", "Cuando el proxy de tu red pide iniciar sesión, Enbate7 inicia sesión con tu cuenta de Windows para que las descargas de modelos funcionen.", "Коли проксі вашої мережі просить увійти, Enbate7 входить із вашим обліковим записом Windows, щоб моделі завантажувалися."]),
 ];
 
 pub(super) const FRENCH: &[(&str, &str)] = &[
@@ -15,8 +15,8 @@ pub(super) const FRENCH: &[(&str, &str)] = &[
         "Se connecter aux proxys avec Windows",
     ),
     (
-        "When your network's proxy asks for a sign-in, Oolha signs in with your Windows account so model downloads get through.",
-        "Quand le proxy de votre réseau demande une connexion, Oolha se connecte avec votre compte Windows pour que les téléchargements de modèles passent.",
+        "When your network's proxy asks for a sign-in, Enbate7 signs in with your Windows account so model downloads get through.",
+        "Quand le proxy de votre réseau demande une connexion, Enbate7 se connecte avec votre compte Windows pour que les téléchargements de modèles passent.",
     ),
 ];
 
@@ -26,8 +26,8 @@ pub(super) const PORTUGUESE: &[(&str, &str)] = &[
         "Entrar em proxies com o Windows",
     ),
     (
-        "When your network's proxy asks for a sign-in, Oolha signs in with your Windows account so model downloads get through.",
-        "Quando o proxy da sua rede pede login, o Oolha entra com sua conta do Windows para que os downloads de modelos funcionem.",
+        "When your network's proxy asks for a sign-in, Enbate7 signs in with your Windows account so model downloads get through.",
+        "Quando o proxy da sua rede pede login, o Enbate7 entra com sua conta do Windows para que os downloads de modelos funcionem.",
     ),
 ];
 
@@ -37,8 +37,8 @@ pub(super) const RUSSIAN: &[(&str, &str)] = &[
         "Вход на прокси через Windows",
     ),
     (
-        "When your network's proxy asks for a sign-in, Oolha signs in with your Windows account so model downloads get through.",
-        "Когда прокси вашей сети просит войти, Oolha входит с вашей учётной записью Windows, чтобы модели скачивались.",
+        "When your network's proxy asks for a sign-in, Enbate7 signs in with your Windows account so model downloads get through.",
+        "Когда прокси вашей сети просит войти, Enbate7 входит с вашей учётной записью Windows, чтобы модели скачивались.",
     ),
 ];
 
@@ -48,8 +48,8 @@ pub(super) const HUNGARIAN: &[(&str, &str)] = &[
         "Bejelentkezés proxykba a Windows-fiókkal",
     ),
     (
-        "When your network's proxy asks for a sign-in, Oolha signs in with your Windows account so model downloads get through.",
-        "Ha a hálózatod proxyja bejelentkezést kér, az Oolha a Windows-fiókoddal jelentkezik be, így a modellek letöltése sikerül.",
+        "When your network's proxy asks for a sign-in, Enbate7 signs in with your Windows account so model downloads get through.",
+        "Ha a hálózatod proxyja bejelentkezést kér, az Enbate7 a Windows-fiókoddal jelentkezik be, így a modellek letöltése sikerül.",
     ),
 ];
 
@@ -59,7 +59,7 @@ pub(super) const TURKISH: &[(&str, &str)] = &[
         "Proxy'lerde Windows ile oturum aç",
     ),
     (
-        "When your network's proxy asks for a sign-in, Oolha signs in with your Windows account so model downloads get through.",
-        "Ağınızın proxy'si oturum açmanızı istediğinde Oolha, model indirmeleri geçebilsin diye Windows hesabınızla oturum açar.",
+        "When your network's proxy asks for a sign-in, Enbate7 signs in with your Windows account so model downloads get through.",
+        "Ağınızın proxy'si oturum açmanızı istediğinde Enbate7, model indirmeleri geçebilsin diye Windows hesabınızla oturum açar.",
     ),
 ];

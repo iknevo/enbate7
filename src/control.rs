@@ -1,5 +1,5 @@
 //! `hex` control: the typed command/reply protocol an agent uses to drive the
-//! one running Oolha, the settings registry behind `oolha settings`, and the CLI
+//! one running Enbate7, the settings registry behind `enbate7 settings`, and the CLI
 //! client. Transports (the macOS local API's `POST /control`) only move
 //! [`ControlRequest`]s and [`ControlResponse`]s; the app's host carries out
 //! each command, and every rule shared between the window and the CLI lives
@@ -12,7 +12,7 @@ pub(crate) mod dashboard;
 pub(crate) mod developer_control;
 #[cfg(not(target_os = "macos"))]
 pub(crate) mod host;
-/// `oolha meetings record|stop` and `oolha status`'s meeting state, as the
+/// `enbate7 meetings record|stop` and `enbate7 status`'s meeting state, as the
 /// state the app mirrors answers them.
 pub(crate) mod meetings;
 pub mod settings;
@@ -47,7 +47,7 @@ pub enum CaptureAction {
     Cancel,
 }
 
-/// What `oolha capture` does (the `capture` experiment).
+/// What `enbate7 capture` does (the `capture` experiment).
 /// Idempotent like [`CaptureAction`].
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, clap::ValueEnum)]
 #[serde(rename_all = "kebab-case")]
@@ -66,7 +66,7 @@ pub enum ScrawlCaptureAction {
     Replay,
 }
 
-/// The window's panes, by the names `oolha window show` takes.
+/// The window's panes, by the names `enbate7 window show` takes.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, clap::ValueEnum)]
 #[serde(rename_all = "kebab-case")]
 pub enum Pane {
@@ -124,8 +124,8 @@ pub enum ControlCommand {
         #[serde(default)]
         title: Option<String>,
     },
-    /// Stop & Transcribe. With `id` (the id `oolha status` and
-    /// `oolha meetings list --json` print), only that meeting: another one
+    /// Stop & Transcribe. With `id` (the id `enbate7 status` and
+    /// `enbate7 meetings list --json` print), only that meeting: another one
     /// recording answers `meeting-mismatch` and keeps recording.
     MeetingStop {
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -145,7 +145,7 @@ pub enum ControlCommand {
     /// Move a finished meeting to the Trash, as the Meetings pane's Delete
     /// does: its exported Markdown and notes file, then its recording folder.
     MeetingDelete {
-        /// The exact id `oolha meetings list --json` prints.
+        /// The exact id `enbate7 meetings list --json` prints.
         id: String,
     },
     /// Labs › Transcribe meetings again: transcribe finished or failed
@@ -184,7 +184,7 @@ pub enum ControlCommand {
         key: String,
         value: String,
     },
-    /// Several settings at once, all or none (`oolha settings apply`).
+    /// Several settings at once, all or none (`enbate7 settings apply`).
     SettingsApply {
         values: serde_json::Map<String, serde_json::Value>,
     },
@@ -306,7 +306,7 @@ pub enum ControlReply {
     ScrawlCaptureRoute {
         explanation: String,
     },
-    /// `oolha dictation start|stop --print` or `oolha transcribe`: the
+    /// `enbate7 dictation start|stop --print` or `enbate7 transcribe`: the
     /// transcript.
     Transcript {
         text: String,
@@ -358,7 +358,7 @@ impl From<ControlError> for ControlReply {
     }
 }
 
-/// `oolha meetings delete`: the meeting module's typed answer as a reply, so
+/// `enbate7 meetings delete`: the meeting module's typed answer as a reply, so
 /// the refusal codes travel with the reply the wire and the CLI print.
 pub fn meeting_deleted(
     answer: Result<crate::meeting::TrashedMeeting, crate::meeting::DeleteError>,
@@ -371,7 +371,7 @@ pub fn meeting_deleted(
     }
 }
 
-/// `oolha meetings retranscribe` and `restore-transcript`: the meeting
+/// `enbate7 meetings retranscribe` and `restore-transcript`: the meeting
 /// module's answer as a reply, with its refusal code.
 pub fn meeting_again(request: crate::meeting::retranscribe::Request) -> ControlReply {
     use crate::meeting::retranscribe::Request;
@@ -445,7 +445,7 @@ pub struct ScrawlCaptureOutcome {
     /// Spans of a written capture's audio that went missing.
     #[serde(default)]
     pub gaps: Option<usize>,
-    /// Where a written capture's audio stops (ms on its clock), when Oolha had
+    /// Where a written capture's audio stops (ms on its clock), when Enbate7 had
     /// to stop keeping it; the rest is silence.
     #[serde(default)]
     pub audio_stopped_at_ms: Option<u64>,
@@ -455,7 +455,7 @@ pub struct ScrawlCaptureOutcome {
     pub missing_transcript: Option<String>,
 }
 
-/// A capture on disk, as `oolha capture list` shows it.
+/// A capture on disk, as `enbate7 capture list` shows it.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 pub struct ScrawlCaptureSummary {
     /// The bundle's folder name, which `show`, `send`, and `route` take.
@@ -469,7 +469,7 @@ pub struct ScrawlCaptureSummary {
     pub words: usize,
     /// The session it was sent to, if it was.
     pub sent_to: Option<ScrawlCaptureSession>,
-    /// OpenCode didn't take its send yet; Oolha retries it.
+    /// OpenCode didn't take its send yet; Enbate7 retries it.
     #[serde(default)]
     pub queued: bool,
 }
@@ -480,7 +480,7 @@ pub struct ScrawlCaptureSession {
     pub title: String,
 }
 
-/// `oolha capture show`: a capture's summary with its words and files.
+/// `enbate7 capture show`: a capture's summary with its words and files.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 pub struct ScrawlCaptureDetail {
     #[serde(flatten)]
@@ -490,7 +490,7 @@ pub struct ScrawlCaptureDetail {
     pub note: Option<String>,
     /// Why there is no transcript although there was audio.
     pub missing_transcript: Option<String>,
-    /// Where the capture's audio stops (ms on its clock), when Oolha had to
+    /// Where the capture's audio stops (ms on its clock), when Enbate7 had to
     /// stop keeping it; the rest is silence.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub audio_stopped_at_ms: Option<u64>,
@@ -517,7 +517,7 @@ impl ControlError {
     }
 }
 
-/// How long `oolha dictation start --print` waits for its recording to end
+/// How long `enbate7 dictation start --print` waits for its recording to end
 /// (its recording cap). A printing stop has no fixed deadline.
 pub const PRINT_START_WAIT: Duration = Duration::from_secs(31 * 60);
 /// How long the app may take to carry out any other control command.
@@ -671,25 +671,25 @@ pub fn check_flags(
     if print && !matches!(action, CaptureAction::Start | CaptureAction::Stop) {
         return Err(ControlError::new(
             "invalid-value",
-            "--print works only with `oolha dictation start` and `oolha dictation stop`",
+            "--print works only with `enbate7 dictation start` and `enbate7 dictation stop`",
         ));
     }
     if raw && !matches!(action, CaptureAction::Start | CaptureAction::Toggle) {
         return Err(ControlError::new(
             "invalid-value",
-            "--raw works only with `oolha dictation start` and `oolha dictation toggle`",
+            "--raw works only with `enbate7 dictation start` and `enbate7 dictation toggle`",
         ));
     }
     if mic && !matches!(action, CaptureAction::Start | CaptureAction::Toggle) {
         return Err(ControlError::new(
             "invalid-value",
-            "--mic works only with `oolha dictation start` and `oolha dictation toggle`",
+            "--mic works only with `enbate7 dictation start` and `enbate7 dictation toggle`",
         ));
     }
     Ok(action)
 }
 
-/// `oolha dictation start --mic`: the connected microphone `requested` names,
+/// `enbate7 dictation start --mic`: the connected microphone `requested` names,
 /// exactly as Settings lists it, else ignoring case, else the only one whose
 /// name contains it.
 pub fn resolve_microphone(requested: &str, connected: &[String]) -> Result<String, ControlError> {
@@ -754,8 +754,8 @@ pub fn version_mismatch(version: u64) -> ControlError {
     ControlError::new(
         "version-mismatch",
         format!(
-            "this hex speaks control version {version}, but the running Oolha speaks \
-             {CONTROL_VERSION}; use the hex inside the running app or restart Oolha"
+            "this hex speaks control version {version}, but the running Enbate7 speaks \
+             {CONTROL_VERSION}; use the hex inside the running app or restart Enbate7"
         ),
     )
 }
@@ -775,10 +775,10 @@ pub struct StatusReport {
     pub window: WindowReport,
     /// current, checking, available, or unavailable.
     pub update: String,
-    /// The Labs features turned on (`crate::labs`), by `oolha labs` name.
+    /// The Labs features turned on (`crate::labs`), by `enbate7 labs` name.
     #[serde(default)]
     pub labs: Vec<String>,
-    /// What this OS's Oolha can do, by capability name (`rune_ui::platform`).
+    /// What this OS's Enbate7 can do, by capability name (`rune_ui::platform`).
     /// A command for one it can't do answers `unsupported`.
     #[serde(default)]
     pub capabilities: std::collections::BTreeMap<String, bool>,
@@ -891,7 +891,7 @@ pub struct MeetingReport {
     pub state: String,
     /// The recording's meeting id (recording or stopping, and with Labs ›
     /// Meeting events for other apps transcribing), as
-    /// `oolha meetings list --json` prints it.
+    /// `enbate7 meetings list --json` prints it.
     pub id: Option<String>,
     pub title: Option<String>,
     pub elapsed_seconds: Option<u64>,
@@ -928,16 +928,16 @@ pub struct ModelReport {
     pub preparing: Option<String>,
     pub downloaded_bytes: u64,
     pub error: Option<String>,
-    /// The loaded model's device, when the running Oolha has one to report.
+    /// The loaded model's device, when the running Enbate7 has one to report.
     #[serde(default)]
     pub backend: Option<crate::transcription::SpeechBackend>,
-    /// The model Oolha runs in place of the saved one while that can't run.
+    /// The model Enbate7 runs in place of the saved one while that can't run.
     #[serde(default)]
     pub fallback: Option<FallbackReport>,
 }
 
 impl ModelReport {
-    /// The saved `selection`, and the fallback Oolha runs while it can't run;
+    /// The saved `selection`, and the fallback Enbate7 runs while it can't run;
     /// no preparation.
     pub fn saved(selection: &crate::transcription::models::TranscriptionSelection) -> Self {
         use crate::transcription::{custom_models, models, readiness};
@@ -1009,33 +1009,33 @@ pub struct ModelInfo {
     /// Deprecated: whether the model reads the vocabulary as its prompt,
     /// which is what recognition hints became. Use `vocabulary`.
     pub supports_recognition_hints: bool,
-    /// Where the file is or comes from: `download` (Oolha downloads it),
-    /// `hex` (Oolha's own download), `imported` (Oolha's copy of a file you
+    /// Where the file is or comes from: `download` (Enbate7 downloads it),
+    /// `hex` (Enbate7's own download), `imported` (Enbate7's copy of a file you
     /// added), or `found: owner/name@abcdef1` (another app's download in the
     /// Hugging Face cache, used where it is).
     #[serde(default)]
     pub source: String,
     /// Whether the model hears which language is spoken (it offers `auto`).
-    /// `null` for a found file Oolha hasn't checked, or from an older Oolha.
+    /// `null` for a found file Enbate7 hasn't checked, or from an older Enbate7.
     #[serde(default)]
     pub supports_language_detection: Option<bool>,
     /// Whether the selected language reaches transcription. `false` for
     /// models that transcribe every language they know whatever is selected.
-    /// `null` for a found file Oolha hasn't checked, or from an older Oolha.
+    /// `null` for a found file Enbate7 hasn't checked, or from an older Enbate7.
     #[serde(default)]
     pub accepts_language_hint: Option<bool>,
     /// How many seconds of speech one second of transcription covers
-    /// (`~33x` → 33). `null` where Oolha has no figure (imports, found files).
+    /// (`~33x` → 33). `null` where Enbate7 has no figure (imports, found files).
     #[serde(default)]
     pub realtime: Option<f32>,
     /// The model file's architecture: `parakeet`, `whisper`, `qwen3_asr`,
     /// `cohere_asr`, `cohere_v2`, `gigaam`, `sensevoice`, `granite_speech5_ctc`,
-    /// or `voxtral`. `null` when Oolha doesn't know it.
+    /// or `voxtral`. `null` when Enbate7 doesn't know it.
     #[serde(default)]
     pub architecture: Option<String>,
 }
 
-/// Every model `oolha model` can name, with what this computer has installed.
+/// Every model `enbate7 model` can name, with what this computer has installed.
 pub fn model_infos(
     selection: &crate::transcription::models::TranscriptionSelection,
 ) -> Vec<ModelInfo> {
@@ -1048,7 +1048,7 @@ pub fn model_infos(
         .map(|model| listed_catalog_model(model, selection.model))
         .collect();
     // Compatible files that aren't catalog models and aren't in use yet:
-    // `oolha model use` takes their id and checks them in full first.
+    // `enbate7 model use` takes their id and checks them in full first.
     for model in found.into_iter().filter(|found| {
         found.catalog.is_none() && !crate::transcription::custom_models::uses_path(&found.path)
     }) {
@@ -1066,7 +1066,7 @@ pub fn model_infos(
             streams: false,
             vocabulary: readiness::vocabulary_use_label(vocabulary).into(),
             supports_recognition_hints: vocabulary == VocabularyUse::Prompt,
-            source: format!("found: {} (not tested by Oolha)", model.source()),
+            source: format!("found: {} (not tested by Enbate7)", model.source()),
             supports_language_detection: None,
             accepts_language_hint: None,
             realtime: None,
@@ -1076,7 +1076,7 @@ pub fn model_infos(
     infos
 }
 
-/// How `oolha model list` shows one catalog or imported model; `selected` is
+/// How `enbate7 model list` shows one catalog or imported model; `selected` is
 /// the model dictation uses now.
 fn listed_catalog_model(
     model: crate::transcription::readiness::CatalogModelInfo,
@@ -1102,7 +1102,7 @@ fn listed_catalog_model(
     }
 }
 
-/// The selection `oolha model use` or `install` asks for: a known, available
+/// The selection `enbate7 model use` or `install` asks for: a known, available
 /// model, and a language it supports (the model's best match for the
 /// current language when none is given).
 pub fn model_selection(
@@ -1117,7 +1117,7 @@ pub fn model_selection(
     model_selection_where(settings, model, language, labs)
 }
 
-/// The selection `oolha model use` or `install` asks for, as
+/// The selection `enbate7 model use` or `install` asks for, as
 /// [`model_selection`], and with a comma list for `language` (`en,es`) Auto
 /// plus the languages Labs › Only my languages limits it to, for the host to
 /// save as `labs.auto_languages`. Each listed language must be one the
@@ -1144,7 +1144,7 @@ pub fn model_request(
     {
         return Err(ControlError::new(
             "disabled",
-            "a list of languages needs Labs › Only my languages: oolha labs on only-my-languages",
+            "a list of languages needs Labs › Only my languages: enbate7 labs on only-my-languages",
         ));
     }
     let selection = model_selection(settings, model, Some(AUTO_LANGUAGE))?;
@@ -1176,7 +1176,7 @@ pub fn model_request(
 }
 
 /// [`model_selection`] against the Labs `settings` turn on rather than this
-/// process's switches, so `oolha settings apply` can turn a model's lab on and
+/// process's switches, so `enbate7 settings apply` can turn a model's lab on and
 /// choose the model in one payload.
 pub fn model_selection_in(
     settings: &crate::app_settings::AppSettings,
@@ -1196,10 +1196,10 @@ pub fn model_selection_in(
 /// What an import with K-quant weights needs before it can be chosen.
 fn k_quant_requirement() -> &'static str {
     if cfg!(target_os = "macos") {
-        "its weights need Labs › Smaller model files: oolha labs on k-quant-models"
+        "its weights need Labs › Smaller model files: enbate7 labs on k-quant-models"
     } else {
         "its weights need Labs › Smaller model files and the speech engine on the CPU: \
-         oolha labs on k-quant-models && oolha settings set transcription_device cpu"
+         enbate7 labs on k-quant-models && enbate7 settings set transcription_device cpu"
     }
 }
 
@@ -1268,7 +1268,7 @@ fn model_selection_where(
         return Err(ControlError::new(
             "model-unavailable",
             format!(
-                "`{model}` can't be used: turn on Labs › Parakeet Ultra: oolha labs on parakeet-ultra"
+                "`{model}` can't be used: turn on Labs › Parakeet Ultra: enbate7 labs on parakeet-ultra"
             ),
         ));
     }
@@ -1291,7 +1291,7 @@ fn model_selection_where(
         .ok_or_else(|| {
             ControlError::new(
                 "unknown-model",
-                format!("unknown model `{model}`; run `oolha model list` for the ids"),
+                format!("unknown model `{model}`; run `enbate7 model list` for the ids"),
             )
         })?;
     // The model's own remembered language, as the menu bar picks it; only
@@ -1304,7 +1304,7 @@ fn model_selection_where(
     let ultra = labs.parakeet_ultra;
     crate::transcription::models::validate_where(&selection, k_quants, ultra).map_err(|error| {
         let supported = if definition.languages.contains(&"*") {
-            "any language code Oolha knows (en, de, fr, ja, …)".to_owned()
+            "any language code Enbate7 knows (en, de, fr, ja, …)".to_owned()
         } else {
             definition.languages.join(", ")
         };
@@ -1316,7 +1316,7 @@ fn model_selection_where(
     Ok(selection)
 }
 
-/// Refuses to stop Oolha while it records, unless forced. `capture` is the
+/// Refuses to stop Enbate7 while it records, unless forced. `capture` is the
 /// listener's answer (idle when no listener runs or setup gates it); a
 /// listener that couldn't answer might be recording, so it refuses too.
 pub fn check_quit(
@@ -1329,11 +1329,11 @@ pub fn check_quit(
     }
     if meeting.state != "idle" {
         // A stop under way has nothing to stop, and a transcription has
-        // already begun: both finish before Oolha can quit with them saved.
+        // already begun: both finish before Enbate7 can quit with them saved.
         let advice = if matches!(meeting.state.as_str(), "stopping" | "transcribing") {
             "wait for it to finish, or pass --force"
         } else {
-            "stop it first (`oolha meetings stop`) or pass --force"
+            "stop it first (`enbate7 meetings stop`) or pass --force"
         };
         return Err(ControlError::new(
             "meeting-active",
@@ -1358,7 +1358,7 @@ pub fn check_quit(
     }
 }
 
-/// Carries out `oolha vocabulary add|remove` on the saved list. The reply's
+/// Carries out `enbate7 vocabulary add|remove` on the saved list. The reply's
 /// `changed` says whether the list needs saving.
 pub fn edit_vocabulary(
     list: &mut Vec<VocabularyEntry>,
@@ -1420,7 +1420,7 @@ pub fn memory_footprint() -> Option<u64> {
 mod tests {
     use super::*;
 
-    /// `oolha model use whisper --language en,es` selects Auto and the list
+    /// `enbate7 model use whisper --language en,es` selects Auto and the list
     /// Labs › Only my languages limits it to; one language is as before.
     #[test]
     fn a_language_list_selects_auto_limited_to_it() {
@@ -1429,7 +1429,7 @@ mod tests {
         let whisper = TranscriptionModelId::WhisperLargeV3Turbo.as_str();
         let error = model_request(&settings, whisper, Some("en,es")).unwrap_err();
         assert_eq!(error.code, "disabled");
-        assert!(error.message.contains("oolha labs on only-my-languages"));
+        assert!(error.message.contains("enbate7 labs on only-my-languages"));
 
         settings.labs.only_my_languages = true;
         let (selection, languages) = model_request(&settings, whisper, Some("en, es")).unwrap();
@@ -1496,7 +1496,7 @@ mod tests {
         assert_eq!(whisper["architecture"], "whisper");
     }
 
-    /// The newer fields are optional, so a reply from an older Oolha still reads.
+    /// The newer fields are optional, so a reply from an older Enbate7 still reads.
     #[test]
     fn a_model_listing_from_an_older_hex_reads_without_the_newer_fields() {
         let info: ModelInfo = serde_json::from_value(serde_json::json!({
@@ -1566,7 +1566,7 @@ mod tests {
             error.message
         );
         assert!(
-            error.message.contains("oolha labs on k-quant-models"),
+            error.message.contains("enbate7 labs on k-quant-models"),
             "{}",
             error.message
         );
@@ -1584,7 +1584,7 @@ mod tests {
             chosen.model,
             crate::transcription::models::TranscriptionModelId::Custom(plain)
         );
-        // `oolha settings apply` turns the lab on and chooses these weights in
+        // `enbate7 settings apply` turns the lab on and chooses these weights in
         // one payload, while this process's own switch stays off. On Linux
         // and Windows they run only on the CPU, so the lab alone isn't enough
         // there (#3590).
@@ -2130,7 +2130,7 @@ mod tests {
                     id: "1.scrawl".into(),
                     sent_to: Some(ScrawlCaptureSession {
                         session: "ses_1".into(),
-                        title: "Oolha".into(),
+                        title: "Enbate7".into(),
                     }),
                     ..ScrawlCaptureSummary::default()
                 }],
@@ -2151,7 +2151,7 @@ mod tests {
             ControlReply::Transcript {
                 text: "Ship it.".into(),
             },
-            ControlReply::error("busy", "Oolha is busy"),
+            ControlReply::error("busy", "Enbate7 is busy"),
         ] {
             let response = ControlResponse::from(reply);
             let json = serde_json::to_string(&response).unwrap();
@@ -2256,7 +2256,7 @@ mod tests {
         assert_eq!(remembered.language, "de");
         let french = pick("whisper_large_v3_turbo", Some("fr")).unwrap();
         assert_eq!(french.language, "fr");
-        // Whisper's wildcard takes any language Oolha knows, not any string.
+        // Whisper's wildcard takes any language Enbate7 knows, not any string.
         for (model, language) in [("whisper_large_v3_turbo", "klingon"), ("parakeet_v2", "de")] {
             assert_eq!(
                 pick(model, Some(language)).unwrap_err().code,

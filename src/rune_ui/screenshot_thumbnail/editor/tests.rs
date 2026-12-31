@@ -404,7 +404,7 @@ fn a_recording_has_no_marks_and_copies_its_movie() {
 fn send_target() -> Dest {
     Dest {
         session: "ses_a".into(),
-        name: "Oolha editor".into(),
+        name: "Enbate7 editor".into(),
         folder: Some("hex".into()),
     }
 }
@@ -528,7 +528,7 @@ fn stills_and_legacy_clips_keep_their_export_close_and_note_semantics() {
     assert!(legacy.on);
     assert_eq!(
         legacy.note.as_ref().map(|(note, _)| note.as_str()),
-        Some(tr_fill("Sent to {}", "Oolha editor").as_str())
+        Some(tr_fill("Sent to {}", "Enbate7 editor").as_str())
     );
     legacy.export_succeeded(&Out::Preview, false, &mut tx);
     assert!(legacy.on);
@@ -655,10 +655,10 @@ fn a_shot_without_a_file_is_offered_a_new_screenshot_name() {
     let file_dialog::Target::Save { filters, file_name } = editor.save_dialog().target else {
         panic!("a save panel");
     };
-    assert!(file_name.starts_with("Oolha Screenshot"), "{file_name}");
+    assert!(file_name.starts_with("Enbate7 Screenshot"), "{file_name}");
     #[cfg(target_os = "macos")]
     assert!(
-        file_name.starts_with("Oolha Screenshot "),
+        file_name.starts_with("Enbate7 Screenshot "),
         "dated: {file_name}"
     );
     assert!(file_name.ends_with(".png"), "{file_name}");
@@ -670,7 +670,7 @@ fn a_shot_without_a_file_is_offered_a_new_screenshot_name() {
 fn the_path_chosen_gets_the_recording() {
     let folder = std::env::temp_dir().join(format!("hex-editor-save-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
-    let movie = folder.join("Oolha Recording.mp4");
+    let movie = folder.join("Enbate7 Recording.mp4");
     std::fs::write(&movie, b"movie").unwrap();
     let mut recording = clip();
     recording.movie = movie;
@@ -1781,7 +1781,7 @@ fn escape_cancels_the_words_and_their_send_but_keeps_the_panel() {
     editor.listen(Listen::Recording, &mut tx);
     let dest = Dest {
         session: "ses_a".into(),
-        name: "Oolha editor".into(),
+        name: "Enbate7 editor".into(),
         folder: None,
     };
     editor.deliver(Out::Send(dest.clone()), &mut tx);
@@ -1810,7 +1810,7 @@ fn a_waiting_send_goes_once_the_words_land() {
     editor.deliver(
         Out::Send(Dest {
             session: "ses_a".into(),
-            name: "Oolha editor".into(),
+            name: "Enbate7 editor".into(),
             folder: None,
         }),
         &mut tx,

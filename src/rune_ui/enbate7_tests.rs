@@ -1,4 +1,4 @@
-//! Oolha's own screens, pressed as a person would. Oolha's window tests run
+//! Enbate7's own screens, pressed as a person would. Enbate7's window tests run
 //! only on Linux, against its pictures; these run on every system.
 
 use super::*;
@@ -54,7 +54,7 @@ fn texts(rt: &Runtime<Ui>) -> Vec<String> {
 /// Fix a word: press it in the dictation, say what it should be and what it
 /// is, and it is saved, put right here, and kept by the Saved words sheet.
 #[test]
-fn oolha_fixes_a_word_from_a_dictation() {
+fn enbate7_fixes_a_word_from_a_dictation() {
     let mut rt = runtime("history-words");
     assert!(rt.find("fix-hint").is_some());
     let written = |rt: &Runtime<Ui>| {
@@ -156,9 +156,9 @@ fn oolha_fixes_a_word_from_a_dictation() {
     assert_eq!(rt.state.vocabulary.saved_words().count(), count);
     tap(&mut rt, "history-tab-words");
     tap(&mut rt, "history-add-word");
-    typed(&mut rt, "Oolha");
+    typed(&mut rt, "Enbate7");
     tap(&mut rt, "history-tab-all");
-    assert_eq!(rt.state.settings.vocabulary.last().unwrap().term, "Oolha");
+    assert_eq!(rt.state.settings.vocabulary.last().unwrap().term, "Enbate7");
     tap(&mut rt, "history-tab-words");
     tap(&mut rt, &format!("history-word{id}"));
     tap(&mut rt, "history-remove-word");
@@ -169,11 +169,11 @@ fn oolha_fixes_a_word_from_a_dictation() {
         .iter()
         .map(|w| w.term.as_str())
         .collect();
-    assert_eq!(terms, ["OpenCode", "Karim", "Oolha"]);
+    assert_eq!(terms, ["OpenCode", "Karim", "Enbate7"]);
 }
 
 #[test]
-fn oolha_turns_english_off_and_changes_its_model_in_output() {
+fn enbate7_turns_english_off_and_changes_its_model_in_output() {
     let rewrite = |rt: &Runtime<Ui>| {
         let mode = &rt.state.settings.dictation_processing.default_mode;
         (
@@ -193,14 +193,13 @@ fn oolha_turns_english_off_and_changes_its_model_in_output() {
     tap(&mut rt, "write-in-english");
     assert_eq!(rewrite(&rt), (true, "claude-code/haiku".into()));
 
-    // Claude, then OpenCode's paid model, then its free one, which can't be
-    // picked. The backup switch comes with any model but Claude's.
+    // The model on this computer comes last, with its own download, and only
+    // it has the switch that lets Claude step in.
     assert!(rt.find("claude-backup").is_none());
+    assert!(rt.find("local-model").is_none());
     tap(&mut rt, "model-value");
-    tap(&mut rt, "model-picker-option-4");
-    assert_eq!(rewrite(&rt), (true, "claude-code/haiku".into()));
     tap(&mut rt, "model-picker-option-3");
-    assert_eq!(rewrite(&rt), (true, "example/paid".into()));
+    assert_eq!(rewrite(&rt), (true, "local/gemma-4-e4b".into()));
     let backup = |rt: &Runtime<Ui>| {
         let mode = &rt.state.settings.dictation_processing.default_mode;
         mode.post_processing.claude_backup
@@ -209,22 +208,158 @@ fn oolha_turns_english_off_and_changes_its_model_in_output() {
     tap(&mut rt, "claude-backup");
     assert!(!backup(&rt));
 
-    rt.state.models = models::Models::fixture_not_running();
-    rt.invalidate();
-    settle(&mut rt);
-    assert!(rt.find("check-for-ai").is_some());
-
     let rt = runtime("output");
     assert!(
         rt.find("write-in-english").is_none(),
-        "Oolha keeps its pane"
+        "Enbate7 keeps its pane"
     );
+}
+
+/// Presses word `index` of what was heard and saves it as `term`.
+fn fix_heard(rt: &mut Runtime<Ui>, id: u64, index: usize, term: &str) {
+    rt.update(|ui, _| history::fix::open(ui, id, history::fix::Side::Heard, index));
+    settle(rt);
+    typed(rt, term);
+    settle(rt);
+    tap(rt, "fix-save");
+}
+
+fn rewritten(rt: &mut Runtime<Ui>, id: u64) {
+    for _ in 0..200 {
+        settle(rt);
+        if !history::rewrite::pending(&rt.state, id) {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    panic!("the sentence is still being written");
+}
+
+fn figma(heard: &str) -> Result<String, String> {
+    std::thread::sleep(std::time::Duration::from_millis(100));
+    assert!(heard.contains("Figma"), "{heard}");
+    Ok("I want to try Figma today.".into())
+}
+
+/// A word fixed in what was heard corrects the transcript, and the sentence is
+/// written again from it, in History itself and where Copy reads it, even when
+/// a search for the wrong word had found the dictation.
+#[test]
+fn enbate7_a_word_fixed_in_what_was_heard_updates_the_sentence() {
+    use crate::history::{History, HistoryDraft, HistoryKind, HistoryRetention, HistoryStore};
+    let dir = std::env::temp_dir().join(format!("enbate7-rewrite-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let store = History::new(HistoryStore::open(
+        dir.join("history.json"),
+        HistoryRetention::Week,
+        crate::history::now_ms(),
+    ));
+    store
+        .record(HistoryDraft {
+            kind: HistoryKind::Dictation,
+            raw_text: "عايز أجرب فيجما النهارده في Chrome".into(),
+            final_text: "I want to try Excel today in Chrome.".into(),
+            ocr_prompt: None,
+            application: None,
+            processing: None,
+            audio_ms: 1_000,
+            inference_ms: 0,
+            total_ms: 0,
+            recording: None,
+            model: None,
+        })
+        .unwrap();
+    let mut rt = runtime("history-words");
+    let id = store.search("")[0].id;
+    rt.update(|ui, _| {
+        ui.settings
+            .dictation_processing
+            .default_mode
+            .post_processing
+            .enabled = true;
+        ui.history.store = Some(store.clone());
+        ui.history.search = rune::TextEdit::new("excel");
+        ui.history.reload(false);
+        ui.history.selected = Some(id);
+        ui.history.rewriting.writer = Some(figma);
+    });
+    settle(&mut rt);
+    let entry = |rt: &Runtime<Ui>| {
+        let shown = rt.state.history.entries.iter().find(|one| one.id == id);
+        let shown = shown.expect("still in the list").clone();
+        assert_eq!(store.search("")[0], shown, "what is saved is what shows");
+        (shown.raw_text, shown.final_text)
+    };
+
+    // A word both sides have is put right in both, with no AI.
+    fix_heard(&mut rt, id, 5, "Safari");
+    assert!(!history::rewrite::pending(&rt.state, id));
+    assert_eq!(
+        entry(&rt),
+        (
+            "عايز أجرب فيجما النهارده في Safari".into(),
+            "I want to try Excel today in Safari.".into()
+        )
+    );
+
+    fix_heard(&mut rt, id, 2, "Figma");
+    assert_eq!(entry(&rt).0, "عايز أجرب Figma النهارده في Safari");
+    rewritten(&mut rt, id);
+    assert_eq!(entry(&rt).1, "I want to try Figma today.");
+    assert_eq!(rt.state.history.selected, Some(id), "Copy is still there");
+    let shown = texts(&rt);
+    assert!(
+        shown.iter().any(|t| t == "I want to try Figma today."),
+        "{shown:?}"
+    );
+
+    // One the AI couldn't write keeps the old sentence and says so.
+    rt.state.history.rewriting.writer = Some(|_| Err("No answer.".into()));
+    fix_heard(&mut rt, id, 3, "بكره");
+    rewritten(&mut rt, id);
+    assert_eq!(
+        entry(&rt),
+        (
+            "عايز أجرب Figma بكره في Safari".into(),
+            "I want to try Figma today.".into()
+        )
+    );
+    rt.state.history.rewriting.writer = Some(|_| Ok("I want to try Figma tomorrow.".into()));
+    tap(&mut rt, "rewrite-again");
+    rewritten(&mut rt, id);
+    assert_eq!(entry(&rt).1, "I want to try Figma tomorrow.");
+    assert!(rt.find("rewrite-again").is_none());
+    drop(rt);
+    drop(store);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// The same in an annotation, whose sentence shows once it is written.
+#[cfg(hex_capture)]
+#[test]
+fn enbate7_a_word_fixed_in_what_an_annotation_heard_updates_it() {
+    let mut rt = runtime("history-annotation");
+    rt.update(|ui, _| {
+        ui.settings
+            .dictation_processing
+            .default_mode
+            .post_processing
+            .enabled = true;
+        ui.history.rewriting.writer = Some(figma);
+    });
+    fix_heard(&mut rt, 4, 6, "Figma");
+    rewritten(&mut rt, 4);
+    let annotation = rt.state.captures.annotation(4).unwrap();
+    assert_eq!(annotation.words, "I want to try Figma today.");
+    let heard = annotation.heard.as_deref().unwrap();
+    assert_eq!(heard, "الزرار ده كبير أوي، صغره في Figma");
 }
 
 /// An annotation's words are fixed the way a dictation's are.
 #[cfg(hex_capture)]
 #[test]
-fn oolha_fixes_a_word_from_an_annotation() {
+fn enbate7_fixes_a_word_from_an_annotation() {
     let mut rt = runtime("history-annotation");
     let shown = texts(&rt);
     assert!(
@@ -261,17 +396,17 @@ fn oolha_fixes_a_word_from_an_annotation() {
 /// Annotations are only copied: nothing offers to send one to a coding agent.
 #[cfg(all(hex_capture, target_os = "macos"))]
 #[test]
-fn oolha_never_offers_to_send_an_annotation() {
+fn enbate7_never_offers_to_send_an_annotation() {
     let mut rt = runtime("mac-annotate");
     rt.state.capture_folds.how_it_works = true;
-    for oolha in [false, true] {
-        rt.state.history.words = oolha;
+    for enbate7 in [false, true] {
+        rt.state.history.words = enbate7;
         rt.update(|_, _| {});
         settle(&mut rt);
         let shown = texts(&rt).join(" | ");
         assert!(shown.contains("ready to paste"), "{shown}");
-        assert_eq!(shown.contains("Auto-send rules"), !oolha, "{shown}");
-        assert_eq!(shown.contains("Send to…"), !oolha, "{shown}");
+        assert_eq!(shown.contains("Auto-send rules"), !enbate7, "{shown}");
+        assert_eq!(shown.contains("Send to…"), !enbate7, "{shown}");
         let labs: Vec<_> = labs::search_entries(&rt.state)
             .map(|lab| lab.english)
             .collect();
@@ -281,18 +416,18 @@ fn oolha_never_offers_to_send_an_annotation() {
             "Suggest the last session",
             "Repeat the last send",
         ] {
-            assert_eq!(labs.contains(&lab), !oolha, "{lab}");
+            assert_eq!(labs.contains(&lab), !enbate7, "{lab}");
         }
     }
 }
 
-/// Oolha's window has no Meetings, Labs, What's new, or agent cards, and no
+/// Enbate7's window has no Meetings, Labs, What's new, or agent cards, and no
 /// search result or link still leads to them.
 #[test]
-fn oolha_leaves_out_meetings_labs_whats_new_and_agent_cards() {
-    for oolha in [false, true] {
+fn enbate7_leaves_out_meetings_labs_whats_new_and_agent_cards() {
+    for enbate7 in [false, true] {
         let mut rt = runtime("mac-settings");
-        rt.state.pared_down = oolha;
+        rt.state.pared_down = enbate7;
         rt.update(|_, _| {});
         settle(&mut rt);
         let general = texts(&rt);
@@ -306,10 +441,10 @@ fn oolha_leaves_out_meetings_labs_whats_new_and_agent_cards() {
             "Control with an agent",
             "Summarize my last meeting",
         ] {
-            assert_eq!(has(&general, gone), !oolha, "{gone}: {general:?}");
+            assert_eq!(has(&general, gone), !enbate7, "{gone}: {general:?}");
         }
         let credit = general.iter().any(|t| t.starts_with("Built with"));
-        assert_eq!(credit, !oolha, "{general:?}");
+        assert_eq!(credit, !enbate7, "{general:?}");
         for kept in [
             "General",
             "Output",
@@ -326,25 +461,25 @@ fn oolha_leaves_out_meetings_labs_whats_new_and_agent_cards() {
             "Control with an agent",
             "Keep recordings",
         ] {
-            assert_eq!(found.contains(&gone), !oolha, "{gone}: {found:?}");
+            assert_eq!(found.contains(&gone), !enbate7, "{gone}: {found:?}");
         }
         rt.update(|ui, tx| ui.select_pane(Pane::Output, tx));
         settle(&mut rt);
         let output = texts(&rt).join(" | ");
-        assert_eq!(output.contains("Tell your agent"), !oolha, "{output}");
-        assert_eq!(output.contains("Every dictation"), !oolha, "{output}");
+        assert_eq!(output.contains("Tell your agent"), !enbate7, "{output}");
+        assert_eq!(output.contains("Every dictation"), !enbate7, "{output}");
         assert!(output.contains("Clean up what I say"), "{output}");
         assert!(output.contains("Dictate without processing"), "{output}");
         rt.update(labs::open);
         settle(&mut rt);
-        assert_eq!(rt.state.labs_open, !oolha);
+        assert_eq!(rt.state.labs_open, !enbate7);
     }
 }
 
-/// No page Oolha keeps still shows a Labs option or speaks of meetings.
+/// No page Enbate7 keeps still shows a Labs option or speaks of meetings.
 #[cfg(all(hex_capture, target_os = "macos"))]
 #[test]
-fn oolhas_pages_show_nothing_from_labs_or_meetings() {
+fn enbate7s_pages_show_nothing_from_labs_or_meetings() {
     let mut rt = runtime("mac-annotate");
     rt.state.pared_down = true;
     rt.state.history.words = true;
@@ -426,11 +561,11 @@ fn dictate_without_processing_turns_on_with_keys_and_off_again() {
     assert_eq!(caps(&rt).unwrap(), ["⌥", "⇧", "D"]);
 }
 
-/// The sidebar's foot: Oolha's version with a check beside it, how a check
+/// The sidebar's foot: Enbate7's version with a check beside it, how a check
 /// that was asked for went, and the update once there is one. It never offers
 /// another channel.
 #[test]
-fn oolha_checks_for_updates_from_the_sidebar() {
+fn enbate7_checks_for_updates_from_the_sidebar() {
     let mut rt = runtime("mac-settings");
     rt.state.pared_down = true;
     let status = |rt: &mut Runtime<Ui>, status: DesktopUpdateStatus| {
@@ -440,8 +575,8 @@ fn oolha_checks_for_updates_from_the_sidebar() {
         texts(rt)
     };
     let shown = status(&mut rt, DesktopUpdateStatus::Current);
-    assert!(shown.iter().any(|t| t == "Oolha 0.0.0"), "{shown:?}");
-    assert!(!shown.iter().any(|t| t == "Oolha is up to date"));
+    assert!(shown.iter().any(|t| t == "Enbate7 0.0.0"), "{shown:?}");
+    assert!(!shown.iter().any(|t| t == "Enbate7 is up to date"));
     assert!(rt.find("update-channel").is_none());
 
     tap(&mut rt, "update-check");
@@ -453,31 +588,86 @@ fn oolha_checks_for_updates_from_the_sidebar() {
             .any(|request| matches!(request, Request::Desktop(DesktopAction::CheckForUpdates)))
     );
     let shown = status(&mut rt, DesktopUpdateStatus::Current);
-    assert!(shown.iter().any(|t| t == "Oolha is up to date"));
+    assert!(shown.iter().any(|t| t == "Enbate7 is up to date"));
 
     let shown = status(&mut rt, DesktopUpdateStatus::ReadyToRestart);
     assert!(shown.iter().any(|t| t == "Restart to update"), "{shown:?}");
     assert!(rt.find("update-check").is_none());
 }
 
-/// OpenCode that is installed but stopped is said, with a button to start it,
-/// instead of its models just missing from the list.
+/// Each stage of the local model's download says what it is and offers the one
+/// thing to do about it, and choosing it says the text stays here.
 #[test]
-fn a_stopped_opencode_is_said_beside_claude_codes_models() {
-    use crate::desktop::opencode_cli::Trouble;
-    let mut rt = runtime("output-english-stopped");
+fn the_model_on_this_computer_shows_its_download() {
+    use crate::dictation::local_model::Status;
+    let mut rt = runtime("output-english-local");
     let has = |rt: &Runtime<Ui>, words: &str| texts(rt).iter().any(|t| t == words);
-    assert!(has(&rt, "OpenCode isn't running"), "{:?}", texts(&rt));
-    assert!(rt.find("start-opencode").is_some());
+    let on_here = "Turns what you say into English, on this computer";
+    assert!(has(&rt, on_here), "{:?}", texts(&rt));
+    for (status, title, offered) in [
+        (Status::Missing, "Download Gemma 4", "local-download"),
+        (
+            Status::Downloading(0.5),
+            "Downloading Gemma 4",
+            "local-cancel",
+        ),
+        (Status::Checking, "Checking the download", "local-cancel"),
+        (
+            Status::Failed("Couldn't reach huggingface.co".into()),
+            "The download stopped",
+            "local-download",
+        ),
+        (Status::Ready, "Gemma 4 is on this computer", "local-delete"),
+    ] {
+        rt.state.models.local = status;
+        rt.invalidate();
+        settle(&mut rt);
+        assert!(has(&rt, title), "{title}: {:?}", texts(&rt));
+        for button in ["local-download", "local-cancel", "local-delete"] {
+            assert_eq!(rt.find(button).is_some(), button == offered, "{title}");
+        }
+    }
+    // One press isn't enough to need the download again: it asks, and the ×
+    // beside the question takes it back.
+    tap(&mut rt, "local-delete");
+    assert!(has(&rt, "Delete 4.2 GB?"));
+    assert!(rt.find("local-delete").is_none());
+    tap(&mut rt, "local-keep");
+    assert!(rt.find("local-delete-sure").is_none());
+    assert!(has(&rt, "Delete"), "{:?}", texts(&rt));
+    // Nor is the second half of a double click, wherever it lands.
+    let press = |ui: &mut Ui, ago: u64| {
+        ui.output.delete_armed = Instant::now().checked_sub(Duration::from_millis(ago));
+    };
+    tap(&mut rt, "local-delete");
+    press(&mut rt.state, 0);
+    let (x, y) = rt.find("local-delete-sure").unwrap();
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    assert!(rt.state.output.delete_armed.is_some());
+    press(&mut rt.state, 1_000);
+    tap(&mut rt, "local-delete-sure");
+    assert!(rt.state.output.delete_armed.is_none());
+}
 
-    rt.state.models = models::Models::fixture_trouble(Trouble::Outdated);
+/// Without Claude Code, Claude's models are missing from the list: that is
+/// said while one of them is still the chosen one.
+#[test]
+fn a_missing_claude_code_is_said_beside_its_model() {
+    let mut rt = runtime("output-english");
+    assert!(rt.find("no-claude").is_none());
+    for models in [
+        models::Models::fixture_without_claude(),
+        models::Models::fixture_not_running(),
+    ] {
+        rt.state.models = models;
+        rt.invalidate();
+        settle(&mut rt);
+        assert!(rt.find("check-for-ai").is_some(), "{:?}", texts(&rt));
+    }
+    let mut rt = runtime("output-english-local");
+    rt.state.models = models::Models::fixture_without_claude();
     rt.invalidate();
     settle(&mut rt);
-    assert!(has(&rt, "OpenCode needs an update"));
-    assert!(rt.find("start-opencode").is_none());
-
-    rt.state.models = models::Models::fixture_claude_code();
-    rt.invalidate();
-    settle(&mut rt);
-    assert!(rt.find("opencode-trouble").is_none());
+    assert!(rt.find("check-for-ai").is_none(), "Gemma needs no Claude");
 }

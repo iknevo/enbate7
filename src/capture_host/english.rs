@@ -1,11 +1,11 @@
-//! Oolha: an annotation's words in English. Once it is written, and before it
+//! Enbate7: an annotation's words in English. Once it is written, and before it
 //! is copied or sent, the same AI step dictations use rewrites what was said
 //! over each picture. What was heard stays beside it in `heard.json`, and an
 //! annotation whose rewrite fails keeps the words as they were heard.
 
 use std::path::Path;
 
-use anyhow::Result;
+use anyhow::{Context as _, Result};
 use scrawl_capture::bundle::{MANIFEST, load_bundle_in, manifest_name, publish, replace_private};
 use scrawl_capture::model::{ScrawlBundle, TranscriptData};
 
@@ -14,7 +14,7 @@ const HEARD: &str = "heard.json";
 
 /// Writes the annotation at `bundle` in English, when dictations are too.
 pub(super) fn write(bundle: &Path) {
-    if !crate::app_paths::is_oolha() {
+    if !crate::app_paths::is_enbate7() {
         return;
     }
     let profiles = match profiles() {
@@ -60,7 +60,15 @@ fn write_with(
     if manifest_name(bundle) != Some(MANIFEST) {
         return Ok(());
     }
-    let (dir, mut loaded) = load_bundle_in(None, bundle)?;
+    let (dir, loaded) = load_bundle_in(None, bundle)?;
+    write_loaded(&dir, loaded, rewrite)
+}
+
+fn write_loaded(
+    dir: &Path,
+    mut loaded: ScrawlBundle,
+    rewrite: impl FnOnce(&[String]) -> Result<Vec<String>, String>,
+) -> Result<()> {
     let parts = parts(&loaded);
     if parts.is_empty() {
         return Ok(());
@@ -73,15 +81,58 @@ fn write_with(
     );
     replace_private(&dir.join(HEARD), &serde_json::to_vec(&loaded.transcript)?)?;
     set_parts(&mut loaded, written);
-    save(&dir, &loaded)
+    save(dir, &loaded)
+}
+
+fn read_heard(bundle: &Path) -> Option<TranscriptData> {
+    serde_json::from_slice(&std::fs::read(bundle.join(HEARD)).ok()?).ok()
 }
 
 /// What was heard, when the annotation says something else now.
 pub(crate) fn heard(bundle: &Path) -> Option<String> {
-    let heard: TranscriptData =
-        serde_json::from_slice(&std::fs::read(bundle.join(HEARD)).ok()?).ok()?;
+    let heard = read_heard(bundle)?;
     let text = heard.text.trim();
     (!text.is_empty()).then(|| text.to_owned())
+}
+
+/// The annotation at `bundle` as it was before the AI wrote it, each picture
+/// with the words heard over it.
+fn as_heard(bundle: &Path) -> Result<(std::path::PathBuf, ScrawlBundle)> {
+    anyhow::ensure!(
+        manifest_name(bundle) == Some(MANIFEST),
+        "Older annotations can't be changed"
+    );
+    let (dir, mut loaded) = load_bundle_in(None, bundle)?;
+    loaded.transcript = read_heard(&dir).context("What was heard is gone")?;
+    let times: Vec<u64> = loaded.keyframes.iter().map(|frame| frame.t).collect();
+    let said = scrawl_capture::keyframes::said_per_keyframe(&times, &[], &loaded.transcript);
+    for (frame, said) in loaded.keyframes.iter_mut().zip(said) {
+        frame.said = said;
+    }
+    Ok((dir, loaded))
+}
+
+/// Puts a word right wherever it was heard. [`rewrite_heard`] then writes the
+/// annotation again from it.
+pub(crate) fn fix_heard(bundle: &Path, replace: impl Fn(&str) -> String) -> Result<()> {
+    let (dir, mut loaded) = as_heard(bundle)?;
+    let fixed = parts(&loaded).iter().map(|part| replace(part)).collect();
+    set_parts(&mut loaded, fixed);
+    replace_private(&dir.join(HEARD), &serde_json::to_vec(&loaded.transcript)?)?;
+    // The lists read an annotation again only once its manifest is newer.
+    let (dir, written) = load_bundle_in(None, bundle)?;
+    save(&dir, &written)
+}
+
+/// Writes the annotation again from what was heard, and returns its words.
+pub(crate) fn rewrite_heard(
+    bundle: &Path,
+    rewrite: impl FnOnce(&[String]) -> Result<Vec<String>, String>,
+) -> Result<String> {
+    let (dir, loaded) = as_heard(bundle)?;
+    write_loaded(&dir, loaded, rewrite)?;
+    let (_, written) = load_bundle_in(None, bundle)?;
+    Ok(written.transcript.text.trim().to_owned())
 }
 
 /// Puts a word right wherever the annotation says it.
@@ -185,7 +236,7 @@ mod tests {
 
     fn bundle(name: &str) -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!(
-            "oolha-english-{name}-{}.hexannotation",
+            "enbate7-english-{name}-{}.hexannotation",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&dir);
@@ -248,6 +299,20 @@ mod tests {
             "This switch is big. Make it smaller."
         );
         assert!(heard(&dir).is_some(), "what was heard stays");
+
+        // A word heard wrong is put right there, and written again from it.
+        fix_heard(&dir, |part| part.replace("كبير", "عريض")).unwrap();
+        assert_eq!(heard(&dir).as_deref(), Some("الزرار ده عريض صغره"));
+        let (_, kept) = load_bundle_in(None, &dir).unwrap();
+        assert_eq!(kept.transcript.text, fixed.transcript.text);
+        assert!(rewrite_heard(&dir, |_| Err("no answer".into())).is_err());
+        let words = rewrite_heard(&dir, |parts| {
+            assert_eq!(parts, ["الزرار ده عريض", "صغره"]);
+            Ok(vec!["This button is wide.".into(), "Shrink it.".into()])
+        })
+        .unwrap();
+        assert_eq!(words, "This button is wide. Shrink it.");
+        assert_eq!(heard(&dir).as_deref(), Some("الزرار ده عريض صغره"));
         let _ = std::fs::remove_dir_all(dir);
     }
 

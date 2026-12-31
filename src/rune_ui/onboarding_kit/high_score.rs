@@ -1,6 +1,6 @@
-//! The practice game's best score: one number in `game-best` in Oolha's data
+//! The practice game's best score: one number in `game-best` in Enbate7's data
 //! folder, owner-only and replaced whole. It isn't a setting, so it stays
-//! out of `settings.json` and `oolha settings`.
+//! out of `settings.json` and `enbate7 settings`.
 
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};

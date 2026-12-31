@@ -760,7 +760,7 @@ mod tests {
             .write(
                 &id,
                 ArtifactKind::Still,
-                "Oolha Screenshot.png",
+                "Enbate7 Screenshot.png",
                 b"pixels",
                 true,
             )
@@ -793,7 +793,7 @@ mod tests {
         let id = ArtifactId::generate(ArtifactKind::Recording);
         let path = {
             let slot = store.reserve(&id).unwrap();
-            let path = slot.path("Oolha Recording.mp4").unwrap();
+            let path = slot.path("Enbate7 Recording.mp4").unwrap();
             fs::write(&path, b"partial").unwrap();
             assert!(path.exists());
             path
@@ -812,7 +812,7 @@ mod tests {
             .write(
                 &id,
                 ArtifactKind::Still,
-                "Oolha Screenshot.png",
+                "Enbate7 Screenshot.png",
                 b"png",
                 true,
             )

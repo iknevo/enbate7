@@ -275,9 +275,7 @@ fn words_and_picture_html(parts: &[&str], picture: &str) -> String {
             format!("<p dir=\"auto\">{part}</p>")
         })
         .collect();
-    format!(
-        "<meta charset=\"utf-8\">{words}<p><img src=\"data:image/png;base64,{picture}\"></p>"
-    )
+    format!("<meta charset=\"utf-8\">{words}<p><img src=\"data:image/png;base64,{picture}\"></p>")
 }
 
 /// The words alone, for an app that takes only the picture from a full copy.
@@ -962,8 +960,13 @@ mod tests {
             NSPasteboard, NSPasteboardTypeHTML, NSPasteboardTypePNG, NSPasteboardTypeString,
         };
         let pasteboard = NSPasteboard::pasteboardWithUniqueName();
-        copy_words_and_picture(&pasteboard, "summary", &["Is a < b?", "Make it blue."], b"png")
-            .unwrap();
+        copy_words_and_picture(
+            &pasteboard,
+            "summary",
+            &["Is a < b?", "Make it blue."],
+            b"png",
+        )
+        .unwrap();
         let read = |kind| pasteboard.stringForType(kind).map(|text| text.to_string());
         unsafe {
             assert_eq!(read(NSPasteboardTypeString).as_deref(), Some("summary"));
@@ -981,10 +984,10 @@ mod tests {
     #[test]
     fn copied_summary_names_the_folder_the_server_sees() {
         let directory = Path::new("/captures/a.hexannotation");
-        let summary = "[oolha-annotate 0:09 · App · /captures/a.hexannotation]\n- #1 “hi”\n";
+        let summary = "[enbate7-annotate 0:09 · App · /captures/a.hexannotation]\n- #1 “hi”\n";
         assert_eq!(
             with_server_folder(summary, directory, Some("/mnt/c/captures/a.hexannotation")),
-            "[oolha-annotate 0:09 · App · /captures/a.hexannotation]\n\
+            "[enbate7-annotate 0:09 · App · /captures/a.hexannotation]\n\
              Open the folder at /mnt/c/captures/a.hexannotation.\n- #1 “hi”\n"
         );
         assert_eq!(with_server_folder(summary, directory, None), summary);

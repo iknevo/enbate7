@@ -1,5 +1,5 @@
-//! `oolha meetings import` (Labs › Import audio from the command line): what
-//! the running Oolha checks before an import reaches the recorder, so a
+//! `enbate7 meetings import` (Labs › Import audio from the command line): what
+//! the running Enbate7 checks before an import reaches the recorder, so a
 //! refused command answers with an exit code instead of opening the
 //! Meetings window with an error.
 
@@ -10,7 +10,7 @@ use crate::meeting::MeetingRequest;
 use crate::meeting::import_request::{ImportClaim, ImportRequest, is_supported, unused_meeting_id};
 use crate::meeting::watcher::MeetingMenuState;
 
-/// What turns `oolha meetings import` away before it reaches the recorder.
+/// What turns `enbate7 meetings import` away before it reaches the recorder.
 #[derive(Clone, Debug)]
 pub(crate) struct ImportGates {
     /// Labs › Import audio from the command line.
@@ -21,7 +21,7 @@ pub(crate) struct ImportGates {
 }
 
 impl ImportGates {
-    /// The gates as the running Oolha reads them now.
+    /// The gates as the running Enbate7 reads them now.
     pub(crate) fn current() -> Self {
         Self {
             lab: crate::labs::meeting_import_cli(),
@@ -41,13 +41,13 @@ fn selected_model_installed() -> Result<(), String> {
         Ok(())
     } else {
         Err(format!(
-            "{} is not installed; install it in Oolha or with `oolha model install`",
+            "{} is not installed; install it in Enbate7 or with `enbate7 model install`",
             model.name
         ))
     }
 }
 
-/// The recorder request `oolha meetings import` sends, with the reply naming
+/// The recorder request `enbate7 meetings import` sends, with the reply naming
 /// the new meeting's id, or the refusal.
 ///
 /// `claim` is the one-import-at-a-time claim the caller just tried to take
@@ -136,7 +136,7 @@ pub(crate) fn plan_import(
         |name| name.to_string_lossy().into_owned(),
     );
     let message = format!(
-        "Importing {file}; Meetings shows it once it is transcribed, and `oolha meetings show {id}` reads it"
+        "Importing {file}; Meetings shows it once it is transcribed, and `enbate7 meetings show {id}` reads it"
     );
     let request = ImportRequest {
         id: Some(id.clone()),

@@ -121,17 +121,17 @@ mod tests {
 
     #[test]
     fn strings_quote_for_gsettings() {
-        assert_eq!(string_text("Oolha"), "'Oolha'");
+        assert_eq!(string_text("Enbate7"), "'Enbate7'");
         assert_eq!(string_text("it's \\ ok"), "'it\\'s \\\\ ok'");
     }
 
-    /// GNOME prints a string holding `'` in double quotes, so a quoted Oolha
-    /// path still reads back as the command Oolha wrote.
+    /// GNOME prints a string holding `'` in double quotes, so a quoted Enbate7
+    /// path still reads back as the command Enbate7 wrote.
     #[test]
     fn printed_strings_read_back() {
         assert_eq!(
-            string_value("'Oolha: dictation'").as_deref(),
-            Some("Oolha: dictation")
+            string_value("'Enbate7: dictation'").as_deref(),
+            Some("Enbate7: dictation")
         );
         assert_eq!(
             string_value("\"'/home/a b/hex' dictation toggle\"").as_deref(),
@@ -139,7 +139,7 @@ mod tests {
         );
         assert_eq!(string_value("'a\\\\b\\'c'").as_deref(), Some("a\\b'c"));
         assert_eq!(string_value("'caf\\u00e9'").as_deref(), Some("café"));
-        for value in ["Oolha", "it's \\ ok", "'/home/a b/hex' paste-last"] {
+        for value in ["Enbate7", "it's \\ ok", "'/home/a b/hex' paste-last"] {
             assert_eq!(string_value(&string_text(value)).as_deref(), Some(value));
         }
         assert_eq!(string_value("@as []"), None);

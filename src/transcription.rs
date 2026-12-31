@@ -99,7 +99,7 @@ pub use crate::transcription::transcript::{Transcript, TranscriptSegment};
 /// (issue 657: sentences lost their full stop or question mark).
 pub(crate) const UNIFIED_ENGLISH_TRAILING_SILENCE_SAMPLES: usize = 6_400;
 
-/// Where a loaded speech model runs, for `oolha status` and Settings.
+/// Where a loaded speech model runs, for `enbate7 status` and Settings.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 pub struct SpeechBackend {
     /// The backend that runs it: `cpu`, `vulkan`, `cuda`, `rocm`, `metal`, or
@@ -151,7 +151,7 @@ impl Transcriber {
     }
 
     /// Brings an idle GGUF model's weights back before audio arrives (see
-    /// [`Parakeet::prewarm`]). Apple Speech has no weights of Oolha's to warm.
+    /// [`Parakeet::prewarm`]). Apple Speech has no weights of Enbate7's to warm.
     pub fn prewarm(&mut self) -> Result<()> {
         match self {
             Self::Gguf(model) => model.prewarm(),

@@ -1,7 +1,7 @@
 //! Where a written capture goes among OpenCode sessions: Scrawl's router
-//! (`crates/router`) run in Oolha's process with `capture.routing` and
+//! (`crates/router`) run in Enbate7's process with `capture.routing` and
 //! Scrawl's own router folders, so `scrawl router undo`, Scrawl's rule
-//! offers, and its evals see Oolha's sends as Scrawl's.
+//! offers, and its evals see Enbate7's sends as Scrawl's.
 //!
 //! The collector starts a [`Look`] at the tab, terminal, and sessions the
 //! moment a capture stops, beside its writing. Once it is written, the
@@ -102,10 +102,10 @@ impl CaptureRoute {
     }
 }
 
-/// Whether annotations can be sent to a coding agent's session. Oolha only
+/// Whether annotations can be sent to a coding agent's session. Enbate7 only
 /// copies them, for the person to paste where they want.
 pub(crate) fn offered() -> bool {
-    !crate::app_paths::is_oolha()
+    !crate::app_paths::is_enbate7()
 }
 
 /// The route of a capture that is only copied: nothing to send it to.
@@ -194,7 +194,7 @@ pub enum RouteDelivery {
 // ---------------------------------------------------------------------------
 // The router.
 
-/// The router with Oolha's `capture.routing` and private annotation-router folder.
+/// The router with Enbate7's `capture.routing` and private annotation-router folder.
 /// Never reads `~/.config/scrawl/config.json`.
 pub fn router() -> Router {
     let settings = crate::app_settings::capture_settings();
@@ -233,8 +233,8 @@ pub fn router() -> Router {
     }
 }
 
-/// `oolha annotate route --url`: what routing sees for a page, without a capture. Runs here
-/// so saved `routing.sites` rules and the `~/.portless` route table are read as Oolha reads
+/// `enbate7 annotate route --url`: what routing sees for a page, without a capture. Runs here
+/// so saved `routing.sites` rules and the `~/.portless` route table are read as Enbate7 reads
 /// them.
 pub fn explain_url(url: &str) -> anyhow::Result<routing::UrlExplanation> {
     router().run(|| routing::explain_url(url))
@@ -407,7 +407,7 @@ pub(super) enum Job {
     Stop,
 }
 
-/// The running host's route queue, for `oolha capture send`, with the
+/// The running host's route queue, for `enbate7 capture send`, with the
 /// [`Routes`] it belongs to.
 static JOBS: Mutex<Option<(u64, SyncSender<Job>)>> = Mutex::new(None);
 static NEXT_ROUTES: AtomicU64 = AtomicU64::new(0);
@@ -439,7 +439,7 @@ pub(super) fn send_bundle(
     }
     answer
         .recv_timeout(CLI_WAIT)
-        .unwrap_or_else(|_| Ok("Still sending; `oolha capture show` tells how it went".into()))
+        .unwrap_or_else(|_| Ok("Still sending; `enbate7 capture show` tells how it went".into()))
 }
 
 /// The `capture-route` thread and its queue.
@@ -732,7 +732,7 @@ impl Worker {
         let _ = reply.try_send(self.send_bundle(bundle, to.as_deref(), always));
     }
 
-    /// `oolha capture send`: the newest capture as the capsule's pick, any
+    /// `enbate7 capture send`: the newest capture as the capsule's pick, any
     /// other straight to `to` or where it last went.
     fn send_bundle(
         &mut self,
@@ -1909,8 +1909,8 @@ mod tests {
         assert_eq!(unreachable_why(spent), "didn't answer in time");
         let down = "couldn't list sessions: Could not reach server at http://127.0.0.1:4096";
         assert_eq!(unreachable_why(down), "it isn't running");
-        // A service that wants a password Oolha doesn't have (#1131: OpenCode
-        // in WSL, Oolha on Windows) says so rather than a bare status.
+        // A service that wants a password Enbate7 doesn't have (#1131: OpenCode
+        // in WSL, Enbate7 on Windows) says so rather than a bare status.
         assert_eq!(
             unreachable_why("couldn't list sessions: 401 Unauthorized"),
             AUTH_REFUSED
@@ -3308,7 +3308,7 @@ mod tests {
             }
         }
 
-        /// With smart routing, a capture of an app (Oolha's own Settings among them) suggests the
+        /// With smart routing, a capture of an app (Enbate7's own Settings among them) suggests the
         /// open session whose checkout is named like the app, and sends nothing until it's
         /// picked, however confident sends may be. The port ladder doesn't read the app.
         #[test]

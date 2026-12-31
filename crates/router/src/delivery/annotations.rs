@@ -1,4 +1,4 @@
-//! A portable package cannot authorize a send. Oolha writes the other half
+//! A portable package cannot authorize a send. Enbate7 writes the other half
 //! of a pending delivery in its own private support folder, never on open.
 use super::{Forward, Pending, Report};
 use crate::bundle::{MANIFEST, manifest_name, read_manifest};
@@ -39,7 +39,7 @@ pub fn forget(queue: &Path, path: &Path) {
     }
 }
 
-/// Only after Oolha attempted a send and the delivery layer wrote its marker.
+/// Only after Enbate7 attempted a send and the delivery layer wrote its marker.
 pub fn remember(queue: &Path, path: &Path, session: &str) -> Result<()> {
     ensure!(
         manifest_name(path) == Some(MANIFEST),

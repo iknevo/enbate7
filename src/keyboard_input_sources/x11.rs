@@ -1,5 +1,5 @@
 //! XKB groups as input sources on X11. Wayland has no general protocol for
-//! the active layout (each compositor keeps its own), so it has none. Oolha
+//! the active layout (each compositor keeps its own), so it has none. Enbate7
 //! reads them only while keyboard model switching is on.
 
 use x11rb::protocol::xkb::{self, ConnectionExt as _, NameDetail};

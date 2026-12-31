@@ -9,7 +9,7 @@
 
 use std::time::Duration;
 
-/// How long after a paste Oolha waits before restoring the previous clipboard.
+/// How long after a paste Enbate7 waits before restoring the previous clipboard.
 /// On macOS a promised paste also waits for the target to read it (and stays
 /// on the clipboard if nothing does); elsewhere nothing acknowledges the
 /// read. Windows remote desktop clients and Omnissa Horizon on macOS, which
@@ -21,7 +21,7 @@ pub(crate) const CLIPBOARD_RESTORE_DELAY: Duration = Duration::from_millis(500);
 pub(crate) enum RestoreDecision<S> {
     /// A newer paste, copy, or `keep` superseded this generation.
     Superseded,
-    /// Another application changed the clipboard after Oolha pasted.
+    /// Another application changed the clipboard after Enbate7 pasted.
     ChangedExternally,
     /// Nothing was saved to restore (for example, an unreadable format).
     NothingToRestore,
@@ -49,7 +49,7 @@ impl<S, M> Default for ClipboardRestore<S, M> {
 impl<S, M> ClipboardRestore<S, M> {
     /// Registers a committed paste whose pre-write and post-write clipboard
     /// marks can be compared directly (macOS changeCount, Windows sequence
-    /// number). When `previous_mark` matches the last paste Oolha wrote, the
+    /// number). When `previous_mark` matches the last paste Enbate7 wrote, the
     /// earlier paste's original snapshot is preserved instead of adopting the
     /// transient dictation text.
     #[cfg_attr(target_os = "linux", allow(dead_code))]
@@ -72,7 +72,7 @@ impl<S, M> ClipboardRestore<S, M> {
 
     /// Whether a restore is still pending for the paste that left `mark` on
     /// the clipboard. A paste made while it is keeps that restore's original,
-    /// so it need not snapshot Oolha's own transcript first.
+    /// so it need not snapshot Enbate7's own transcript first.
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub(crate) fn holds(&self, mark: &M) -> bool
     where

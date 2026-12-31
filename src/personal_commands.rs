@@ -32,9 +32,9 @@ use io::Capabilities;
 use script::Script;
 pub use trust::Permissions;
 
-/// The config file names Oolha looks for, in the config folder.
+/// The config file names Enbate7 looks for, in the config folder.
 const CONFIG_FILES: [&str; 2] = ["hex.config.ts", "hex.config.js"];
-/// Files Oolha owns in the config folder and rewrites when they differ.
+/// Files Enbate7 owns in the config folder and rewrites when they differ.
 const MANAGED_FILES: [(&str, &str); 2] = [
     ("hex.d.ts", include_str!("personal_commands/hex.d.ts")),
     ("AGENTS.md", include_str!("personal_commands/AGENTS.md")),
@@ -324,7 +324,7 @@ fn host_required(custom_selected: bool, configured: bool, allowed: bool) -> bool
     allowed && (custom_selected || configured)
 }
 
-/// Creates the config folder with Oolha's typings and agent notes, and a
+/// Creates the config folder with Enbate7's typings and agent notes, and a
 /// starter `hex.config.ts` unless a config already exists.
 pub fn initialize_workspace() -> Result<PathBuf> {
     let workspace = crate::app_paths::personal_commands_workspace()?;
@@ -332,7 +332,7 @@ pub fn initialize_workspace() -> Result<PathBuf> {
     Ok(workspace)
 }
 
-/// Loads `~/.config/hex`'s config as Oolha does and summarizes its transformations.
+/// Loads `~/.config/hex`'s config as Enbate7 does and summarizes its transformations.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn check_workspace() -> Result<String> {
     let workspace = crate::app_paths::personal_commands_workspace()?;
@@ -390,7 +390,7 @@ fn initialize_workspace_at(workspace: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Writes the typings and agent notes this build of Oolha ships, where they
+/// Writes the typings and agent notes this build of Enbate7 ships, where they
 /// differ, so an existing folder follows app updates.
 fn refresh_managed_files(workspace: &Path) -> Result<()> {
     for (name, contents) in MANAGED_FILES {

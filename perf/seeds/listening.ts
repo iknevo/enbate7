@@ -1,5 +1,5 @@
 // A home seed holding the default English model, hard-linked from this
-// machine's own Oolha install, or from the folder HEX_SEED_MODELS names on a
+// machine's own Enbate7 install, or from the folder HEX_SEED_MODELS names on a
 // machine without one (read only; strobe copies the seed into each private
 // home). Returns null when no installed model is found.
 import { copyFileSync, existsSync, linkSync, mkdirSync } from "node:fs"

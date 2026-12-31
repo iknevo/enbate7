@@ -15,14 +15,14 @@ pub(super) fn capture_refusal(other_recording: bool, suspended: bool) -> Option<
     } else if suspended {
         Some(ControlReply::error(
             "busy",
-            "Oolha is recording a shortcut in Settings or reopening the microphone; try again",
+            "Enbate7 is recording a shortcut in Settings or reopening the microphone; try again",
         ))
     } else {
         None
     }
 }
 
-/// A `oolha paste-last` (or the menu bar's Paste Last Dictation) waits for
+/// A `enbate7 paste-last` (or the menu bar's Paste Last Dictation) waits for
 /// every capture and shortcut gesture to end: pasting cancels the audio
 /// owner's capture, which would strand the machine that started it.
 pub(super) fn paste_last_refusal(capture_active: bool) -> Option<ControlReply> {

@@ -1,10 +1,10 @@
-//! The keys the capsule takes from Oolha's tap or the Windows keyboard hook,
+//! The keys the capsule takes from Enbate7's tap or the Windows keyboard hook,
 //! which of them each of its states takes, and the grab that holds them.
 
 use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-/// The keys the capsule takes from Oolha's tap while it is on screen: it never
+/// The keys the capsule takes from Enbate7's tap while it is on screen: it never
 /// takes focus, so these never reach the app in front. Windows hands them over
 /// from its keyboard hook, where the overlay never takes the keyboard either.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -12,7 +12,7 @@ pub enum CapsuleKeys {
     /// The picker: the capture shortcut ([`CapsuleKey::Shortcut`]) and Escape.
     Picker,
     /// The open list: every key press without ⌘ or ⌃ (Ctrl, Alt or the Windows
-    /// key on Windows) that isn't one of Oolha's shortcuts.
+    /// key on Windows) that isn't one of Enbate7's shortcuts.
     List,
     /// A capture's suggestions: the capture shortcut, which opens the
     /// search ([`CapsuleKey::Shortcut`]), Shift, and a mouse press
@@ -57,7 +57,7 @@ pub enum EditKey {
     SelectAll,
 }
 
-/// A key the capsule gets from Oolha's tap, from the Windows keyboard hook, or
+/// A key the capsule gets from Enbate7's tap, from the Windows keyboard hook, or
 /// on Wayland from its own surface while the search is open.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum CapsuleKey {
@@ -158,7 +158,7 @@ pub fn opens_search(typed: &str) -> bool {
 /// What the tap does with a key press while the list is open.
 #[derive(Debug, Eq, PartialEq)]
 pub enum ListTap {
-    /// Not the list's: ⌘ or ⌃ held, or one of Oolha's shortcuts.
+    /// Not the list's: ⌘ or ⌃ held, or one of Enbate7's shortcuts.
     Pass,
     /// Kept from the app; the list does nothing with it.
     Swallow,

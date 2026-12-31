@@ -121,7 +121,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            actions_in(&rows, "In Oolha"),
+            actions_in(&rows, "In Enbate7"),
             vec![
                 "Find a setting",
                 "Focus search",
@@ -129,8 +129,8 @@ mod tests {
                 "Open Settings",
                 "Close the window",
                 "Minimize",
-                "Hide Oolha",
-                "Quit Oolha",
+                "Hide Enbate7",
+                "Quit Enbate7",
             ]
         );
         let lists = actions_in(&rows, "Lists and dialogs");
@@ -165,8 +165,8 @@ mod tests {
             keys::parts(&["⌘", "W"])
         );
         assert_eq!(entry(&rows, "Minimize").keys, keys::parts(&["⌘", "M"]));
-        assert_eq!(entry(&rows, "Hide Oolha").keys, keys::parts(&["⌘", "H"]));
-        assert_eq!(entry(&rows, "Quit Oolha").keys, keys::parts(&["⌘", "Q"]));
+        assert_eq!(entry(&rows, "Hide Enbate7").keys, keys::parts(&["⌘", "H"]));
+        assert_eq!(entry(&rows, "Quit Enbate7").keys, keys::parts(&["⌘", "Q"]));
 
         ui.platform.caps = crate::rune_ui::platform::Capabilities::LINUX;
         let rows = catalogue(&ui);
@@ -174,12 +174,15 @@ mod tests {
             entry(&rows, "Find a setting").keys,
             keys::parts(&["Ctrl", "K"])
         );
-        assert_eq!(entry(&rows, "Quit Oolha").keys, keys::parts(&["Ctrl", "Q"]));
+        assert_eq!(
+            entry(&rows, "Quit Enbate7").keys,
+            keys::parts(&["Ctrl", "Q"])
+        );
         for hidden in [
             "Open Settings",
             "Close the window",
             "Minimize",
-            "Hide Oolha",
+            "Hide Enbate7",
         ] {
             assert!(
                 rows.iter().all(|entry| entry.action != hidden),
@@ -198,8 +201,8 @@ mod tests {
             "Open Settings",
             "Close the window",
             "Minimize",
-            "Hide Oolha",
-            "Quit Oolha",
+            "Hide Enbate7",
+            "Quit Enbate7",
         ] {
             assert!(
                 rows.iter().all(|entry| entry.action != hidden),
@@ -435,7 +438,7 @@ mod tests {
                 "Screenshot editor",
                 "Paste Last picker",
                 "Sending an annotation",
-                "In Oolha",
+                "In Enbate7",
                 "Lists and dialogs",
                 "Recording a shortcut",
             ]

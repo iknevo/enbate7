@@ -7,7 +7,7 @@
 //! STA for the rest of the process, and `ActivateAudioInterfaceAsync`, which
 //! only default handles use, then fails with `RPC_E_CHANGED_MODE`. A specific
 //! endpoint activates through `IMMDevice::Activate` and registers no monitor,
-//! so Oolha resolves the default endpoint's id and picks the matching listed
+//! so Enbate7 resolves the default endpoint's id and picks the matching listed
 //! device instead (the upstream fix, RustAudio/cpal#1413, is unmerged).
 
 use std::sync::OnceLock;
@@ -83,7 +83,7 @@ fn endpoint_id(flow: EDataFlow) -> Option<String> {
 }
 
 /// The one endpoint thread, started on first use. It owns the COM apartment
-/// and the enumerator, so no Oolha thread has to initialize COM to read the
+/// and the enumerator, so no Enbate7 thread has to initialize COM to read the
 /// default, and its notification client can report changes without COM calls
 /// of its own.
 fn requests() -> Option<&'static Sender<Request>> {
@@ -190,7 +190,7 @@ impl IMMNotificationClient_Impl for EndpointNotifications_Impl {
         role: ERole,
         _device_id: &PCWSTR,
     ) -> windows::core::Result<()> {
-        // The endpoint Oolha resolves is the console default; the communication
+        // The endpoint Enbate7 resolves is the console default; the communication
         // default changes beside it.
         if role == eConsole && flow == eCapture {
             notify_input_route_changed();

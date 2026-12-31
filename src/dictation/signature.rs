@@ -6,7 +6,7 @@
 //! unchanged. Raw, printed, and API output are not signed.
 
 /// The signature a new install starts with.
-pub const DEFAULT_TEXT: &str = "Sent from Oolha";
+pub const DEFAULT_TEXT: &str = "Sent from Enbate7";
 
 /// The longest signature a person may save, in characters.
 pub const MAX_CHARS: usize = 200;
@@ -42,8 +42,8 @@ pub fn append_with(text: &str, signature: &str, enabled: bool, same_line: bool) 
 /// Whether the text already carries the signature where the lab would put it:
 /// it is only the signature, the signature follows a line break with nothing
 /// but spaces or tabs in between, or, on the same line, it follows a space.
-/// A signature that merely ends a line of prose, such as "Oolha" in "I love
-/// Oolha", does not make the line signed on its own line, though it does read
+/// A signature that merely ends a line of prose, such as "Enbate7" in "I love
+/// Enbate7", does not make the line signed on its own line, though it does read
 /// as signed at the end of the same line.
 fn already_signed(text: &str, signature: &str, same_line: bool) -> bool {
     if text == signature {
@@ -88,19 +88,19 @@ mod tests {
     fn the_signature_is_appended_once_on_its_own_line() {
         assert_eq!(
             append("we ship friday", DEFAULT_TEXT, true),
-            Some("we ship friday\nSent from Oolha".to_owned())
+            Some("we ship friday\nSent from Enbate7".to_owned())
         );
         assert_eq!(
             append("we ship friday\n", DEFAULT_TEXT, true),
-            Some("we ship friday\n\nSent from Oolha".to_owned())
+            Some("we ship friday\n\nSent from Enbate7".to_owned())
         );
     }
 
     #[test]
     fn a_saved_signature_is_trimmed_before_it_is_appended() {
         assert_eq!(
-            append("hi", "  Sent from Oolha  ", true),
-            Some("hi\nSent from Oolha".to_owned())
+            append("hi", "  Sent from Enbate7  ", true),
+            Some("hi\nSent from Enbate7".to_owned())
         );
     }
 
@@ -124,42 +124,42 @@ mod tests {
     #[test]
     fn text_that_already_ends_with_the_signature_is_left_alone() {
         assert_eq!(
-            append("we ship friday\nSent from Oolha", DEFAULT_TEXT, true),
+            append("we ship friday\nSent from Enbate7", DEFAULT_TEXT, true),
             None
         );
-        assert_eq!(append("Sent from Oolha", DEFAULT_TEXT, true), None);
+        assert_eq!(append("Sent from Enbate7", DEFAULT_TEXT, true), None);
         // A trailing space or newline after it still reads as signed.
         assert_eq!(
-            append("we ship friday\nSent from Oolha\n", DEFAULT_TEXT, true),
+            append("we ship friday\nSent from Enbate7\n", DEFAULT_TEXT, true),
             None
         );
     }
 
     #[test]
     fn a_signature_that_ends_a_line_of_prose_is_still_appended() {
-        let signature = "Oolha";
+        let signature = "Enbate7";
         assert_eq!(
-            append("I love Oolha", signature, true),
-            Some("I love Oolha\nOolha".to_owned())
+            append("I love Enbate7", signature, true),
+            Some("I love Enbate7\nEnbate7".to_owned())
         );
         assert_eq!(
-            append("we ship friday, Oolha", signature, true),
-            Some("we ship friday, Oolha\nOolha".to_owned())
+            append("we ship friday, Enbate7", signature, true),
+            Some("we ship friday, Enbate7\nEnbate7".to_owned())
         );
         assert_eq!(
-            append("Oolha is the best", signature, true),
-            Some("Oolha is the best\nOolha".to_owned())
+            append("Enbate7 is the best", signature, true),
+            Some("Enbate7 is the best\nEnbate7".to_owned())
         );
     }
 
     #[test]
     fn a_signature_after_a_line_break_is_left_alone() {
         for text in [
-            "we ship friday\nSent from Oolha",
-            "we ship friday\n  Sent from Oolha",
-            "we ship friday\r\nSent from Oolha",
-            "we ship friday\rSent from Oolha",
-            "\nSent from Oolha",
+            "we ship friday\nSent from Enbate7",
+            "we ship friday\n  Sent from Enbate7",
+            "we ship friday\r\nSent from Enbate7",
+            "we ship friday\rSent from Enbate7",
+            "\nSent from Enbate7",
         ] {
             assert_eq!(append(text, DEFAULT_TEXT, true), None, "{text:?}");
         }
@@ -168,7 +168,7 @@ mod tests {
     #[test]
     fn a_signature_must_be_one_line_of_at_most_the_limit() {
         assert_eq!(text_problem(""), None);
-        assert_eq!(text_problem("Sent from Oolha"), None);
+        assert_eq!(text_problem("Sent from Enbate7"), None);
         assert_eq!(text_problem("two\nlines"), Some("Use one line"));
         assert_eq!(text_problem("two\r\nlines"), Some("Use one line"));
         assert_eq!(text_problem(&"x".repeat(MAX_CHARS)), None);
@@ -229,20 +229,20 @@ mod tests {
 
     #[test]
     fn on_the_same_line_prose_ending_with_the_signature_is_signed() {
-        // "x" at the end of a message is the signature, but an own-line "Oolha"
+        // "x" at the end of a message is the signature, but an own-line "Enbate7"
         // at the end of a sentence is not.
         assert_eq!(append_with("thanks x", "x", true, true), None);
         assert_eq!(
-            append_with("I love Oolha", "Oolha", true, true),
+            append_with("I love Enbate7", "Enbate7", true, true),
             None,
             "on the same line, the words already end the message"
         );
         assert_eq!(
-            append("I love Oolha", "Oolha", true),
-            Some("I love Oolha\nOolha".to_owned())
+            append("I love Enbate7", "Enbate7", true),
+            Some("I love Enbate7\nEnbate7".to_owned())
         );
         assert_eq!(
-            append_with("we ship friday, Oolha", "Oolha", true, true),
+            append_with("we ship friday, Enbate7", "Enbate7", true, true),
             None
         );
     }

@@ -1,4 +1,4 @@
-//! Oolha's own HTTPS: model downloads, update checks, and transformation
+//! Enbate7's own HTTPS: model downloads, update checks, and transformation
 //! scripts' `fetch`, through one blocking client (ureq) that works on managed
 //! networks (#894).
 //!
@@ -114,7 +114,7 @@ pub fn host(url: &str) -> String {
 /// Why a request failed, in a person's words, without the URL.
 pub fn reason(error: &ureq::Error) -> String {
     match error {
-        ureq::Error::StatusCode(407) => "the proxy needs a sign-in Oolha can't give".into(),
+        ureq::Error::StatusCode(407) => "the proxy needs a sign-in Enbate7 can't give".into(),
         ureq::Error::StatusCode(code) => format!("the server answered HTTP {code}"),
         ureq::Error::HostNotFound => "the name couldn't be looked up (DNS)".into(),
         ureq::Error::ConnectProxyFailed(detail) => format!("the proxy refused ({detail})"),

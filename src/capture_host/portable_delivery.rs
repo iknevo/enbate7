@@ -770,7 +770,7 @@ fn recording_stem(now: SystemTime) -> String {
     let (year, month, day) = civil_from_days(days);
     let (hour, minute, second) = (of_day / 3_600, (of_day % 3_600) / 60, of_day % 60);
     format!(
-        "Oolha Recording {year:04}-{month:02}-{day:02} at {hour:02}.{minute:02}.{second:02} UTC"
+        "Enbate7 Recording {year:04}-{month:02}-{day:02} at {hour:02}.{minute:02}.{second:02} UTC"
     )
 }
 

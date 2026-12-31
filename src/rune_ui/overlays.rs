@@ -10,7 +10,7 @@ pub(crate) enum Modal {
     Vocabulary,
     Calls,
     HistoryStats,
-    /// History's Fix a word (Oolha).
+    /// History's Fix a word (Enbate7).
     FixWord,
     /// General's Agent setup, from the Control with an agent card.
     AgentSetup,

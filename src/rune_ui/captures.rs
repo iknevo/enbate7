@@ -160,8 +160,46 @@ impl CapturesPane {
             crate::capture_host::english::fix(&annotation.bundle, &replace)?;
         }
         annotation.words = replace(&annotation.words);
+        self.copied = None;
         self.entries_version += 1;
         Ok(())
+    }
+
+    /// Puts a word right in what was heard in annotation `id`.
+    #[cfg(hex_capture)]
+    pub(super) fn fix_heard(
+        &mut self,
+        id: u64,
+        replace: impl Fn(&str) -> String,
+    ) -> anyhow::Result<()> {
+        let fixture = self.fixture;
+        let Some(Listed::Annotated(annotation)) =
+            self.entries.iter_mut().find(|entry| entry.id() == id)
+        else {
+            return Ok(());
+        };
+        let Some(heard) = &annotation.heard else {
+            return Ok(());
+        };
+        let heard = replace(heard);
+        if !fixture {
+            crate::capture_host::english::fix_heard(&annotation.bundle, &replace)?;
+        }
+        annotation.heard = Some(heard);
+        self.entries_version += 1;
+        Ok(())
+    }
+
+    /// Shows annotation `id`'s words as they were written again.
+    #[cfg(hex_capture)]
+    pub(super) fn rewritten(&mut self, id: u64, words: String) {
+        if let Some(Listed::Annotated(annotation)) =
+            self.entries.iter_mut().find(|entry| entry.id() == id)
+        {
+            annotation.words = words;
+            self.copied = None;
+            self.entries_version += 1;
+        }
     }
 
     fn entry(&self, id: u64) -> Option<&Listed> {
@@ -176,7 +214,7 @@ impl CapturesPane {
             id,
             at_ms: now - minutes * 60_000 - 30_000,
             kind,
-            file: PathBuf::from(format!("/Users/alex/Pictures/Oolha/{name}")),
+            file: PathBuf::from(format!("/Users/alex/Pictures/Enbate7/{name}")),
             size: [2880, 1800],
             duration_ms: if kind == CaptureKind::Recording {
                 42_000
@@ -199,7 +237,7 @@ impl CapturesPane {
             words: "The send button overlaps the counter once the list scrolls.".into(),
             heard: None,
             timed: Vec::new(),
-            sent_to: Some("Oolha".into()),
+            sent_to: Some("Enbate7".into()),
             expired: false,
             picture: None,
         };
@@ -209,7 +247,7 @@ impl CapturesPane {
                     3,
                     2,
                     CaptureKind::Shot,
-                    "Oolha Screenshot 2026-11-08 at 14.03.22.png",
+                    "Enbate7 Screenshot 2026-11-08 at 14.03.22.png",
                     "",
                 )),
                 Listed::Annotated(annotation),
@@ -217,14 +255,14 @@ impl CapturesPane {
                     2,
                     48,
                     CaptureKind::Recording,
-                    "Oolha Recording 2026-11-08 at 13.17.05.mp4",
+                    "Enbate7 Recording 2026-11-08 at 13.17.05.mp4",
                     "Here the deploy button stays grey after the build finishes, even though the logs say it passed.",
                 )),
                 Listed::Saved(entry(
                     1,
                     26 * 60,
                     CaptureKind::Shot,
-                    "Oolha Screenshot 2026-11-07 at 11.40.51.png",
+                    "Enbate7 Screenshot 2026-11-07 at 11.40.51.png",
                     "The settings sheet clips its last row on a small display.",
                 )),
             ],
@@ -570,8 +608,13 @@ pub(super) fn copy_action(ui: &Ui, p: Paint, id: u64, in_row: bool) -> El {
             ld::COPY_ICON
         },
         if copied { tr("Copied") } else { tr("Copy") },
-        move |ui: &mut Ui, _| copy(ui, id),
+        move |ui: &mut Ui, _| {
+            if !super::history::rewrite::pending(ui, id) {
+                copy(ui, id);
+            }
+        },
     )
+    .opacity(super::history::rewrite::copy_opacity(ui, id))
 }
 
 #[cfg(test)]

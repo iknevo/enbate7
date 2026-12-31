@@ -1,12 +1,14 @@
-# Oolha · قولها
+# Enbate7 · انبطح
 
-Speak Egyptian Arabic mixed with English, and Oolha types clean English where
+Speak Egyptian Arabic mixed with English, and Enbate7 types clean English where
 your cursor is.
 
-It turns your speech into text on your own computer, then an AI model you
-already have rewrites that text in English. There is no subscription of its own.
+It turns your speech into text on your own computer, then an AI model rewrites
+that text in English: the Claude you already have, or Gemma 4 on your own Mac.
+With Gemma 4, everything can happen on your Mac, and neither your voice nor your
+text is sent anywhere. There is no subscription of its own.
 
-<img src="docs/images/output.png" width="640" alt="Oolha's Output page: Write in English, the AI model, cleanup, and dictating without processing">
+<img src="docs/images/output.png" width="640" alt="Enbate7's Output page with its AI model list open: Claude's models, and Gemma 4 on this computer">
 
 ## How it works
 
@@ -17,62 +19,74 @@ already have rewrites that text in English. There is no subscription of its own.
    a speech model made for Egyptian Arabic mixed with English, writes down what
    you said. This happens on your computer. The first run downloads the model
    (2.2 GB).
-3. Claude Sonnet, through Claude Code, turns those words into English.
+3. Claude Sonnet, through Claude Code, turns those words into English. On a Mac,
+   Gemma 4 can do it on your computer instead.
 4. The English is pasted into the app you're in.
 
-**What leaves your computer:** the text of what you said, sent to the AI model
-you chose. The audio never does. With **Write in English** off, or with
-**Dictate without processing**, the text isn't sent either.
+**What leaves your computer:** the text of what you said, sent to Claude. The
+audio never does. The text isn't sent either with **Write in English** off, with
+**Dictate without processing**, or with Gemma 4 chosen and **Use Claude if it
+fails** off.
 
-Once a day Oolha also asks GitHub for its latest version, sending only the
+Once a day Enbate7 also asks GitHub for its latest version, sending only the
 version you have.
 
 ## What it does
 
 - **Write in English** (Output): on by default. Turn it off to paste your words
   in the language you said them.
-- **AI model** (Output): Claude through Claude Code by default, or any model you
-  have in OpenCode. If another model fails, Claude can take over.
+- **AI model** (Output): Claude through Claude Code by default. On a Mac you can
+  choose [Gemma 4 E4B](https://huggingface.co/unsloth/gemma-4-E4B-it-qat-GGUF)
+  instead: a 4.2 GB download that then works offline, with no account, and uses
+  about 4.5 GB of memory while you dictate. If it fails, Claude can take over.
 - **Dictate without processing** (Output): a second shortcut that pastes your
   words exactly as you said them, whenever you want Arabic instead of English.
 - **History**: your past dictations and annotations. Press a wrong word to
-  correct it, and Oolha remembers it next time.
-- **Words** (History): the words you've saved. A note tells Oolha when a word
+  correct it: the sentence is updated, ready to copy, and Enbate7 remembers the
+  word next time.
+- **Words** (History): the words you've saved. A note tells Enbate7 when a word
   applies, so it changes only where the sentence fits.
 - **Annotate**: record the screen while you talk and draw. The result is
   copied to the clipboard, in English, for you to paste where you want.
 
-<img src="docs/images/history.png" width="640" alt="Oolha's History page: a saved word with its note and what it was heard as">
+<img src="docs/images/history.png" width="640" alt="Enbate7's History page: a saved word with its note and what it was heard as">
 
 ## Install
 
-Everything is on [Oolha's site](https://iknevo.github.io/oolha-downloads/). The
+Everything is on [Enbate7's site](https://iknevo.github.io/enbate7/). The
 site and the finished apps live in the public
-[`oolha-downloads`](https://github.com/iknevo/oolha-downloads) repository; this
+[`enbate7`](https://github.com/iknevo/enbate7) repository; this
 one stays private.
 
-To translate, you also need [Claude Code](https://claude.com/claude-code)
-installed and signed in, or [OpenCode](https://opencode.ai) with a model you can
-use. The first time, Oolha downloads its speech model, about 2.2 GB.
+To write in English you need one of these two:
+
+- **Claude**, on Mac, Windows or Linux: [Claude Code](https://claude.com/claude-code),
+  installed and signed in.
+- **Gemma 4**, on a Mac only for now: a 4.2 GB download from the Output page.
+
+The first time, Enbate7 downloads its speech model, about 2.2 GB.
 
 **macOS** 15 or later, on Apple silicon, and **Linux** x64 with glibc 2.36 or
 newer (Debian 12, Ubuntu 23.04, Fedora 37, or later):
 
 ```sh
-curl -fsSL https://iknevo.github.io/oolha-downloads/install.sh | sh
+curl -fsSL https://iknevo.github.io/enbate7/install.sh | sh
 ```
 
 **Windows** x64, in PowerShell:
 
 ```powershell
-irm https://iknevo.github.io/oolha-downloads/install.ps1 | iex
+irm https://iknevo.github.io/enbate7/install.ps1 | iex
 ```
 
-Oolha looks for a new version once a day, or when you choose **Check for Updates**
+Enbate7 looks for a new version once a day, or when you choose **Check for Updates**
 in its menu, and downloads it; **Restart to Update** switches to it. If the new
 version can't start on Windows or Linux, the old one comes back. Versions up to
 3.9.2 on a Mac, and up to 3.9.4 on Windows and Linux, need the same command run
 again instead.
+
+Enbate7 was called Oolha up to 3.10. An installed Oolha updates to it and keeps
+its settings, history, models and permissions.
 
 Windows and Linux are early: neither has been tried with real speech, and both
 need a processor with AVX2 (2013 or newer).
@@ -86,10 +100,11 @@ Security, and press **Open Anyway**.
 On Windows, use Settings, Apps. On macOS and Linux:
 
 ```sh
-curl -fsSL https://iknevo.github.io/oolha-downloads/install.sh | sh -s -- --uninstall
+curl -fsSL https://iknevo.github.io/enbate7/install.sh | sh -s -- --uninstall
 ```
 
-Your settings, history and models stay until you delete Oolha's own folder.
+Your settings, history and models stay until you delete Enbate7's own folder,
+which is still named `oolha`, after the app's first name.
 
 ## Build it yourself on a Mac
 
@@ -97,15 +112,15 @@ You need [Rust](https://rustup.rs), CMake, and Apple's Command Line Tools
 (`xcode-select --install`). Xcode isn't needed.
 
 ```sh
-HEX_NO_APPLE_INTELLIGENCE=1 OOLHA_LOCAL_SIGNING=1 \
+HEX_NO_APPLE_INTELLIGENCE=1 ENBATE7_LOCAL_SIGNING=1 \
   scripts/build-app.sh
 ```
 
-The app is then at `target/app/Oolha.app`. `OOLHA_LOCAL_SIGNING=1` signs it with a certificate made for your
+The app is then at `target/app/Enbate7.app`. `ENBATE7_LOCAL_SIGNING=1` signs it with a certificate made for your
 Mac, so your permissions survive the next build.
 
 ## Licence
 
 MIT; see [LICENSE](LICENSE) and
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), which also cover the work
-Oolha is built on.
+Enbate7 is built on.

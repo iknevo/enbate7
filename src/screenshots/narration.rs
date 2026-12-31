@@ -13,7 +13,7 @@ use crate::control::{CaptureAction, PrintReply, PrintedTranscript};
 use crate::rune_ui::screenshot_thumbnail::editor;
 use editor::Listen;
 
-/// Screenshot narration is local-only, so its words arrive from Oolha's own
+/// Screenshot narration is local-only, so its words arrive from Enbate7's own
 /// engine within this wait; a remote capture never reaches this path.
 const NARRATION_WAIT: Duration = Duration::from_secs(60);
 
@@ -83,7 +83,7 @@ pub(crate) fn claim() -> Option<PrintReply> {
 }
 
 /// Escape while a dictation talks over the shot: cancel it through the
-/// listener as `oolha dictation` goes, so nothing is transcribed or sent.
+/// listener as `enbate7 dictation` goes, so nothing is transcribed or sent.
 pub(crate) fn cancel() {
     ARMED.store(false, Ordering::Release);
     let Some(runtime) = crate::macos_rune::runtime() else {

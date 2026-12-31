@@ -1,4 +1,4 @@
-//! The shared vocabulary: names Oolha should know (people, projects,
+//! The shared vocabulary: names Enbate7 should know (people, projects,
 //! products), each with spellings a transcript may show instead ("sounds
 //! like"). Search uses it to find a term's likely mis-transcriptions,
 //! prompts can read it through [`terms`], Parakeet biases its transcripts
@@ -1097,18 +1097,18 @@ mod tests {
                 note: "a design app".into(),
             },
             VocabularyEntry {
-                term: "Oolha".into(),
-                sounds_like: vec!["ulha".into(), "قولها".into()],
+                term: "Enbate7".into(),
+                sounds_like: vec!["inbateh".into(), "انبطح".into()],
                 note: String::new(),
             },
         ];
         assert_eq!(
-            correct_rewrite("Open Excel, then Ulha.", &entries),
-            "Open Excel, then Oolha."
+            correct_rewrite("Open Excel, then Inbateh.", &entries),
+            "Open Excel, then Enbate7."
         );
         assert_eq!(
-            correct_rewrite("افتح قولها دلوقتي", &entries),
-            "افتح Oolha دلوقتي"
+            correct_rewrite("افتح انبطح دلوقتي", &entries),
+            "افتح Enbate7 دلوقتي"
         );
         assert_eq!(correct_rewrite("Nothing here", &[]), "Nothing here");
     }
@@ -1136,7 +1136,7 @@ mod tests {
             serde_json::to_string(&file).unwrap(),
             r#"{"vocabulary":["Rune",{"term":"OpenCode","sounds_like":["open code"]},"Kaffar"]}"#
         );
-        // Replies to `oolha vocabulary` keep the object form.
+        // Replies to `enbate7 vocabulary` keep the object form.
         assert_eq!(
             serde_json::to_string(&entry("Rune", &[])).unwrap(),
             r#"{"term":"Rune"}"#

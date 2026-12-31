@@ -1,6 +1,6 @@
 //! Quitting by hand while the window is open closes the window and leaves
-//! Oolha in the menu bar: ⌘Q, and Quit in the Dock or the app switcher. The
-//! menu bar's Quit, `oolha quit`, logout, and System Settings' Quit & Reopen
+//! Enbate7 in the menu bar: ⌘Q, and Quit in the Dock or the app switcher. The
+//! menu bar's Quit, `enbate7 quit`, logout, and System Settings' Quit & Reopen
 //! still end it.
 
 use objc2::msg_send;
@@ -29,7 +29,7 @@ pub(super) fn stays_in_menu_bar(window_visible: bool, icon_shown: bool) -> bool 
 pub(super) fn by_hand() {
     let icon_shown = super::status_item::installed() && !crate::labs::hide_menu_bar_icon();
     if stays_in_menu_bar(window_visible(), icon_shown) {
-        tracing::info!("closing the window; Oolha stays in the menu bar");
+        tracing::info!("closing the window; Enbate7 stays in the menu bar");
         with_window(|window| window.close());
     } else {
         with_window(|window| window.quit());
@@ -52,7 +52,7 @@ pub(super) fn handle_quit_events(target: &MenuTarget) {
     }
 }
 
-/// Answers a quit Apple event. Only the Dock's is a person closing Oolha;
+/// Answers a quit Apple event. Only the Dock's is a person closing Enbate7;
 /// anything else (logout, System Settings, a script) needs it gone, so it goes
 /// to AppKit's terminate as it would without this handler.
 pub(super) fn answer(event: Option<&AnyObject>, mtm: MainThreadMarker) {

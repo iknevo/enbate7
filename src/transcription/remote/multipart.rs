@@ -7,7 +7,7 @@ use crate::console::RemoteModel;
 
 use super::{random_hex_id, wav_bytes};
 
-/// The largest multipart upload Oolha sends without calling the provider.
+/// The largest multipart upload Enbate7 sends without calling the provider.
 pub(super) const MAX_UPLOAD_BYTES: usize = 25 * 1024 * 1024;
 
 pub(super) struct Prepared {

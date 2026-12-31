@@ -134,7 +134,7 @@ fn a_one_language_model_shows_its_language_fixed() {
 
 #[test]
 fn model_switch_other_model_shows_when_the_desktop_binds_the_keys() {
-    // #4606: with the desktop owning shortcuts, Oolha hides its key recorders
+    // #4606: with the desktop owning shortcuts, Enbate7 hides its key recorders
     // but still lets you choose the other model, and lists the command.
     let mut rt = runtime("commands");
     rt.state.settings.labs.model_switch_shortcut = true;

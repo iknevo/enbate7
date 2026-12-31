@@ -36,7 +36,7 @@ mod live {
             return;
         }
         let size = (view::CARD_W, view::CARD_MAX_H);
-        let spec = OverlaySpec::new("Oolha Translate", size, panel)
+        let spec = OverlaySpec::new("Enbate7 Translate", size, panel)
             .options(OverlayOptions {
                 placement: Some(OverlayPlacement::FullScreen),
                 input: OverlayInput::Regions,

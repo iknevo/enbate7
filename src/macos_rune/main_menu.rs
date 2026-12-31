@@ -8,7 +8,7 @@ use objc2_foundation::{MainThreadMarker, NSString};
 
 use super::MenuTarget;
 
-/// The menu bar while the window is active: Oolha, File, Window.
+/// The menu bar while the window is active: Enbate7, File, Window.
 /// Rune draws no Edit menu items, so ⌘C/⌘V reach its text fields as keys.
 pub(super) fn install_main_menu(target: &MenuTarget, mtm: MainThreadMarker) {
     let main = NSMenu::new(mtm);
@@ -24,7 +24,7 @@ pub(super) fn install_main_menu(target: &MenuTarget, mtm: MainThreadMarker) {
         None,
         Some((hide.as_str(), sel!(hideHex:), "h")),
         None,
-        // ⌘Q leaves Oolha listening in the menu bar; see `quit`.
+        // ⌘Q leaves Enbate7 listening in the menu bar; see `quit`.
         Some(("Close to Menu Bar", sel!(closeToMenuBar:), "q")),
         Some((quit.as_str(), sel!(quitHex:), "")),
     ]);

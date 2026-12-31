@@ -1,5 +1,5 @@
-//! Output › Without processing: Oolha's switch for a second shortcut that
-//! pastes the words as spoken. Oolha shows only the shortcut's recorder, whose
+//! Output › Without processing: Enbate7's switch for a second shortcut that
+//! pastes the words as spoken. Enbate7 shows only the shortcut's recorder, whose
 //! "Off" reads as a switch that does nothing.
 
 use rune::El;

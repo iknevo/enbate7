@@ -1,4 +1,4 @@
-//! The listener's microphone: the one stream Oolha keeps open, reopened after a
+//! The listener's microphone: the one stream Enbate7 keeps open, reopened after a
 //! failure or a device change with `recovery`'s backoff, and closed while it
 //! is not needed.
 
@@ -190,7 +190,7 @@ pub struct RecoveringAudioInput {
     input: Option<AudioInput>,
     delivery: StreamDelivery,
     device_override: Option<String>,
-    /// `oolha dictation start --mic`: the microphone one capture records from,
+    /// `enbate7 dictation start --mic`: the microphone one capture records from,
     /// as named, in place of the selection and `device_override`.
     capture_device: Option<String>,
     selected_device: Option<String>,
@@ -397,7 +397,7 @@ impl RecoveringAudioInput {
     #[cfg(test)]
     pub fn pending_for_test() -> (Self, Sender<InputOpenResult>) {
         let mut input = Self::closed(
-            Some("Oolha nonexistent microphone for pending open test"),
+            Some("Enbate7 nonexistent microphone for pending open test"),
             0,
             None,
         );
@@ -452,7 +452,7 @@ impl RecoveringAudioInput {
         }
     }
 
-    /// Whether `input` already runs on the path Oolha wants now.
+    /// Whether `input` already runs on the path Enbate7 wants now.
     fn open_input_matches(&self, input: &AudioInput) -> bool {
         input.voice_path == self.voice_isolation.wanted_path()
     }
@@ -529,7 +529,7 @@ impl RecoveringAudioInput {
         self.retry_warning = None;
     }
 
-    /// Stops the open stream and drops it, so no stream of Oolha's is left on
+    /// Stops the open stream and drops it, so no stream of Enbate7's is left on
     /// the device.
     fn retire_input(&mut self) {
         self.delivery = StreamDelivery::Unobserved;
@@ -770,7 +770,7 @@ impl RecoveringAudioInput {
                 if self.delivery.is_proven() {
                     self.recovery.request_stream_recovery(failed_at);
                 } else {
-                    // Release the dead stream before the wait starts: Oolha
+                    // Release the dead stream before the wait starts: Enbate7
                     // holds no microphone while it backs off.
                     self.retire_input();
                     self.recovery.back_off_stream_recovery(failed_at);
@@ -811,7 +811,7 @@ impl RecoveringAudioInput {
             .unwrap_or(self.active_revision);
         // A failed stream is replaced even by the same device; a route,
         // selection, or voice-isolation change keeps the open device only
-        // when it already runs on the path Oolha wants now.
+        // when it already runs on the path Enbate7 wants now.
         let keep = self
             .input
             .as_ref()

@@ -554,7 +554,7 @@ impl Editor {
         self.handle_canvas_drag(phase, at, fit);
     }
 
-    /// Starts a live Oolha Annotate capture scoped to the screenshot canvas so
+    /// Starts a live Enbate7 Annotate capture scoped to the screenshot canvas so
     /// the user can draw and narrate over the image as a separate annotation.
     fn annotate(&mut self, tx: &mut Tx) {
         self.finish_fields();
@@ -1058,7 +1058,7 @@ fn unsaved_name(folder: &std::path::Path, extension: &str) -> String {
         extension,
     );
     #[cfg(not(target_os = "macos"))]
-    let path = folder.join(format!("Oolha Screenshot.{extension}"));
+    let path = folder.join(format!("Enbate7 Screenshot.{extension}"));
     path.file_name()
         .map_or_else(String::new, |name| name.to_string_lossy().into_owned())
 }
@@ -1225,7 +1225,7 @@ pub(crate) fn install<S: 'static>(app: &mut rune::App<S>) {
         poll: Some(poll),
         on_key: Some(on_key),
         min_size: Some((1.0, 1.0)),
-        ..AppSpec::new("Oolha", (MIN_W, 360.0), Editor::default, view::view)
+        ..AppSpec::new("Enbate7", (MIN_W, 360.0), Editor::default, view::view)
     };
     let secondary = App::new(spec).windowless();
     // `options` resets `MacWindowOptions`, so apply it before `macos_window`.

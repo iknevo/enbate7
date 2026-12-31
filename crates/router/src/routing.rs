@@ -867,7 +867,7 @@ pub fn explain_bundle(bundle: &Path, url: Option<&str>, ask_jev: bool) -> Result
     Ok(out)
 }
 
-/// What `oolha annotate route --url` found: the proxy route, the listener's folder, any saved site
+/// What `enbate7 annotate route --url` found: the proxy route, the listener's folder, any saved site
 /// rule, and how the page's evidence weighs. Nothing is recorded or sent.
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -945,7 +945,7 @@ impl UrlExplanation {
 }
 
 /// What routing sees for `url` without a capture: URL, proxy unwrap, listener folder, saved
-/// rule, and the weighed candidates. `oolha annotate route --url` prints it.
+/// rule, and the weighed candidates. `enbate7 annotate route --url` prints it.
 pub fn explain_url(url: &str) -> Result<UrlExplanation> {
     let parsed = parse_url(url).ok_or_else(|| anyhow::anyhow!("{url} isn't an http(s) URL"))?;
     let senses = look::Senses::default();

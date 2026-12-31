@@ -1,5 +1,5 @@
 //! Resolving the configured microphone and opening it: `--device`, the saved
-//! microphone, else the system default, with the stand-in rules that keep Oolha
+//! microphone, else the system default, with the stand-in rules that keep Enbate7
 //! Microphone, a lid-closed built-in microphone, or a Bluetooth headset from
 //! recording the wrong input.
 
@@ -113,9 +113,9 @@ pub(super) struct InputPlan {
     pub(super) selection: Selection,
 }
 
-/// Resolves the input Oolha captures from: `--device` exactly as named, else
-/// the saved microphone while it is listed, else the system default. Oolha
-/// never captures from its own virtual microphone, so a default that is Oolha
+/// Resolves the input Enbate7 captures from: `--device` exactly as named, else
+/// the saved microphone while it is listed, else the system default. Enbate7
+/// never captures from its own virtual microphone, so a default that is Enbate7
 /// Microphone (or none) falls back to a real input. With the lid closed, the
 /// built-in microphone is switched off in hardware though still listed, so
 /// it is passed over the same way. With `avoid_bluetooth`, a Bluetooth
@@ -140,7 +140,7 @@ pub(super) fn resolve_input(
     if let Some(name) = device_override {
         if is_hex(name) {
             return Err(format!(
-                "Oolha cannot capture from its own virtual microphone: {name}"
+                "Enbate7 cannot capture from its own virtual microphone: {name}"
             ));
         }
         return position(name)
@@ -452,7 +452,7 @@ pub(super) fn open_configured_input(request: &OpenRequest) -> Result<Opened> {
 /// returns `None` to resolve it as usual. Under PipeWire (or PulseAudio) the
 /// sound server holds each card, so ALSA's own device for it is busy
 /// (#3559); instead ALSA's default device opens, under the saved
-/// microphone's name so it is kept rather than reopened, and Oolha moves its
+/// microphone's name so it is kept rather than reopened, and Enbate7 moves its
 /// streams to that source. Until they record there, the input stands in for
 /// the saved microphone (`Selection::Unopenable`), so later looks move them
 /// again.

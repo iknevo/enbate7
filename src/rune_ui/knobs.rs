@@ -381,7 +381,7 @@ fn panel_style(p: Paint, docked: bool) -> Style {
     }
 }
 
-// A Rune group has one representative key, but Oolha repeats these controls
+// A Rune group has one representative key, but Enbate7 repeats these controls
 // throughout the scroll view. Pick the drawn instance, including its children.
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Part {
@@ -648,9 +648,9 @@ pub(super) fn root(ui: &Ui, p: Paint, width: f32, window: El, layers: Vec<El>) -
         return rune_kit::root(window, layers);
     }
     let groups = groups(ui, p.rows_v2);
-    // A settings sheet traps input in Oolha, leaving the inspector interactive.
+    // A settings sheet traps input in Enbate7, leaving the inspector interactive.
     let page = rune_kit::root(window, layers).key("knobs-content");
-    // Dock only when Oolha still fits at its minimum width. Keep the threshold
+    // Dock only when Enbate7 still fits at its minimum width. Keep the threshold
     // independent of the splitter so dragging it can't detach its own panel.
     let docked = width >= super::MIN_WINDOW_SIZE.0 + rune_knobs::SIDE_W;
     let style = panel_style(p, docked);

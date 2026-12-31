@@ -509,12 +509,12 @@ fn refuse_unless(
     tracing::warn!(
         target: "hex_config",
         capability,
-        "a transformation needs permission; allow it in Oolha's Output pane"
+        "a transformation needs permission; allow it in Enbate7's Output pane"
     );
     Err(Exception::throw_message(
         ctx,
         &format!(
-            "Oolha has not allowed this config to {action}. Allow it in Oolha's Output pane; Oolha asks again whenever the config changes"
+            "Enbate7 has not allowed this config to {action}. Allow it in Enbate7's Output pane; Enbate7 asks again whenever the config changes"
         ),
     ))
 }

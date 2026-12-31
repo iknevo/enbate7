@@ -15,7 +15,7 @@ has no name for. `web` here covers the site in `site/`.
 
 People who speak Egyptian Arabic mixed with English and have to write in
 English: messages, documents, code reviews, prompts. They are inside another app
-when they use Oolha, and see its window only to set it up or fix a word.
+when they use Enbate7, and see its window only to set it up or fix a word.
 
 ## Product Purpose
 
@@ -25,8 +25,8 @@ works when the text can be sent without editing it.
 ## Positioning
 
 The speech model is made for Egyptian Arabic mixed with English and runs on the
-person's own computer. The English comes from an AI model they already have, so
-Oolha has no subscription.
+person's own computer. The English comes from the Claude they already have, or
+from a model that runs on their Mac, so Enbate7 has no subscription.
 
 ## Operating Context
 
@@ -45,9 +45,14 @@ Annotate.
 
 ## Brand Commitments
 
-- The name is Oolha, قولها, "say it".
-- The logo is a bald man with glasses and a beard, drawn for Oolha.
-- The colours come from one grainy gradient: ink, navy, cobalt, sky and paper.
+- The name is Enbate7, انبطح, "submit to the AI and turn off your mind". The 7 is the Arabic ح.
+  It was Oolha up to 3.10.
+- The logo is a bald man with a full beard, in striped pyjamas, lying flat on his
+  sofa at night, in pixel art. He was drawn for Enbate7.
+- The site is a subtitled film in the same pixels: his living room, with what he says in
+  Arabic lettering and what is typed as a yellow subtitle.
+- The app's window has the living room's colours (dark green, cream and lamplight) but
+  none of its pixel art. The first-run pages have one grainy gradient of them.
 
 ## Evidence on Hand
 

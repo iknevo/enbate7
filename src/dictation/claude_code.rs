@@ -1,5 +1,5 @@
 //! Rewrites a dictation with the person's own Claude Code, so a Claude
-//! subscription is enough and no API key is needed. Oolha runs `claude -p`
+//! subscription is enough and no API key is needed. Enbate7 runs `claude -p`
 //! with every tool, MCP server and settings file off: the transcript is only
 //! ever text to rewrite. The audio never leaves the computer.
 
@@ -56,7 +56,6 @@ pub(crate) fn choices() -> Vec<ModelChoice> {
             name: (*name).into(),
             provider: PROVIDER.into(),
             variants: Vec::new(),
-            opencode_only: false,
         })
         .collect()
 }
@@ -121,7 +120,7 @@ pub(crate) fn generate(
 
 /// The standing instructions, and everything about this one dictation. Only
 /// the first may go in the arguments, which other programs can read.
-fn split(prompt: &str) -> (&str, &str) {
+pub(super) fn split(prompt: &str) -> (&str, &str) {
     ["\n\nVocabulary (", "\n\nForeground application: "]
         .iter()
         .filter_map(|start| prompt.find(start))
@@ -160,7 +159,7 @@ fn run(
             &[]
         })
         .current_dir(folder)
-        // Set when Oolha was itself started from a Claude Code session.
+        // Set when Enbate7 was itself started from a Claude Code session.
         .env_remove("CLAUDECODE")
         .env_remove("CLAUDE_CODE_ENTRYPOINT")
         .stdin(Stdio::piped())
@@ -219,8 +218,8 @@ fn run(
     Err(eyre!("Claude Code failed: {reason}"))
 }
 
-/// A PATH for Claude Code or OpenCode itself: an npm install needs `node`.
-pub(crate) fn search_path(executable: &Path) -> Option<std::ffi::OsString> {
+/// A PATH for Claude Code itself: an npm install needs `node`.
+fn search_path(executable: &Path) -> Option<std::ffi::OsString> {
     let inherited = std::env::var_os("PATH");
     std::env::join_paths(
         executable
@@ -260,7 +259,7 @@ mod tests {
     /// A stand-in for Claude Code, in its own folder.
     fn fake(name: &str, script: &str) -> PathBuf {
         let folder =
-            std::env::temp_dir().join(format!("oolha-claude-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("enbate7-claude-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let path = folder.join("claude");
         std::fs::write(&path, format!("#!/bin/sh\n{script}\n")).unwrap();

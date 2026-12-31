@@ -43,7 +43,7 @@ impl ScreenshotFormat {
         }
     }
 
-    /// The `oolha settings` value, and the serde name saved in
+    /// The `enbate7 settings` value, and the serde name saved in
     /// `settings.json`.
     pub const fn id(self) -> &'static str {
         match self {
@@ -90,8 +90,8 @@ pub struct ScreenshotSettings {
     /// Control-Option-Command-6 by default on macOS, unbound otherwise. `None`
     /// turns it off.
     pub history_hotkey: Option<HotkeyBinding>,
-    /// Where screenshots are saved; `None` is `<Pictures>/Oolha`
-    /// (`~/Pictures/Oolha` on macOS).
+    /// Where screenshots are saved; `None` is `<Pictures>/Enbate7`
+    /// (`~/Pictures/Enbate7` on macOS).
     pub folder: Option<PathBuf>,
     /// What a still screenshot is saved as: PNG by default.
     pub format: ScreenshotFormat,
@@ -338,7 +338,7 @@ pub const RECORD_MICROPHONE_DEFAULT: &str = "default";
 pub const RECORD_CAMERA_DEFAULT: &str = "default";
 /// The longest stable camera ID `record_camera` accepts, in bytes.
 pub const MAX_RECORD_CAMERA_ID_LEN: usize = 256;
-/// The camera overlay frames Settings and `oolha settings` offer, in order.
+/// The camera overlay frames Settings and `enbate7 settings` offer, in order.
 pub const RECORD_CAMERA_FRAME_CHOICES: &[&str] = &[
     RECORD_CAMERA_FRAME_CIRCLE,
     RECORD_CAMERA_FRAME_SQUARE,
@@ -424,7 +424,7 @@ impl RecordKind {
         }
     }
 
-    /// The `oolha settings` value.
+    /// The `enbate7 settings` value.
     pub const fn id(self) -> &'static str {
         match self {
             Self::Area => "area",
@@ -504,7 +504,7 @@ impl MaxResolution {
         }
     }
 
-    /// The `oolha settings` value.
+    /// The `enbate7 settings` value.
     pub const fn id(self) -> &'static str {
         match self {
             Self::Original => "original",
@@ -637,7 +637,7 @@ impl ExportSize {
         }
     }
 
-    /// The `oolha settings` value.
+    /// The `enbate7 settings` value.
     pub const fn id(self) -> &'static str {
         match self {
             Self::Original => "original",
@@ -656,12 +656,12 @@ impl ExportSize {
     }
 }
 
-/// The frame rates Settings and `oolha settings` offer for screen recordings.
+/// The frame rates Settings and `enbate7 settings` offer for screen recordings.
 pub const SCREENSHOT_FRAME_RATES: [u32; 2] = [30, 60];
 
 impl ScreenshotSettings {
     /// The folder screenshots go to: the chosen folder, else
-    /// `<Pictures>/Oolha` (`~/Pictures/Oolha` on macOS).
+    /// `<Pictures>/Enbate7` (`~/Pictures/Enbate7` on macOS).
     pub fn folder(&self) -> PathBuf {
         self.folder
             .clone()
@@ -1257,7 +1257,7 @@ mod tests {
         assert_eq!(
             RecordingCodec::ALL.map(|codec| serde_json::to_value(codec).unwrap()),
             ["h264", "hevc"],
-            "the values `oolha settings` takes are the saved names"
+            "the values `enbate7 settings` takes are the saved names"
         );
     }
 
@@ -1318,7 +1318,7 @@ mod tests {
         assert_eq!(
             ScreenshotFormat::ALL.map(|format| serde_json::to_value(format).unwrap()),
             ["png", "jpeg"],
-            "the values `oolha settings` takes are the saved names"
+            "the values `enbate7 settings` takes are the saved names"
         );
         assert_eq!(
             ScreenshotFormat::ALL.map(ScreenshotFormat::id),
@@ -1458,7 +1458,7 @@ mod tests {
         assert_eq!(default_folder, crate::app_paths::screenshots_dir());
         assert_eq!(
             default_folder.file_name().and_then(|n| n.to_str()),
-            Some("Oolha")
+            Some("Enbate7")
         );
         assert_eq!(
             default_folder

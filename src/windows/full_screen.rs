@@ -1,4 +1,4 @@
-//! Keeps Oolha's monitor-sized overlays (Annotate's ink, recording dims, and
+//! Keeps Enbate7's monitor-sized overlays (Annotate's ink, recording dims, and
 //! picker) from counting as full-screen apps. The shell treats any topmost
 //! window covering a whole monitor as one, even a click-through layered
 //! window: while it shows, the auto-hidden taskbar stops revealing in front

@@ -10,9 +10,9 @@ use crate::rune_ui::controls::{self, ButtonKind, Paint};
 use crate::rune_ui::lists::{PermissionControl, permission_control};
 use crate::rune_ui::platform::PlatformRequest;
 
-/// Turning a Screen Recording-backed lab on asks macOS to register Oolha for
+/// Turning a Screen Recording-backed lab on asks macOS to register Enbate7 for
 /// Screen Recording at most once per process. It does not open the guide by
-/// itself: the state row below offers Allow, Fix it, or Restart Oolha, and the
+/// itself: the state row below offers Allow, Fix it, or Restart Enbate7, and the
 /// watched read that draws it sees a grant made in System Settings within
 /// seconds.
 pub(super) fn request() {
@@ -36,14 +36,14 @@ pub(super) fn request() {
 /// The Screen Recording state for a lab switch, through the same watched read,
 /// permission control, and native guide as the rest of Settings. Off offers
 /// Allow (Fix it for a stale TCC entry), a grant that needs a restart offers
-/// Restart Oolha, and Allowed draws nothing. The switch stays on either way; a
+/// Restart Enbate7, and Allowed draws nothing. The switch stays on either way; a
 /// capture without the grant is skipped instead of attaching something else.
 pub(super) fn row(ui: &Ui, p: Paint, key: &str) -> Option<El> {
     row_with_kind(ui, p, key, ButtonKind::Secondary)
 }
 
 /// Like [`row`], styled with `kind` for the primary action (`Allow` or
-/// `Restart Oolha`).
+/// `Restart Enbate7`).
 pub(in crate::rune_ui) fn row_with_kind(
     ui: &Ui,
     p: Paint,
@@ -54,7 +54,7 @@ pub(in crate::rune_ui) fn row_with_kind(
     let (description, control, action) = match crate::capture_host::screen_access_watched() {
         ScreenAccess::Allowed => return None,
         ScreenAccess::NeedsRestart => (
-            tr("Turns on when Oolha restarts"),
+            tr("Turns on when Enbate7 restarts"),
             PermissionControl::Restart,
             PermissionAction::Restart,
         ),
@@ -62,9 +62,9 @@ pub(in crate::rune_ui) fn row_with_kind(
             let stale = ui.platform.stale(permission);
             (
                 if stale {
-                    tr("An older Oolha entry can keep this off")
+                    tr("An older Enbate7 entry can keep this off")
                 } else {
-                    tr("Oolha can't see your screen yet")
+                    tr("Enbate7 can't see your screen yet")
                 },
                 ui.platform.control_for(permission, false),
                 if stale {

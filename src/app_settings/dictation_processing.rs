@@ -61,7 +61,8 @@ pub struct DictationMode {
 pub struct DictationPostProcessing {
     pub enabled: bool,
     pub prompt: String,
-    /// Optional `provider/model` key from the OpenCode catalog.
+    /// Optional `provider/model` key: in Enbate7 one of Claude Code's or the
+    /// model on this computer, else from the OpenCode catalog.
     pub model: Option<String>,
     pub variant: Option<String>,
     pub deadline_seconds: u64,
@@ -70,7 +71,7 @@ pub struct DictationPostProcessing {
     /// value, always rewrites.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub skip_under_words: u32,
-    /// Oolha: Claude Code rewrites when the chosen model fails, so a refused
+    /// Enbate7: Claude Code rewrites when the chosen model fails, so a refused
     /// or stopped provider doesn't paste the words untranslated.
     #[serde(default = "yes", skip_serializing_if = "is_yes")]
     pub claude_backup: bool,
@@ -89,10 +90,10 @@ fn is_zero(words: &u32) -> bool {
 }
 
 impl Default for DictationPostProcessing {
-    /// Oolha writes English with Claude Code unless told otherwise.
+    /// Enbate7 writes English with Claude Code unless told otherwise.
     fn default() -> Self {
-        if crate::app_paths::is_oolha() {
-            Self::oolha_english()
+        if crate::app_paths::is_enbate7() {
+            Self::enbate7_english()
         } else {
             Self::hex_off()
         }
@@ -100,7 +101,7 @@ impl Default for DictationPostProcessing {
 }
 
 impl DictationPostProcessing {
-    fn oolha_english() -> Self {
+    fn enbate7_english() -> Self {
         Self {
             enabled: true,
             prompt: crate::dictation::claude_code::ENGLISH_PROMPT.into(),
@@ -110,11 +111,28 @@ impl DictationPostProcessing {
         }
     }
 
-    /// Settings saved before Oolha wrote English hold Oolha's default, off.
-    /// Untouched ones take Oolha's; anything the person changed stays.
-    pub(super) fn adopt_oolha_english(&mut self) {
+    /// Settings saved before Enbate7 wrote English hold Enbate7's default, off.
+    /// Untouched ones take Enbate7's; anything the person changed stays.
+    pub(super) fn adopt_enbate7_english(&mut self) {
         if *self == Self::hex_off() {
-            *self = Self::oolha_english();
+            *self = Self::enbate7_english();
+        }
+    }
+
+    /// Enbate7 offered OpenCode's models up to 3.10. What a mode chose there, or
+    /// left to it, becomes Claude Sonnet, which wrote for it whenever it failed.
+    pub(super) fn leave_opencode(&mut self) {
+        use crate::dictation::{claude_code, local_model};
+        let kept = self
+            .model
+            .as_deref()
+            .and_then(|key| key.split_once('/'))
+            .is_some_and(|(provider, _)| {
+                [claude_code::PROVIDER, local_model::PROVIDER].contains(&provider)
+            });
+        if !kept {
+            self.model = Some(claude_code::DEFAULT_KEY.into());
+            self.variant = None;
         }
     }
 
@@ -136,10 +154,10 @@ mod tests {
     use super::DictationMode;
 
     #[test]
-    fn only_an_untouched_rewrite_becomes_oolhas_english() {
+    fn only_an_untouched_rewrite_becomes_enbate7s_english() {
         use super::DictationPostProcessing;
         let mut untouched = DictationPostProcessing::hex_off();
-        untouched.adopt_oolha_english();
+        untouched.adopt_enbate7_english();
         assert!(untouched.enabled);
         assert_eq!(untouched.model.as_deref(), Some("claude-code/sonnet"));
         let edited = DictationPostProcessing {
@@ -147,8 +165,28 @@ mod tests {
             ..DictationPostProcessing::hex_off()
         };
         let mut kept = edited.clone();
-        kept.adopt_oolha_english();
+        kept.adopt_enbate7_english();
         assert_eq!(kept, edited);
+    }
+
+    #[test]
+    fn an_opencode_choice_becomes_claude_sonnet() {
+        use super::DictationPostProcessing;
+        let chosen = |model: Option<&str>| {
+            let mut rewrite = DictationPostProcessing {
+                model: model.map(str::to_owned),
+                variant: Some("low".into()),
+                ..DictationPostProcessing::hex_off()
+            };
+            rewrite.leave_opencode();
+            (rewrite.model.unwrap(), rewrite.variant.is_some())
+        };
+        for gone in [None, Some("opencode/big-pickle"), Some("github-copilot/x")] {
+            assert_eq!(chosen(gone), ("claude-code/sonnet".into(), false));
+        }
+        for kept in ["claude-code/haiku", "local/gemma-4-e4b"] {
+            assert_eq!(chosen(Some(kept)), (kept.into(), true));
+        }
     }
 
     /// A mode saved before Labs › Neutral voice has no field, and loads with

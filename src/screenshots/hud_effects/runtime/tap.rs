@@ -103,9 +103,9 @@ pub(crate) fn matches_shortcuts(
         .any(|hotkey| hotkey.matches_key_press(code, flags))
 }
 
-/// Whether `(code, flags)` is any Oolha shortcut, independent of whether the
+/// Whether `(code, flags)` is any Enbate7 shortcut, independent of whether the
 /// session/list observer saw it before or after its handler. Screen and
-/// recording hotkeys are swallowed by Oolha, so they must never become effect
+/// recording hotkeys are swallowed by Enbate7, so they must never become effect
 /// labels even if an observer runs on either side of that handler.
 pub(crate) fn is_hex_shortcut(code: u16, flags: u64) -> bool {
     let runtime = crate::app_settings::runtime_hotkeys();

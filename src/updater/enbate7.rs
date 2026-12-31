@@ -1,10 +1,10 @@
-//! Oolha's own releases: the latest one in the public `oolha-downloads`
+//! Enbate7's own releases: the latest one in the public `enbate7`
 //! repository, as GitHub's API describes it. A check sends nothing but the
 //! version asking. Unlike the release service, only a higher version is an
 //! update, so a build newer than the last release is left alone.
 //!
 //! A Mac replaces itself, and so does a copy the Windows or Linux installer
-//! made (`install.rs`), once Oolha's own release key is found to have signed
+//! made (`install.rs`), once Enbate7's own release key is found to have signed
 //! the file. For any other copy the update is a link to the page with the
 //! install command.
 
@@ -19,41 +19,41 @@ use super::{Available, Method, Phase, Shared, StagedUpdate, lock, transport};
 
 /// The releases and the key that signs them, in a build for the update check in
 /// CI (`.github/workflows/installers.yml`). Such a build also restarts into an
-/// update by itself. Named when it is built, so no published Oolha can be
+/// update by itself. Named when it is built, so no published Enbate7 can be
 /// pointed elsewhere.
 pub(super) const TEST: Option<(&str, &str)> = match (
-    option_env!("OOLHA_TEST_LATEST"),
-    option_env!("OOLHA_TEST_KEY"),
+    option_env!("ENBATE7_TEST_LATEST"),
+    option_env!("ENBATE7_TEST_KEY"),
 ) {
     (Some(latest), Some(key)) => Some((latest, key)),
     _ => None,
 };
 const LATEST: &str = match TEST {
     Some((latest, _)) => latest,
-    None => "https://api.github.com/repos/iknevo/oolha-downloads/releases/latest",
+    None => "https://api.github.com/repos/iknevo/enbate7/releases/latest",
 };
 /// Where every file of a release is downloaded from.
-const FILES: &str = match option_env!("OOLHA_TEST_FILES") {
+const FILES: &str = match option_env!("ENBATE7_TEST_FILES") {
     Some(files) if TEST.is_some() => files,
-    _ => "https://github.com/iknevo/oolha-downloads/releases/download/",
+    _ => "https://github.com/iknevo/enbate7/releases/download/",
 };
 /// The site's install commands.
-const SITE: &str = "https://iknevo.github.io/oolha-downloads/#download";
+const SITE: &str = "https://iknevo.github.io/enbate7/#download";
 pub(super) const CHECK_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 
 #[cfg(target_os = "macos")]
-const FILE: &str = "Oolha-macos-arm64.zip";
+const FILE: &str = "Enbate7-macos-arm64.zip";
 #[cfg(target_os = "windows")]
-const FILE: &str = "Oolha-windows-x64.zip";
+const FILE: &str = "Enbate7-windows-x64.zip";
 #[cfg(target_os = "linux")]
-const FILE: &str = "oolha-linux-x64.tar.gz";
+const FILE: &str = "enbate7-linux-x64.tar.gz";
 
 #[derive(Debug, Eq, PartialEq)]
 struct Release {
     version: String,
     /// The file for this system; a release may leave one out.
     file: Option<Target>,
-    /// Its signature by Oolha's release key, which the Mac app doesn't need.
+    /// Its signature by Enbate7's release key, which the Mac app doesn't need.
     signature: Option<Target>,
 }
 
@@ -122,14 +122,14 @@ pub(super) fn check(
     staged: Option<&StagedUpdate>,
     timeout: Duration,
 ) -> Result<Phase> {
-    let user_agent = format!("oolha/{}", crate::VERSION);
+    let user_agent = format!("enbate7/{}", crate::VERSION);
     lock(&shared.core).last_check = Some(("stable".into(), std::time::Instant::now()));
     let release = parse(&cache.fetch(LATEST, &user_agent, updates, timeout)?, FILE)?;
     let offered = release.file.filter(|_| {
         let than = staged.map_or(crate::VERSION, |staged| &staged.version);
         newer(&release.version, than)
     });
-    tracing::info!(latest = %release.version, ?method, ?offered, "checked for a new Oolha");
+    tracing::info!(latest = %release.version, ?method, ?offered, "checked for a new Enbate7");
     let Some(file) = offered else {
         if staged.is_some() {
             return Ok(Phase::Staged);
@@ -149,7 +149,7 @@ pub(super) fn check(
             &user_agent,
             updates,
         )
-        .wrap_err_with(|| format!("Oolha {} can't be trusted", release.version))?;
+        .wrap_err_with(|| format!("Enbate7 {} can't be trusted", release.version))?;
         let archive = transport::download(
             &file.url,
             &user_agent,
@@ -163,7 +163,7 @@ pub(super) fn check(
         let unpacked =
             super::install::stage(&archive, &release.version).map(super::platform::Staged);
         let unpacked =
-            unpacked.wrap_err_with(|| format!("could not stage Oolha {}", release.version))?;
+            unpacked.wrap_err_with(|| format!("could not stage Enbate7 {}", release.version))?;
         let next = super::adopt(shared, unpacked, file.sha256, &release.version);
         if next.is_none() && TEST.is_some() {
             lock(&shared.core).finish_check(Phase::Staged);
@@ -174,7 +174,7 @@ pub(super) fn check(
     Ok(Phase::Available(Available::Download { url: SITE.into() }))
 }
 
-/// Refuses `file` before it is even downloaded, unless Oolha's release key
+/// Refuses `file` before it is even downloaded, unless Enbate7's release key
 /// signed it as this version's.
 #[cfg(not(target_os = "macos"))]
 fn verify_signature(
@@ -210,7 +210,7 @@ mod tests {
             "assets": [
                 { "name": "SHA256SUMS", "size": 265, "state": "uploaded" },
                 {
-                    "name": "Oolha.zip",
+                    "name": "Enbate7.zip",
                     "size": 51_807_231,
                     "state": "uploaded",
                     "digest": digest,
@@ -223,9 +223,9 @@ mod tests {
 
     #[test]
     fn a_release_names_its_version_and_this_systems_file() {
-        let url = format!("{FILES}v3.9.2/Oolha.zip");
+        let url = format!("{FILES}v3.9.2/Enbate7.zip");
         let text = release("v3.9.2", &url, &format!("sha256:{SHA}"));
-        let found = parse(&text, "Oolha.zip").unwrap();
+        let found = parse(&text, "Enbate7.zip").unwrap();
         assert_eq!(found.version, "3.9.2");
         let file = found.file.unwrap();
         assert_eq!((file.url, file.size), (url, 51_807_231));
@@ -237,10 +237,10 @@ mod tests {
 
     #[test]
     fn a_file_from_elsewhere_or_without_its_sha256_is_refused() {
-        let good = format!("{FILES}v3.9.2/Oolha.zip");
+        let good = format!("{FILES}v3.9.2/Enbate7.zip");
         let digest = format!("sha256:{SHA}");
         for (tag, url, digest) in [
-            ("v3.9.2", "https://example.com/Oolha.zip", digest.as_str()),
+            ("v3.9.2", "https://example.com/Enbate7.zip", digest.as_str()),
             ("v3.9.2", &good, ""),
             ("v3.9.2", &good, "sha256:123"),
             ("v3.9.3", &good, &digest),
@@ -248,12 +248,12 @@ mod tests {
             ("v../../x", &good, &digest),
         ] {
             assert!(
-                parse(&release(tag, url, digest), "Oolha.zip").is_err(),
+                parse(&release(tag, url, digest), "Enbate7.zip").is_err(),
                 "{tag} {url} {digest}"
             );
         }
-        assert!(parse("<html>", "Oolha.zip").is_err());
-        assert!(parse("{}", "Oolha.zip").is_err());
+        assert!(parse("<html>", "Enbate7.zip").is_err());
+        assert!(parse("{}", "Enbate7.zip").is_err());
     }
 
     #[test]

@@ -36,7 +36,7 @@ pub(in crate::rune_ui) enum Filter {
     Annotations,
     Screenshots,
     Recordings,
-    /// Oolha: the saved words, which are no part of All.
+    /// Enbate7: the saved words, which are no part of All.
     Words,
 }
 impl Filter {
@@ -137,7 +137,7 @@ fn active_filter(ui: &Ui) -> Filter {
 }
 
 /// Merge on manifest identity without promoting an unmarked copy to a
-/// pasteable receipt. On macOS, a library annotation and a ready Oolha receipt
+/// pasteable receipt. On macOS, a library annotation and a ready Enbate7 receipt
 /// for the same manifest produce one row with the completion timestamp.
 #[cfg(target_os = "macos")]
 type Receipts = BTreeMap<PathBuf, Receipt>;
@@ -358,6 +358,13 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui) -> bool {
         }
     }
     changed
+}
+
+/// Drops a read of the annotations that began before one of them changed, so
+/// it can't put the old words back, and reads them again.
+pub(super) fn reread(ui: &mut Ui) {
+    ui.history.unified.reader = None;
+    ui.history.unified.last_read = None;
 }
 
 fn filter(ui: &mut Ui, value: Filter) {
@@ -682,7 +689,7 @@ fn file_detail(ui: &Ui, p: Paint, entry: &Listed) -> El {
     if ui.history.words && annotated {
         body = body
             .children(super::fix::card(ui, p, id))
-            .child(copy_parts(p, id));
+            .child(copy_parts(ui, p, id));
     } else if !title.trim().is_empty() && title != entry_kind_label(entry) {
         body = body.child(
             text(title)
@@ -717,15 +724,24 @@ fn file_detail(ui: &Ui, p: Paint, entry: &Listed) -> El {
 
 /// The card's Copy takes the words and the picture together; these take one,
 /// for an app that pastes only the other.
-fn copy_parts(p: Paint, id: u64) -> El {
+fn copy_parts(ui: &Ui, p: Paint, id: u64) -> El {
     let copy = |key: &'static str, label: &'static str, picture: bool| {
         button(
             p,
             key,
             label,
             ButtonKind::Secondary,
-            move |ui: &mut Ui, _| captures::copy_part(ui, id, picture),
+            move |ui: &mut Ui, _| {
+                if picture || !super::rewrite::pending(ui, id) {
+                    captures::copy_part(ui, id, picture);
+                }
+            },
         )
+        .opacity(if picture {
+            1.0
+        } else {
+            super::rewrite::copy_opacity(ui, id)
+        })
     };
     row()
         .key("copy-parts")

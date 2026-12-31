@@ -15,7 +15,7 @@ The default shortcut is the left **Alt** key alone, the key under your thumb
 where Option sits on a Mac.
 In **Hold** mode, hold Alt while speaking and release it to transcribe and
 paste. In **Toggle** mode, press Alt to start and again to finish, or press
-the **Cancel** shortcut (Escape by default) to throw the recording away; Oolha
+the **Cancel** shortcut (Escape by default) to throw the recording away; Enbate7
 takes that key only while a recording runs. Hold mode has no cancel shortcut
 (releasing the hold transcribes and pastes). Alt is the shortcut only while it is held alone: another key, or a modifier
 the shortcut doesn't include, joining it
@@ -23,20 +23,20 @@ makes an ordinary chord for the app in front (Alt-tab, Alt+F4, Alt+Shift for
 the input language, or Ctrl on the way to Ctrl+Alt+V), which cancels the
 press before anything is transcribed, and AltGr keeps typing on the layouts
 that use it. A mouse click or a modifier joining a hold that is already 300 ms
-old keeps recording instead, as on macOS (a modifier that starts another Oolha
+old keeps recording instead, as on macOS (a modifier that starts another Enbate7
 shortcut, such as Ctrl toward Paste Last, still hands the hold over), and a
 click keeps Alt's release swallowed. With Labs › Hold through other keys, a hold that is already a
 second old keeps recording through other keys too. Windows opens its
-menus on an Alt tap, so Oolha swallows Alt's release when nothing joined it,
+menus on an Alt tap, so Enbate7 swallows Alt's release when nothing joined it,
 the way macOS keeps Option from opening its menus. A hold another key or
-modifier joined leaves the release to the app, unless Oolha swallowed a key of
+modifier joined leaves the release to the app, unless Enbate7 swallowed a key of
 that chord too (Paste Last's V, say), which brings the mask back. Rebind it in
 Settings if you rely on a bare Alt elsewhere. To let another app use the same
 key, such as a Discord push-to-talk key, turn on **Share dictation shortcut
-with other apps** in General: Oolha still reacts to it but passes its
+with other apps** in General: Enbate7 still reacts to it but passes its
 key-down and key-up on, which can also trigger that binding in other apps.
 It covers every dictation shortcut: the main one, Dictate without processing,
-Second dictation, and Terminal paste. A key Oolha swallows while Alt or Windows
+Second dictation, and Terminal paste. A key Enbate7 swallows while Alt or Windows
 is held (Paste Last, Annotate, or the model switch) still masks that release
 when shared.
 In Hold mode, tap the shortcut twice within
@@ -54,17 +54,17 @@ app and **Disabled** when it does nothing.
 **Discord shows "Playing HEX: Shards of Fate"**. With game activity
 detection on, Discord Desktop matches the running `hex.exe` to the verified game
 *HEX: Shards of Fate*. It then shows that game on your profile for as long as
-Oolha runs. The reporter's local test suggests Discord matches on the executable
-name. Oolha keeps the name `hex.exe` because the installer, updater, Start Menu
+Enbate7 runs. The reporter's local test suggests Discord matches on the executable
+name. Enbate7 keeps the name `hex.exe` because the installer, updater, Start Menu
 shortcut, and Launch at login all use the managed
 `%APPDATA%\oolha\versions\<version>\hex.exe` path. The problem has been reported
 to Discord. Until Discord fixes its game list, open Discord's
 **Settings › Registered Games** (or **Activity Privacy**) and hide the detected
-entry, or turn off activity sharing there. Oolha works the same either way.
+entry, or turn off activity sharing there. Enbate7 works the same either way.
 
 ## Streaming Dictation
 
-With Parakeet Unified English on a GPU, Oolha streams audio into the model while
+With Parakeet Unified English on a GPU, Enbate7 streams audio into the model while
 the shortcut is held, so release only decodes the last one to two seconds. The
 same engine streams on macOS (Metal) and Linux (Vulkan). Each dictation logs
 `source=stream` or `source=fallback` in `logs\process.log`; a stream that fails,
@@ -131,7 +131,7 @@ cargo run -- devices
 cargo run -- model devices
 ```
 
-Install the selected model (with Oolha stopped, `model install` downloads and
+Install the selected model (with Enbate7 stopped, `model install` downloads and
 selects it in this process), load it, and transcribe a WAV file:
 
 ```powershell
@@ -156,7 +156,7 @@ cargo run -- app
 
 The Settings card reads **Enabled** when the shortcut works system-wide in every
 app and **Disabled** when it does nothing; its button and the tray's
-**Enable / Disable Oolha** switch between them. Oolha enables itself on launch by
+**Enable / Disable Enbate7** switch between them. Enbate7 enables itself on launch by
 default (**Enable on launch**). The microphone records only while you dictate.
 Changing the
 transcription model, microphone, dictation shortcut, double-tap behavior, or
@@ -178,8 +178,8 @@ discarded. `--device` accepts a case-insensitive fragment from `devices`.
 Runtime data is stored under `%APPDATA%\oolha`, except logs and speech models,
 which belong to this computer and live in `%LOCALAPPDATA%\oolha`: on managed
 networks Windows copies the Roaming folder to a server at every sign-in, which
-hundreds of megabytes of models would slow down. An older Oolha's `logs` and
-`models` move there once (`app_paths::machine_local`); while a running Oolha
+hundreds of megabytes of models would slow down. An older Enbate7's `logs` and
+`models` move there once (`app_paths::machine_local`); while a running Enbate7
 holds them, the Roaming copy stays in use. Observations are in
 `logs\live.ndjson`, and native/runtime diagnostics are in `logs\process.log`,
 including every panic with its thread and backtrace. A worker that stops
@@ -203,16 +203,16 @@ init|check`, `annotate`, `meetings record|stop|copy-last`, `history`, and
 `%APPDATA%\oolha` and the bearer-authenticated `POST /control`). Dictation commands go
 to the listener's own loop as a shortcut press would, and `annotate`
 start, stop, cancel, and status wait for its capture host. `history`,
-`meetings`, and `mcp` work as on macOS. When Labs › Remote dictation is on, `oolha status` adds `Local model`,
+`meetings`, and `mcp` work as on macOS. When Labs › Remote dictation is on, `enbate7 status` adds `Local model`,
 `Remote model`, and `Use remote` lines ([docs/cli.md](cli.md)); its JSON
 status includes the optional `remote` object at `CONTROL_VERSION = 6`.
-`oolha restart` quits, waits for the drain, and starts `oolha app --hidden` again.
+`enbate7 restart` quits, waits for the drain, and starts `enbate7 app --hidden` again.
 
 ## Custom Transformations
 
 The Transformations card in Modes always offers the built-in transformations.
 Choose **Set up** there to create `~/.config/oolha/hex.config.ts` and load any
-transformations registered by that config. Oolha runs the config in its embedded
+transformations registered by that config. Enbate7 runs the config in its embedded
 JavaScript engine (QuickJS), so nothing else needs installing.
 
 Transformations run in the displayed order after mode corrections and the
@@ -225,11 +225,11 @@ the card.
 
 ## The App
 
-`oolha app` (`--hidden` for a login launch) runs the tray app on Rune. Snapshot
-fixtures without starting anything: `oolha app -- --snap out.png --scene modes`.
+`enbate7 app` (`--hidden` for a login launch) runs the tray app on Rune. Snapshot
+fixtures without starting anything: `enbate7 app -- --snap out.png --scene modes`.
 
 ```ts
-oolha app
+enbate7 app
 ├── named event already held -> signal it (the running app shows its window) -> exit
 └── becomes the app                                   // windows::rune::open
     ├── the local API's POST /control -> control::host::answer
@@ -240,7 +240,7 @@ oolha app
     └── tray Quit / Ctrl-C / restart into an update -> AppHandle::quit -> runtime stops the listener
 ```
 
-- Quit Oolha in the window or the tray stops the listener and ends the app;
+- Quit Enbate7 in the window or the tray stops the listener and ends the app;
   closing the window only hides it.
 - The window uses the shared Rune panes (General, Modes,
   History, the transcription picker, first-run setup) with Windows rows:
@@ -261,18 +261,18 @@ oolha app
   same model, shaders, and overlay run on Linux; on Windows it is only
   type-checked.
 - The same `App::on_window` hook drops the raw keyboard input winit's event
-  loop registers (`windows/raw_input.rs`): Oolha reads no device events, and
-  raw keyboard input plus Oolha's own `WH_KEYBOARD_LL` hook made Windows stop
-  calling every app's low-level keyboard hook while an Oolha window was in
+  loop registers (`windows/raw_input.rs`): Enbate7 reads no device events, and
+  raw keyboard input plus Enbate7's own `WH_KEYBOARD_LL` hook made Windows stop
+  calling every app's low-level keyboard hook while an Enbate7 window was in
   front, so NVDA's Insert and Caps Lock commands did nothing there (#3348).
 - The listener's watchdog (`windows/input/watchdog.rs`) re-arms the
   keyboard and mouse hooks when the session's input stops reaching them.
   A streak's first line logs the app in front (file name only), whether it
-  is elevated (`yes`, `no`, `refused` when Windows will not show Oolha its
+  is elevated (`yes`, `no`, `refused` when Windows will not show Enbate7 its
   token, or `unknown`), and how long the hooks were silent; the recovery
   line logs the streak's length. Only when the window's token says
-  elevated and Oolha's says not does the watchdog log that once and skip the
-  re-arm, since Windows keeps that input from Oolha's hooks. A refused token
+  elevated and Enbate7's says not does the watchdog log that once and skip the
+  re-arm, since Windows keeps that input from Enbate7's hooks. A refused token
   proves no extra rights (anti-cheat, protected processes, another
   account), so it re-arms as before (#3633).
 - The window gets the executable's icon from Rune's `App::on_window` hook
@@ -288,7 +288,7 @@ oolha app
   winit repaints the frame from the OS theme on each one, and only reports
   `ThemeChanged` when the OS theme actually changed. The subclass removes
   itself when the window is destroyed.
-- Without a tray (creation failed) closing the window quits Oolha.
+- Without a tray (creation failed) closing the window quits Enbate7.
 
 Automated checks do not replace physical smoke checks on native x64 and ARM64
 Windows hardware before stable releases. To cross-check Windows targets from

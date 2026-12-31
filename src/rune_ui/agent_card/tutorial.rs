@@ -29,7 +29,7 @@ pub(in crate::rune_ui) fn rows_v2(ui: &Ui, p: Paint) -> El {
     let (title, rows) = if tutorial_done(ui) {
         (tr("Agents"), done_rows(ui, p))
     } else {
-        (tr("Use Oolha from your coding agent"), step_rows(ui, p))
+        (tr("Use Enbate7 from your coding agent"), step_rows(ui, p))
     };
     let errors = [
         state.cli_error.as_ref().map(|error| {
@@ -70,7 +70,7 @@ fn step_rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
                 )),
         ),
         (None, Some(_)) => Some(manage_action(p)),
-        // Another program's hex stands where Oolha's would: the sheet says so.
+        // Another program's hex stands where Enbate7's would: the sheet says so.
         (None, None) => Some(row_button(
             p,
             "agent-setup-open",
@@ -400,7 +400,7 @@ fn transcript(p: Paint) -> El {
     }
     session.child(line(
         "reply",
-        tr("Here's what Oolha can do. Want me to turn on Learn from your fixes?").to_owned(),
+        tr("Here's what Enbate7 can do. Want me to turn on Learn from your fixes?").to_owned(),
         k.c.text_base,
     ))
 }
@@ -462,7 +462,7 @@ fn ready_agents(state: &AgentCard) -> Vec<&'static str> {
 /// What you'd say, as the lab words it.
 fn lab_title(prompt: Prompt) -> &'static str {
     match prompt {
-        Prompt::Teach => tr("Teach me about Oolha and help me set it up"),
+        Prompt::Teach => tr("Teach me about Enbate7 and help me set it up"),
         Prompt::Vocabulary => tr("Find misheard words and add them to Vocabulary"),
         Prompt::Meeting => tr("Summarize my last meeting"),
     }
@@ -471,7 +471,7 @@ fn lab_title(prompt: Prompt) -> &'static str {
 /// A prompt's pill.
 fn pill_label(prompt: Prompt) -> &'static str {
     match prompt {
-        Prompt::Teach => tr("Teach me about Oolha"),
+        Prompt::Teach => tr("Teach me about Enbate7"),
         Prompt::Vocabulary => tr("Fix misheard words"),
         Prompt::Meeting => tr("Summarize my last meeting"),
     }
@@ -480,8 +480,8 @@ fn pill_label(prompt: Prompt) -> &'static str {
 /// The commands a prompt has the agent run. Commands are never translated.
 const fn commands(prompt: Prompt) -> &'static [&'static str] {
     match prompt {
-        Prompt::Teach => &["oolha status --json", "oolha settings list --json"],
-        Prompt::Vocabulary => &["oolha history --since 7d", "oolha vocabulary add"],
-        Prompt::Meeting => &["oolha meetings show latest"],
+        Prompt::Teach => &["enbate7 status --json", "enbate7 settings list --json"],
+        Prompt::Vocabulary => &["enbate7 history --since 7d", "enbate7 vocabulary add"],
+        Prompt::Meeting => &["enbate7 meetings show latest"],
     }
 }

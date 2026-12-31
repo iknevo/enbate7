@@ -1,11 +1,11 @@
 //! The desktop's portals (`org.freedesktop.portal.*`) over a private bus
-//! connection. `PortalBus` registers Oolha with the portal and answers
+//! connection. `PortalBus` registers Enbate7 with the portal and answers
 //! requests; `Portal` is the GlobalShortcuts client and
 //! `linux_remote_desktop` the RemoteDesktop one.
 //!
-//! `Portal` binds all of Oolha's shortcuts in one session, once, and reports
+//! `Portal` binds all of Enbate7's shortcuts in one session, once, and reports
 //! their presses and releases. Desktops keep one shortcut set per app (KDE
-//! replaces it with each BindShortcuts call), so Oolha never binds a second
+//! replaces it with each BindShortcuts call), so Enbate7 never binds a second
 //! set or changes this one while running. Desktops also keep the trigger
 //! they stored for an id over a later `preferred_trigger` (GNOME, KDE), so
 //! `linux_input` names each shortcut by the trigger it asks for. Dropping a bus closes its
@@ -31,8 +31,8 @@ const DESKTOP_PATH: &str = "/org/freedesktop/portal/desktop";
 const SHORTCUTS: &str = "org.freedesktop.portal.GlobalShortcuts";
 const REQUEST: &str = "org.freedesktop.portal.Request";
 const SESSION: &str = "org.freedesktop.portal.Session";
-/// Oolha's Linux app id: the portal names host apps by their desktop entry,
-/// `io.github.iknevo.oolha.desktop`, and Oolha's windows report it as their Wayland
+/// Enbate7's Linux app id: the portal names host apps by their desktop entry,
+/// `io.github.iknevo.oolha.desktop`, and Enbate7's windows report it as their Wayland
 /// app_id and X11 WM_CLASS. GNOME's shortcuts provider before 51 rejects ids
 /// that are not reverse-DNS (#579), so this matches the macOS bundle
 /// identifier.
@@ -42,7 +42,7 @@ const CALL_TIMEOUT: Duration = Duration::from_secs(5);
 /// A request can wait for the user to approve a desktop dialog.
 const RESPONSE_TIMEOUT: Duration = Duration::from_secs(60);
 /// BindShortcuts waits as long as the desktop's approval dialog may
-/// reasonably stay open. Giving up closes Oolha's session, and KDE then keeps
+/// reasonably stay open. Giving up closes Enbate7's session, and KDE then keeps
 /// every shortcut with no key and never asks again (#898).
 const APPROVAL_TIMEOUT: Duration = Duration::from_secs(30 * 60);
 /// How often a pending request checks for cancellation.
@@ -56,7 +56,7 @@ const KGLOBALACCEL: &str = "org.kde.kglobalaccel";
 const KGLOBALACCEL_PATH: &str = "/kglobalaccel";
 const KGLOBALACCEL_INTERFACE: &str = "org.kde.KGlobalAccel";
 
-/// One shortcut Oolha asks the desktop for.
+/// One shortcut Enbate7 asks the desktop for.
 pub(crate) struct Shortcut {
     pub(crate) id: String,
     pub(crate) description: &'static str,
@@ -69,7 +69,7 @@ pub(crate) struct Shortcut {
 pub(crate) enum Event {
     Pressed(String),
     Released(String),
-    /// The user changed Oolha's shortcuts in the desktop: the trigger each
+    /// The user changed Enbate7's shortcuts in the desktop: the trigger each
     /// one now has, by id, or `None` when it has none.
     Changed(HashMap<String, Option<String>>),
     /// The desktop closed the session.
@@ -176,7 +176,7 @@ pub(crate) fn is_backend_failure(error: &color_eyre::eyre::Report) -> bool {
     error.downcast_ref::<BackendFailure>().is_some()
 }
 
-/// A private session-bus connection registered with the portal as Oolha.
+/// A private session-bus connection registered with the portal as Enbate7.
 pub(crate) struct PortalBus {
     runtime: tokio::runtime::Runtime,
     connection: Connection,
@@ -189,13 +189,13 @@ pub(crate) struct PortalBus {
     /// The portal interface this bus serves and its version.
     interface: &'static str,
     pub(crate) version: u32,
-    /// The portal knows Oolha as `io.github.iknevo.oolha` (xdg-desktop-portal 1.20 and
-    /// newer register host apps); older ones may not know Oolha's app id.
+    /// The portal knows Enbate7 as `io.github.iknevo.oolha` (xdg-desktop-portal 1.20 and
+    /// newer register host apps); older ones may not know Enbate7's app id.
     pub(crate) registered: bool,
 }
 
 /// Whether the desktop's portal implements `interface`, read from its
-/// `version` property without registering Oolha or opening a session; false
+/// `version` property without registering Enbate7 or opening a session; false
 /// without a session bus or portal.
 pub(crate) fn offers(interface: &str) -> bool {
     let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
@@ -302,13 +302,13 @@ impl PortalBus {
                 // /proc entry, which setgid wrappers such as newgrp make unreadable.
                 let fix = match written {
                     Some(entry) => format!(
-                        "Oolha wrote {}; restart xdg-desktop-portal (systemctl --user restart xdg-desktop-portal) so it reads it",
+                        "Enbate7 wrote {}; restart xdg-desktop-portal (systemctl --user restart xdg-desktop-portal) so it reads it",
                         entry.display()
                     ),
-                    None => "run Oolha without setuid or setgid wrappers such as newgrp".into(),
+                    None => "run Enbate7 without setuid or setgid wrappers such as newgrp".into(),
                 };
                 return Err(eyre!(
-                    "the desktop portal could not identify Oolha ({error}); {fix}"
+                    "the desktop portal could not identify Enbate7 ({error}); {fix}"
                 ));
             }
         } else {
@@ -534,7 +534,7 @@ impl Drop for PortalBus {
 /// time, so none sees another's half-done write.
 static ENTRY_WRITES: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
-/// Tidies Oolha's launcher entry at startup: see [`DesktopEntries::tidy`].
+/// Tidies Enbate7's launcher entry at startup: see [`DesktopEntries::tidy`].
 pub(crate) fn tidy_desktop_entries() -> Result<()> {
     let _writing = ENTRY_WRITES
         .lock()
@@ -548,14 +548,14 @@ pub(crate) fn tidy_desktop_entries() -> Result<()> {
 
 /// The portal identifies a host app by a desktop entry named for its id,
 /// `io.github.iknevo.oolha.desktop`, which installs ship: see [`DesktopEntries::ensure`].
-/// What Oolha's launcher entry starts: the same stable path as Launch at
+/// What Enbate7's launcher entry starts: the same stable path as Launch at
 /// login, so a version manager's upgrade doesn't strand it (#810).
 fn executable() -> Result<String> {
     let executable = crate::linux::login_item::launcher()?;
     executable
         .to_str()
         .map(str::to_owned)
-        .ok_or_else(|| eyre!("Oolha's executable path is not UTF-8"))
+        .ok_or_else(|| eyre!("Enbate7's executable path is not UTF-8"))
 }
 
 fn ensure_desktop_entry() -> Result<Option<PathBuf>> {
@@ -580,14 +580,14 @@ pub(crate) fn system_data_dirs() -> Vec<PathBuf> {
         .collect()
 }
 
-/// Oolha's launcher entry: the user's `applications` directory, which Oolha may
+/// Enbate7's launcher entry: the user's `applications` directory, which Enbate7 may
 /// write, and the system ones from `XDG_DATA_DIRS`, which packages own.
 struct DesktopEntries {
     applications: PathBuf,
     system: Vec<PathBuf>,
 }
 
-/// A desktop entry on disk. Oolha reads and replaces only regular files.
+/// A desktop entry on disk. Enbate7 reads and replaces only regular files.
 enum Entry {
     Missing,
     File(String),
@@ -629,7 +629,7 @@ impl DesktopEntries {
     }
 
     /// Removes a hidden fallback that would shadow a package's entry of the
-    /// same id, or names Oolha's icon in an entry it wrote with the generic
+    /// same id, or names Enbate7's icon in an entry it wrote with the generic
     /// one (#652).
     fn tidy(&self) -> Result<()> {
         let entry = self.entry();
@@ -641,24 +641,24 @@ impl DesktopEntries {
         {
             std::fs::remove_file(&entry)
                 .wrap_err_with(|| format!("could not remove {}", entry.display()))?;
-            tracing::info!(entry = %entry.display(), "removed Oolha's fallback desktop entry");
+            tracing::info!(entry = %entry.display(), "removed Enbate7's fallback desktop entry");
         } else if let Entry::File(current) = &current
             && managed(current)
         {
-            let updated = with_kwin_screenshot(&with_icon(current));
+            let updated = with_kwin_screenshot(&with_name(&with_icon(current)));
             if updated != *current {
                 write_entry(&self.applications, &entry, &updated)
                     .wrap_err_with(|| format!("could not write {}", entry.display()))?;
-                tracing::info!(entry = %entry.display(), "updated Oolha's managed desktop entry");
+                tracing::info!(entry = %entry.display(), "updated Enbate7's managed desktop entry");
             }
         }
         Ok(())
     }
 
-    /// Points Oolha's own launcher entry at `executable` when the program it
+    /// Points Enbate7's own launcher entry at `executable` when the program it
     /// starts is gone, as after a version manager (mise, asdf) removes the
     /// version that wrote it. An entry whose program is still there is left
-    /// as it is, and so is any entry Oolha didn't write.
+    /// as it is, and so is any entry Enbate7 didn't write.
     fn repoint(&self, executable: &str) -> Result<()> {
         let entry = self.entry();
         let Entry::File(current) = read_entry(&entry)? else {
@@ -674,16 +674,16 @@ impl DesktopEntries {
         if updated != current {
             write_entry(&self.applications, &entry, &updated)
                 .wrap_err_with(|| format!("could not write {}", entry.display()))?;
-            tracing::info!(entry = %entry.display(), "allowed KWin window screenshots in Oolha's desktop entry");
+            tracing::info!(entry = %entry.display(), "allowed KWin window screenshots in Enbate7's desktop entry");
         }
         if !crate::linux::login_item::superseded(&program, Path::new(executable)) {
             return Ok(());
         }
-        // A package now ships Oolha's entry: the stranded fallback only hid it.
+        // A package now ships Enbate7's entry: the stranded fallback only hid it.
         if !program.is_file() && self.shipped(&format!("{APP_ID}.desktop")) {
             std::fs::remove_file(&entry)
                 .wrap_err_with(|| format!("could not remove {}", entry.display()))?;
-            tracing::info!(entry = %entry.display(), "removed Oolha's stranded desktop entry");
+            tracing::info!(entry = %entry.display(), "removed Enbate7's stranded desktop entry");
             return Ok(());
         }
         let repointed = desktop_entry(executable, no_display(&current));
@@ -692,7 +692,7 @@ impl DesktopEntries {
         }
         write_entry(&self.applications, &entry, &repointed)
             .wrap_err_with(|| format!("could not write {}", entry.display()))?;
-        tracing::info!(entry = %entry.display(), "pointed Oolha's desktop entry at this Oolha");
+        tracing::info!(entry = %entry.display(), "pointed Enbate7's desktop entry at this Enbate7");
         Ok(())
     }
 
@@ -748,7 +748,7 @@ fn write_entry(applications: &Path, entry: &Path, contents: &str) -> Result<()> 
     Ok(())
 }
 
-/// `entry` with every `Icon=` naming Oolha's icon (`io.github.iknevo.oolha` in hicolor).
+/// `entry` with every `Icon=` naming Enbate7's icon (`io.github.iknevo.oolha` in hicolor).
 pub(crate) fn with_icon(entry: &str) -> String {
     let mut named = String::with_capacity(entry.len());
     for line in entry.lines() {
@@ -757,6 +757,19 @@ pub(crate) fn with_icon(entry: &str) -> String {
         } else {
             named.push_str(line);
         }
+        named.push('\n');
+    }
+    named
+}
+
+/// `entry` with the name Enbate7 had when it was written, Oolha, replaced.
+pub(crate) fn with_name(entry: &str) -> String {
+    let mut named = String::with_capacity(entry.len());
+    for line in entry.lines() {
+        named.push_str(match line.trim() {
+            "Name=Oolha" => "Name=Enbate7",
+            _ => line,
+        });
         named.push('\n');
     }
     named
@@ -791,7 +804,7 @@ fn with_kwin_screenshot(entry: &str) -> String {
 /// `NoDisplay`, not `Hidden`: the portal refuses an app whose entry is Hidden.
 fn desktop_entry(executable: &str, hidden: bool) -> String {
     format!(
-        "[Desktop Entry]\nType=Application\nName=Oolha\nComment=Local voice dictation\nExec={}\nIcon={APP_ID}\nTerminal=false\nCategories=Utility;Accessibility;\nStartupWMClass={APP_ID}\nX-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2\n{}{MANAGED_MARK}\n",
+        "[Desktop Entry]\nType=Application\nName=Enbate7\nComment=Local voice dictation\nExec={}\nIcon={APP_ID}\nTerminal=false\nCategories=Utility;Accessibility;\nStartupWMClass={APP_ID}\nX-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2\n{}{MANAGED_MARK}\n",
         exec_argument(executable),
         if hidden { "NoDisplay=true\n" } else { "" }
     )
@@ -828,13 +841,13 @@ impl Portal {
         Ok(PortalBus::open(SHORTCUTS, stop)?.map(|bus| Self { bus, session: None }))
     }
 
-    /// Whether the desktop can show its dialog for Oolha's shortcuts
+    /// Whether the desktop can show its dialog for Enbate7's shortcuts
     /// (`ConfigureShortcuts`, version 2).
     pub(crate) fn configurable(&self) -> bool {
         self.bus.version >= 2
     }
 
-    /// Opens the desktop's dialog for Oolha's shortcuts; changes arrive as
+    /// Opens the desktop's dialog for Enbate7's shortcuts; changes arrive as
     /// `Event::Changed`.
     pub(crate) fn configure(&self) -> Result<()> {
         let session = self
@@ -847,7 +860,7 @@ impl Portal {
         )
     }
 
-    /// Binds Oolha's shortcuts and returns the trigger the desktop describes
+    /// Binds Enbate7's shortcuts and returns the trigger the desktop describes
     /// for each one it bound, by id.
     pub(crate) fn bind(
         &mut self,
@@ -874,11 +887,11 @@ impl Portal {
         bound
     }
 
-    /// Clears the shortcuts GNOME keeps listed for Oolha once its session
+    /// Clears the shortcuts GNOME keeps listed for Enbate7 once its session
     /// closes (#575). GNOME Settings stores exactly the set an app binds and
     /// asks for approval only for shortcuts it has not stored, so binding none
     /// in a fresh session empties the list without a dialog; binding them again
-    /// asks again. Only on GNOME: KDE would drop keys the person chose for Oolha's
+    /// asks again. Only on GNOME: KDE would drop keys the person chose for Enbate7's
     /// shortcuts (#482).
     pub(crate) fn forget(mut self) -> Result<()> {
         if !gnome() {
@@ -890,15 +903,15 @@ impl Portal {
         let stop = AtomicBool::new(false);
         let session = self.bus.create_session(&stop)?;
         self.bind_session(session, &[], &stop)?;
-        tracing::info!("cleared Oolha's shortcuts from GNOME Settings");
+        tracing::info!("cleared Enbate7's shortcuts from GNOME Settings");
         Ok(())
     }
 
-    /// Removes the [`STALE_KDE_ACTIONS`] and every other action under Oolha's
+    /// Removes the [`STALE_KDE_ACTIONS`] and every other action under Enbate7's
     /// id that `keep` (the ids about to be bound) doesn't name from KDE's
     /// global shortcuts. A changed shortcut gets a new id, and KDE keeps the
     /// old one holding its key, so the new id could never take that key back
-    /// (#898). Only on KDE, only Oolha's entries.
+    /// (#898). Only on KDE, only Enbate7's entries.
     pub(crate) fn forget_old_kde_shortcuts(&self, keep: &[&str]) -> Result<()> {
         if !desktop_is("KDE") {
             return Ok(());
@@ -912,7 +925,7 @@ impl Portal {
                     "allActionsForComponent",
                     &(vec![component],),
                 )
-                .wrap_err("could not list Oolha's old KDE shortcuts")
+                .wrap_err("could not list Enbate7's old KDE shortcuts")
         };
         let current = list(APP_ID)?;
         for (component, action) in superseded_kde_actions(&current, keep) {
@@ -925,9 +938,15 @@ impl Portal {
                     "unregister",
                     &(component, action),
                 )
-                .wrap_err_with(|| format!("could not remove Oolha's old KDE shortcut {action}"))?;
+                .wrap_err_with(|| {
+                    format!("could not remove Enbate7's old KDE shortcut {action}")
+                })?;
             if removed {
-                tracing::info!(component, action, "removed an old Oolha shortcut from KDE");
+                tracing::info!(
+                    component,
+                    action,
+                    "removed an old Enbate7 shortcut from KDE"
+                );
             }
         }
         // Shortcuts a bind left unapproved, which KDE keeps with no key: gone,
@@ -948,7 +967,7 @@ impl Portal {
                     "shortcutKeys",
                     &(vec![APP_ID, action.as_str()],),
                 )
-                .wrap_err_with(|| format!("could not read Oolha's KDE shortcut {action}"))?;
+                .wrap_err_with(|| format!("could not read Enbate7's KDE shortcut {action}"))?;
             if keys.iter().any(|(keys,)| keys.iter().any(|key| *key != 0)) {
                 continue;
             }
@@ -961,11 +980,11 @@ impl Portal {
                     "unregister",
                     &(APP_ID, action.as_str()),
                 )
-                .wrap_err_with(|| format!("could not remove Oolha's KDE shortcut {action}"))?;
+                .wrap_err_with(|| format!("could not remove Enbate7's KDE shortcut {action}"))?;
             if removed {
                 tracing::info!(
                     action,
-                    "removed an Oolha shortcut KDE kept without a key after its dialog went unanswered; KDE asks again"
+                    "removed an Enbate7 shortcut KDE kept without a key after its dialog went unanswered; KDE asks again"
                 );
             }
         }
@@ -1029,7 +1048,7 @@ impl Portal {
 }
 
 /// The shortcut ids of a KDE bind whose approval dialog was dismissed,
-/// canceled, or abandoned (Oolha stopped while it was open), kept in
+/// canceled, or abandoned (Enbate7 stopped while it was open), kept in
 /// Application Support until the next bind on KDE (#898).
 mod kde_unapproved {
     use std::path::PathBuf;
@@ -1047,7 +1066,7 @@ mod kde_unapproved {
             .map(|shortcut| format!("{}\n", shortcut.id))
             .collect::<String>();
         if let Err(error) = std::fs::write(&path, ids) {
-            tracing::warn!(%error, "could not note Oolha's unapproved KDE shortcuts");
+            tracing::warn!(%error, "could not note Enbate7's unapproved KDE shortcuts");
         }
     }
 
@@ -1086,10 +1105,10 @@ fn superseded_kde_actions<'a>(
 }
 
 /// What the log says when the session has no shortcuts portal at startup.
-pub(crate) const MISSING_SHORTCUTS_PORTAL: &str = "no GlobalShortcuts portal; dictation follows the oolha commands, \
-which reach the service listener (`oolha start`) but not a foreground `oolha dictate`. \
+pub(crate) const MISSING_SHORTCUTS_PORTAL: &str = "no GlobalShortcuts portal; dictation follows the enbate7 commands, \
+which reach the service listener (`enbate7 start`) but not a foreground `enbate7 dictate`. \
 If this desktop has one, xdg-desktop-portal may have started before the desktop session and picked the wrong \
-backend: restart it (systemctl --user restart xdg-desktop-portal) and Oolha binds its shortcuts at its next check";
+backend: restart it (systemctl --user restart xdg-desktop-portal) and Enbate7 binds its shortcuts at its next check";
 
 /// Looks for the shortcuts portal again from time to time, after 15 s and
 /// then doubling up to every 2 minutes. A portal started before the
@@ -1128,7 +1147,7 @@ impl PortalProbe {
             match self.running.take().map(std::thread::JoinHandle::join) {
                 Some(Ok(Ok(Some(portal)))) => {
                     tracing::info!(
-                        "the GlobalShortcuts portal appeared; binding Oolha's shortcuts"
+                        "the GlobalShortcuts portal appeared; binding Enbate7's shortcuts"
                     );
                     return Ok(Some(portal));
                 }
@@ -1165,7 +1184,7 @@ pub(crate) fn gnome() -> bool {
 
 /// Whether the desktop keeps Alt+Space for itself: GNOME's window menu
 /// (#723) and KDE Plasma's KRunner (#898), which the KDE portal's approval
-/// dialog flags as a conflict and then leaves Oolha without.
+/// dialog flags as a conflict and then leaves Enbate7 without.
 pub(crate) fn desktop_takes_alt_space() -> bool {
     gnome() || desktop_is("KDE")
 }
@@ -1223,7 +1242,7 @@ mod tests {
     use super::*;
 
     /// A session the desktop already ended answers Close with UnknownMethod
-    /// or UnknownObject (GNOME 46, #739); Oolha counts it as closed.
+    /// or UnknownObject (GNOME 46, #739); Enbate7 counts it as closed.
     #[test]
     fn a_vanished_session_counts_as_closed() {
         let gone = |error: zbus::fdo::Error| unknown(&zbus::Error::FDO(Box::new(error)));
@@ -1235,7 +1254,7 @@ mod tests {
     }
 
     /// A bind the backend failed falls back to the `hex` commands; one the
-    /// person dismissed or Oolha canceled stays a refusal (#1014).
+    /// person dismissed or Enbate7 canceled stays a refusal (#1014).
     #[test]
     fn only_backend_failures_count_as_a_missing_portal() {
         let failed = color_eyre::eyre::Report::new(BackendFailure(
@@ -1285,7 +1304,7 @@ mod tests {
     }
 
     const OLD: &str =
-        "[Desktop Entry]\nName=Oolha\nExec=\"/home/a/.local/bin/hex\"\nX-Oolha-Managed=true\n";
+        "[Desktop Entry]\nName=Enbate7\nExec=\"/home/a/.local/bin/hex\"\nX-Oolha-Managed=true\n";
 
     #[test]
     fn entries_hex_wrote_name_its_icon() {
@@ -1318,7 +1337,7 @@ mod tests {
         let program = program.to_str().unwrap();
         let exec = exec_argument(program);
         let original = format!(
-            "[Desktop Entry]\nName=Custom Oolha\nExec={exec}\nIcon=io.github.iknevo.oolha\nStartupWMClass=custom.hex\nX-Keep=unchanged\nX-Oolha-Managed=true\n\n[Desktop Action quit]\nExec={exec} quit\n"
+            "[Desktop Entry]\nName=Custom Enbate7\nExec={exec}\nIcon=io.github.iknevo.oolha\nStartupWMClass=custom.hex\nX-Keep=unchanged\nX-Oolha-Managed=true\n\n[Desktop Action quit]\nExec={exec} quit\n"
         );
         std::fs::write(entries.entry(), &original).unwrap();
         let expected = original.replacen(
@@ -1369,7 +1388,7 @@ mod tests {
         entries.ensure("/opt/hex").unwrap();
         assert!(user.exists());
         assert!(entries.entry().is_symlink());
-        // A symlinked old entry is the user's too, even with Oolha's mark.
+        // A symlinked old entry is the user's too, even with Enbate7's mark.
         std::fs::remove_file(entries.entry()).unwrap();
         let target = root.join("managed.desktop");
         std::fs::write(&target, OLD).unwrap();
@@ -1380,7 +1399,7 @@ mod tests {
         std::fs::remove_dir_all(root).unwrap();
     }
 
-    /// Oolha's own entry whose program is gone points at this Oolha; one whose
+    /// Enbate7's own entry whose program is gone points at this Enbate7; one whose
     /// program is there, or the user's, stays (#810).
     #[test]
     fn a_stranded_fallback_follows_hex() {
@@ -1409,7 +1428,7 @@ mod tests {
             std::fs::read_to_string(entries.entry()).unwrap(),
             desktop_entry(program, false)
         );
-        // A package ships Oolha's entry now: the stranded fallback goes.
+        // A package ships Enbate7's entry now: the stranded fallback goes.
         std::fs::write(
             entries.system[0].join("io.github.iknevo.oolha.desktop"),
             "[Desktop Entry]\n",
@@ -1540,7 +1559,7 @@ mod tests {
         assert!(disconnected);
     }
 
-    /// A shortcut changed in Oolha gets a new id; on KDE the old id keeps its
+    /// A shortcut changed in Enbate7 gets a new id; on KDE the old id keeps its
     /// key until removed, so the new one could never take it (#898).
     #[test]
     fn kde_actions_hex_no_longer_binds_are_removed() {
@@ -1548,7 +1567,7 @@ mod tests {
             vec![
                 component.to_string(),
                 action.to_string(),
-                "Oolha".to_string(),
+                "Enbate7".to_string(),
                 action.to_string(),
             ]
         };
@@ -1591,7 +1610,7 @@ mod tests {
     }
 
     /// xdg-desktop-portal-gnome 48.0 answers a granted bind with code 2 and
-    /// the bound shortcuts; Oolha keeps them. A code 2 without shortcuts, or
+    /// the bound shortcuts; Enbate7 keeps them. A code 2 without shortcuts, or
     /// for another request, stays a backend failure (#4675, #1014).
     #[test]
     fn a_failed_bind_that_lists_shortcuts_counts_as_granted() {

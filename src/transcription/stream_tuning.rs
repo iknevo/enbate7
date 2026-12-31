@@ -1,4 +1,4 @@
-//! The stream geometry Oolha asks a Parakeet streaming model for: the env
+//! The stream geometry Enbate7 asks a Parakeet streaming model for: the env
 //! overrides (buffered models), else Labs › Faster live text, else the
 //! model's own default.
 //!
@@ -22,7 +22,7 @@ use transcribe_cpp::{
 use crate::transcription::gguf_header;
 
 /// The chunk Labs › Faster live text aims for, in encoder frames: 7 frames of
-/// 80 ms is 560 ms, the balanced tuple of every Parakeet buffered menu Oolha
+/// 80 ms is 560 ms, the balanced tuple of every Parakeet buffered menu Enbate7
 /// ships (Unified English `(70, 7, 7)`: 1.12 s of lookahead against the
 /// default's 2.08 s, at about 1.6 times the encoder work).
 const FASTER_TARGET_FRAMES: i32 = 7;
@@ -31,7 +31,7 @@ const FASTER_TARGET_FRAMES: i32 = 7;
 /// same words, so a menu without a chunk of 2 to 7 frames keeps the default.
 const FASTER_MIN_FRAMES: i32 = 2;
 /// The encoder frame every shipped Parakeet streaming model uses. A file
-/// whose header Oolha cannot read still asks for the lab's tuple in these
+/// whose header Enbate7 cannot read still asks for the lab's tuple in these
 /// frames; the native stream begin validates it against the model's real
 /// menu, and the default geometry takes care of a model that has none.
 const SHIPPED_FRAME_MS: i32 = 80;

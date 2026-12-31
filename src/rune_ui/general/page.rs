@@ -167,8 +167,8 @@ pub(super) fn history_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRo
 
 /// A cancel shortcut. In Toggle it discards the recording; Labs › Cancel in
 /// any mode makes it do the same in Hold and double-tap. A shortcuts portal
-/// would hold its key from every app for as long as Oolha runs, so on Wayland
-/// it says to bind `oolha dictation cancel` in the desktop instead. Its
+/// would hold its key from every app for as long as Enbate7 runs, so on Wayland
+/// it says to bind `enbate7 dictation cancel` in the desktop instead. Its
 /// description comes back for search too.
 pub(super) fn cancel_rows(ui: &Ui, p: Paint) -> (&'static str, Vec<CardRow>) {
     if matches!(
@@ -176,7 +176,7 @@ pub(super) fn cancel_rows(ui: &Ui, p: Paint) -> (&'static str, Vec<CardRow>) {
         Some(crate::desktop::host::DesktopShortcuts::Portal(_))
     ) {
         let description =
-            tr("Bind oolha dictation cancel to a key in your desktop's keyboard shortcuts");
+            tr("Bind enbate7 dictation cancel to a key in your desktop's keyboard shortcuts");
         return (
             description,
             vec![

@@ -2,20 +2,17 @@
 
 ## Reference Baseline
 
-Oolha targets the OpenCode V2 HTTP service contract ([official V2 API reference](https://opencode.ai/v2/docs/api/), verified from OpenCode commit [`6c392355`](https://github.com/anomalyco/opencode/tree/6c392355dd6c4f15889d28273c6e3dbf69c4548c) onward across loopback registration, catalog reads, and generation with 1 MB JSON bodies, cancellation, and deadline expiry).
+Enbate7 targets the OpenCode V2 HTTP service contract ([official V2 API reference](https://opencode.ai/v2/docs/api/), verified from OpenCode commit [`6c392355`](https://github.com/anomalyco/opencode/tree/6c392355dd6c4f15889d28273c6e3dbf69c4548c) onward across loopback registration, catalog reads, and generation with 1 MB JSON bodies, cancellation, and deadline expiry).
 
 ## Integration Contract
 
-Oolha talks to OpenCode's background service, which a restart of the computer
-ends. When the service is stopped, `src/desktop/opencode_cli.rs` looks for the
-`opencode` command where its installers and the usual version managers put it,
-asks its version, and runs `opencode service start` in two cases: the person
-presses **Start OpenCode** on the Output page, or a dictation needs the OpenCode
-model they chose. OpenCode 1 is never started, and nothing about a dictation is
-in the command. Output says when OpenCode is stopped, too old or lists no models;
-when it isn't installed, Output says nothing about it.
+Enbate7 no longer writes English with OpenCode: it refuses its free models to
+other apps ("Free models work in OpenCode"), and they are all it has until a
+provider is connected. Saved OpenCode choices become Claude Sonnet. What follows
+is the code under Meetings and Labs, which Enbate7 hides.
 
-The rest only talks to a running service (`src/desktop/opencode_service.rs`):
+It never runs an OpenCode executable. It only talks to an already running
+service (`src/desktop/opencode_service.rs`):
 
 - It reads the bounded registration `service.json` (the stable, beta and dev
   channels), then other channels' `service-<channel>.json`, in
@@ -72,7 +69,7 @@ The rest only talks to a running service (`src/desktop/opencode_service.rs`):
 When no service answers, other features report "OpenCode isn't running" and
 link to the OpenCode docs; they start nothing.
 
-Oolha reads `/api/model` and `/api/model/default` through authenticated HTTP, avoiding
+Enbate7 reads `/api/model` and `/api/model/default` through authenticated HTTP, avoiding
 large piped CLI responses. It supplies `x-opencode-directory` for its Application
 Support workspace; a service found in WSL gets a Linux workspace instead
 (`<home>/.local/share/hex/opencode`), because a Windows path is relative to a
@@ -84,15 +81,15 @@ model selections are preserved.
 
 One-shot generation accepts a prompt and optional model reference and returns
 `data.text`. Current OpenCode serves it at `/api/experimental/generate/text`
-(with `/api/experimental/generate` as a deprecated alias); Oolha falls back to
+(with `/api/experimental/generate` as a deprecated alias); Enbate7 falls back to
 `/api/experimental/generate` and then the older `/api/generate` only when the
 server answers a route with an untagged HTTP 404, within the same generation
 deadline. OpenCode can answer "Model not found" or "Model unavailable" while a
 workspace it evicted when idle boots again, whether or not the request names a
-model; Oolha waits briefly and asks once more within the same deadline. It is stateless and uses the server's base configuration, not the
+model; Enbate7 waits briefly and asks once more within the same deadline. It is stateless and uses the server's base configuration, not the
 catalog request's directory header. Existing saved selections whose catalog and
 upstream IDs match need no migration. Previously broken alias selections can be
-fixed by reselecting the model; Oolha does not guess an ID migration.
+fixed by reselecting the model; Enbate7 does not guess an ID migration.
 
 ## Updating The Baseline
 

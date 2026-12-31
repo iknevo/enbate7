@@ -6,7 +6,7 @@
 #[rustfmt::skip]
 pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
     ("Import audio from the command line", ["Importuj dźwięk z wiersza poleceń", "从命令行导入音频", "コマンドラインから音声を読み込む", "Audio über die Befehlszeile importieren", "Importar audio desde la línea de comandos", "Імпортувати аудіо з командного рядка"]),
-    ("Adds oolha meetings import, so scripts and Shortcuts can turn an audio file into a meeting, as Import audio… does.", ["Dodaje oolha meetings import, dzięki czemu skrypty i Skróty mogą zamienić plik dźwiękowy w spotkanie, tak jak Importuj dźwięk…", "添加 oolha meetings import，让脚本和快捷指令像“导入音频…”一样把音频文件变成会议。", "oolha meetings import を追加し、スクリプトやショートカットから「音声を読み込む…」と同じように音声ファイルを会議にできます。", "Fügt oolha meetings import hinzu, damit Skripte und Kurzbefehle eine Audiodatei wie mit „Audio importieren…“ in ein Meeting verwandeln können.", "Añade oolha meetings import para que los scripts y Atajos conviertan un archivo de audio en una reunión, como hace Importar audio…", "Додає oolha meetings import, щоб скрипти та Швидкі команди могли перетворити аудіофайл на зустріч, як це робить «Імпортувати аудіо…»."]),
+    ("Adds enbate7 meetings import, so scripts and Shortcuts can turn an audio file into a meeting, as Import audio… does.", ["Dodaje enbate7 meetings import, dzięki czemu skrypty i Skróty mogą zamienić plik dźwiękowy w spotkanie, tak jak Importuj dźwięk…", "添加 enbate7 meetings import，让脚本和快捷指令像“导入音频…”一样把音频文件变成会议。", "enbate7 meetings import を追加し、スクリプトやショートカットから「音声を読み込む…」と同じように音声ファイルを会議にできます。", "Fügt enbate7 meetings import hinzu, damit Skripte und Kurzbefehle eine Audiodatei wie mit „Audio importieren…“ in ein Meeting verwandeln können.", "Añade enbate7 meetings import para que los scripts y Atajos conviertan un archivo de audio en una reunión, como hace Importar audio…", "Додає enbate7 meetings import, щоб скрипти та Швидкі команди могли перетворити аудіофайл на зустріч, як це робить «Імпортувати аудіо…»."]),
 ];
 
 pub(super) const FRENCH: &[(&str, &str)] = &[
@@ -15,8 +15,8 @@ pub(super) const FRENCH: &[(&str, &str)] = &[
         "Importer un audio depuis la ligne de commande",
     ),
     (
-        "Adds oolha meetings import, so scripts and Shortcuts can turn an audio file into a meeting, as Import audio… does.",
-        "Ajoute oolha meetings import, pour que les scripts et Raccourcis transforment un fichier audio en réunion, comme Importer un audio…",
+        "Adds enbate7 meetings import, so scripts and Shortcuts can turn an audio file into a meeting, as Import audio… does.",
+        "Ajoute enbate7 meetings import, pour que les scripts et Raccourcis transforment un fichier audio en réunion, comme Importer un audio…",
     ),
 ];
 
@@ -26,8 +26,8 @@ pub(super) const PORTUGUESE: &[(&str, &str)] = &[
         "Importar áudio pela linha de comando",
     ),
     (
-        "Adds oolha meetings import, so scripts and Shortcuts can turn an audio file into a meeting, as Import audio… does.",
-        "Adiciona oolha meetings import, para que scripts e Atalhos transformem um arquivo de áudio em uma reunião, como Importar áudio… faz.",
+        "Adds enbate7 meetings import, so scripts and Shortcuts can turn an audio file into a meeting, as Import audio… does.",
+        "Adiciona enbate7 meetings import, para que scripts e Atalhos transformem um arquivo de áudio em uma reunião, como Importar áudio… faz.",
     ),
 ];
 
@@ -37,8 +37,8 @@ pub(super) const RUSSIAN: &[(&str, &str)] = &[
         "Импортировать аудио из командной строки",
     ),
     (
-        "Adds oolha meetings import, so scripts and Shortcuts can turn an audio file into a meeting, as Import audio… does.",
-        "Добавляет oolha meetings import, чтобы скрипты и Быстрые команды могли превратить аудиофайл во встречу, как «Импортировать аудио…».",
+        "Adds enbate7 meetings import, so scripts and Shortcuts can turn an audio file into a meeting, as Import audio… does.",
+        "Добавляет enbate7 meetings import, чтобы скрипты и Быстрые команды могли превратить аудиофайл во встречу, как «Импортировать аудио…».",
     ),
 ];
 
@@ -48,8 +48,8 @@ pub(super) const HUNGARIAN: &[(&str, &str)] = &[
         "Hang importálása parancssorból",
     ),
     (
-        "Adds oolha meetings import, so scripts and Shortcuts can turn an audio file into a meeting, as Import audio… does.",
-        "Hozzáadja a oolha meetings import parancsot, így a szkriptek és a Parancsok egy hangfájlból megbeszélést készíthetnek, ahogy a Hang importálása… teszi.",
+        "Adds enbate7 meetings import, so scripts and Shortcuts can turn an audio file into a meeting, as Import audio… does.",
+        "Hozzáadja a enbate7 meetings import parancsot, így a szkriptek és a Parancsok egy hangfájlból megbeszélést készíthetnek, ahogy a Hang importálása… teszi.",
     ),
 ];
 
@@ -59,7 +59,7 @@ pub(super) const TURKISH: &[(&str, &str)] = &[
         "Komut satırından ses içe aktar",
     ),
     (
-        "Adds oolha meetings import, so scripts and Shortcuts can turn an audio file into a meeting, as Import audio… does.",
-        "oolha meetings import komutunu ekler; böylece betikler ve Kestirmeler, Ses içe aktar… gibi bir ses dosyasını toplantıya dönüştürebilir.",
+        "Adds enbate7 meetings import, so scripts and Shortcuts can turn an audio file into a meeting, as Import audio… does.",
+        "enbate7 meetings import komutunu ekler; böylece betikler ve Kestirmeler, Ses içe aktar… gibi bir ses dosyasını toplantıya dönüştürebilir.",
     ),
 ];

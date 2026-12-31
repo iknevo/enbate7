@@ -10,10 +10,10 @@
 //! blocking.
 //!
 //! The manager opens with `kIOHIDOptionsTypeNone` and never seizes a device,
-//! so every key still reaches the foreground application. Oolha never requests
-//! Input Monitoring, so the tracker runs only when Oolha already has it: a user
-//! can turn Oolha on under System Settings › Privacy & Security › Input
-//! Monitoring and restart Oolha. `IOHIDCheckAccess` gates the tracker before it
+//! so every key still reaches the foreground application. Enbate7 never requests
+//! Input Monitoring, so the tracker runs only when Enbate7 already has it: a user
+//! can turn Enbate7 on under System Settings › Privacy & Security › Input
+//! Monitoring and restart Enbate7. `IOHIDCheckAccess` gates the tracker before it
 //! opens; without that permission it stays inactive without opening or
 //! prompting, and matching keeps using CoreGraphics flags unchanged, including
 //! Right Control starting from a remapped Caps Lock.
@@ -340,9 +340,9 @@ fn run(
     stop: Arc<AtomicBool>,
     ready: SyncSender<Option<u64>>,
 ) {
-    // Oolha never calls IOHIDRequestAccess: asking could prompt for Input
-    // Monitoring, which Oolha's onboarding deliberately never requests. The
-    // tracker runs only when Oolha already has Input Monitoring; without it, a
+    // Enbate7 never calls IOHIDRequestAccess: asking could prompt for Input
+    // Monitoring, which Enbate7's onboarding deliberately never requests. The
+    // tracker runs only when Enbate7 already has Input Monitoring; without it, a
     // remapped Caps Lock keeps starting a Right Control shortcut.
     // SAFETY: a read-only access query.
     let access = unsafe { IOHIDCheckAccess(IOHID_REQUEST_TYPE_LISTEN_EVENT) };

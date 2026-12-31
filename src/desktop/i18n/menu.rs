@@ -5,8 +5,8 @@
 /// Columns: Polish, Chinese (Simplified), Japanese, German, Spanish, Ukrainian.
 #[rustfmt::skip]
 pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
-    ("Pause Oolha", ["Wstrzymaj Oolha", "暂停 Oolha", "Oolha を一時停止", "Oolha pausieren", "Pausar Oolha", "Призупинити Oolha"]),
-    ("Resume Oolha", ["Wznów Oolha", "恢复 Oolha", "Oolha を再開", "Oolha fortsetzen", "Reanudar Oolha", "Відновити Oolha"]),
+    ("Pause Enbate7", ["Wstrzymaj Enbate7", "暂停 Enbate7", "Enbate7 を一時停止", "Enbate7 pausieren", "Pausar Enbate7", "Призупинити Enbate7"]),
+    ("Resume Enbate7", ["Wznów Enbate7", "恢复 Enbate7", "Enbate7 を再開", "Enbate7 fortsetzen", "Reanudar Enbate7", "Відновити Enbate7"]),
     ("Restore last capture", ["Przywróć ostatnie przechwycenie", "恢复上次捕获", "前回のキャプチャを復元", "Letzte Aufnahme wiederherstellen", "Restaurar la última captura", "Відновити останнє захоплення"]),
     ("Quit {}", ["Zakończ {}", "退出 {}", "{} を終了", "{} beenden", "Salir de {}", "Вийти з {}"]),
     ("No downloaded models", ["Brak pobranych modeli", "没有已下载的模型", "ダウンロード済みのモデルはありません", "Keine geladenen Modelle", "No hay modelos descargados", "Немає завантажених моделей"]),

@@ -1,4 +1,4 @@
-//! `oolha meetings mute|unmute` (Labs › Mute the microphone while recording,
+//! `enbate7 meetings mute|unmute` (Labs › Mute the microphone while recording,
 //! macOS): the recording's own microphone leaves or returns while the call's
 //! audio records on, as the recording capsule's switch does. Anything that
 //! would leave a caller believing the microphone is muted when it isn't —
@@ -9,7 +9,7 @@ use crate::control::ControlReply;
 use crate::meeting::MeetingRequest;
 use crate::meeting::watcher::MeetingMenuState;
 
-/// What turns `oolha meetings mute|unmute` away before it reaches the recorder.
+/// What turns `enbate7 meetings mute|unmute` away before it reaches the recorder.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct MuteGates {
     /// Labs › Mute the microphone while recording.
@@ -20,7 +20,7 @@ pub(crate) struct MuteGates {
 }
 
 impl MuteGates {
-    /// The gates as the running Oolha reads them now.
+    /// The gates as the running Enbate7 reads them now.
     pub(crate) fn current() -> Self {
         Self {
             lab: crate::labs::meeting_microphone_mute(),
@@ -32,7 +32,7 @@ impl MuteGates {
 
 /// The request to send and the reply once it is sent, or the refusal.
 /// The host flips the switch itself before sending, as the capsule does, so
-/// `oolha status` reads the new state at once; the recorder applies the same
+/// `enbate7 status` reads the new state at once; the recorder applies the same
 /// request only while a recording runs with the lab on, and clears the
 /// switch when a recording starts or ends, so a mute that races the end of
 /// its recording never carries into the next one.
@@ -96,7 +96,7 @@ pub(crate) fn plan_mute(
     Ok((MeetingRequest::SetMicrophoneMuted(muted), reply))
 }
 
-/// `meeting.microphone_muted` in `oolha status`: while a meeting records or
+/// `meeting.microphone_muted` in `enbate7 status`: while a meeting records or
 /// stops with the lab on, whether its microphone is muted; absent otherwise.
 pub(crate) fn muted_report(state: &MeetingMenuState, lab: bool, muted: bool) -> Option<bool> {
     (lab && matches!(state, MeetingMenuState::Recording { .. })).then_some(muted)

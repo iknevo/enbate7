@@ -1,5 +1,5 @@
 //! A model downloaded and loaded through a local API's
-//! `POST /models/{id}/prepare`: the running Oolha's or an owned embedded
+//! `POST /models/{id}/prepare`: the running Enbate7's or an owned embedded
 //! service's, with the download shown on a terminal's stderr.
 
 use std::io::{BufRead as _, IsTerminal as _, Write as _};
@@ -108,7 +108,7 @@ pub(super) fn prepare(
             Some(Err(code)) => Err(failed(name, &code)),
             None => Err(ControlReply::error(
                 "failed",
-                format!("Oolha stopped preparing {name} before it finished; try again"),
+                format!("Enbate7 stopped preparing {name} before it finished; try again"),
             )),
         },
         Ok((status, body)) => {
@@ -116,12 +116,12 @@ pub(super) fn prepare(
             Err(match code.as_str() {
                 "prepare-busy" => ControlReply::error(
                     "busy",
-                    "Oolha is already preparing a model; try again once it finishes",
+                    "Enbate7 is already preparing a model; try again once it finishes",
                 ),
                 "unknown-model" => ControlReply::error(
                     "unknown-model",
                     format!(
-                        "Oolha doesn't know `{}`; run `oolha model list`",
+                        "Enbate7 doesn't know `{}`; run `enbate7 model list`",
                         selection.model.as_str()
                     ),
                 ),
@@ -131,7 +131,7 @@ pub(super) fn prepare(
                 ),
                 _ => ControlReply::error(
                     "failed",
-                    format!("Oolha refused to prepare {name} ({code})"),
+                    format!("Enbate7 refused to prepare {name} ({code})"),
                 ),
             })
         }
@@ -147,7 +147,7 @@ fn failed(name: &str, code: &str) -> ControlReply {
         "cancelled" => "stopped preparing",
         _ => "couldn't prepare",
     };
-    ControlReply::error("failed", format!("Oolha {what} {name}; try again"))
+    ControlReply::error("failed", format!("Enbate7 {what} {name}; try again"))
 }
 
 #[cfg(test)]

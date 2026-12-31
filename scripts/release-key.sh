@@ -1,8 +1,8 @@
 #!/bin/sh
-# Oolha's own release key. Windows and Linux files carry no signature the
-# system checks, so an installed Oolha only takes an update this key signed.
+# Enbate7's own release key. Windows and Linux files carry no signature the
+# system checks, so an installed Enbate7 only takes an update this key signed.
 # The private half is in the login keychain of the Mac that makes releases;
-# app/oolha-release-key.txt, built into the app, is the public half.
+# app/enbate7-release-key.txt, built into the app, is the public half.
 #
 #   scripts/release-key.sh create               makes the key, once
 #   scripts/release-key.sh sign <version> <file> writes <file>.sig
@@ -15,12 +15,12 @@
 # run the install command again, for a version with a new key. Keep a backup
 # off this Mac.
 #
-# OOLHA_RELEASE_KEY, a private key file, is used instead of the keychain; the
+# ENBATE7_RELEASE_KEY, a private key file, is used instead of the keychain; the
 # update check in CI signs its own releases with a throwaway one.
 set -eu
 
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-public="$root/app/oolha-release-key.txt"
+public="$root/app/enbate7-release-key.txt"
 service=io.github.iknevo.oolha.release-key
 
 fail() {
@@ -36,7 +36,7 @@ done
 [ -n "$openssl" ] || fail "This needs OpenSSL 3 or later: brew install openssl"
 
 umask 077
-work=$(mktemp -d "${TMPDIR:-/tmp}/oolha-key.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/enbate7-key.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 trap 'exit 1' HUP INT TERM
 
@@ -44,18 +44,18 @@ stored() { security find-generic-password -s "$service" >/dev/null 2>&1; }
 
 # Puts the private key in $work/key.pem.
 load() {
-  if [ -n "${OOLHA_RELEASE_KEY:-}" ]; then
-    cp "$OOLHA_RELEASE_KEY" "$work/key.pem"
+  if [ -n "${ENBATE7_RELEASE_KEY:-}" ]; then
+    cp "$ENBATE7_RELEASE_KEY" "$work/key.pem"
   else
     security find-generic-password -s "$service" -w 2>/dev/null | "$openssl" base64 -d -A > "$work/key.pem"
   fi
-  [ -s "$work/key.pem" ] || fail "This computer doesn't have Oolha's release key."
+  [ -s "$work/key.pem" ] || fail "This computer doesn't have Enbate7's release key."
 }
 
 # Keeps $work/key.pem in the keychain. Read from standard input, so the key
 # never shows in the list of running programs.
 store() {
-  printf 'add-generic-password -a oolha -s %s -l "Oolha release key" -w %s\n' \
+  printf 'add-generic-password -a enbate7 -s %s -l "Enbate7 release key" -w %s\n' \
     "$service" "$("$openssl" base64 -A -in "$work/key.pem")" | security -i >/dev/null
   stored || fail "The keychain did not take the key."
 }
@@ -74,15 +74,15 @@ message() {
 
 case "${1:-}:$#" in
   create:1)
-    ! stored || fail "This Mac already has Oolha's release key."
-    [ ! -e "$public" ] || fail "Oolha already has a release key, on another Mac. Restore its backup instead."
+    ! stored || fail "This Mac already has Enbate7's release key."
+    [ ! -e "$public" ] || fail "Enbate7 already has a release key, on another Mac. Restore its backup instead."
     "$openssl" genpkey -algorithm ed25519 -out "$work/key.pem"
     store
     # What the keychain gives back, so a key that can't be read is never used.
     load
     umask 022
     printf '%s\n' "$(public_half)" > "$public"
-    echo "The public half is in app/oolha-release-key.txt."
+    echo "The public half is in app/enbate7-release-key.txt."
     ;;
   public:1)
     load
@@ -98,10 +98,10 @@ case "${1:-}:$#" in
     ;;
   check:3)
     # With the public half the app has, whatever the keychain holds.
-    { printf '302a300506032b6570032100'; tr -d '\n' < "${OOLHA_PUBLIC_KEY:-$public}"; } | xxd -r -p > "$work/public.der"
+    { printf '302a300506032b6570032100'; tr -d '\n' < "${ENBATE7_PUBLIC_KEY:-$public}"; } | xxd -r -p > "$work/public.der"
     message "$2" "$3"
     "$openssl" pkeyutl -verify -rawin -pubin -keyform DER -inkey "$work/public.der" \
-      -in "$work/message" -sigfile "$3.sig" >/dev/null 2>&1 || fail "$3 is not signed with Oolha's release key."
+      -in "$work/message" -sigfile "$3.sig" >/dev/null 2>&1 || fail "$3 is not signed with Enbate7's release key."
     ;;
   backup:2)
     [ ! -e "$2" ] || fail "$2 already exists."
@@ -110,9 +110,9 @@ case "${1:-}:$#" in
     echo "Anyone with $2 can sign updates. Keep it off this Mac, then delete it here."
     ;;
   restore:2)
-    ! stored || fail "This Mac already has Oolha's release key."
+    ! stored || fail "This Mac already has Enbate7's release key."
     cp "$2" "$work/key.pem"
-    [ "$(public_half)" = "$(cat "$public")" ] || fail "$2 is not Oolha's release key."
+    [ "$(public_half)" = "$(cat "$public")" ] || fail "$2 is not Enbate7's release key."
     store
     ;;
   *)

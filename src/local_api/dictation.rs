@@ -330,7 +330,7 @@ fn call_recognition<T, M: From<DictationControl>>(
 }
 
 /// Sends one remote finish and waits until the capture loop answers, the
-/// loop stops, or Oolha shuts down. There is no deadline: a slow upload or a
+/// loop stops, or Enbate7 shuts down. There is no deadline: a slow upload or a
 /// provider that reasons for minutes is allowed to finish. The poll only
 /// observes shutdown; it never ends the wait.
 fn call_recognition_until_answered<T, M: From<DictationControl>>(

@@ -89,7 +89,7 @@ pub struct MeetingNotes {
     #[serde(default)]
     pub transcript_chars: usize,
     /// The writer, and for OpenCode its `provider/model`. Notes written
-    /// before Oolha recorded it have none.
+    /// before Enbate7 recorded it have none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub written_by: Option<NotesWriter>,
 }
@@ -701,7 +701,7 @@ pub(super) fn provisional_title(
     Ok(title)
 }
 
-/// Rewrites only Oolha's parts of the Markdown: the heading when it still
+/// Rewrites only Enbate7's parts of the Markdown: the heading when it still
 /// reads `previous_title`, and the notes block between its markers (inserted
 /// above `## Transcript` the first time). Everything else is preserved.
 pub(super) fn apply_notes(
@@ -828,7 +828,7 @@ fn apply_notes_to_export(
 }
 
 /// Rewrites the whole user-facing Markdown copy from the current manifest
-/// and `entries` after transcript lines were deleted. Only a copy Oolha still
+/// and `entries` after transcript lines were deleted. Only a copy Enbate7 still
 /// wrote is touched: a file the user edited, or one with no recorded hash,
 /// is left alone. The transcript edit clears notes and chapters first, so
 /// the new document has none of their old text.
@@ -850,7 +850,7 @@ pub(super) fn rewrite_export_transcript(
     Ok(())
 }
 
-/// Merge only Oolha's known sections. The shared writer rechecks observed
+/// Merge only Enbate7's known sections. The shared writer rechecks observed
 /// bytes after syncing the temporary, without acquiring edited-file ownership.
 fn rewrite_markdown_file(
     path: &Path,
@@ -1049,7 +1049,7 @@ pub(super) fn publish_notes(
 
 /// Runs the real model on a transcript file without recording anything:
 /// first the provisional title at the point a recording would ask for it,
-/// then the final title and summary. Debug CLI: `oolha meeting summarize <path>`.
+/// then the final title and summary. Debug CLI: `enbate7 meeting summarize <path>`.
 #[cfg(debug_assertions)]
 pub fn summarize_file(path: &Path, excerpt_chars: Option<usize>) -> Result<String> {
     generator::available().map_err(|reason| eyre!("{reason}"))?;
@@ -1317,7 +1317,7 @@ mod tests {
             "Names and terms that may appear: Kubernetes, Ana Ruiz\n\nCalendar event: Q4 launch sync\nAttendees: Ana Ruiz\n\nMeeting transcript:\n\n[00:00] You: Turn 0"
         ));
 
-        // No terms: the prompt is the one Oolha sent before.
+        // No terms: the prompt is the one Enbate7 sent before.
         let mut without = Vec::new();
         summarize_with_calendar(
             &conversation(2),

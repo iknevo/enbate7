@@ -1,12 +1,12 @@
 name: Try dictation on Linux
 
-# Installs the published Oolha, or a finished build, and dictates with it:
+# Installs the published Enbate7, or a finished build, and dictates with it:
 # tests/linux/dictate.sh.
 on:
   workflow_dispatch:
     inputs:
       run:
-        description: A "Build Oolha" run to use in place of the published app
+        description: A "Build Enbate7" run to use in place of the published app
         required: false
         type: string
       desktop:
@@ -35,10 +35,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ inputs.run }}
         run: |
-          gh run download "$RUN" -R ${{ github.repository }} -n Oolha-linux-x64 -D release
-          (cd release && sha256sum oolha-linux-x64.tar.gz > SHA256SUMS)
-          echo "OOLHA_DOWNLOADS=file://$PWD/release" >> "$GITHUB_ENV"
-      - name: Install Oolha and a desktop to try it on
+          gh run download "$RUN" -R ${{ github.repository }} -n Enbate7-linux-x64 -D release
+          (cd release && sha256sum enbate7-linux-x64.tar.gz > SHA256SUMS)
+          echo "ENBATE7_DOWNLOADS=file://$PWD/release" >> "$GITHUB_ENV"
+      - name: Install Enbate7 and a desktop to try it on
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xdotool xclip imagemagick python3-tk pulseaudio pulseaudio-utils libasound2-plugins libasound2t64 libvulkan1 mesa-vulkan-drivers libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 libopenblas0 > /dev/null
@@ -67,9 +67,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ inputs.run }}
         run: |
-          gh run download "$RUN" -R ${{ github.repository }} -n Oolha-linux-x64 -D release
-          (cd release && sha256sum oolha-linux-x64.tar.gz > SHA256SUMS)
-          echo "OOLHA_DOWNLOADS=file:///repo/release" >> "$GITHUB_ENV"
+          gh run download "$RUN" -R ${{ github.repository }} -n Enbate7-linux-x64 -D release
+          (cd release && sha256sum enbate7-linux-x64.tar.gz > SHA256SUMS)
+          echo "ENBATE7_DOWNLOADS=file:///repo/release" >> "$GITHUB_ENV"
       - name: Make a pretend screen
         run: |
           sudo apt-get update -qq
@@ -81,7 +81,7 @@ jobs:
         run: |
           mkdir -p try-hyprland
           sudo mkdir -p /dev/dri
-          docker run --rm --privileged -e GITHUB_ACTIONS=true -e OOLHA_DOWNLOADS -v "$PWD:/repo:ro" -v "$PWD/try-hyprland:/results" -v /dev/dri:/dev/dri -v /run/udev:/run/udev:ro archlinux:latest bash /repo/tests/linux/arch.sh
+          docker run --rm --privileged -e GITHUB_ACTIONS=true -e ENBATE7_DOWNLOADS -v "$PWD:/repo:ro" -v "$PWD/try-hyprland:/results" -v /dev/dri:/dev/dri -v /run/udev:/run/udev:ro archlinux:latest bash /repo/tests/linux/arch.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:

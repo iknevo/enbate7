@@ -1,5 +1,5 @@
 //! The final pass of a meeting whose audio is complete: its transcript and
-//! the user's Markdown copy, or `final.pending` recovery when Oolha is
+//! the user's Markdown copy, or `final.pending` recovery when Enbate7 is
 //! quitting. The caller publishes its finished event once it is kept.
 
 use std::fs;
@@ -102,7 +102,7 @@ pub(crate) fn finish_transcription(
             tracing::info!(
                 meeting = manifest.id,
                 %error,
-                "Oolha quit during final transcription; the transcript finishes at the next launch"
+                "Enbate7 quit during final transcription; the transcript finishes at the next launch"
             );
             Ok(manifest)
         }

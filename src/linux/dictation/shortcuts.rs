@@ -45,11 +45,11 @@ pub(super) fn shortcuts(settings: &AppSettings) -> (LinuxHotkey, HotkeyOptions) 
         } else {
             None
         },
-        // Oolha always asks a compositor that can bind exact keys (Hyprland
+        // Enbate7 always asks a compositor that can bind exact keys (Hyprland
         // 0.57 and newer): through its portal, Hyprland ignores the key and
         // a changed shortcut would do nothing. Elsewhere, Labs › Compositor
         // shortcuts, off by default.
-        compositor_shortcuts: crate::app_paths::is_oolha()
+        compositor_shortcuts: crate::app_paths::is_enbate7()
             || crate::labs::Feature::CompositorShortcuts.saved_on(settings),
         capture: settings
             .capture
@@ -79,8 +79,9 @@ pub(super) fn reregister<M>(
         }
         Err(error) => error,
     };
-    let refused =
-        format!("could not register the new shortcuts, so Oolha kept the previous ones: {error:#}");
+    let refused = format!(
+        "could not register the new shortcuts, so Enbate7 kept the previous ones: {error:#}"
+    );
     let monitor = start(running.clone())
         .map_err(|restore| eyre!("{refused}; restoring them failed too: {restore:#}"))?;
     tracing::warn!("{refused}");

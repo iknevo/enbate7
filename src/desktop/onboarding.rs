@@ -26,8 +26,8 @@ pub enum PermissionState {
     Ready,
     NeedsRequest,
     NeedsSettings,
-    /// Switched on in System Settings, but macOS applies it to Oolha only
-    /// after Oolha restarts.
+    /// Switched on in System Settings, but macOS applies it to Enbate7 only
+    /// after Enbate7 restarts.
     NeedsRestart,
 }
 
@@ -48,9 +48,9 @@ pub enum PermissionAction {
     RequestMicrophone,
     /// Everything else is turned on in System Settings, with the guide.
     ShowGuide(PermissionKind),
-    /// Clear stale TCC entries for Oolha and reopen the prompt and guide.
+    /// Clear stale TCC entries for Enbate7 and reopen the prompt and guide.
     ResetAndPrompt(PermissionKind),
-    /// Granted, waiting for Oolha to restart.
+    /// Granted, waiting for Enbate7 to restart.
     Restart,
 }
 
@@ -148,7 +148,7 @@ pub enum ItemStatus {
     Stale,
     /// Refused once: only System Settings can turn it on.
     Denied,
-    /// Switched on; macOS applies it once Oolha restarts.
+    /// Switched on; macOS applies it once Enbate7 restarts.
     Restart,
     /// Downloading, with progress from zero through one.
     Downloading(f32),
@@ -178,7 +178,7 @@ pub enum Practice {
     Waiting,
     Listening,
     Transcribing,
-    /// Released before Oolha kept any audio, or the clip was silent.
+    /// Released before Enbate7 kept any audio, or the clip was silent.
     TooShort,
     /// Transcribed, but no words came back.
     NothingHeard,
@@ -199,7 +199,7 @@ pub enum Input {
         relaunch_allowed: bool,
     },
     Reopen,
-    /// "Restart Oolha" once every permission is on and one waits for it.
+    /// "Restart Enbate7" once every permission is on and one waits for it.
     Restart,
     /// A relaunch requested by the tour could not start, so Restart or Reopen
     /// stays available.
@@ -210,7 +210,7 @@ pub enum Input {
 pub enum Effect {
     None,
     RequestMicrophone,
-    /// Open the Privacy pane with the guide beside it: drag Oolha into the
+    /// Open the Privacy pane with the guide beside it: drag Enbate7 into the
     /// list, or (for a refused microphone) switch it on.
     ShowGuide(PermissionKind),
     /// Clear stale TCC entries for this permission and reopen the prompt and
@@ -220,7 +220,7 @@ pub enum Effect {
     /// Every permission just turned on: move to the next step after a beat,
     /// so the last check is seen.
     AdvanceSoon,
-    /// Quit and reopen Oolha, resuming the tour: at the practice step, or
+    /// Quit and reopen Enbate7, resuming the tour: at the practice step, or
     /// at setup while setup is unfinished.
     Relaunch,
     /// Close the tour.
@@ -234,10 +234,10 @@ pub struct View {
     pub accessibility: ItemStatus,
     pub model: ItemStatus,
     pub practice: Practice,
-    /// The listener needs a restart Oolha will not do by itself again.
+    /// The listener needs a restart Enbate7 will not do by itself again.
     pub reopen: bool,
-    /// Every permission is on, and at least one applies only after Oolha
-    /// restarts: setup's primary action restarts Oolha.
+    /// Every permission is on, and at least one applies only after Enbate7
+    /// restarts: setup's primary action restarts Enbate7.
     pub restart: bool,
 }
 
@@ -245,7 +245,7 @@ pub struct View {
 enum RelaunchState {
     #[default]
     Idle,
-    /// The listener needs a restart Oolha will not do by itself again, or a
+    /// The listener needs a restart Enbate7 will not do by itself again, or a
     /// listener-failure relaunch could not start.
     ReopenNeeded,
     /// A relaunch is in flight; `restore_reopen` records whether failure
@@ -279,7 +279,7 @@ pub struct Flow {
     relaunch: RelaunchState,
     /// macOS 27.3 split Accessibility from System & App Protection Override,
     /// where posting key events (pasting) lives. The post-event preflight can
-    /// stay false after a grant until Oolha restarts, so a stale row offers a
+    /// stay false after a grant until Enbate7 restarts, so a stale row offers a
     /// restart there rather than a TCC reset that would drop the grant.
     post_event_split: bool,
     /// The one restart for that grant was already used (a marker survives the
@@ -358,18 +358,18 @@ impl Flow {
     }
 
     /// Whether macOS 27.3 split Accessibility from System & App Protection
-    /// Override, so a grant there reads as untrusted until Oolha restarts.
+    /// Override, so a grant there reads as untrusted until Enbate7 restarts.
     pub fn set_post_event_split(&mut self, split: bool) {
         self.post_event_split = split;
     }
 
-    /// Whether Restart Oolha was already used for that grant: then a row that
+    /// Whether Restart Enbate7 was already used for that grant: then a row that
     /// still reads untrusted takes the reset flow instead of restarting again.
     pub fn set_post_event_restart_done(&mut self, done: bool) {
         self.post_event_restart_done = done;
     }
 
-    /// Whether the Restart Oolha the tour offers now is the one for macOS 27.3's
+    /// Whether the Restart Enbate7 the tour offers now is the one for macOS 27.3's
     /// keystroke grant, rather than another permission's restart.
     pub fn restarts_for_post_event(&self) -> bool {
         self.stale_after_grant()
@@ -435,7 +435,7 @@ impl Flow {
     /// A macOS 27.3 grant the post-event preflight cannot see yet: the
     /// preflight keeps its launch-time answer, so only a fresh launch can read
     /// it. A TCC reset here would drop the grant the person just made, so the
-    /// tour offers Restart Oolha once; after that restart a row still untrusted
+    /// tour offers Restart Enbate7 once; after that restart a row still untrusted
     /// takes the reset flow (see `record_post_event_restart`).
     fn stale_after_grant(&self) -> bool {
         self.post_event_split
@@ -621,8 +621,8 @@ impl Flow {
                 {
                     Effect::ResetPermission(PermissionKind::Accessibility)
                 } else {
-                    // macOS 27.3's preflight can't see a fresh grant until Oolha
-                    // restarts, so its first stale row offers Restart Oolha
+                    // macOS 27.3's preflight can't see a fresh grant until Enbate7
+                    // restarts, so its first stale row offers Restart Enbate7
                     // instead of dropping the grant. Once that restart is
                     // spent, the reset flow comes back.
                     Effect::ShowGuide(PermissionKind::Accessibility)
@@ -660,7 +660,7 @@ pub enum TccResetOutcome {
     Failed,
 }
 
-/// TCC services reset for the running Oolha bundle on `"Still grey? Fix it"`.
+/// TCC services reset for the running Enbate7 bundle on `"Still grey? Fix it"`.
 /// Resets only the stuck service so a working Screen Recording grant is never
 /// cleared while fixing System Audio, or vice versa.
 pub const fn own_tcc_services(kind: PermissionKind) -> &'static [&'static str] {
@@ -693,10 +693,10 @@ pub fn classify_tccutil_reset(code: Option<i32>, stderr: &str) -> TccResetOutcom
 pub const DEFAULT_MAC_BUNDLE_ID: &str = "io.github.iknevo.oolha";
 
 /// How long after returning from System Settings an asked permission must stay
-/// untrusted before Oolha offers `"Still grey? Fix it"`.
+/// untrusted before Enbate7 offers `"Still grey? Fix it"`.
 pub const STALE_RETURN_DELAY: std::time::Duration = std::time::Duration::from_secs(2);
 /// Fallback when System Settings stayed side-by-side without taking focus (such
-/// as under a tiling window manager) while Oolha remained active and untrusted.
+/// as under a tiling window manager) while Enbate7 remained active and untrusted.
 pub const STALE_SIDE_BY_SIDE_DELAY: std::time::Duration = std::time::Duration::from_secs(6);
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -712,7 +712,7 @@ enum PermissionAsk {
     Idle,
     /// Asked at `at`; System Settings has not taken focus yet.
     Asked { at: std::time::Instant },
-    /// System Settings was seen active (or open while Oolha was inactive);
+    /// System Settings was seen active (or open while Enbate7 was inactive);
     /// `returned_at` tracks the return grace window once focus leaves Settings.
     SeenSettings {
         returned_at: Option<std::time::Instant>,
@@ -721,9 +721,9 @@ enum PermissionAsk {
     Stale,
 }
 
-/// Tracks one asked permission across System Settings focus changes so Oolha
+/// Tracks one asked permission across System Settings focus changes so Enbate7
 /// offers `"Still grey? Fix it"` only after the person went to System Settings,
-/// came back (or closed it), and Oolha is still untrusted.
+/// came back (or closed it), and Enbate7 is still untrusted.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct StalePermissionTracker {
     state: PermissionAsk,
@@ -747,9 +747,9 @@ impl StalePermissionTracker {
             self.clear();
             return false;
         }
-        // While System Settings' window is open and Oolha is inactive (including
+        // While System Settings' window is open and Enbate7 is inactive (including
         // during Touch ID / password sheets or dragging from Finder), the
-        // person has not returned to Oolha yet.
+        // person has not returned to Enbate7 yet.
         let away_in_settings =
             focus.settings_open && (focus.settings_frontmost || !focus.hex_active);
         match self.state {
@@ -790,12 +790,12 @@ impl StalePermissionTracker {
 }
 
 /// How long after a grant System Settings may take to come back to the
-/// front (an authentication sheet closing) before Oolha stops waiting to
+/// front (an authentication sheet closing) before Enbate7 stops waiting to
 /// return.
 pub const RETURN_FROM_SETTINGS_WINDOW: std::time::Duration = std::time::Duration::from_secs(3);
 
-/// Brings Oolha back after the person grants an asked permission in System
-/// Settings, so the tour is in front again. Oolha returns only while System
+/// Brings Enbate7 back after the person grants an asked permission in System
+/// Settings, so the tour is in front again. Enbate7 returns only while System
 /// Settings is still the frontmost app: someone who moved on to another app
 /// keeps it.
 #[derive(Clone, Copy, Debug, Default)]
@@ -812,7 +812,7 @@ impl ReturnFromSettings {
         self.granted_at.is_some()
     }
 
-    /// Whether to bring Oolha forward now.
+    /// Whether to bring Enbate7 forward now.
     pub fn poll(&mut self, now: std::time::Instant, focus: SettingsFocus) -> bool {
         let Some(granted_at) = self.granted_at else {
             return false;
@@ -845,7 +845,7 @@ fn next_practice(current: Practice, observation: Observation) -> Practice {
 }
 
 /// A relaunch the tour started at most this long ago keeps it from
-/// relaunching again, so a grant that never reaches Oolha cannot loop.
+/// relaunching again, so a grant that never reaches Enbate7 cannot loop.
 pub const RELAUNCH_GUARD_MS: u64 = 120_000;
 
 static LISTENER_FAILED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -876,7 +876,7 @@ pub fn relaunch_allowed(now_ms: u64) -> bool {
         .unwrap_or(false)
 }
 
-/// The step a relaunched Oolha resumes at, consumed once.
+/// The step a relaunched Enbate7 resumes at, consumed once.
 pub fn take_resume() -> Option<Step> {
     let directory = crate::app_paths::support_dir().ok()?;
     take_resume_at(&directory, unix_ms())
@@ -900,7 +900,7 @@ pub(crate) fn relaunch_allowed_at(directory: &Path, now_ms: u64) -> bool {
     relaunched_at(directory).is_none_or(|at| now_ms.saturating_sub(at) >= RELAUNCH_GUARD_MS)
 }
 
-/// A relaunch older than the guard is stale (Oolha was quit and reopened
+/// A relaunch older than the guard is stale (Enbate7 was quit and reopened
 /// later), so the tour does not resume from it.
 pub(crate) fn take_resume_at(directory: &Path, now_ms: u64) -> Option<Step> {
     let at = relaunched_at(directory)?;
@@ -916,13 +916,13 @@ fn relaunched_at_consumed(marker: &Path) -> Option<u64> {
     fs::read_to_string(marker).ok()?.trim().parse().ok()
 }
 
-/// The marker for a Restart Oolha already spent on macOS 27.3's missing
+/// The marker for a Restart Enbate7 already spent on macOS 27.3's missing
 /// keystroke grant. The post-event preflight re-reads only on launch, so one
 /// restart is offered per pending grant; after it, a row that stays untrusted
 /// falls back to the TCC reset flow. Cleared once Accessibility reads Ready.
 const POST_EVENT_RESTART: &str = "onboarding-accessibility-restart";
 
-/// Records that Restart Oolha was used while macOS 27.3's keystroke grant was
+/// Records that Restart Enbate7 was used while macOS 27.3's keystroke grant was
 /// missing, so the next stale Accessibility row offers the reset flow instead
 /// of another restart. Nothing is recorded below 27.3 or off macOS.
 pub fn record_post_event_restart() {
@@ -1185,7 +1185,7 @@ pub fn setup_settled(status: SetupStatus, model_installed: bool) -> bool {
 /// Whether a macOS launch can proceed: every permission and a model whose
 /// file is here, even while its pinned check is pending. The macOS loader
 /// uses the installed file as it is, so recognition must not wait for the
-/// check that only Settings and `oolha model use` run.
+/// check that only Settings and `enbate7 model use` run.
 pub fn launch_ready(selection: &TranscriptionSelection) -> bool {
     setup_settled(status(selection), model_installed(selection))
 }
@@ -1194,7 +1194,7 @@ pub fn launch_ready(selection: &TranscriptionSelection) -> bool {
 pub fn status_with_transcription_model(transcription_model: bool) -> SetupStatus {
     SetupStatus {
         microphone: microphone_state(),
-        // Accessibility also grants the listen-event access Oolha's shortcut
+        // Accessibility also grants the listen-event access Enbate7's shortcut
         // taps need, so Input Monitoring is never asked for. macOS 27.3
         // moved posting key events (the paste) to System & App Protection
         // Override, where AX trust alone proves nothing.
@@ -1223,7 +1223,7 @@ pub fn status_with_transcription_model(transcription_model: bool) -> SetupStatus
     }
 }
 
-/// Windows Settings' "Where Oolha turns the microphone on".
+/// Windows Settings' "Where Enbate7 turns the microphone on".
 #[cfg(target_os = "windows")]
 pub const WINDOWS_MICROPHONE_SETTINGS: &str = "ms-settings:privacy-microphone";
 
@@ -1274,7 +1274,7 @@ pub fn request_microphone() {
 }
 
 /// Reopens the installed app once this process exits. Returns false outside
-/// an app bundle (a development binary), where the person reopens Oolha.
+/// an app bundle (a development binary), where the person reopens Enbate7.
 /// The relaunch keeps this process's `HEX_*` environment.
 #[cfg(target_os = "macos")]
 pub fn spawn_relaunch() -> bool {
@@ -1324,7 +1324,7 @@ fn relaunch_arguments(
 /// `open --env` arguments for every `HEX_*` variable in `vars`
 /// (HEX_RETAIN_DICTATION_AUDIO, HEX_ENABLE_LLM, HEX_EXPERIMENTAL_MIC, …), sorted.
 /// LaunchServices starts apps without the caller's environment, so a
-/// relaunch or `oolha start` passes these explicitly. Values go only to
+/// relaunch or `enbate7 start` passes these explicitly. Values go only to
 /// `open`'s arguments; never log them.
 #[cfg(target_os = "macos")]
 pub fn open_env_arguments(
@@ -1368,7 +1368,7 @@ unsafe extern "C" {
     fn hex_microphone_preflight() -> i32;
 }
 
-/// Accessibility reaches a running Oolha: `AXIsProcessTrusted` follows the
+/// Accessibility reaches a running Enbate7: `AXIsProcessTrusted` follows the
 /// switch, and the listener's event taps, created only once setup is ready,
 /// are allowed (macOS offers no "Quit & Reopen" for it, as it does for Input
 /// Monitoring). Only the post-event preflight keeps its launch-time answer,
@@ -1377,9 +1377,9 @@ unsafe extern "C" {
 ///
 /// macOS 27.3 split the old grant: the Accessibility list now holds assistive
 /// technologies, and posting key events (pasting) needs System & App
-/// Protection Override. There AX trust no longer proves Oolha can paste, so only
+/// Protection Override. There AX trust no longer proves Enbate7 can paste, so only
 /// the post-event preflight counts. That preflight can stay false after a
-/// grant until Oolha restarts, so the tour offers a restart instead of a TCC
+/// grant until Enbate7 restarts, so the tour offers a restart instead of a TCC
 /// reset there (see `Flow::stale_after_grant`).
 #[cfg(any(target_os = "macos", test))]
 const fn accessibility_state(
@@ -1396,7 +1396,7 @@ const fn accessibility_state(
 
 /// The microphone from AVFoundation's `status` and TCC's own `preflight`
 /// (0 granted, 1 refused, 2 not asked, -1 unavailable). AVFoundation keeps
-/// the answer it read first until Oolha itself asks, so a grant or refusal
+/// the answer it read first until Enbate7 itself asks, so a grant or refusal
 /// that came another way shows only in the preflight.
 #[cfg(any(target_os = "macos", test))]
 const fn microphone_authorization_state(status: isize, preflight: i32) -> PermissionState {
@@ -1497,7 +1497,7 @@ mod tests {
             ("HEXAGON", "no"),
         ]
         .map(|(key, value)| (key.into(), value.into()));
-        let arguments = relaunch_arguments(42, Path::new("/Applications/Oolha.app"), vars);
+        let arguments = relaunch_arguments(42, Path::new("/Applications/Enbate7.app"), vars);
         let arguments = arguments
             .iter()
             .map(|argument| argument.to_str().unwrap())
@@ -1515,7 +1515,7 @@ mod tests {
                 "HEX_EXPERIMENTAL_MIC=a=b,c",
                 "--env",
                 "HEX_RETAIN_DICTATION_AUDIO=1",
-                "/Applications/Oolha.app",
+                "/Applications/Enbate7.app",
             ]
         );
     }
@@ -2342,7 +2342,7 @@ mod tests {
         assert_eq!(
             accessibility_state(false, true, true),
             PermissionState::NeedsSettings,
-            "27.3: AX trust no longer proves Oolha may post ⌘V"
+            "27.3: AX trust no longer proves Enbate7 may post ⌘V"
         );
         assert_eq!(
             accessibility_state(true, false, true),
@@ -2374,7 +2374,7 @@ mod tests {
         // keeps its launch-time answer, so only a restart can read the grant.
         flow.set_accessibility_stale(true);
         assert_eq!(flow.view().accessibility, ItemStatus::Restart);
-        assert!(flow.view().restart, "Restart Oolha is the way forward");
+        assert!(flow.view().restart, "Restart Enbate7 is the way forward");
         assert_eq!(
             flow.on(Input::Grant(SetupItem::Accessibility)),
             Effect::ShowGuide(PermissionKind::Accessibility),
@@ -2416,7 +2416,7 @@ mod tests {
         assert_eq!(after.view().accessibility, ItemStatus::Restart);
         assert!(
             after.view().restart,
-            "a new cycle offers Restart Oolha again"
+            "a new cycle offers Restart Enbate7 again"
         );
     }
 
@@ -2560,7 +2560,7 @@ mod tests {
         assert!(!tracker.poll(t0 + Duration::from_secs(1), true, in_settings));
         assert!(!tracker.poll(t0 + Duration::from_secs(12), true, touch_id_over_settings));
 
-        // Returning to Oolha starts the 2 s grace window; granting clears it.
+        // Returning to Enbate7 starts the 2 s grace window; granting clears it.
         assert!(!tracker.poll(t0 + Duration::from_secs(13), true, back_in_hex));
         assert!(!tracker.poll(t0 + Duration::from_millis(14_900), true, back_in_hex));
         assert!(tracker.poll(t0 + Duration::from_secs(15), true, back_in_hex));
@@ -2573,7 +2573,7 @@ mod tests {
         assert!(!tracker.poll(t0 + Duration::from_secs(2), true, settings_closed));
         assert!(tracker.poll(t0 + Duration::from_secs(4), true, settings_closed));
 
-        // Tiling window managers where Oolha stays active beside System Settings
+        // Tiling window managers where Enbate7 stays active beside System Settings
         // fall back after STALE_SIDE_BY_SIDE_DELAY.
         tracker.note_asked(t0);
         assert!(!tracker.poll(t0 + Duration::from_secs(5), true, back_in_hex));
@@ -2602,7 +2602,7 @@ mod tests {
         let mut returning = ReturnFromSettings::default();
         assert!(!returning.poll(t0, in_settings));
 
-        // Granted with System Settings in front: Oolha comes back once.
+        // Granted with System Settings in front: Enbate7 comes back once.
         returning.note_granted(t0);
         assert!(returning.poll(t0, in_settings));
         assert!(!returning.is_pending());
@@ -2613,13 +2613,13 @@ mod tests {
         assert!(!returning.poll(t0, sheet_closing));
         assert!(returning.poll(t0 + Duration::from_secs(1), in_settings));
 
-        // Another app in front (or the sheet never clearing): Oolha stays put.
+        // Another app in front (or the sheet never clearing): Enbate7 stays put.
         returning.note_granted(t0);
         assert!(!returning.poll(t0 + Duration::from_secs(1), sheet_closing));
         assert!(!returning.poll(t0 + Duration::from_secs(4), in_settings));
         assert!(!returning.is_pending());
 
-        // Already back in Oolha: nothing to do.
+        // Already back in Enbate7: nothing to do.
         returning.note_granted(t0);
         assert!(!returning.poll(t0, back_in_hex));
         assert!(!returning.is_pending());
@@ -2652,7 +2652,7 @@ mod tests {
     #[test]
     fn failed_relaunch_restores_restart_and_reopen_affordances() {
         // Setup Restart: a failed relaunch clears the in-flight state so
-        // Restart Oolha stays available and can be retried.
+        // Restart Enbate7 stays available and can be retried.
         let mut setup = Flow::new(Step::Setup, fresh_status(), true, true);
         setup.on(Input::Status(
             SetupStatus {
@@ -2671,7 +2671,7 @@ mod tests {
         assert_eq!(setup.on(Input::RelaunchFailed), Effect::None);
         assert!(
             setup.view().restart,
-            "failed relaunch restores Restart Oolha"
+            "failed relaunch restores Restart Enbate7"
         );
         assert!(!setup.view().reopen);
         assert_eq!(setup.on(Input::Restart), Effect::Relaunch);
@@ -2727,7 +2727,7 @@ mod tests {
         tracker.note_asked(t0);
         assert!(!tracker.poll(t0 + Duration::from_secs(20), true, another_app));
 
-        // Returning to Oolha briefly, then going back to System Settings before
+        // Returning to Enbate7 briefly, then going back to System Settings before
         // STALE_RETURN_DELAY resets the return grace clock.
         assert!(!tracker.poll(t0 + Duration::from_secs(21), true, in_settings));
         assert!(!tracker.poll(t0 + Duration::from_secs(22), true, back_in_hex));

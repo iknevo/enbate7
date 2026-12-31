@@ -1,5 +1,5 @@
-//! `oolha start` and `oolha restart`'s relaunch on every OS: the only commands
-//! that open Oolha. Everything else in the CLI talks to an Oolha already running.
+//! `enbate7 start` and `enbate7 restart`'s relaunch on every OS: the only commands
+//! that open Enbate7. Everything else in the CLI talks to an Enbate7 already running.
 
 #[cfg(not(target_os = "macos"))]
 use super::running;
@@ -14,22 +14,23 @@ fn observed_start(
     use crate::local_api::Discovered;
     match found {
         Ok(Discovered::Absent) => None,
-        Ok(Discovered::Live(_)) if launched => Some(ControlReply::done("Started Oolha")),
-        Ok(Discovered::Live(_)) => Some(ControlReply::unchanged("Oolha is already running")),
+        Ok(Discovered::Live(_)) if launched => Some(ControlReply::done("Started Enbate7")),
+        Ok(Discovered::Live(_)) => Some(ControlReply::unchanged("Enbate7 is already running")),
         Err(error) => Some(ControlReply::error("failed", error.to_string())),
     }
 }
 
-/// How long `oolha start` keeps watching for an Oolha to answer after a launch
+/// How long `enbate7 start` keeps watching for an Enbate7 to answer after a launch
 /// that can't become one has exited.
 #[cfg(not(target_os = "macos"))]
 const START_GRACE: std::time::Duration = std::time::Duration::from_secs(2);
 
-/// What `oolha start` says when Oolha runs but hasn't answered yet.
+/// What `enbate7 start` says when Enbate7 runs but hasn't answered yet.
 #[cfg(not(target_os = "macos"))]
-const STILL_STARTING: &str = "Started Oolha; it isn't answering yet (it may be loading its model)";
+const STILL_STARTING: &str =
+    "Started Enbate7; it isn't answering yet (it may be loading its model)";
 
-/// `oolha start` on macOS: `open`s the Oolha.app this `hex` belongs to, then
+/// `enbate7 start` on macOS: `open`s the Enbate7.app this `hex` belongs to, then
 /// waits until it answers.
 #[cfg(target_os = "macos")]
 pub(super) fn start(output: Output) -> u8 {
@@ -40,7 +41,7 @@ pub(super) fn start(output: Output) -> u8 {
     }
     let arguments = open_arguments(
         installed_bundle().as_deref(),
-        crate::app_paths::is_oolha(),
+        crate::app_paths::is_enbate7(),
         std::env::vars_os(),
     );
     match std::process::Command::new("/usr/bin/open")
@@ -50,7 +51,7 @@ pub(super) fn start(output: Output) -> u8 {
         Ok(status) if status.success() => {}
         Ok(_) | Err(_) => {
             return print(
-                ControlReply::error("failed", "couldn't open Oolha.app; is it installed?"),
+                ControlReply::error("failed", "couldn't open Enbate7.app; is it installed?"),
                 output,
             );
         }
@@ -63,20 +64,20 @@ pub(super) fn start(output: Output) -> u8 {
         std::thread::sleep(Duration::from_millis(200));
     }
     print(
-        ControlReply::done("Opened Oolha; it isn't answering yet (setup may be waiting)"),
+        ControlReply::done("Opened Enbate7; it isn't answering yet (setup may be waiting)"),
         output,
     )
 }
 
-/// `oolha start` on Linux and Windows: a detached `oolha app --hidden`, which
-/// forwards to the running Oolha, starts its systemd unit, or becomes Oolha,
+/// `enbate7 start` on Linux and Windows: a detached `enbate7 app --hidden`, which
+/// forwards to the running Enbate7, starts its systemd unit, or becomes Enbate7,
 /// then waits until it answers.
 #[cfg(not(target_os = "macos"))]
 pub(super) fn start(output: Output) -> u8 {
     print(start_reply(), output)
 }
 
-/// After a restart's quit on Linux and Windows: waits for the old Oolha to
+/// After a restart's quit on Linux and Windows: waits for the old Enbate7 to
 /// go, then starts the new one. A Linux unit restarts by itself.
 #[cfg(not(target_os = "macos"))]
 pub(super) fn reopen_after_restart(old: Option<crate::local_api::ExitWatch>) -> ControlReply {
@@ -84,14 +85,14 @@ pub(super) fn reopen_after_restart(old: Option<crate::local_api::ExitWatch>) -> 
 
     #[cfg(target_os = "linux")]
     if crate::linux::service::supervised() {
-        return ControlReply::done("Restarting Oolha");
+        return ControlReply::done("Restarting Enbate7");
     }
-    // The watch was taken while the old Oolha still ran, before it got the
+    // The watch was taken while the old Enbate7 still ran, before it got the
     // quit, so it can only be about that process. The local API was the wrong
     // signal: on Windows its discovery file goes first, then the tray, and
     // the instance event last, at process exit; on Linux the service lock is
     // released before that file. A successor launched into any of it exited
-    // at once because another Oolha still held what it needed.
+    // at once because another Enbate7 still held what it needed.
     let gone = match old {
         Some(process) => process.wait(Duration::from_secs(30)),
         None => {
@@ -105,7 +106,7 @@ pub(super) fn reopen_after_restart(old: Option<crate::local_api::ExitWatch>) -> 
     if !gone {
         return ControlReply::error(
             "failed",
-            "Oolha is still finishing its work; run `oolha start` once it quits",
+            "Enbate7 is still finishing its work; run `enbate7 start` once it quits",
         );
     }
     start_reply()
@@ -143,17 +144,17 @@ fn start_reply() -> ControlReply {
     let mut child = match spawned {
         Ok(child) => child,
         Err(error) => {
-            return ControlReply::error("failed", format!("couldn't start Oolha: {error}"));
+            return ControlReply::error("failed", format!("couldn't start Enbate7: {error}"));
         }
     };
     let started = Instant::now();
     let mut exited = None;
     let mut give_up_at = started + Duration::from_secs(20);
-    // A `oolha app` that exits is not proof that Oolha failed: on Linux it
+    // A `enbate7 app` that exits is not proof that Enbate7 failed: on Linux it
     // forwards to the systemd unit and exits once the forward is accepted. So
-    // keep watching for an Oolha to answer after the exit; only a launch that
+    // keep watching for an Enbate7 to answer after the exit; only a launch that
     // can't become one gives up, and it gets a short grace first so the
-    // successor of an Oolha still finishing its drain is seen if it does arrive.
+    // successor of an Enbate7 still finishing its drain is seen if it does arrive.
     loop {
         if let Some(reply) = observed_start(crate::local_api::discover(), true) {
             return reply;
@@ -174,20 +175,20 @@ fn start_reply() -> ControlReply {
         std::thread::sleep(Duration::from_millis(200));
     }
     match exited {
-        // The Oolha such a launch starts may only be starting; answer as the
+        // The Enbate7 such a launch starts may only be starting; answer as the
         // ordinary wait does rather than calling the handoff a failure.
         Some(status) if forwards_to_hex(status) => ControlReply::done(STILL_STARTING),
-        // A successful launch that yielded found another Oolha holding the
-        // instance; a failed one never became Oolha at all.
+        // A successful launch that yielded found another Enbate7 holding the
+        // instance; a failed one never became Enbate7 at all.
         Some(status) if status.success() => ControlReply::error(
             "failed",
-            "Oolha started and exited right away; another Oolha is probably still shutting \
-             down, so run `oolha start` again",
+            "Enbate7 started and exited right away; another Enbate7 is probably still shutting \
+             down, so run `enbate7 start` again",
         ),
         Some(status) => ControlReply::error(
             "failed",
             format!(
-                "Oolha exited right away ({status}); see process.log, then run `oolha start` again"
+                "Enbate7 exited right away ({status}); see process.log, then run `enbate7 start` again"
             ),
         ),
         None => ControlReply::done(STILL_STARTING),
@@ -198,9 +199,9 @@ fn start_reply() -> ControlReply {
 /// the standard ones it was given. This `hex`'s standard handles are
 /// inheritable when a shell started `hex.exe` with a pipe, or are the
 /// inheritable copies `hex.com` gives it (`hex.com` keeps its own originals
-/// from crossing over). Left so, the resident Oolha would hold the caller's
+/// from crossing over). Left so, the resident Enbate7 would hold the caller's
 /// pipe open for as long as it runs, and a shell, `| head`, or `timeout`
-/// reading it would wait for Oolha to quit. Oolha gets NUL for all three, so
+/// reading it would wait for Enbate7 to quit. Enbate7 gets NUL for all three, so
 /// none of them is needed past this process.
 #[cfg(target_os = "windows")]
 fn keep_standard_handles_from_hex() {
@@ -222,9 +223,9 @@ fn keep_standard_handles_from_hex() {
     }
 }
 
-/// Spawns Oolha outside the caller's job, so a terminal or `timeout` that ends
-/// its job when it closes doesn't take the resident Oolha with it. A job that
-/// forbids breaking away refuses the spawn; Oolha then starts inside it.
+/// Spawns Enbate7 outside the caller's job, so a terminal or `timeout` that ends
+/// its job when it closes doesn't take the resident Enbate7 with it. A job that
+/// forbids breaking away refuses the spawn; Enbate7 then starts inside it.
 #[cfg(target_os = "windows")]
 fn spawn_outside_job(command: &mut std::process::Command) -> std::io::Result<std::process::Child> {
     use std::os::windows::process::CommandExt;
@@ -244,15 +245,15 @@ fn spawn_outside_job(command: &mut std::process::Command) -> std::io::Result<std
     }
 }
 
-/// Whether a `oolha app` that exited successfully can still become the Oolha the
+/// Whether a `enbate7 app` that exited successfully can still become the Enbate7 the
 /// caller waited for: on Linux it forwards to the systemd unit.
 #[cfg(not(target_os = "macos"))]
 fn forwards_to_hex(status: std::process::ExitStatus) -> bool {
     status.success() && cfg!(target_os = "linux")
 }
 
-/// `open` arguments for `oolha start`: the caller's `HEX_*` environment, then
-/// the Oolha.app this `hex` belongs to, or the installed app by bundle id.
+/// `open` arguments for `enbate7 start`: the caller's `HEX_*` environment, then
+/// the Enbate7.app this `hex` belongs to, or the installed app by bundle id.
 #[cfg(target_os = "macos")]
 fn open_arguments(
     bundle: Option<&std::path::Path>,
@@ -275,7 +276,7 @@ fn open_arguments(
     arguments
 }
 
-/// The Oolha.app this `hex` belongs to, when it runs from (or links into) one.
+/// The Enbate7.app this `hex` belongs to, when it runs from (or links into) one.
 #[cfg(target_os = "macos")]
 fn installed_bundle() -> Option<std::path::PathBuf> {
     let executable = std::fs::canonicalize(std::env::current_exe().ok()?).ok()?;
@@ -312,10 +313,10 @@ mod tests {
             "--env",
             "HEX_RETAIN_DICTATION_AUDIO=1",
         ];
-        let bundle = std::path::Path::new("/Applications/Oolha.app");
+        let bundle = std::path::Path::new("/Applications/Enbate7.app");
         assert_eq!(
             strings(open_arguments(Some(bundle), false, vars())),
-            [&env[..], &["/Applications/Oolha.app"]].concat()
+            [&env[..], &["/Applications/Enbate7.app"]].concat()
         );
         assert_eq!(
             strings(open_arguments(None, false, vars())),
@@ -337,8 +338,8 @@ mod discovery_tests {
     fn start_only_launches_for_absent_discovery() {
         assert!(observed_start(Ok(Discovered::Absent), false).is_none());
         for reason in [
-            "the running Oolha speaks another local API version; update Oolha or quit it",
-            "the running Oolha's local API token is malformed; restart Oolha",
+            "the running Enbate7 speaks another local API version; update Enbate7 or quit it",
+            "the running Enbate7's local API token is malformed; restart Enbate7",
             "couldn't read discovery file",
         ] {
             for launched in [false, true] {

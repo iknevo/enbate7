@@ -1,6 +1,6 @@
-# Install Oolha On Linux
+# Install Enbate7 On Linux
 
-Oolha targets x86_64 and ARM64 (aarch64) Linux: i3/X11 and compatible wlroots-based Wayland
+Enbate7 targets x86_64 and ARM64 (aarch64) Linux: i3/X11 and compatible wlroots-based Wayland
 compositors such as Hyprland or Sway. Audio uses ALSA, including PipeWire systems
 with ALSA compatibility. Inference uses Vulkan when available and can fall back
 to the CPU. A GPU that hangs or fails while transcribing is remembered for
@@ -8,11 +8,11 @@ its current driver, and Auto transcribes on the CPU on it until the driver
 changes. An integrated GPU slow enough to miss streaming deadlines is timed
 against the CPU once, and Auto keeps whichever is faster. General ›
 **Speech engine** picks Auto, GPU, or CPU
-(`oolha settings set transcription_device cpu`). The window still needs a Vulkan driver, even with CPU
+(`enbate7 settings set transcription_device cpu`). The window still needs a Vulkan driver, even with CPU
 inference; `vulkan-icd-loader` alone is not a driver. Install a driver for your GPU
 or a software Vulkan driver. See the Wayland requirements below.
 
-x86_64 machines need a 2013 or newer processor with AVX2 (Intel Haswell / AMD Excavator or later); on an older processor Oolha shows a message and quits instead of starting.
+x86_64 machines need a 2013 or newer processor with AVX2 (Intel Haswell / AMD Excavator or later); on an older processor Enbate7 shows a message and quits instead of starting.
 
 An x86_64 PC below that floor (for example Ivy Bridge: AVX and F16C, but no
 AVX2) can still build from source. Set `HEX_X86_BASELINE=ivybridge` and
@@ -39,12 +39,12 @@ your desktop's own keybindings running `hex` commands (see
 With **Labs › Compositor shortcuts** on (`labs.compositor_shortcuts`, off by
 default), a Wayland compositor that advertises `xx_hotkey_manager_v1`
 (wayland-protocols' experimental `xx-hotkey-v1`; Hyprland 0.57 and newer)
-binds the shortcuts instead of the portal: Oolha asks for exactly the keys
+binds the shortcuts instead of the portal: Enbate7 asks for exactly the keys
 Settings records, each as an unshifted keysym plus the modifiers, and the
 compositor answers `bound` or `denied` and then sends presses and releases.
 Settings shows a bound key as granted and a denied or revoked one as not
 granted; the compositor's reason goes to the log. The bindings live only as
-long as the listener's own Wayland connection, so stopping Oolha releases every
+long as the listener's own Wayland connection, so stopping Enbate7 releases every
 key and nothing is written to the compositor's config. Escape and mouse
 buttons stay unbound, as on the portal. Without the protocol, or with the lab
 off, the portal path above runs unchanged. Settings › Labs lists the card only
@@ -57,7 +57,7 @@ focused text field and the final text is committed through
 `zwp_input_method_v2`, so it lands without the clipboard and Ctrl-V.
 `zwp_input_method_manager_v2` is a wlroots-family protocol (Sway, Hyprland,
 and other wlroots compositors); KWin and Mutter do not offer it, so KDE and
-GNOME use the paste above. Oolha takes the input method when the capture
+GNOME use the paste above. Enbate7 takes the input method when the capture
 becomes intentional (the hold threshold, or at once in Toggle) and gives the
 seat back at Finish or Cancel, including post-release processing; short taps
 and chords create none. It falls back to the paste above when the compositor
@@ -65,11 +65,11 @@ does not offer the protocol, another input method (fcitx, ibus) holds the
 seat, the focused field has no active text input, the final text is
 multi-line, or the compositor does not answer in time. A CPU engine or a
 model that cannot stream shows no provisional words while speaking, but the
-final text still goes in through the input method. Oolha checks the
+final text still goes in through the input method. Enbate7 checks the
 compositor's registry when the window loads: on a Wayland desktop without the
 protocol (GNOME) Settings › Labs keeps its card, disabled while off, with a
-note that this desktop offers no input method Live typing needs, and `oolha labs`
-prints the same note in its list and after `oolha labs on live-typing`. The
+note that this desktop offers no input method Live typing needs, and `enbate7 labs`
+prints the same note in its list and after `enbate7 labs on live-typing`. The
 toggle is not refused, and dictations paste normally. It has **not** been
 verified on a real compositor yet; only its unit tests and the build ran.
 
@@ -83,44 +83,44 @@ replace it. Spoken formatting, spoken symbols, and filler words are
 dictation-only and do not run on typed text. It takes the clipboard for the
 job, including any paste still waiting to restore, and puts the saved
 clipboard back 500 ms after the paste unless something newer replaced it. If
-Oolha could not snapshot the clipboard, the result stays on it. Without
+Enbate7 could not snapshot the clipboard, the result stays on it. Without
 data-control on GNOME, text is read through `wl-paste`, the clipboard is
-cleared through `wl-copy --clear`, and a result Oolha could not snapshot stays
+cleared through `wl-copy --clear`, and a result Enbate7 could not snapshot stays
 on the clipboard. Because it sends Ctrl+A and Ctrl+C, it is not meant for
 terminals. With **Terminal paste** on, it refuses before sending any
 key: its Ctrl+V would become Ctrl+Shift+V. Select-all replaces the whole
 field, so mixed formatting is not preserved, and on GNOME `wl-paste` may
 briefly take focus. With the lab off, Output and the listener are unchanged
-and the shortcut is not registered; `oolha typed-text` runs the same job from a
+and the shortcut is not registered; `enbate7 typed-text` runs the same job from a
 desktop keybinding, and refuses clearly when the lab is off, Terminal paste
-shortcut is on, or Oolha isn't listening.
+shortcut is on, or Enbate7 isn't listening.
 
 
 
-## One Oolha Process
+## One Enbate7 Process
 
-Oolha on Linux is **one process per user** (and per data directory), not a
+Enbate7 on Linux is **one process per user** (and per data directory), not a
 system-wide/root daemon. It owns the microphone, shortcuts, model downloads and
 workers, sounds, paste, History, the recording pill, and the window. The window
 is optional: closing it stops neither dictation nor a model download, and
-launching Oolha again opens it. When the desktop has a tray (a
-StatusNotifierItem host, such as Waybar, KDE, or Omarchy's bar), Oolha shows a
-tray icon: click it to open the window, or use its menu: **Show Oolha**,
+launching Enbate7 again opens it. When the desktop has a tray (a
+StatusNotifierItem host, such as Waybar, KDE, or Omarchy's bar), Enbate7 shows a
+tray icon: click it to open the window, or use its menu: **Show Enbate7**,
 **Paste last dictation**, the downloaded speech models, **Check for
-updates** or, once one is ready, **Restart to update**, **Enable / Disable Oolha**, and **Quit Oolha**;
-while Oolha records or transcribes, the menu and tooltip say so. Hosts that draw
+updates** or, once one is ready, **Restart to update**, **Enable / Disable Enbate7**, and **Quit Enbate7**;
+while Enbate7 records or transcribes, the menu and tooltip say so. Hosts that draw
 theme icons, such as Plasma 6, GNOME's AppIndicator extension, and Waybar, draw
 a symbolic mark in the panel's own text color, so it stays visible on a light
 or dark panel. Plasma 6 recolors it only with icon themes that follow the color
 scheme (Breeze and Papirus do); other themes show the mark's default color.
 Plasma 5 also prefers the icon name but has no panel palette, so its color
-there is untested. Hosts that don't use theme names get Oolha's pixmap: white,
+there is untested. Hosts that don't use theme names get Enbate7's pixmap: white,
 and black when the desktop's color scheme prefers light (Waybar also falls
-back to it when it can't find the name). Oolha reads that setting when it
+back to it when it can't find the name). Enbate7 reads that setting when it
 creates the tray, so a later switch applies at the next launch, and asks a
 running Plasma session to reload icons after writing the mark.
-Without a tray, quit with **Quit Oolha** at the bottom of the window's
-sidebar, the launcher's **Quit Oolha** action, or `oolha quit`.
+Without a tray, quit with **Quit Enbate7** at the bottom of the window's
+sidebar, the launcher's **Quit Enbate7** action, or `enbate7 quit`.
 
 The window opens at 980×760 logical pixels and floats on tiling window
 managers with no window rule: it maps with its minimum size equal to its
@@ -131,42 +131,42 @@ When the smallest connected screen can't fit 980×760 with room for a panel
 fits that screen instead, never under 860×560.
 macOS and Windows open the same resizable window.
 
-Settings live in `settings.json` in Oolha's data directory, the same file macOS
+Settings live in `settings.json` in Enbate7's data directory, the same file macOS
 and Windows use.
 
 ```sh
-hex                             # open the window, starting Oolha if needed
-oolha start                       # start Oolha in the background; no window
-oolha status [--json]             # query the running Oolha, not an old log entry
-oolha quit [--force]              # finish accepted work, release the microphone, exit
-oolha restart [--force]           # restart the systemd unit in this desktop's environment
+hex                             # open the window, starting Enbate7 if needed
+enbate7 start                       # start Enbate7 in the background; no window
+enbate7 status [--json]             # query the running Enbate7, not an old log entry
+enbate7 quit [--force]              # finish accepted work, release the microphone, exit
+enbate7 restart [--force]           # restart the systemd unit in this desktop's environment
                                 # (over SSH: the one it last ran in)
-oolha settings set sound_effects off   # every control command (docs/cli.md)
+enbate7 settings set sound_effects off   # every control command (docs/cli.md)
 journalctl --user -u oolha.service # diagnostics of the supervised process
 ```
 
-When Labs › Remote dictation is on, `oolha status` adds `Local model`,
+When Labs › Remote dictation is on, `enbate7 status` adds `Local model`,
 `Remote model`, and `Use remote` lines alongside the existing listener and
-meeting fields ([docs/cli.md](cli.md)). `oolha app` is the same as `hex`,
-`oolha start` runs `oolha app --hidden` in the
-background and waits until Oolha answers, and `oolha stop` is the same as
-`oolha quit`; older desktop and autostart entries keep working after an update
-replaces only the executable. `oolha quit` and `oolha restart` refuse while a
+meeting fields ([docs/cli.md](cli.md)). `enbate7 app` is the same as `hex`,
+`enbate7 start` runs `enbate7 app --hidden` in the
+background and waits until Enbate7 answers, and `enbate7 stop` is the same as
+`enbate7 quit`; older desktop and autostart entries keep working after an update
+replaces only the executable. `enbate7 quit` and `enbate7 restart` refuse while a
 dictation records or transcribes unless `--force`. Linux runs the same
 control commands as macOS ([docs/cli.md](cli.md)): `settings`, `model`,
 `window`, `vocabulary`, `history clear`, `check-for-updates`, `onboarding
 reset`, `annotate status`, `launch-at-login` (the XDG autostart entry),
 `logs`, `commands init|check`, `history`, `meetings`, and `mcp`.
 
-A launch first asks the running Oolha over its socket. If one answers, it
+A launch first asks the running Enbate7 over its socket. If one answers, it
 forwards `Activate` with the launcher's `XDG_ACTIVATION_TOKEN` or
 `DESKTOP_STARTUP_ID` and exits 0; the running process opens or focuses its
 window. If none runs and the installer's (or Home Manager's) `oolha.service` user
 unit is loaded, the launch writes an owner-only `session.env` and starts the
 unit, which reports readiness to systemd (`Type=notify`) once its socket
 answers, then forwards `Activate`. Otherwise (a custom data directory,
-`cargo run`, a desktop without systemd) the launching process becomes Oolha
-itself. Two racing launches produce one Oolha; the loser forwards and exits 0.
+`cargo run`, a desktop without systemd) the launching process becomes Enbate7
+itself. Two racing launches produce one Enbate7; the loser forwards and exits 0.
 
 `session.env` holds the display and session variables, the cursor theme and
 input method (`XCURSOR_THEME`, `XCURSOR_SIZE`, `XMODIFIERS`, `GTK_IM_MODULE`,
@@ -180,16 +180,16 @@ current value, or dropped so Xlib uses `~/.Xauthority`. A unit started with no
 display at all (the desktop never imported its environment into systemd) adopts
 the user manager's `WAYLAND_DISPLAY`, else the newest Wayland socket of yours in
 `XDG_RUNTIME_DIR` that answers. One started with only Xwayland's `DISPLAY` does
-the same when `XDG_SESSION_TYPE` is `wayland` (from Oolha's environment, else the
+the same when `XDG_SESSION_TYPE` is `wayland` (from Enbate7's environment, else the
 user manager's): it takes the manager's live `WAYLAND_DISPLAY`, else the newest
 answering socket. Any other explicit session type (`x11`, `tty` from startx,
 `mir`, …) keeps its X display even when the user manager still names a nested
 compositor or another login's display, so paste keeps reaching X11 apps; only
-an absent type adopts a live manager display. Launchers (`hex`, `oolha start`,
-`oolha restart`) make the same decision before they write `session.env`, so the
+an absent type adopts a live manager display. Launchers (`hex`, `enbate7 start`,
+`enbate7 restart`) make the same decision before they write `session.env`, so the
 service and the launcher agree on the session; a launcher never adopts without
 a display, and when it would start the unit with nothing to write it still
-refuses with "Start Oolha from your graphical login session". Without the
+refuses with "Start Enbate7 from your graphical login session". Without the
 adoption, a Wayland desktop's paste goes through XWayland, which native Wayland
 windows never see, and restoring the clipboard clears the compositor's.
 Hyprland imports nothing by default; add this to its config so the service, its
@@ -199,42 +199,42 @@ paste helpers, and the HUD get your session:
 exec-once = dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
 ```
 
-When the HUD can't show, Oolha's log says why: no display, no layer-shell (and
+When the HUD can't show, Enbate7's log says why: no display, no layer-shell (and
 no XWayland), or the overlay failing to open, with its error. No
 permissions are granted. The unit is `PartOf=graphical-session.target`;
 desktops managing a custom session target must bind its lifetime to their
-login/logout lifecycle. Systemd restarts a crashed Oolha (`Restart=on-failure`)
-without a window; after **Update**, the restarted Oolha reopens the window.
-There is one Oolha per user: a launch from another desktop session restarts the
+login/logout lifecycle. Systemd restarts a crashed Enbate7 (`Restart=on-failure`)
+without a window; after **Update**, the restarted Enbate7 reopens the window.
+There is one Enbate7 per user: a launch from another desktop session restarts the
 supervised unit in the new session, and refuses to take over an unsupervised
-one (quit it first). An unsupervised Oolha (no unit, as in a Flatpak) quits like
-`oolha quit` when its running display connection breaks (logout, compositor
+one (quit it first). An unsupervised Enbate7 (no unit, as in a Flatpak) quits like
+`enbate7 quit` when its running display connection breaks (logout, compositor
 exit), so the next session's launch starts it fresh; a display, GPU, or window
 that fails to open still leaves dictation running without the window.
 
-The socket is owner-only in Oolha's data directory, with same-user peer
+The socket is owner-only in Enbate7's data directory, with same-user peer
 credentials, versioned bounded frames, bounded queues, and I/O deadlines. It is
 not a network API or the macOS embedded transcription SDK service. It carries
 `Activate`, `Status`, and Annotate's recording commands. The `hex` control
-commands reach Oolha through its local API's `POST /control`; dictation
+commands reach Enbate7 through its local API's `POST /control`; dictation
 commands go straight from there to the listener, never through the window.
 The local API's `/dictations` (the TypeScript SDK's `hex.dictation`) also
-records on the listener while Oolha is listening, as on macOS: one capture at a
+records on the listener while Enbate7 is listening, as on macOS: one capture at a
 time, so a client's dictation and the shortcut never end each other.
 
 For development, run `cargo run --release`. `hex dictate` remains an explicit
 foreground diagnostic listener without the window or HUD and cannot coexist
-with Oolha's listener. Like `hex service`, it adopts the session's Wayland
+with Enbate7's listener. Like `hex service`, it adopts the session's Wayland
 display when its shell has none, or only Xwayland's `DISPLAY` on a Wayland
 login (#756, #1506). `hex` commands reach only the
 service listener, so a foreground `hex dictate` receives none and says so at
 startup when no shortcut is bound. With
 `HEX_APPLICATION_SUPPORT_DIR` set, launches never start, stop, or restart the
-installed user unit; they forward to the Oolha using that data directory or
+installed user unit; they forward to the Enbate7 using that data directory or
 become it. `HEX_SYSTEMD_UNIT` names another unit for isolated tests.
-`oolha logs -n 40` is the diagnostic-log view (`oolha status --lines` is gone).
+`enbate7 logs -n 40` is the diagnostic-log view (`enbate7 status --lines` is gone).
 
-The window runs on Rune's app lifetime (`rune::App`): Oolha starts it without a
+The window runs on Rune's app lifetime (`rune::App`): Enbate7 starts it without a
 window, each `Activate` opens or focuses it with the forwarded token (on
 Wayland through `xdg_activation_v1`; without a token most compositors only
 mark it urgent), and closing it keeps the window's state for the next open.
@@ -251,16 +251,16 @@ sudo pacman -S --needed base-devel git rustup python alsa-lib curl jq openssl xx
 rustup default stable
 ```
 
-Build Oolha as your desktop user, then open it:
+Build Enbate7 as your desktop user, then open it:
 
 ```sh
 git clone https://github.com/iknevo/oolha.git
-cd oolha
+cd enbate7
 cargo build --locked --release
 ./target/release/hex
 ```
 
-`scripts/build-linux-release.sh` builds the portable program the **Build Oolha**
+`scripts/build-linux-release.sh` builds the portable program the **Build Enbate7**
 action offers, inside a Debian 12 container.
 
 ## Dictate
@@ -278,10 +278,10 @@ running state after the edit.
 
 Modes apply corrections, OpenCode rewriting, and transformations per
 application or website; the application picker lists `.desktop` entries. On
-X11, Oolha reads the focused application from the active window's process name
+X11, Enbate7 reads the focused application from the active window's process name
 (`code`, `chrome`). On Wayland, compositors with the foreign-toplevel protocol
 (wlroots compositors such as Sway, niri, Hyprland) report the activated
-window's app ID, which Oolha names by its `.desktop` entry
+window's app ID, which Enbate7 names by its `.desktop` entry
 (`google-chrome-stable`, `firefox`). GNOME and KDE don't report it, so the
 Global mode applies there.
 
@@ -310,15 +310,15 @@ the same way.
 on the shortcut press without pre-roll. **While dictating** can mute the default
 output through `wpctl` (PipeWire) or `pactl` (PulseAudio), or pause playing
 MPRIS media players over D-Bus, once the hold passes 300 ms, so shortcut chords
-and short taps never do; Oolha restores only what it changed.
+and short taps never do; Enbate7 restores only what it changed.
 General's **Microphone** list and `hex devices` name the sound server's
 microphones when `pactl` can list them (PipeWire's PulseAudio server or
 PulseAudio), since the sound server holds the cards and ALSA's own devices for
-them would not open. Oolha opens ALSA's default device and moves its own stream
+them would not open. Enbate7 opens ALSA's default device and moves its own stream
 to the microphone you picked. Without `pactl`, the list names ALSA's devices.
 A microphone saved earlier under an ALSA name stays chosen and opens as before.
-While a picked microphone won't open (or Oolha's stream can't be moved to it),
-System default records and Oolha keeps trying the picked one every few seconds,
+While a picked microphone won't open (or Enbate7's stream can't be moved to it),
+System default records and Enbate7 keeps trying the picked one every few seconds,
 warning once rather than on every try.
 The same holds when no microphone is there at all: System default is retried
 every few seconds, and the formats it refuses are warned about once, then
@@ -327,12 +327,12 @@ This needs ALSA's default device to go through the sound server
 (`pipewire-alsa`, or PulseAudio's ALSA plugin). Without it, ALSA's default is a
 sound card (the first one, unless ALSA's configuration names another), so
 neither a picked microphone nor System default records from the microphone
-named. Oolha notices when the sound server lists none of its streams after an
+named. Enbate7 notices when the sound server lists none of its streams after an
 open; General lists the inputs again, and the **Microphone** row says so and
-suggests installing `pipewire-alsa`, then restarting Oolha (#3970). When that
+suggests installing `pipewire-alsa`, then restarting Enbate7 (#3970). When that
 card has no microphone at all (an HDMI-only first card), ALSA's default fails
-to open before any stream exists; if the sound server lists microphones, Oolha
-shows the same note and the open error (in `oolha status` and the log) says to
+to open before any stream exists; if the sound server lists microphones, Enbate7
+shows the same note and the open error (in `enbate7 status` and the log) says to
 install `pipewire-alsa` (#4599).
 A dictation whose microphone stops mid-recording keeps the audio heard before
 the loss, as on macOS and Windows: it is transcribed, kept in History and for
@@ -353,10 +353,10 @@ A Bluetooth headset can't play high-quality audio (A2DP) and use its
 microphone at once. While any application records from the headset's
 microphone, PipeWire (WirePlumber) or the headset switches it to the
 hands-free profile (HFP/HSP): mono, call-quality sound in both directions.
-This is how Bluetooth audio works, not something Oolha chooses, and how quickly
+This is how Bluetooth audio works, not something Enbate7 chooses, and how quickly
 the headset switches back depends on the headset and WirePlumber's settings.
 
-If Oolha records from the headset's microphone, **Turn off the mic when not
+If Enbate7 records from the headset's microphone, **Turn off the mic when not
 dictating** trades off differently on and off:
 
 - **On** opens the microphone only when you press the shortcut,
@@ -364,7 +364,7 @@ dictating** trades off differently on and off:
   drops out or pauses during the switch, and the microphone takes longer to
   open, so the first words can be lost.
 - **Off** (the default) keeps the microphone open, so the headset stays in hands-free
-  mode, with call-quality playback, for as long as Oolha listens.
+  mode, with call-quality playback, for as long as Enbate7 listens.
 
 The recommended setup is a separate microphone for input (the laptop's
 built-in microphone or a USB microphone) and the Bluetooth earbuds for output
@@ -380,19 +380,19 @@ default) helps only part of the way:
   or `--device`, is always used as named.
 - It needs another hardware input that isn't reported unplugged, and
   `pactl` (PipeWire's PulseAudio server or PulseAudio) to move the stream.
-  With no other input, Oolha records from the headset.
-- On Linux, Oolha can only open ALSA's default device, which is the Bluetooth
+  With no other input, Enbate7 records from the headset.
+- On Linux, Enbate7 can only open ALSA's default device, which is the Bluetooth
   source, and then moves its own stream to the other microphone. The stream
   is briefly on the headset first, so the headset may still switch to
-  hands-free mode, and Oolha doesn't switch its profile back. Forcing the
+  hands-free mode, and Enbate7 doesn't switch its profile back. Forcing the
   headset's profile is up to your sound settings.
-- It changes only Oolha's own recording, never other applications or the
+- It changes only Enbate7's own recording, never other applications or the
   system default.
 
 To avoid the switch entirely, use the recommended setup above.
 
 With **Labs › AirPods direct microphone** on (`labs.airpods_direct_capture`,
-off by default), Oolha captures wideband 16 kHz speech directly from paired Apple
+off by default), Enbate7 captures wideband 16 kHz speech directly from paired Apple
 AirPods over Bluetooth L2CAP/DoAP without opening the hands-free `bluez_input.*`
 source, so stereo A2DP playback stays untouched while dictating. Between
 dictations the L2CAP channels stay armed with microphone streaming off, keeping
@@ -401,70 +401,70 @@ words from AirPods' hardware ring buffer on shortcut press. **System default**
 uses connected AirPods unless an external USB or FireWire microphone is the
 system default, and General › **Microphone** also lists `<Name> (AirPods Direct)`
 for explicit selection. If the AirPods refuse, cancel, or time out a microphone
-start on every retry, Oolha fails that start and routes dictation to the regular
+start on every retry, Enbate7 fails that start and routes dictation to the regular
 PipeWire input for the next two minutes (or until the AirPods reconnect), so
 dictation keeps working over the hands-free profile instead of failing every
 take. Turning the lab off closes every socket and background worker immediately.
 
 ## Shortcuts
 
-Oolha gets its shortcuts one of three ways, and all of them drive the same
+Enbate7 gets its shortcuts one of three ways, and all of them drive the same
 dictation rules:
 
-- **X11:** Oolha grabs the shortcuts Settings records.
+- **X11:** Enbate7 grabs the shortcuts Settings records.
 - **Wayland with the GlobalShortcuts portal** (for example niri with
-  `xdg-desktop-portal-gnome`, GNOME, or KDE): Oolha asks the desktop for the
+  `xdg-desktop-portal-gnome`, GNOME, or KDE): Enbate7 asks the desktop for the
   shortcuts Settings records. The desktop decides: it may grant them, assign
   another key, or refuse one that it or another binding already uses. Settings
   lists what the desktop granted under **Desktop shortcuts**, with an error for
   any it refused. A desktop may keep an older binding when you record a new
   shortcut (KDE does); where its portal supports it, **Desktop shortcuts >
-  Open** shows the desktop's own dialog for Oolha's shortcuts, and Settings
+  Open** shows the desktop's own dialog for Enbate7's shortcuts, and Settings
   follows what you choose there. KDE asks once in a "Global Shortcuts
-  Requested" dialog; Oolha waits for your answer, and if you cancel it KDE asks
-  again the next time Oolha binds. `xdg-desktop-portal-gnome` 48.0 (Debian 13)
+  Requested" dialog; Enbate7 waits for your answer, and if you cancel it KDE asks
+  again the next time Enbate7 binds. `xdg-desktop-portal-gnome` 48.0 (Debian 13)
   reports a granted bind as failed (response code 2) while still listing the
-  shortcuts; Oolha keeps any shortcuts such a reply lists (#4675). Oolha's shortcuts are listed under **Oolha** in
-  System Settings › Keyboard › Shortcuts. The portal identifies Oolha by its app id
+  shortcuts; Enbate7 keeps any shortcuts such a reply lists (#4675). Enbate7's shortcuts are listed under **Enbate7** in
+  System Settings › Keyboard › Shortcuts. The portal identifies Enbate7 by its app id
   `io.github.iknevo.oolha`, its installed `io.github.iknevo.oolha.desktop` entry, and by inspecting
-  the Oolha process. A downloaded executable has no entry, so Oolha writes a minimal
+  the Enbate7 process. A downloaded executable has no entry, so Enbate7 writes a minimal
   `~/.local/share/applications/io.github.iknevo.oolha.desktop` that runs it (a managed
   install replaces it); if the portal still can't find it, restart the portal with
   `systemctl --user restart xdg-desktop-portal`. Run `hex service` directly:
   a setgid wrapper such as `newgrp`, once used to grant input-device access,
-  makes the portal refuse Oolha. The desktop delivers the shortcut's key to Oolha,
+  makes the portal refuse Enbate7. The desktop delivers the shortcut's key to Enbate7,
   not to the focused application, but the modifiers you hold with it (Ctrl,
   Alt, Shift, Super) still reach that application. On GNOME and KDE Plasma, new setups dictate with Ctrl+Alt+Space,
   because GNOME keeps Alt+Space for the window menu and Plasma for KRunner; Settings warns when a shortcut uses a key GNOME
   keeps for itself. Apps with a menu bar that Alt opens (Electron apps such as
   VS Code or OpenCode desktop) see Alt pressed and released alone, move focus
   to their menu, and the paste lands there instead of the text field, while
-  Oolha still logs it as pasted (#3686, the same leak as Hyprland's below). If
+  Enbate7 still logs it as pasted (#3686, the same leak as Hyprland's below). If
   that happens, record a dictation shortcut without Alt, such as
   Ctrl+Shift+Space, and likewise for Paste last dictation (Ctrl+Alt+V by
   default). Keys you change in GNOME Settings › Keyboard work at once,
-  and Oolha's Settings and `oolha status --json` show them. Annotate's shortcut (F9
-  by default) sits under the dictation shortcut in General. **Disable** (General or the tray) keeps Oolha disabled
+  and Enbate7's Settings and `enbate7 status --json` show them. Annotate's shortcut (F9
+  by default) sits under the dictation shortcut in General. **Disable** (General or the tray) keeps Enbate7 disabled
   across restarts until you enable it again. On GNOME, Disable also removes
-  Oolha's entries from Settings › Keyboard › Global Shortcuts; Enable then asks
-  you to approve them again. Oolha also removes the duplicate list that versions
+  Enbate7's entries from Settings › Keyboard › Global Shortcuts; Enable then asks
+  you to approve them again. Enbate7 also removes the duplicate list that versions
   before `io.github.iknevo.oolha` left under the id `hex`.
-- **Hyprland 0.57 and newer:** Oolha asks Hyprland for exactly the shortcuts
+- **Hyprland 0.57 and newer:** Enbate7 asks Hyprland for exactly the shortcuts
   Settings records, and a change applies at once, with no config edit. Settings
   says so when Hyprland refuses a key because another bind holds it. Omarchy's
   own dictation holds Alt+Space and Right Alt while one is chosen in Setup ›
-  Defaults › Dictation, and starts that app, not Oolha. Binds to
+  Defaults › Dictation, and starts that app, not Enbate7. Binds to
   `io.github.iknevo.oolha:…` names (below) are not used on these versions.
 - **Hyprland before 0.57** has the portal but takes every shortcut without a key, so
   nothing happens until you bind one in your config, and the key Settings
-  records is not used. Oolha can't tell whether your config binds it. Prefer
+  records is not used. Enbate7 can't tell whether your config binds it. Prefer
   keys without modifiers, because Hyprland adds every modifier you still hold
-  to Oolha's paste (see [Native Wayland Requirements](#native-wayland-requirements)).
+  to Enbate7's paste (see [Native Wayland Requirements](#native-wayland-requirements)).
   Avoid Alt in the bind too: Hyprland takes the key (Space) but lets Alt
   through to the focused window, so Electron apps with a hidden menu bar
   (Slack, Discord, VS Code) see Alt pressed and released alone, move focus to
   their menu, and the paste lands there instead of the message box
-  (#1023). Oolha still logs the
+  (#1023). Enbate7 still logs the
   paste as sent. Ctrl+Space or a key without modifiers works.
   Hyprland names each shortcut `io.github.iknevo.oolha:<shortcut>`: `io.github.iknevo.oolha:dictation`,
   `io.github.iknevo.oolha:paste-last`, `io.github.iknevo.oolha:capture` (Annotate),
@@ -472,7 +472,7 @@ dictation rules:
   `io.github.iknevo.oolha:terminal-paste` (Labs › Terminal paste shortcut, while on).
   The names stay the
   same when you record another key in Settings (#1376), so a bind keeps
-  working; `hyprctl globalshortcuts` lists them while Oolha runs. For example:
+  working; `hyprctl globalshortcuts` lists them while Enbate7 runs. For example:
 
 ```lua
 hl.bind("End", hl.dsp.global("io.github.iknevo.oolha:dictation"))
@@ -480,62 +480,62 @@ hl.bind("F10", hl.dsp.global("io.github.iknevo.oolha:paste-last"))
 ```
 
   Traditional Hyprland configs write
-  `bind = , End, global, io.github.iknevo.oolha:dictation`. Oolha 3.3 and earlier put the
-  recorded key in the name (`io.github.iknevo.oolha:dictation-ALT-space`); Oolha still
+  `bind = , End, global, io.github.iknevo.oolha:dictation`. Enbate7 3.3 and earlier put the
+  recorded key in the name (`io.github.iknevo.oolha:dictation-ALT-space`); Enbate7 still
   answers those names, but only for the key recorded in Settings when the
   bind was written, so switch them to the bare names before you record
   another key. Binds to `hex:dictation` or `hex:paste-last` (names from
-  before Oolha's app id was `io.github.iknevo.oolha`) do nothing now, so replace them. Remove any `cancel-dictation`
-  bind: Oolha no longer has it. Hyprland 0.56's Lua binds send no release when the modifier comes
+  before Enbate7's app id was `io.github.iknevo.oolha`) do nothing now, so replace them. Remove any `cancel-dictation`
+  bind: Enbate7 no longer has it. Hyprland 0.56's Lua binds send no release when the modifier comes
   up before the key (Alt before Z); 0.57 fixes this. On 0.56, Toggle is
   unaffected: the next press still finishes. In Hold, recording continues
   until the next press and release, so lift the key first or use Toggle.
-  For hold-to-talk that doesn't depend on the portal's release, bind Oolha's
+  For hold-to-talk that doesn't depend on the portal's release, bind Enbate7's
   own commands instead (below), for example
-  `bind = , End, exec, oolha dictation start` with
-  `bindr = , End, exec, oolha dictation stop`, or one
-  `bind = , End, exec, oolha dictation toggle`. Pasting into a terminal needs
+  `bind = , End, exec, enbate7 dictation start` with
+  `bindr = , End, exec, enbate7 dictation stop`, or one
+  `bind = , End, exec, enbate7 dictation toggle`. Pasting into a terminal needs
   **Terminal paste** (Ctrl+Shift+V) unless the terminal accepts
   Ctrl+V.
 - **Wayland without the portal** (for example Sway): nothing registers global
   shortcuts. Settings lists these commands; bind them in your desktop's own
-  keyboard configuration. They reach only the listener `oolha start` or
+  keyboard configuration. They reach only the listener `enbate7 start` or
   `hex service` runs; a foreground `hex dictate` can't receive them:
 
 ```sh
-oolha dictation start     # bind to a key's press: start recording
-oolha dictation stop      # bind to the same key's release: stop and transcribe
-oolha dictation toggle    # one key: start, then stop and transcribe
-oolha paste-last          # paste the last dictation again
-oolha typed-text          # Labs › Transform typed text: replace the focused field's text
-oolha dictation toggle --raw  # dictate without processing: paste the words as heard
-oolha model switch        # Labs › Model switch shortcut: swap to the other model, and back
+enbate7 dictation start     # bind to a key's press: start recording
+enbate7 dictation stop      # bind to the same key's release: stop and transcribe
+enbate7 dictation toggle    # one key: start, then stop and transcribe
+enbate7 paste-last          # paste the last dictation again
+enbate7 typed-text          # Labs › Transform typed text: replace the focused field's text
+enbate7 dictation toggle --raw  # dictate without processing: paste the words as heard
+enbate7 model switch        # Labs › Model switch shortcut: swap to the other model, and back
 ```
 
 With Labs › Model switch shortcut on, General still shows **Other model**, the
-model and language `oolha model switch` swaps to; only its key is bound in the
+model and language `enbate7 model switch` swaps to; only its key is bound in the
 desktop.
 
 For example, hold-to-dictate on F9 in Sway, and a toggle in any desktop that
 runs commands on key presses only:
 
 ```sh
-bindsym F9 exec oolha dictation start
-bindsym --release F9 exec oolha dictation stop
-bindsym Ctrl+Alt+d exec oolha dictation toggle
+bindsym F9 exec enbate7 dictation start
+bindsym --release F9 exec enbate7 dictation stop
+bindsym Ctrl+Alt+d exec enbate7 dictation toggle
 ```
 
 GNOME 46 and older (Ubuntu 24.04) have no shortcuts portal. There, Settings ›
-Desktop shortcuts › **Add GNOME keyboard shortcuts** writes Oolha's own entries
+Desktop shortcuts › **Add GNOME keyboard shortcuts** writes Enbate7's own entries
 into GNOME Settings › Keyboard › Custom Shortcuts with your shortcuts:
-`oolha dictation toggle` (GNOME runs custom shortcuts on the key press only, so
-dictation toggles), `oolha paste-last`, `oolha typed-text` while Transform typed
-text is on and its shortcut is bound, and `oolha annotate toggle` while Annotate
-is on. Oolha removes them while it's disabled and puts them back when you enable
-it; **Remove** takes them out for good. Quitting, restarting, or updating Oolha
-leaves them in place (they do nothing while Oolha isn't running), and Oolha writes
-only entries that changed. Before uninstalling Oolha, choose **Remove** so its
-entries don't stay behind. Keys you change in GNOME Settings stay. Oolha never
+`enbate7 dictation toggle` (GNOME runs custom shortcuts on the key press only, so
+dictation toggles), `enbate7 paste-last`, `enbate7 typed-text` while Transform typed
+text is on and its shortcut is bound, and `enbate7 annotate toggle` while Annotate
+is on. Enbate7 removes them while it's disabled and puts them back when you enable
+it; **Remove** takes them out for good. Quitting, restarting, or updating Enbate7
+leaves them in place (they do nothing while Enbate7 isn't running), and Enbate7 writes
+only entries that changed. Before uninstalling Enbate7, choose **Remove** so its
+entries don't stay behind. Keys you change in GNOME Settings stay. Enbate7 never
 touches your other custom shortcuts.
 
 If GNOME custom shortcuts stop firing while their commands still work from a
@@ -544,9 +544,9 @@ find accelerator for accel id`, GNOME's shortcut daemon is holding a stale
 key. Restart it with `pkill gsd-media-keys; systemctl --user start
 org.gnome.SettingsDaemon.MediaKeys.target`.
 
-`oolha dictation stop --print` stops the same way, then waits for the
+`enbate7 dictation stop --print` stops the same way, then waits for the
 transcript and writes it to stdout instead of pasting it, after the same
-processing a paste gets. Oolha sets no fixed deadline for that wait, so a
+processing a paste gets. Enbate7 sets no fixed deadline for that wait, so a
 remote request may take as long as the provider needs. Only that command
 waits; the listener stops recording at once, so a following `start` isn't
 blocked. No speech exits 4 and prints nothing; a failure or cancel prints
@@ -554,7 +554,7 @@ nothing, exits 1, and never pastes. History keeps the text as Printed, and
 Paste Last skips it. See `docs/cli.md`.
 
 The commands are safe to bind anywhere, including X11 beside the grabs. They
-talk to the running Oolha and never start it: without one, or while Oolha is
+talk to the running Enbate7 and never start it: without one, or while Enbate7 is
 not listening, they print a one-line error and exit non-zero. Starting while recording,
 and stopping while idle do nothing, so key repeat is
 harmless. Start and stop bypass Hold, Toggle, and double-tap: start records,
@@ -562,20 +562,20 @@ stop finishes. A shortcut press also finishes a recording a command started.
 
 In **Tap** mode, a **Cancel** shortcut (Escape by default) throws away the
 recording: nothing is pasted or saved, and dictations already transcribing
-still finish. On X11, Oolha grabs that key only while a recording runs, so it
+still finish. On X11, Enbate7 grabs that key only while a recording runs, so it
 works normally everywhere else; a modified Escape such as Ctrl+Escape grabs
 only that chord, so plain Escape still reaches the focused app. On Wayland a desktop shortcut would hold the
-key all the time, so Oolha binds nothing; bind `oolha dictation cancel` to a key in
-your desktop's keyboard shortcuts instead. `oolha dictation cancel` works in any
+key all the time, so Enbate7 binds nothing; bind `enbate7 dictation cancel` to a key in
+your desktop's keyboard shortcuts instead. `enbate7 dictation cancel` works in any
 mode. In the Hold modes there is no cancel: every dictation finishes and pastes.
-On KDE, Oolha removes the Cancel dictation shortcut older builds asked for,
+On KDE, Enbate7 removes the Cancel dictation shortcut older builds asked for,
 so its key returns to your applications.
 
 Shortcuts need a non-modifier key. Modifier-only shortcuts, such as Super
 alone, are not supported on Linux.
 
-On X11, Oolha grabs Escape only while Annotate draws, where it stops drawing. If
-another application holds it, drawing goes on and Oolha logs it once.
+On X11, Enbate7 grabs Escape only while Annotate draws, where it stops drawing. If
+another application holds it, drawing goes on and Enbate7 logs it once.
 
 Recording sounds are enabled at 50% volume by default, including when upgrading
 older settings. A start sound is queued immediately when the shortcut starts capture,
@@ -588,12 +588,12 @@ listener and previews the start sound unless it is at Off. `hex dictate` uses
 the same saved volume. Playback uses the default audio output through a bounded
 background worker; unavailable audio output does not prevent dictation.
 
-Closing the window leaves Oolha running on both X11 and Wayland. The
+Closing the window leaves Enbate7 running on both X11 and Wayland. The
 recording/processing pill never takes focus or intercepts clicks, with or
 without the window open: a Rune overlay that is a layer-shell surface on
 Wayland and an override-redirect window on X11. On a Wayland compositor without
 layer-shell (GNOME), only the pill opens on XWayland, as that X11 window with an
-empty input shape on the primary monitor; the rest of Oolha, including the window
+empty input shape on the primary monitor; the rest of Enbate7, including the window
 and portal shortcuts, stays on Wayland. With layer-shell the compositor places
 the pill on the focused monitor at each recording's start; on X11 it opens on
 the monitor under the pointer and follows it. It needs the window's event
@@ -603,28 +603,28 @@ screen, or turns it off.
 
 Insertion uses the clipboard and **Ctrl-V** for new installations. Enable
 **Terminal paste** in Settings for targets that require **Ctrl-Shift-V**.
-Labs › Terminal paste shortcut (`oolha labs on terminal-paste-shortcut`, off by
+Labs › Terminal paste shortcut (`enbate7 labs on terminal-paste-shortcut`, off by
 default) adds a second dictation shortcut whose paste is always Ctrl-Shift-V,
-while the main shortcut keeps this setting. On X11 Oolha grabs it like the other
-dictation shortcuts; on Wayland it needs the desktop's shortcuts portal (Oolha
+while the main shortcut keeps this setting. On X11 Enbate7 grabs it like the other
+dictation shortcuts; on Wayland it needs the desktop's shortcuts portal (Enbate7
 asks for `io.github.iknevo.oolha:terminal-paste`). There is no `hex` command for it, so
 without X11 grabs or the portal the shortcut cannot be registered.
 Existing X11 settings retain their previous Ctrl-Shift-V behavior until changed.
 The target application must accept the selected binding.
 
-After a paste, Oolha puts the previous clipboard back, as on macOS. Before writing the
+After a paste, Enbate7 puts the previous clipboard back, as on macOS. Before writing the
 transcript it reads every format the clipboard offers (text, rich text, images),
 up to 32 MiB within one second, and 500 ms after the paste shortcut serves them
-again from Oolha until something else copies. It restores only if nothing newer
+again from Enbate7 until something else copies. It restores only if nothing newer
 replaced the transcript in the meantime: a later dictation, a copy, or another
 application. An empty clipboard stays empty. A larger or unreadable clipboard
-is left holding the transcript, and Oolha's log says why. When automatic paste
+is left holding the transcript, and Enbate7's log says why. When automatic paste
 fails after `wl-copy` has taken the transcript, it stays on the clipboard for
 Ctrl+V. Nothing confirms the target read the paste, so a target stalled past
 the delay can paste the restored clipboard instead (see
 an earlier change).
 
-Labs › Keep dictation on clipboard (`oolha labs on keep-on-clipboard`, off by
+Labs › Keep dictation on clipboard (`enbate7 labs on keep-on-clipboard`, off by
 default) leaves each ordinary dictation on the clipboard instead: the paste
 snapshots nothing and schedules no restore, and a restore an earlier paste was
 still waiting to make is dropped, so a later paste with the lab off cannot
@@ -638,28 +638,28 @@ compositors, niri, Hyprland); without either the transcript stays, and
 Settings › Output says so.
 
 GNOME offers neither. There you can opt in to Labs › Restore clipboard on
-GNOME (`oolha labs on gnome-clipboard-restore`, off by default): Oolha then reads
+GNOME (`enbate7 labs on gnome-clipboard-restore`, off by default): Enbate7 then reads
 and restores the clipboard through XWayland, which GNOME keeps in sync with
 Wayland apps both ways. It works only while XWayland is already running (an X11
-app is open and `DISPLAY` is set); Oolha never starts XWayland, and otherwise the
+app is open and `DISPLAY` is set); Enbate7 never starts XWayland, and otherwise the
 transcript stays and the log says why. The same rules apply: nothing newer is
 ever overwritten.
 
-On GNOME, Oolha pastes through the RemoteDesktop portal, and GNOME shows its
-remote-control indicator while that session is open. Oolha closes it 15 seconds
+On GNOME, Enbate7 pastes through the RemoteDesktop portal, and GNOME shows its
+remote-control indicator while that session is open. Enbate7 closes it 15 seconds
 after the last paste and reopens it at the next one with the grant you
-approved, so you're asked only once. On KDE Plasma, Oolha keeps the session open
+approved, so you're asked only once. On KDE Plasma, Enbate7 keeps the session open
 for as long as it runs: Plasma posts a "Remote Control Started" notification
 whenever a session starts, so reopening it per paste would pop up constantly.
 
 ## Native Wayland Requirements
 
 - Export the compositor's nonempty `WAYLAND_DISPLAY` in the launch environment.
-  Oolha and its window (winit) select the same native backend even when XWayland's
+  Enbate7 and its window (winit) select the same native backend even when XWayland's
   `DISPLAY` is also present. `XDG_SESSION_TYPE` alone does not select Wayland.
 - Install `wl-clipboard`. Every Wayland copy and paste runs `wl-copy`; without
-  it, Settings and `oolha status` warn while the listener runs, and a dictation
-  fails naming the package to install. Oolha copies each transcript, then sends
+  it, Settings and `enbate7 status` warn while the listener runs, and a dictation
+  fails naming the package to install. Enbate7 copies each transcript, then sends
   Ctrl+V (or Ctrl+Shift+V with terminal paste) through one of two general
   paths, chosen at the first paste:
   - `wtype`, when the compositor offers the virtual keyboard protocol
@@ -667,13 +667,13 @@ whenever a session starts, so reopening it per paste would pop up constantly.
     `wtype` is installed.
   - Otherwise the desktop's RemoteDesktop portal
     (`org.freedesktop.portal.RemoteDesktop`; KDE, GNOME). The first paste asks
-    you to allow Oolha to control the keyboard; Oolha keeps the portal's restore
-    token (`remote-desktop-token` in Oolha's data folder), so it asks once. Revoke
+    you to allow Enbate7 to control the keyboard; Enbate7 keeps the portal's restore
+    token (`remote-desktop-token` in Enbate7's data folder), so it asks once. Revoke
     it in the desktop's settings.
   - With neither, the dictation fails with "Copied to the clipboard; press
     Ctrl+V to paste" and, with `wl-copy` installed, the transcript stays on the
     clipboard. Where the compositor offers the virtual keyboard protocol but
-    the desktop has no RemoteDesktop portal, Settings and `oolha status` warn
+    the desktop has no RemoteDesktop portal, Settings and `enbate7 status` warn
     that `wtype` is missing instead of offering the portal's Allow.
 
   There is no silent XWayland, direct-typing, uinput, or privileged
@@ -681,14 +681,14 @@ whenever a session starts, so reopening it per paste would pop up constantly.
   opt-in clipboard restore above, the opt-in call recording controls
   below, and the opt-in Annotate overlays below. Transcript text travels on stdin, not command-line
   arguments.
-- Labs › Read text from screen (`oolha labs on local-ocr`, off by default) is
+- Labs › Read text from screen (`enbate7 labs on local-ocr`, off by default) is
   an opt-in exception: it captures only the focused window in memory as a
   bounded JPEG (long edge 1280, no upscale, no temporary file or clipboard)
   and runs local PP-OCRv6 OCR on this device without a picker, portal, or
   full-screen fallback. X11 uses `_NET_ACTIVE_WINDOW` and `XGetImage`; Sway
   1.12+ and compatible wlroots desktops (river, wayfire, labwc) use
   foreign-toplevel and image-copy protocols; KDE uses KWin's
-  `org.kde.KWin.ScreenShot2` active-window method, declared in Oolha's desktop
+  `org.kde.KWin.ScreenShot2` active-window method, declared in Enbate7's desktop
   entry and preserved by launcher repair. GNOME on Wayland, Hyprland, niri,
   older Sway, and unknown desktops return Unsupported. When the selected local
   model reads prompts, the OCR text joins the 500-character prompt budget with
@@ -736,7 +736,7 @@ whenever a session starts, so reopening it per paste would pop up constantly.
   declare `X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2`.
   Packaged launchers and the direct installer's
   `~/.local/share/applications/io.github.iknevo.oolha.desktop` carry that declaration;
-  Oolha's launcher repair preserves it too. Plasma 6.8 no longer requires the
+  Enbate7's launcher repair preserves it too. Plasma 6.8 no longer requires the
   declaration but remains compatible with it. The autostart entry does not
   need it.
 
@@ -756,12 +756,12 @@ whenever a session starts, so reopening it per paste would pop up constantly.
   XWayland as an override-redirect, click-through window that never takes
   focus. The meeting capsules take clicks, so there a call offer opens the
   Meetings pane instead, unless you opt in to Labs › Call recording controls
-  on GNOME (`oolha labs on gnome-meeting-capsules`, off by default): the offer
+  on GNOME (`enbate7 labs on gnome-meeting-capsules`, off by default): the offer
   and recording capsule then float over the call on XWayland, taking clicks
   on their buttons but never keyboard focus. It works only while XWayland is
-  already running; Oolha never starts it. Annotate's capsule and ink take
+  already running; Enbate7 never starts it. Annotate's capsule and ink take
   clicks too, so a capture records with no capsule unless you opt in to Labs ›
-  Annotate on GNOME (`oolha labs on gnome-annotate`, off by default): the
+  Annotate on GNOME (`enbate7 labs on gnome-annotate`, off by default): the
   capsule and ink then float on XWayland the same way. Esc can't stop drawing
   there, so use the capsule's pen button or let go of a held Annotate key (a
   tap of it stops the recording). With neither, Settings reports that the HUD
@@ -774,21 +774,21 @@ whenever a session starts, so reopening it per paste would pop up constantly.
   keyboard elsewhere, or the capsule hides. The capsule's other states, and
   the capsule on X11 or XWayland, never take the keyboard.
 - Shortcuts come from the GlobalShortcuts portal or from your own keybindings
-  for the `hex` commands ([Shortcuts](#shortcuts)). Oolha reads no input devices
+  for the `hex` commands ([Shortcuts](#shortcuts)). Enbate7 reads no input devices
   and needs no `input` group membership or other device permission. If the
   desktop closes the portal session, the listener stops with an error and an
-  active recording is cancelled; enable it again from Settings or `oolha start`.
-- Oolha can't see which keys are down on Wayland, and some compositors merge
+  active recording is cancelled; enable it again from Settings or `enbate7 start`.
+- Enbate7 can't see which keys are down on Wayland, and some compositors merge
   held physical modifiers into its paste: on Hyprland, Alt still held from
   Alt+Z turns `wtype`'s Ctrl+V into Ctrl+Alt+V, and a paste-last bound to
   Ctrl+Alt+V is matched by Hyprland again and never reaches the app. The
   RemoteDesktop portal shares the desktop's keyboard the same way. So when a
-  shortcut with modifiers asks for a paste, Oolha waits for its release (the
+  shortcut with modifiers asks for a paste, Enbate7 waits for its release (the
   portal's Deactivated) plus 250 ms, at most 2 s after a press whose release
-  never comes. After a `hex` command, whose keybinding Oolha can't see, it waits
+  never comes. After a `hex` command, whose keybinding Enbate7 can't see, it waits
   250 ms. A modifier still held past that changes the paste, so bind keys
   without modifiers (End, F-keys) or let go of the modifiers before the
-  transcript arrives. Oolha logs a dictation as pasted once it sent the paste
+  transcript arrives. Enbate7 logs a dictation as pasted once it sent the paste
   shortcut; it can't confirm the application accepted it. A compositor that
   passes a shortcut's Alt through to the app (Hyprland) can also open an
   Electron app's menu when Alt comes up, which takes the paste (see
@@ -796,8 +796,8 @@ whenever a session starts, so reopening it per paste would pop up constantly.
 
 ## Updates And Validation
 
-A copy `site/install.sh` put in `~/.local/opt/oolha` checks for updates 10
-seconds after Oolha starts and once a day. Oolha downloads a new version, checks
+A copy `site/install.sh` put in `~/.local/opt/enbate7` checks for updates 10
+seconds after Enbate7 starts and once a day. Enbate7 downloads a new version, checks
 that its own release key signed it (`src/updater/signature.rs`), and unpacks it
 in `~/.local/opt/.Oolha-update-<version>`. **Restart to update** swaps the program
 in and opens it once the old one has quit; if it fails to start, the old one is
@@ -814,7 +814,7 @@ paste helpers against a GTK target under an isolated headless Sway compositor.
 Its first paste runs while another virtual keyboard holds Ctrl and Alt.
 It then checks that every format of the previous clipboard comes back after the
 paste, and that an empty clipboard stays empty.
-It also starts an isolated Oolha, opens its window through a second `oolha app`
+It also starts an isolated Enbate7, opens its window through a second `enbate7 app`
 (the window must belong to the same process), repeats paste while the window is
 open, closes the window, checks that the same process still answers, opens the
 window again (`HEX_WAYLAND_REOPEN=0` skips that), and quits. It requires the GTK development
@@ -825,8 +825,8 @@ Xvfb hotkey tests.
 
 `scripts/test-linux-dictation.sh /path/to/hex /path/to/parakeet-unified-en-0.6b-Q8_0.gguf /path/to/jfk.wav`
 checks the complete X11 app dictation path with a private PulseAudio virtual
-microphone and Xvfb display. It opens the window in the running Oolha through a
-second `oolha app`, replays the public JFK sample from whisper.cpp, holds and releases the real
+microphone and Xvfb display. It opens the window in the running Enbate7 through a
+second `enbate7 app`, replays the public JFK sample from whisper.cpp, holds and releases the real
 shortcut, verifies the transcribed words in a GTK editor, and checks orderly
 application shutdown and microphone release. It needs PulseAudio, its ALSA
 plugin, `xdotool`, Xvfb, the GTK development libraries, and a Vulkan driver for
@@ -835,10 +835,10 @@ temporary settings; it does not use physical audio devices or personal recording
 CI downloads and verifies the pinned model and sample for this check.
 
 `python3 scripts/test-linux-service.py /path/to/hex` is a display-free,
-device-free single-instance check: commands fail fast without Oolha, `oolha start`
-becomes Oolha, second launches (`start`, `app --hidden`, `service`, `app`) forward
+device-free single-instance check: commands fail fast without Enbate7, `enbate7 start`
+becomes Enbate7, second launches (`start`, `app --hidden`, `service`, `app`) forward
 and exit 0, a window request without a display fails only the window,
 same-user socket permissions, version-1 clients get an error, invalid,
 oversized, and stalled frames, crash/stale-socket recovery, two racing launches
-yield one Oolha, `oolha quit` drains and removes the socket, and a custom data
+yield one Enbate7, `enbate7 quit` drains and removes the socket, and a custom data
 directory never runs `systemctl`.

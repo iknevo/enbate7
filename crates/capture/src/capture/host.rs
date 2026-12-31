@@ -1,4 +1,4 @@
-//! Host callbacks and Oolha's own-window policy for screen capture.
+//! Host callbacks and Enbate7's own-window policy for screen capture.
 
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};

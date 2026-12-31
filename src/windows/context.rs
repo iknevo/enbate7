@@ -50,7 +50,7 @@ const URL_READ_DEADLINE: Duration = Duration::from_millis(300);
 ///
 /// Windows.Graphics.Capture reads a window's composed frames without a picker
 /// or a permission prompt; Scrawl's Windows media module owns the one-shot
-/// session (first frame, readback, teardown). Oolha does not substitute
+/// session (first frame, readback, teardown). Enbate7 does not substitute
 /// PrintWindow (blank or stale for protected and GPU-drawn windows) or a whole
 /// display's frame, and this never asks Windows for the foreground window
 /// again, so a capture started at one press cannot drift to another window.

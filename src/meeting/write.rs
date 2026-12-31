@@ -83,7 +83,7 @@ pub(super) fn rename(
             heading_updated = false;
         }
         // A failed heading update keeps the old name, as notes do. The
-        // separate notes file follows independently while still Oolha-owned.
+        // separate notes file follows independently while still Enbate7-owned.
         if heading_updated {
             super::export_name::rename_to_title(manifest, &next, descriptive_filenames);
         }

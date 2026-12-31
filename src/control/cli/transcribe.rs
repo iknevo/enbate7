@@ -1,13 +1,13 @@
-//! `oolha transcribe <file>`: a saved recording through the running Oolha's
-//! local API, or with no Oolha running through an embedded service this
+//! `enbate7 transcribe <file>`: a saved recording through the running Enbate7's
+//! local API, or with no Enbate7 running through an embedded service this
 //! command starts and stops ([`super::embedded`]). Nothing is pasted, saved
 //! to History, or processed, and this process never loads a model.
 //!
 //! A file of any length is read in pieces of at most 30 s
 //! ([`crate::transcription::pieces`]) and their text is joined with one space:
-//! a piece that short can run on the running Oolha's dictation engine's loaded
+//! a piece that short can run on the running Enbate7's dictation engine's loaded
 //! copy when it holds the model, instead of its service loading a second one,
-//! and Oolha keeps one piece rather than the whole file in memory.
+//! and Enbate7 keeps one piece rather than the whole file in memory.
 
 use std::path::Path;
 use std::time::Duration;
@@ -57,7 +57,7 @@ fn transcribe(
         Err(error) => {
             return ControlReply::error(
                 "failed",
-                format!("couldn't read Oolha's settings: {error:#}"),
+                format!("couldn't read Enbate7's settings: {error:#}"),
             );
         }
     };
@@ -72,7 +72,7 @@ fn transcribe(
     run_pieces(&endpoint, file, &mut pieces, &selection, json)
 }
 
-/// The file and the model, both checked before Oolha is asked or a model is
+/// The file and the model, both checked before Enbate7 is asked or a model is
 /// loaded or downloaded: the file opens, its audio is found and its first
 /// block decodes, and a WAV's every sample reads. The samples are read piece
 /// by piece later.
@@ -89,7 +89,7 @@ fn prepare_job(
     Ok((pieces, selection))
 }
 
-/// The refusal for a file Oolha cannot read, before any transcription runs, or
+/// The refusal for a file Enbate7 cannot read, before any transcription runs, or
 /// for one that stopped reading partway.
 fn refused(file: &Path, error: PieceError) -> ControlReply {
     let name = file.display();
@@ -107,7 +107,7 @@ fn refused(file: &Path, error: PieceError) -> ControlReply {
         PieceError::Damaged { at_ms } => ControlReply::error(
             "unsupported",
             format!(
-                "{name} is damaged at {}; Oolha couldn't decode its audio past there",
+                "{name} is damaged at {}; Enbate7 couldn't decode its audio past there",
                 minute_second(at_ms)
             ),
         ),
@@ -117,26 +117,26 @@ fn refused(file: &Path, error: PieceError) -> ControlReply {
         ),
         PieceError::Incomplete => ControlReply::error(
             "unsupported",
-            format!("{name} is truncated or corrupt; Oolha couldn't read all of its audio"),
+            format!("{name} is truncated or corrupt; Enbate7 couldn't read all of its audio"),
         ),
         PieceError::NotMedia => ControlReply::error(
             "unsupported",
-            format!("{name} isn't an audio or video file Oolha can read"),
+            format!("{name} isn't an audio or video file Enbate7 can read"),
         ),
         PieceError::NoAudioTrack => {
             ControlReply::error("unsupported", format!("{name} has no audio track"))
         }
         PieceError::UnsupportedCodec(codec) => ControlReply::error(
             "unsupported",
-            format!("{name}'s audio is {codec}, which Oolha can't decode"),
+            format!("{name}'s audio is {codec}, which Enbate7 can't decode"),
         ),
         PieceError::Audio(AudioError::Unsupported) => ControlReply::error(
             "unsupported",
-            format!("{name} is a WAV whose sample rate or channels Oolha can't decode"),
+            format!("{name} is a WAV whose sample rate or channels Enbate7 can't decode"),
         ),
         PieceError::Audio(_) => ControlReply::error(
             "unsupported",
-            format!("{name} isn't a WAV file Oolha can read"),
+            format!("{name} isn't a WAV file Enbate7 can read"),
         ),
     }
 }
@@ -147,7 +147,7 @@ fn minute_second(ms: u64) -> String {
 }
 
 /// Each piece goes to the endpoint in turn with the model the request names.
-/// A piece of at most 30 s runs on the running Oolha's dictation engine's
+/// A piece of at most 30 s runs on the running Enbate7's dictation engine's
 /// loaded copy when it holds that model, so no second copy loads and
 /// dictation can run between pieces. A model that isn't downloaded is
 /// offered once at a terminal, then the same piece is sent again.
@@ -215,7 +215,7 @@ fn run_pieces(
             if length > MAX_TRANSCRIPT {
                 return ControlReply::error(
                     "resource-exhausted",
-                    format!("{name}'s transcript is longer than Oolha prints"),
+                    format!("{name}'s transcript is longer than Enbate7 prints"),
                 );
             }
             texts.push(text);
@@ -232,14 +232,14 @@ fn show_progress(name: &str, pieces: &Pieces) {
     });
 }
 
-/// One piece's transcript, trimmed, or the refusal for an answer Oolha cannot
+/// One piece's transcript, trimmed, or the refusal for an answer Enbate7 cannot
 /// read.
 fn transcript(body: &[u8]) -> std::result::Result<String, ControlReply> {
     match serde_json::from_slice::<Transcript>(body) {
         Ok(Transcript { transcript }) => Ok(transcript.trim().to_owned()),
         Err(_) => Err(ControlReply::error(
             "failed",
-            "Oolha sent an unreadable transcript",
+            "Enbate7 sent an unreadable transcript",
         )),
     }
 }
@@ -263,75 +263,75 @@ fn refusal(status: u16, code: &str, model: &str) -> ControlReply {
     match code {
         "unknown-model" => ControlReply::error(
             "unknown-model",
-            format!("Oolha doesn't know `{model}`; run `oolha model list`"),
+            format!("Enbate7 doesn't know `{model}`; run `enbate7 model list`"),
         ),
         "unsupported-model" => ControlReply::error(
             "model-unavailable",
-            format!("Oolha can't use `{model}`; run `oolha model list` to see what it has"),
+            format!("Enbate7 can't use `{model}`; run `enbate7 model list` to see what it has"),
         ),
         "invalid-request" => {
-            ControlReply::error("failed", "Oolha refused the request; update Oolha")
+            ControlReply::error("failed", "Enbate7 refused the request; update Enbate7")
         }
         "unsupported-audio" | "invalid-audio" => ControlReply::error(
             "failed",
-            "Oolha couldn't read the audio it was sent; update Oolha",
+            "Enbate7 couldn't read the audio it was sent; update Enbate7",
         ),
         "length-required" => {
-            ControlReply::error("failed", "Oolha refused the upload; update Oolha")
+            ControlReply::error("failed", "Enbate7 refused the upload; update Enbate7")
         }
         "resource-exhausted" => ControlReply::error(
             "resource-exhausted",
-            "Oolha says the audio is too large or too long to transcribe",
+            "Enbate7 says the audio is too large or too long to transcribe",
         ),
         "model-not-ready" => ControlReply::error("model-unavailable", not_ready(model)),
         "queue-full" => ControlReply::error(
             "busy",
-            "Oolha is busy with another transcription; try again",
+            "Enbate7 is busy with another transcription; try again",
         ),
         "upload-timeout" => {
-            ControlReply::error("failed", "Oolha timed out reading the audio; try again")
+            ControlReply::error("failed", "Enbate7 timed out reading the audio; try again")
         }
         "cancelled" => {
-            ControlReply::error("failed", "Oolha cancelled the transcription; try again")
+            ControlReply::error("failed", "Enbate7 cancelled the transcription; try again")
         }
         "service-gone" => ControlReply::error(
             "unavailable",
-            "Oolha's transcription service stopped; try again",
+            "Enbate7's transcription service stopped; try again",
         ),
         "model-load-failed" => ControlReply::error(
             "failed",
-            format!("Oolha couldn't load `{model}`; try again or pick another model"),
+            format!("Enbate7 couldn't load `{model}`; try again or pick another model"),
         ),
         "transcription-failed" => {
-            ControlReply::error("failed", "Oolha couldn't transcribe it; try again")
+            ControlReply::error("failed", "Enbate7 couldn't transcribe it; try again")
         }
         _ => match status {
-            401 => ControlReply::error("failed", "Oolha rejected the request; restart Oolha"),
-            408 => ControlReply::error("failed", "Oolha timed out reading the audio; try again"),
+            401 => ControlReply::error("failed", "Enbate7 rejected the request; restart Enbate7"),
+            408 => ControlReply::error("failed", "Enbate7 timed out reading the audio; try again"),
             409 => ControlReply::error("model-unavailable", not_ready(model)),
             413 => ControlReply::error(
                 "resource-exhausted",
-                "Oolha says the audio is too large to transcribe",
+                "Enbate7 says the audio is too large to transcribe",
             ),
             429 => ControlReply::error(
                 "busy",
-                "Oolha is busy with another transcription; try again",
+                "Enbate7 is busy with another transcription; try again",
             ),
             _ if code.is_empty() || code.starts_with("http-") => {
-                ControlReply::error("failed", format!("Oolha answered HTTP {status}"))
+                ControlReply::error("failed", format!("Enbate7 answered HTTP {status}"))
             }
-            _ => ControlReply::error("failed", format!("Oolha answered HTTP {status} ({code})")),
+            _ => ControlReply::error("failed", format!("Enbate7 answered HTTP {status} ({code})")),
         },
     }
 }
 
-/// An imported model has no `oolha model install` id, so it is checked where it
+/// An imported model has no `enbate7 model install` id, so it is checked where it
 /// was imported instead.
 fn not_ready(model: &str) -> String {
     if model.starts_with("custom-") {
-        format!("`{model}` isn't ready; check it in Oolha's model picker")
+        format!("`{model}` isn't ready; check it in Enbate7's model picker")
     } else {
-        format!("`{model}` isn't downloaded; run `oolha model install {model}`")
+        format!("`{model}` isn't downloaded; run `enbate7 model install {model}`")
     }
 }
 
@@ -490,22 +490,22 @@ mod tests {
     fn a_refusal_follows_hexs_code_rather_than_its_status() {
         let (code, message) = error(refusal(415, "unsupported-audio", "parakeet_v2"));
         assert_eq!(code, "failed");
-        assert!(message.contains("update Oolha"), "{message}");
+        assert!(message.contains("update Enbate7"), "{message}");
 
         let (code, message) = error(refusal(400, "unknown-model", "parakeet_v2"));
         assert_eq!(code, "unknown-model");
-        assert!(message.contains("oolha model list"), "{message}");
+        assert!(message.contains("enbate7 model list"), "{message}");
 
         let (code, message) = error(refusal(409, "model-not-ready", "parakeet_v2"));
         assert_eq!(code, "model-unavailable");
         assert!(
-            message.contains("oolha model install parakeet_v2"),
+            message.contains("enbate7 model install parakeet_v2"),
             "{message}"
         );
 
         let (code, message) = error(refusal(409, "model-not-ready", "custom-ab12ab12ab12ab12"));
         assert_eq!(code, "model-unavailable");
-        assert!(!message.contains("oolha model install"), "{message}");
+        assert!(!message.contains("enbate7 model install"), "{message}");
 
         let (code, message) = error(refusal(429, "queue-full", "parakeet_v2"));
         assert_eq!(code, "busy");
@@ -578,7 +578,7 @@ mod tests {
         ));
         assert_eq!(code, "unsupported");
         assert!(
-            message.contains("isn't a WAV file Oolha can read"),
+            message.contains("isn't a WAV file Enbate7 can read"),
             "{message}"
         );
     }
@@ -590,7 +590,7 @@ mod tests {
             (PieceError::NoAudioTrack, "has no audio track"),
             (
                 PieceError::UnsupportedCodec("Apple Lossless".into()),
-                "audio is Apple Lossless, which Oolha can't decode",
+                "audio is Apple Lossless, which Enbate7 can't decode",
             ),
             (PieceError::Damaged { at_ms: 61_000 }, "damaged at 1:01"),
             (

@@ -23,7 +23,7 @@
       "kind": "native",
       "exe": {
         "windows": "target/release/hex.exe",
-        "macos": "/Applications/Oolha.app/Contents/MacOS/oolha",
+        "macos": "/Applications/Enbate7.app/Contents/MacOS/enbate7",
         "linux": "~/.local/share/oolha/current/hex"
       },
       "args": ["app"],

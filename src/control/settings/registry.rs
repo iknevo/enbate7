@@ -1,4 +1,4 @@
-//! The `oolha settings` key registry: every key, its kind, the retired names,
+//! The `enbate7 settings` key registry: every key, its kind, the retired names,
 //! and the capability each key needs.
 
 use crate::app_settings::HotkeySlot;
@@ -88,7 +88,7 @@ const fn read_only(name: &'static str, kind: Kind, about: &'static str, why: &'s
 }
 
 const UNIT: Kind = Kind::Number { min: 0.0, max: 1.0 };
-const MODEL_CHANGE: &str = "change the transcription model with `oolha model use`";
+const MODEL_CHANGE: &str = "change the transcription model with `enbate7 model use`";
 
 pub(super) const KEYS: &[Key] = &[
     key(
@@ -189,7 +189,7 @@ pub(super) const KEYS: &[Key] = &[
         "cancel_hotkey",
         Kind::Shortcut(HotkeySlot::Cancel),
         "Toggle mode's cancel shortcut, Escape by default: discards the recording, \
-         nothing pasted or saved. Oolha takes the key only while a toggled recording runs, \
+         nothing pasted or saved. Enbate7 takes the key only while a toggled recording runs, \
          and in every trigger mode with labs.cancel_any_mode on",
     ),
     optional(
@@ -258,7 +258,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "show_dock_icon",
         Kind::Bool,
-        "Keep Oolha in the Dock when Settings is closed (macOS)",
+        "Keep Enbate7 in the Dock when Settings is closed (macOS)",
     ),
     read_only(
         "transcription.model",
@@ -296,13 +296,13 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "learn_from_corrections",
         Kind::Bool,
-        "Add names corrected in text Oolha just pasted to Vocabulary, watching only that field for up to 5 minutes; on by default, nothing leaves this Mac (macOS)",
+        "Add names corrected in text Enbate7 just pasted to Vocabulary, watching only that field for up to 5 minutes; on by default, nothing leaves this Mac (macOS)",
     ),
     read_only(
         "transcription_recents",
         Kind::Json,
         "Recently used models, each with its language",
-        "Oolha records these as you switch models",
+        "Enbate7 records these as you switch models",
     ),
     key(
         "remote_transcription.backend",
@@ -481,7 +481,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.meeting_api_status",
         Kind::Bool,
-        "Labs: apps using Oolha's local API can read a recording meeting's microphone and system \
+        "Labs: apps using Enbate7's local API can read a recording meeting's microphone and system \
          levels (GET /meetings/active/levels) and the final transcript's progress in status",
     ),
     key(
@@ -590,7 +590,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.dictation_mic",
         Kind::Bool,
-        "Labs: `oolha dictation start|toggle --mic <name>` records that dictation from the microphone \
+        "Labs: `enbate7 dictation start|toggle --mic <name>` records that dictation from the microphone \
          named, without changing the saved microphone (macOS)",
     ),
     key(
@@ -613,7 +613,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.airpods_stereo",
         Kind::Bool,
-        "Labs: keep supported AirPods in 48 kHz stereo with faster microphone startup while Oolha uses them to dictate, instead of switching to call-quality mono (macOS)",
+        "Labs: keep supported AirPods in 48 kHz stereo with faster microphone startup while Enbate7 uses them to dictate, instead of switching to call-quality mono (macOS)",
     ),
     key(
         "labs.keep_on_clipboard",
@@ -820,7 +820,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.history_stats",
         Kind::Bool,
-        "Labs: a summary of retained dictations at the top of History, with a year-long heatmap and all-time totals from a daily rollup in usage.json (counts only, no text or app names) kept beyond History's retention. While off, the rollup is never written or read; oolha history stats prints it too",
+        "Labs: a summary of retained dictations at the top of History, with a year-long heatmap and all-time totals from a daily rollup in usage.json (counts only, no text or app names) kept beyond History's retention. While off, the rollup is never written or read; enbate7 history stats prints it too",
     ),
     key(
         "labs.history_stats_strip",
@@ -835,17 +835,17 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.hide_menu_bar_icon",
         Kind::Bool,
-        "Labs: hide Oolha's menu bar icon while nothing records; shortcuts keep working, and opening Oolha again from Finder or Spotlight shows Settings (macOS)",
+        "Labs: hide Enbate7's menu bar icon while nothing records; shortcuts keep working, and opening Enbate7 again from Finder or Spotlight shows Settings (macOS)",
     ),
     key(
         "labs.start_in_menu_bar",
         Kind::Bool,
-        "Labs: Oolha starts with its window closed and opens it only from the menu bar icon, even          with the Dock icon shown (macOS)",
+        "Labs: Enbate7 starts with its window closed and opens it only from the menu bar icon, even          with the Dock icon shown (macOS)",
     ),
     key(
         "labs.caps_lock_dictation",
         Kind::Bool,
-        "Labs: a Caps Lock press starts and stops dictation hands-free, and its light shows when Oolha records and transcribes; Caps Lock stays off so typing is unchanged (macOS)",
+        "Labs: a Caps Lock press starts and stops dictation hands-free, and its light shows when Enbate7 records and transcribes; Caps Lock stays off so typing is unchanged (macOS)",
     ),
     key(
         "labs.middle_mouse_dictation",
@@ -898,12 +898,12 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.liquid_glass_hud",
         Kind::Bool,
-        "Labs: give the dictation HUD and Oolha's other floating panels one smoked Liquid Glass shell with a hairline edge, show the HUD at once when recording starts, and add a hover control that locks a held dictation hands-free and submits it once locked; processing stays stock (macOS)",
+        "Labs: give the dictation HUD and Enbate7's other floating panels one smoked Liquid Glass shell with a hairline edge, show the HUD at once when recording starts, and add a hover control that locks a held dictation hands-free and submits it once locked; processing stays stock (macOS)",
     ),
     key(
         "labs.classic_indicator",
         Kind::Bool,
-        "Labs: draw the dictation indicator as Oolha's classic slim red recording bar, morphing into a small blue or violet orb while transcribing and processing; off, Dot scope draws as usual",
+        "Labs: draw the dictation indicator as Enbate7's classic slim red recording bar, morphing into a small blue or violet orb while transcribing and processing; off, Dot scope draws as usual",
     ),
     key(
         "labs.rise_and_fall_sounds",
@@ -923,7 +923,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.annotate_replay",
         Kind::Bool,
-        "Labs: keep a rolling 15-second screen buffer so oolha capture replay or capture.replay_hotkey saves what just happened; macOS shows the screen-recording dot the whole time it's on (macOS 27+)",
+        "Labs: keep a rolling 15-second screen buffer so enbate7 capture replay or capture.replay_hotkey saves what just happened; macOS shows the screen-recording dot the whole time it's on (macOS 27+)",
     ),
     key(
         "labs.copy_capture_zip",
@@ -933,7 +933,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.annotate_agent_tools",
         Kind::Bool,
-        "Labs: oolha annotate inspect, zoom, frames, and skill read a capture bundle in the CLI process, for a coding agent (macOS, Linux, Windows)",
+        "Labs: enbate7 annotate inspect, zoom, frames, and skill read a capture bundle in the CLI process, for a coding agent (macOS, Linux, Windows)",
     ),
     key(
         "labs.annotate_agent_install",
@@ -998,12 +998,12 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.meeting_exclude_dictation",
         Kind::Bool,
-        "Labs: while a meeting records, Oolha's microphone goes silent in the recording while you dictate and comes back when the dictation ends; a microphone muted by hand stays muted, and the call's own audio keeps recording (macOS and Windows)",
+        "Labs: while a meeting records, Enbate7's microphone goes silent in the recording while you dictate and comes back when the dictation ends; a microphone muted by hand stays muted, and the call's own audio keeps recording (macOS and Windows)",
     ),
     key(
         "labs.meeting_microphone_mute",
         Kind::Bool,
-        "Labs: while a meeting records, Mute microphone leaves Oolha's microphone out of the recording and Unmute microphone puts it back; the call's own audio keeps recording and transcribing (macOS)",
+        "Labs: while a meeting records, Mute microphone leaves Enbate7's microphone out of the recording and Unmute microphone puts it back; the call's own audio keeps recording and transcribing (macOS)",
     ),
     key(
         "labs.meeting_pause",
@@ -1013,7 +1013,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.meeting_radar",
         Kind::Bool,
-        "Labs: mute call playback to your ears while Oolha keeps recording and transcribing, and alert on watched names or topics in remote speech (macOS, developer builds)",
+        "Labs: mute call playback to your ears while Enbate7 keeps recording and transcribing, and alert on watched names or topics in remote speech (macOS, developer builds)",
     ),
     key(
         "labs.meeting_radar_terms",
@@ -1023,12 +1023,12 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.meet_app_speaker_names",
         Kind::Bool,
-        "Labs: with meetings.speaker_names on, while a meeting records a call in the installed Google Meet app, Oolha reads who the app's window shows speaking, through UI Automation, and names remote speakers in the transcript; browser tabs are never read (Windows)",
+        "Labs: with meetings.speaker_names on, while a meeting records a call in the installed Google Meet app, Enbate7 reads who the app's window shows speaking, through UI Automation, and names remote speakers in the transcript; browser tabs are never read (Windows)",
     ),
     key(
         "labs.hide_meeting_menu_bar_timer",
         Kind::Bool,
-        "Labs: while a meeting records, hide the elapsed-time timer beside Oolha's icon in the menu bar; the recording icon and the timer inside the menu stay (macOS)",
+        "Labs: while a meeting records, hide the elapsed-time timer beside Enbate7's icon in the menu bar; the recording icon and the timer inside the menu stay (macOS)",
     ),
     key(
         "labs.output_fixes",
@@ -1043,7 +1043,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.k_quant_models",
         Kind::Bool,
-        "Labs: add your own speech model files that use Q6_K, Q5_K, or Q4_K weights (macOS); they are smaller than Q8_0 but Oolha hasn't verified them",
+        "Labs: add your own speech model files that use Q6_K, Q5_K, or Q4_K weights (macOS); they are smaller than Q8_0 but Enbate7 hasn't verified them",
     ),
     key(
         "labs.picker_downloaded",
@@ -1053,7 +1053,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.windows_proxy_sign_in",
         Kind::Bool,
-        "Labs: when a proxy asks for a sign-in (Negotiate or NTLM), Oolha signs in to it with your Windows account, so model downloads get through; only the proxy sees the sign-in (Windows)",
+        "Labs: when a proxy asks for a sign-in (Negotiate or NTLM), Enbate7 signs in to it with your Windows account, so model downloads get through; only the proxy sees the sign-in (Windows)",
     ),
     key(
         "labs.yolo_mode",
@@ -1070,7 +1070,7 @@ pub(super) const KEYS: &[Key] = &[
         "labs.drop_transcribe",
         Kind::Bool,
         "Labs: a WAV, MP3, AAC, M4A, MP4, MOV, AIFF, CAF, FLAC, OGG, Opus, WebM, or MKV file \
-         dropped on the Oolha window is transcribed with the selected dictation model and saved \
+         dropped on the Enbate7 window is transcribed with the selected dictation model and saved \
          as a text file next to it",
     ),
     key(
@@ -1082,20 +1082,20 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.api_processing",
         Kind::Bool,
-        "Labs: apps using Oolha's local API can ask for transcripts with Global mode's corrections, \
+        "Labs: apps using Enbate7's local API can ask for transcripts with Global mode's corrections, \
          rewrite, and transformations applied (process=global)",
     ),
     key(
         "labs.api_timestamps",
         Kind::Bool,
-        "Labs: apps using Oolha's local API can ask for each segment's or word's start and end times \
+        "Labs: apps using Enbate7's local API can ask for each segment's or word's start and end times \
          in a transcript, as the speech model heard them (timestamps=segment|word)",
     ),
     key(
         "labs.speakers_only",
         Kind::Bool,
         "Labs: While dictating applies only while the default output is speakers; headphones are \
-         left alone, and outputs Oolha can't classify count as speakers",
+         left alone, and outputs Enbate7 can't classify count as speakers",
     ),
     key(
         "labs.calendar_menu",
@@ -1121,14 +1121,14 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.pause_menu",
         Kind::Bool,
-        "Labs: the menu bar offers Pause Oolha, which makes every capture shortcut inert until \
+        "Labs: the menu bar offers Pause Enbate7, which makes every capture shortcut inert until \
          Resume; a restart starts unpaused (macOS)",
     ),
     key(
         "labs.dictation_menu",
         Kind::Bool,
         "Labs: the menu bar offers Start Dictation, or Stop Dictation while one records, which \
-         does what the dictation shortcut and `oolha dictation toggle` do (macOS)",
+         does what the dictation shortcut and `enbate7 dictation toggle` do (macOS)",
     ),
     key(
         "labs.voice_remote",
@@ -1170,7 +1170,7 @@ pub(super) const KEYS: &[Key] = &[
         "labs.signature_text",
         Kind::Text,
         "Labs: the line added to each normal dictation, one line of at most 200 characters; \
-         \"Sent from Oolha\" by default, and empty adds nothing",
+         \"Sent from Enbate7\" by default, and empty adds nothing",
     ),
     key(
         "labs.signature_same_line",
@@ -1221,17 +1221,17 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.meeting_import_cli",
         Kind::Bool,
-        "Labs: oolha meetings import <file> hands an audio file to the running Oolha, which transcribes, summarizes, and exports it as a meeting as Meetings › Import audio… does (macOS)",
+        "Labs: enbate7 meetings import <file> hands an audio file to the running Enbate7, which transcribes, summarizes, and exports it as a meeting as Meetings › Import audio… does (macOS)",
     ),
     key(
         "labs.meeting_retranscribe",
         Kind::Bool,
-        "Labs: a finished meeting's saved audio can be transcribed again in another language, keeping the old transcript to restore (oolha meetings retranscribe)",
+        "Labs: a finished meeting's saved audio can be transcribed again in another language, keeping the old transcript to restore (enbate7 meetings retranscribe)",
     ),
     key(
         "labs.meeting_lifecycle_events",
         Kind::Bool,
-        "Labs: oolha status and /control also name a transcribing meeting's id, and GET /meetings/events?events=lifecycle also streams meeting.starting, started, stopping, transcribing, discarded, and failed (ids only)",
+        "Labs: enbate7 status and /control also name a transcribing meeting's id, and GET /meetings/events?events=lifecycle also streams meeting.starting, started, stopping, transcribing, discarded, and failed (ids only)",
     ),
     key(
         "labs.meeting_tags",
@@ -1281,7 +1281,7 @@ pub(super) const KEYS: &[Key] = &[
     optional(
         "meetings.output_folder",
         Kind::Path,
-        "Folder for meeting Markdown; none uses ~/Documents/Oolha Meetings",
+        "Folder for meeting Markdown; none uses ~/Documents/Enbate7 Meetings",
     ),
     key(
         "meetings.summaries",
@@ -1331,7 +1331,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "meetings.stop_when_call_ends",
         Kind::Bool,
-        "A meeting recording Oolha started on its own stops 30 s after its call app leaves the microphone and goes quiet, unless you keep recording",
+        "A meeting recording Enbate7 started on its own stops 30 s after its call app leaves the microphone and goes quiet, unless you keep recording",
     ),
     key(
         "meetings.export.descriptive_filenames",
@@ -1407,7 +1407,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "enable_on_launch",
         Kind::Bool,
-        "Start listening when Oolha opens (Windows and Linux)",
+        "Start listening when Enbate7 opens (Windows and Linux)",
     ),
     key(
         "paste_with_shift",
@@ -1417,7 +1417,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "gnome_keyboard_shortcuts",
         Kind::Bool,
-        "Oolha's own GNOME custom keyboard shortcuts, for GNOME without a shortcuts portal (Linux)",
+        "Enbate7's own GNOME custom keyboard shortcuts, for GNOME without a shortcuts portal (Linux)",
     ),
     key(
         "share_dictation_shortcut",

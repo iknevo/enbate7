@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleDisplayName</key>
-  <string>Oolha</string>
+  <string>Enbate7</string>
   <key>CFBundleExecutable</key>
-  <string>oolha</string>
+  <string>enbate7</string>
   <key>CFBundleIdentifier</key>
   <string>io.github.iknevo.oolha</string>
   <key>CFBundleInfoDictionaryVersion</key>
@@ -13,7 +13,7 @@
   <key>CFBundleIconFile</key>
   <string>AppIcon</string>
   <key>CFBundleName</key>
-  <string>Oolha</string>
+  <string>Enbate7</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleURLTypes</key>
@@ -23,7 +23,7 @@
       <string>io.github.iknevo.oolha</string>
       <key>CFBundleURLSchemes</key>
       <array>
-        <string>oolha</string>
+        <string>enbate7</string>
       </array>
     </dict>
   </array>
@@ -31,7 +31,7 @@
   <array>
     <dict>
       <key>UTTypeIdentifier</key><string>io.github.iknevo.oolha.annotation</string>
-      <key>UTTypeDescription</key><string>Oolha Annotation</string>
+      <key>UTTypeDescription</key><string>Enbate7 Annotation</string>
       <key>UTTypeConformsTo</key><array><string>com.apple.package</string></array>
       <key>UTTypeTagSpecification</key>
       <dict><key>public.filename-extension</key><array><string>hexannotation</string></array></dict>
@@ -46,16 +46,16 @@
   <key>LSUIElement</key>
   <true/>
   <key>NSAppleEventsUsageDescription</key>
-  <string>Oolha uses automation to identify the foreground app and browser and pause supported media while you dictate.</string>
+  <string>Enbate7 uses automation to identify the foreground app and browser and pause supported media while you dictate.</string>
   <key>NSAccessibilityUsageDescription</key>
-  <string>Oolha uses Accessibility to paste dictation and read selected text for Voice Action.</string>
+  <string>Enbate7 uses Accessibility to paste dictation and read selected text for Voice Action.</string>
   <key>NSAudioCaptureUsageDescription</key>
-  <string>Oolha records the other participants' audio only while you record a meeting, and keeps it on this Mac.</string>
+  <string>Enbate7 records the other participants' audio only while you record a meeting, and keeps it on this Mac.</string>
   <key>NSCalendarsFullAccessUsageDescription</key>
-  <string>Oolha reads your calendar on this Mac to remind you before meetings and title their recordings. Nothing leaves your Mac.</string>
+  <string>Enbate7 reads your calendar on this Mac to remind you before meetings and title their recordings. Nothing leaves your Mac.</string>
   <key>NSCalendarsUsageDescription</key>
-  <string>Oolha reads your calendar on this Mac to remind you before meetings and title their recordings. Nothing leaves your Mac.</string>
+  <string>Enbate7 reads your calendar on this Mac to remind you before meetings and title their recordings. Nothing leaves your Mac.</string>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Oolha uses your microphone for private local dictation and does not store the captured audio.</string>
+  <string>Enbate7 uses your microphone for private local dictation and does not store the captured audio.</string>
 </dict>
 </plist>

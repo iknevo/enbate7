@@ -1,6 +1,6 @@
 //! What the low-level hooks count as the user's own input between
 //! dictations: a real key or click, never the shortcut's own chord or one of
-//! Oolha's synthetic events.
+//! Enbate7's synthetic events.
 
 use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
@@ -14,7 +14,7 @@ pub(crate) fn foreground_window() -> isize {
 
 /// Whether an event is the user's own input between dictations, which ends
 /// a paste continuation: a press that is not a modifier (the shortcuts' own
-/// chords include one) and not one of Oolha's own synthetic events. Input
+/// chords include one) and not one of Enbate7's own synthetic events. Input
 /// another program injects is the user's too: a remapper, keyboard sharing,
 /// or the touch keyboard typed what is in front of them, so it ends the
 /// continuation as macOS's tap does.
@@ -53,7 +53,7 @@ mod tests {
             ModifierState::is_modifier(control),
             0
         ));
-        // Oolha's own synthetic paste or chord. Another program's injected key
+        // Enbate7's own synthetic paste or chord. Another program's injected key
         // carries no marker, so it ends the continuation above.
         assert!(!ends_continuation(true, false, HEX_INJECTED));
     }

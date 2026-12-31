@@ -1,5 +1,5 @@
 //! A meeting's system track through a private Core Audio process tap: every
-//! output minus Oolha's own sounds (the default), one app's processes, or one
+//! output minus Enbate7's own sounds (the default), one app's processes, or one
 //! output device (Labs › Choose meeting audio).
 //!
 //! Route and device changes are driven by native Core Audio property
@@ -47,7 +47,7 @@ const PLAYBACK_CHECK_INTERVAL: Duration = Duration::from_secs(1);
 /// meeting audio as the source opens.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(super) enum Scope {
-    /// Every output, minus Oolha's own sounds.
+    /// Every output, minus Enbate7's own sounds.
     All,
     /// One app's processes, by canonical bundle id.
     App(String),

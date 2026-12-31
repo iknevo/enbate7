@@ -2,7 +2,7 @@
 //! recording offer, "call ended" (`call_ended`), the ready transcript, and the recording
 //! capsule. Each is an
 //! interactive Rune overlay, which on macOS is a non-activating `NSPanel`:
-//! its buttons take clicks while the call app keeps focus and Oolha never
+//! its buttons take clicks while the call app keeps focus and Enbate7 never
 //! activates. An offer that times out only closes; nothing starts or stops
 //! on a timeout, and the call is offered again once its app releases and
 //! retakes the microphone.
@@ -11,7 +11,7 @@
 //! send `ControllerCommand`s back to the controller.
 //!
 //! The recording capsule's "Copy agent prompt" copies instructions that
-//! tell a coding agent which `oolha meetings` commands read the meeting, and
+//! tell a coding agent which `enbate7 meetings` commands read the meeting, and
 //! "Copy all" copies the in-call transcript (Parakeet,
 //! `meeting::TranscriptReader`). The ready panel offers the same two under
 //! the finished meeting's title and summary.
@@ -252,7 +252,7 @@ struct Capsule {
     /// back.
     keep_recording: Option<Arc<dyn Fn() + Send + Sync>>,
     /// The ready panel's title, and the open recording's foot, open their
-    /// meeting in Oolha's Meetings pane.
+    /// meeting in Enbate7's Meetings pane.
     open_meeting: Option<OpenMeeting>,
     resize: Option<Resize>,
     /// Windows: the size the recording window was last given, which follows
@@ -288,7 +288,7 @@ struct Capsule {
 }
 
 type Choose = Arc<dyn Fn(MeetingProviderChoice) + Send + Sync>;
-/// Opens a meeting, finished or still recording, by id, in Oolha's window.
+/// Opens a meeting, finished or still recording, by id, in Enbate7's window.
 type OpenMeeting = Arc<dyn Fn(String) + Send + Sync>;
 /// Sets the capsule window's size in points.
 type Resize = Arc<dyn Fn((f32, f32)) + Send + Sync>;
@@ -743,7 +743,7 @@ impl MeetingCapsules {
                     ..Default::default()
                 })
                 // Hidden meeting capsules hold no GPU surface, swapchain, or HWND
-                // at rest (same as every other Oolha overlay).
+                // at rest (same as every other Enbate7 overlay).
                 .release_gpu_when_hidden();
             let spec = if recording {
                 spec.compositor(waveform::Ink::default())
@@ -808,14 +808,14 @@ impl MeetingCapsules {
         };
         let panel = overlay(
             app,
-            "Oolha meeting",
+            "Enbate7 meeting",
             (MEETING_PANEL_WIDTH, MEETING_PANEL_HEIGHT),
             false,
         );
         let pill = Pill {
             handle: overlay(
                 app,
-                "Oolha meeting recording",
+                "Enbate7 meeting recording",
                 recording_window_size(None, None),
                 true,
             ),
@@ -1301,7 +1301,7 @@ fn reminder(
         return (
             p.accent(),
             meeting.display_title(),
-            tr_fill("{} · Oolha records automatically", &when),
+            tr_fill("{} · Enbate7 records automatically", &when),
             actions,
         );
     }
@@ -1832,7 +1832,9 @@ mod tests {
     #[test]
     fn an_always_record_reminder_says_so_and_never_offers_record() {
         let (mut rt, commands, _) = runtime(reminder(true, true), false, true, REMINDER);
-        assert!(texts(&rt).contains(&"Starts in 1 min · Oolha records automatically".to_string()));
+        assert!(
+            texts(&rt).contains(&"Starts in 1 min · Enbate7 records automatically".to_string())
+        );
         assert!(rt.find("record").is_none());
         assert!(rt.find("join-record").is_none());
         tap(&mut rt, "join");
@@ -2285,7 +2287,7 @@ mod tests {
                 "system": {"file": "system.wav", "samples": 0, "dropped_packets": 0},
                 "microphone": {"file": "microphone.wav", "samples": 0, "dropped_packets": 0},
                 "error": null,
-                "export_path": "/Users/alex/Documents/Oolha Meetings/Design sync.md"
+                "export_path": "/Users/alex/Documents/Enbate7 Meetings/Design sync.md"
             }))
             .unwrap(),
         ))
@@ -2537,48 +2539,53 @@ mod tests {
     #[test]
     fn the_agent_prompt_names_real_commands() {
         assert_eq!(
-            agent_prompt("oolha", "2026-11-10-1430", "Q4 launch sync", Some(258_000)),
-            "Use my Oolha meeting \"Q4 launch sync\" as context. It is still recording.\n\n\
-             Read the transcript so far:\n  oolha meetings show 2026-11-10-1430 --md\n\n\
+            agent_prompt(
+                "enbate7",
+                "2026-11-10-1430",
+                "Q4 launch sync",
+                Some(258_000)
+            ),
+            "Use my Enbate7 meeting \"Q4 launch sync\" as context. It is still recording.\n\n\
+             Read the transcript so far:\n  enbate7 meetings show 2026-11-10-1430 --md\n\n\
              Catch up on what was said since this prompt (the first turn may repeat):\n  \
-             oolha meetings show 2026-11-10-1430 --from 04:18 --md\n\n\
+             enbate7 meetings show 2026-11-10-1430 --from 04:18 --md\n\n\
              Find a topic, then read around the time it came up:\n  \
-             oolha meetings search --meeting 2026-11-10-1430 \"<words>\"\n  \
-             oolha meetings show 2026-11-10-1430 --from <mm:ss> --to <mm:ss> --md\n"
+             enbate7 meetings search --meeting 2026-11-10-1430 \"<words>\"\n  \
+             enbate7 meetings show 2026-11-10-1430 --from <mm:ss> --to <mm:ss> --md\n"
         );
-        let finished = agent_prompt("oolha", "m", "Design sync", None);
-        assert!(finished.starts_with("Use my Oolha meeting \"Design sync\" as context.\n\n"));
-        assert!(finished.contains("  oolha meetings show m --md\n"));
-        assert!(finished.contains("  oolha meetings search --meeting m \"<words>\"\n"));
+        let finished = agent_prompt("enbate7", "m", "Design sync", None);
+        assert!(finished.starts_with("Use my Enbate7 meeting \"Design sync\" as context.\n\n"));
+        assert!(finished.contains("  enbate7 meetings show m --md\n"));
+        assert!(finished.contains("  enbate7 meetings search --meeting m \"<words>\"\n"));
         assert!(!finished.contains("--from 0"));
     }
 
     #[test]
     fn hex_commands_quote_paths_with_spaces() {
         assert_eq!(
-            shell_word("/Applications/Oolha.app/Contents/MacOS/hex"),
-            "/Applications/Oolha.app/Contents/MacOS/hex"
+            shell_word("/Applications/Enbate7.app/Contents/MacOS/hex"),
+            "/Applications/Enbate7.app/Contents/MacOS/hex"
         );
         assert_eq!(
-            shell_word("/Users/alex/Oolha Builds/hex"),
-            "'/Users/alex/Oolha Builds/hex'"
+            shell_word("/Users/alex/Enbate7 Builds/hex"),
+            "'/Users/alex/Enbate7 Builds/hex'"
         );
         assert_eq!(shell_word("it's"), r"'it'\''s'");
         assert_eq!(
-            command_for_path("/Users/alex/Oolha Builds/hex", false),
-            "'/Users/alex/Oolha Builds/hex'"
+            command_for_path("/Users/alex/Enbate7 Builds/hex", false),
+            "'/Users/alex/Enbate7 Builds/hex'"
         );
         assert_eq!(
             command_for_path(r"C:\Users\alex\AppData\Roaming\hex\hex.exe", true),
             r"C:\Users\alex\AppData\Roaming\hex\hex.exe"
         );
         assert_eq!(
-            command_for_path(r"C:\Program Files\Oolha\hex.exe", true),
-            r"& 'C:\Program Files\Oolha\hex.exe'"
+            command_for_path(r"C:\Program Files\Enbate7\hex.exe", true),
+            r"& 'C:\Program Files\Enbate7\hex.exe'"
         );
         assert_eq!(
-            command_for_path(r"C:\Users\O'Brien\Oolha\hex.exe", true),
-            r"& 'C:\Users\O''Brien\Oolha\hex.exe'"
+            command_for_path(r"C:\Users\O'Brien\Enbate7\hex.exe", true),
+            r"& 'C:\Users\O''Brien\Enbate7\hex.exe'"
         );
     }
 
@@ -2618,7 +2625,7 @@ mod tests {
 
         // Without the lab, Keep recording sends nothing.
         let (mut rt, commands, _) = runtime(call_ended(), false, true, CALL_ENDED);
-        assert!(texts(&rt).contains(&"Oolha is still recording.".to_string()));
+        assert!(texts(&rt).contains(&"Enbate7 is still recording.".to_string()));
         let kept = Arc::new(AtomicU64::new(0));
         let counted = kept.clone();
         rt.state.keep_recording = Some(Arc::new(move || {

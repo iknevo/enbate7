@@ -1,10 +1,10 @@
 //! The first-run onboarding flow (`t405`), featuring:
 //!
 //! - Flat, crisp Rune 2D UI (no embossed cards or shader starbursts).
-//! - Oolha's real `Dot scope` phosphor dot-matrix HUD (`rune_hud.wgsl`) on
-//!   `"Setting up Oolha"`, `"With Oolha"`, and `"Your turn"`.
+//! - Enbate7's real `Dot scope` phosphor dot-matrix HUD (`rune_hud.wgsl`) on
+//!   `"Setting up Enbate7"`, `"With Enbate7"`, and `"Your turn"`.
 //! - Live interactive `"Your turn"` in desktop windows: pauses with a focused
-//!   [`rune_kit::TextArea`] so holding `⌥` and speaking into the running Oolha
+//!   [`rune_kit::TextArea`] so holding `⌥` and speaking into the running Enbate7
 //!   listener pastes real dictated words right into the card.
 //! - Calm permission grants and the escaping Accessibility panel (`permissions`).
 //! - Auditionable typing key-sound candidates and `#292` `feedback` tones (`sfx`).
@@ -156,8 +156,8 @@ fn corner_skip(p: Paint, s: &Onboard) -> Option<El> {
     })
 }
 
-/// Oolha's shortcut didn't start after setup and Oolha won't relaunch itself
-/// again: one line at the top with Reopen Oolha. The practice shows it in
+/// Enbate7's shortcut didn't start after setup and Enbate7 won't relaunch itself
+/// again: one line at the top with Reopen Enbate7. The practice shows it in
 /// place of its invitation to press the shortcut instead.
 fn reopen(p: Paint, s: &Onboard) -> Option<El> {
     let practice = matches!(s.step(), Step::Try | Step::TryHearing | Step::TryHeard);
@@ -213,7 +213,7 @@ const fn back_x(macos: bool) -> f32 {
     }
 }
 
-/// The model step: the models found on this computer, Oolha's recommended
+/// The model step: the models found on this computer, Enbate7's recommended
 /// one first and selected. A pick starts at once; Continue moves on once it
 /// is under way.
 fn models_page(p: Paint, s: &Onboard, live: &Live) -> El {
@@ -235,7 +235,10 @@ fn models_page(p: Paint, s: &Onboard, live: &Live) -> El {
             s,
             "models-head",
             tr("Choose a speech model"),
-            lead(p, tr("Oolha found speech models already on this computer.")),
+            lead(
+                p,
+                tr("Enbate7 found speech models already on this computer."),
+            ),
         ))
         .child(s.motion.staggered(list, 1.0, 8.0))
         .child(action(continue_model_button(p)))
@@ -344,7 +347,7 @@ fn ready_page(p: Paint, s: &Onboard) -> El {
                             .key("try-again"),
                     )
                     .child(
-                        Button::new(tr("Start using Oolha"))
+                        Button::new(tr("Start using Enbate7"))
                             .variant(ButtonVariant::Contrast)
                             .on_press(live::finish)
                             .build_push(p.k)
@@ -464,7 +467,7 @@ fn download_page(p: Paint, s: &Onboard, waiting: bool) -> El {
             s,
             "waiting-head",
             tr("Almost ready"),
-            lead(p, tr("Finishing the speech model so Oolha can hear you.")),
+            lead(p, tr("Finishing the speech model so Enbate7 can hear you.")),
         )
     } else {
         let subtitle = row()
@@ -491,7 +494,7 @@ fn download_page(p: Paint, s: &Onboard, waiting: bool) -> El {
                     .font(LEAD)
                     .color(p.muted()),
             );
-        heading(p, s, "download-head", tr("Setting up Oolha"), subtitle)
+        heading(p, s, "download-head", tr("Setting up Enbate7"), subtitle)
     };
 
     let pct = (d.fraction() * 100.0).round() as u32;
@@ -608,7 +611,7 @@ fn sketch_page(p: Paint, s: &Onboard) -> El {
             p,
             s,
             "without",
-            tr("Without Oolha"),
+            tr("Without Enbate7"),
             lead(p, super::sketches::lead(s).unwrap_or_default()),
         ))
         .children(super::sketches::card(p, s))
@@ -734,7 +737,7 @@ fn try_page(p: Paint, s: &Onboard) -> El {
             p,
             s,
             "try-heard",
-            tr("That's Oolha"),
+            tr("That's Enbate7"),
             lead(p, tr("It types wherever your cursor is, in any app.")),
         ),
         _ if warming => heading(p, s, "try", tr("Your turn"), lead(p, live::warming_copy())),
@@ -839,7 +842,7 @@ fn shortcut_capsule(p: Paint, caps: &[String], down: bool, cycles: bool) -> El {
 }
 
 /// Live interactive `"Your turn"` stage: real `Dot scope` HUD above a focused
-/// [`TextArea`] that receives real dictated pastes from the running Oolha app (or
+/// [`TextArea`] that receives real dictated pastes from the running Enbate7 app (or
 /// direct typing).
 fn interactive_try_stage(p: Paint, s: &Onboard) -> El {
     let hud_el = if let Some(frame) = s.hud.frame() {

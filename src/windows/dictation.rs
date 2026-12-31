@@ -81,7 +81,7 @@ struct Job {
     /// The shortcut that started this capture (dictation, raw, terminal
     /// paste, or second dictation).
     flavour: crate::dictation::DictationFlavour,
-    /// `oolha dictation stop --print`: the text goes here, never pasted.
+    /// `enbate7 dictation stop --print`: the text goes here, never pasted.
     print: Option<PrintReply>,
     /// A physical dictation shortcut, not a control or API request.
     by_shortcut: bool,
@@ -171,7 +171,7 @@ pub enum ListenerCommand {
         raw: bool,
     },
     PasteLast,
-    /// `oolha dictation stop --print`.
+    /// `enbate7 dictation stop --print`.
     StopAndPrint(PrintReply),
 }
 
@@ -406,11 +406,11 @@ pub fn run(
         timestamp_ms: now_ms(),
     })?;
     emit_state(&mut events, VoiceState::Listening, &device_label)?;
-    // Labs › Clean up what I say v2: warm the ONNX model as Oolha starts so the
+    // Labs › Clean up what I say v2: warm the ONNX model as Enbate7 starts so the
     // first dictation finds it loaded.
     crate::dictation::cleanup::prepare();
     println!(
-        "Oolha is ready on {}. Hold {} to dictate, release to paste; Ctrl-C stops.",
+        "Enbate7 is ready on {}. Hold {} to dictate, release to paste; Ctrl-C stops.",
         device_label, hotkey_label
     );
 
@@ -559,7 +559,7 @@ pub fn run(
                         Some(host) => host.control(action, &timeline),
                         None => crate::control::ControlReply::error(
                             "feature-off",
-                            "Annotate is off; turn it on with `oolha settings set capture.enabled on`",
+                            "Annotate is off; turn it on with `enbate7 settings set capture.enabled on`",
                         ),
                     });
                     continue;

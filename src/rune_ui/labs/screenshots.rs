@@ -235,7 +235,7 @@ pub(in crate::rune_ui) fn output_error_movie(ui: &Ui) -> bool {
 
 pub(in crate::rune_ui) fn capture_control(ui: &Ui, p: Paint) -> El {
     let shortcut = keys_button(ui, p, ShortcutTarget::Screenshot);
-    // Another Oolha action may have claimed the chord.
+    // Another Enbate7 action may have claimed the chord.
     if ui.settings.labs.capture && ui.settings.active_screenshot_hotkey().is_none() {
         row()
             .key("control")

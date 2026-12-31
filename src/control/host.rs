@@ -22,7 +22,7 @@ use crate::transcription::models::TranscriptionSelection;
 /// How long `model use` waits to confirm, inside the transport's deadline.
 const CONFIRM_WAIT: Duration = Duration::from_secs(8);
 
-/// What the running Oolha published last.
+/// What the running Enbate7 published last.
 pub(crate) struct HostState {
     pub(crate) settings: AppSettings,
     pub(crate) listener: DesktopListenerSnapshot,
@@ -66,7 +66,7 @@ pub(crate) trait Host {
     /// Prepares `selection` (downloading it when missing) and switches to
     /// it once it is ready.
     fn choose_model(&self, selection: TranscriptionSelection) -> Result<(), ControlError>;
-    /// Labs › Model switch shortcut from `oolha model switch`: swaps the
+    /// Labs › Model switch shortcut from `enbate7 model switch`: swaps the
     /// dictation model with the saved other one, through the same
     /// installed-only preparation as a picker choice.
     fn model_switch(&self) -> Result<(), ControlError>;
@@ -75,7 +75,7 @@ pub(crate) trait Host {
     /// Launch at login, after setting it when `enabled` is given; `None`
     /// when this OS has no login item.
     fn launch_at_login(&self, enabled: Option<bool>) -> Option<Result<bool, String>>;
-    /// Quits Oolha (and, for `restart`, reopens it) once this reply is out.
+    /// Quits Enbate7 (and, for `restart`, reopens it) once this reply is out.
     fn quit(&self, restart: bool) -> Result<(), ControlError>;
     fn shortcut_rules(&self) -> settings::ShortcutRules;
     /// Annotate's commands, where this OS has a capture engine.
@@ -110,7 +110,7 @@ pub(crate) fn serve(
             }
         });
     if let Err(error) = spawned {
-        tracing::warn!(%error, "`hex` control commands will not reach this Oolha");
+        tracing::warn!(%error, "`hex` control commands will not reach this Enbate7");
     }
 }
 
@@ -123,8 +123,8 @@ pub(crate) fn answer(host: &dyn Host, request: ControlRequest) -> ControlRespons
     .into()
 }
 
-/// `oolha model switch`: the same installed-only preparation as a picker
-/// choice, refused while Oolha records. A failed preparation keeps the running
+/// `enbate7 model switch`: the same installed-only preparation as a picker
+/// choice, refused while Enbate7 records. A failed preparation keeps the running
 /// model and the saved selection.
 fn switch_model(host: &dyn Host) -> Result<ControlReply, ControlError> {
     use crate::transcription::other_model::{self, SwitchError};
@@ -133,7 +133,7 @@ fn switch_model(host: &dyn Host) -> Result<ControlReply, ControlError> {
     if capture.recording.is_some() || capture.pending_jobs > 0 {
         return Err(ControlError::new(
             "busy",
-            "Oolha is dictating; try again once it finishes",
+            "Enbate7 is dictating; try again once it finishes",
         ));
     }
     let plan = match other_model::planned(&state.settings).map_err(|error| match error {
@@ -155,7 +155,7 @@ fn switch_model(host: &dyn Host) -> Result<ControlReply, ControlError> {
     })?;
     host.model_switch()?;
     Ok(ControlReply::done(format!(
-        "Switching to {} · {}; Oolha keeps the current model if it fails",
+        "Switching to {} · {}; Enbate7 keeps the current model if it fails",
         crate::transcription::models::definition(plan.to.model).name,
         crate::transcription::models::language_name(&plan.to.language)
     )))
@@ -173,9 +173,9 @@ fn command(host: &dyn Host, command: ControlCommand) -> ControlReply {
                     .and_then(|()| host.quit(restart))
                     .map(|()| {
                         ControlReply::done(if restart {
-                            "Restarting Oolha"
+                            "Restarting Enbate7"
                         } else {
-                            "Quitting Oolha"
+                            "Quitting Enbate7"
                         })
                     }),
             )
@@ -186,13 +186,13 @@ fn command(host: &dyn Host, command: ControlCommand) -> ControlReply {
             ..
         } => ControlReply::error(
             "unsupported",
-            "`oolha dictation start --print` is macOS only; `oolha dictation stop --print` \
+            "`enbate7 dictation start --print` is macOS only; `enbate7 dictation stop --print` \
              still prints here",
         ),
         ControlCommand::Dictation { mic: Some(_), .. } => ControlReply::error(
             "unsupported",
-            "`oolha dictation --mic` is macOS only so far; set the microphone with \
-             `oolha settings set microphone <name>` instead",
+            "`enbate7 dictation --mic` is macOS only so far; set the microphone with \
+             `enbate7 settings set microphone <name>` instead",
         ),
         ControlCommand::Dictation {
             action,
@@ -310,10 +310,10 @@ fn command(host: &dyn Host, command: ControlCommand) -> ControlReply {
                 | DesktopUpdateStatus::SourceBuild
                 | DesktopUpdateStatus::PackageManager => Err(ControlError::new(
                     "unavailable",
-                    "this Oolha build doesn't update itself",
+                    "this Enbate7 build doesn't update itself",
                 )),
                 _ => host.check_for_updates().map(|()| {
-                    ControlReply::done("Checking for updates; Oolha shows what it finds")
+                    ControlReply::done("Checking for updates; Enbate7 shows what it finds")
                 }),
             }))
         }
@@ -358,7 +358,7 @@ fn meeting_report() -> MeetingReport {
     super::meetings::report(&crate::meeting::runtime::state())
 }
 
-/// `oolha meetings mute|unmute`: Labs › Mute the microphone while recording is
+/// `enbate7 meetings mute|unmute`: Labs › Mute the microphone while recording is
 /// macOS only, so this answers `disabled` here; the shared plan keeps the
 /// refusals the same everywhere.
 fn meeting_microphone(muted: bool, expected_id: Option<&str>) -> ControlReply {
@@ -376,7 +376,7 @@ fn meeting_microphone(muted: bool, expected_id: Option<&str>) -> ControlReply {
     }
 }
 
-/// `oolha meetings record|stop`, as the tray's items do; waits a moment for
+/// `enbate7 meetings record|stop`, as the tray's items do; waits a moment for
 /// the recorder to confirm.
 fn meeting(stop: bool, title: Option<String>, expected_id: Option<&str>) -> ControlReply {
     use crate::meeting::watcher::MeetingMenuState;
@@ -396,8 +396,9 @@ fn meeting(stop: bool, title: Option<String>, expected_id: Option<&str>) -> Cont
         std::thread::sleep(Duration::from_millis(100));
         match (crate::meeting::runtime::state(), stop) {
             (MeetingMenuState::Recording { id, title, .. }, false) => {
-                let message =
-                    format!("Recording “{title}”; `oolha meetings stop` stops and transcribes it");
+                let message = format!(
+                    "Recording “{title}”; `enbate7 meetings stop` stops and transcribes it"
+                );
                 return ControlReply::done_with_id(message, id);
             }
             (MeetingMenuState::Transcribing { .. } | MeetingMenuState::Idle, true) => {
@@ -407,9 +408,9 @@ fn meeting(stop: bool, title: Option<String>, expected_id: Option<&str>) -> Cont
         }
     }
     ControlReply::done(if stop {
-        "Asked the meeting to stop; `oolha status` shows when it's transcribing"
+        "Asked the meeting to stop; `enbate7 status` shows when it's transcribing"
     } else {
-        "Oolha is starting the recording; `oolha status` shows when it's recording"
+        "Enbate7 is starting the recording; `enbate7 status` shows when it's recording"
     })
 }
 
@@ -465,7 +466,7 @@ fn commit(
     Ok(ControlReply::done(change.message))
 }
 
-/// `oolha model use` (installed only) and `oolha model install` (downloads
+/// `enbate7 model use` (installed only) and `enbate7 model install` (downloads
 /// first). Both switch once the model is ready.
 fn use_model(
     host: &dyn Host,
@@ -508,8 +509,8 @@ fn use_model(
     host.choose_model(selection.clone())?;
     if !status.installed {
         return Ok(ControlReply::done(format!(
-            "Downloading {} ({}); Oolha switches to it once it's ready. \
-             `oolha status` shows progress, `oolha model cancel` stops it",
+            "Downloading {} ({}); Enbate7 switches to it once it's ready. \
+             `enbate7 status` shows progress, `enbate7 model cancel` stops it",
             definition.name,
             definition.size_label()
         )));
@@ -524,7 +525,7 @@ fn not_installed(
     ControlError::new(
         "not-installed",
         format!(
-            "{} isn't installed; `oolha model install {}` downloads it ({})",
+            "{} isn't installed; `enbate7 model install {}` downloads it ({})",
             definition.name,
             selection.model.as_str(),
             definition.size_label()
@@ -574,7 +575,7 @@ fn wait_for_model(
         if preparing {
             continue;
         }
-        // Only a model Oolha can actually run counts as switched: a saved
+        // Only a model Enbate7 can actually run counts as switched: a saved
         // file may still be waiting for its check.
         if ready() && matches(&state.settings) {
             return Ok(ControlReply::done(format!(
@@ -584,7 +585,7 @@ fn wait_for_model(
         }
     }
     Ok(ControlReply::done(format!(
-        "Loading {name}; `oolha status` shows when it's ready"
+        "Loading {name}; `enbate7 status` shows when it's ready"
     )))
 }
 
@@ -934,7 +935,7 @@ mod tests {
         }
     }
 
-    /// An import is a model Oolha can run, so a test reaches a ready pair
+    /// An import is a model Enbate7 can run, so a test reaches a ready pair
     /// without downloading or loading anything.
     fn imported_model(
         directory: &std::path::Path,
@@ -965,7 +966,7 @@ mod tests {
     }
 
     /// Console can be the speech source while the ready local pair it leaves
-    /// saved is the one asked for: `oolha model use` must still reach the
+    /// saved is the one asked for: `enbate7 model use` must still reach the
     /// host's local choice, which saves Local and prepares the model, instead
     /// of answering "already in use". Under Local the same pair keeps the
     /// unchanged answer and starts nothing.

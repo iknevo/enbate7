@@ -2,7 +2,7 @@
 //! what to record (an area, a window, or a whole display), which display,
 //! the sound a recording keeps, its settings, and Record. It rests at the
 //! bottom of the display under the pointer, never takes focus, and is left
-//! out of every capture; Oolha's session tap gives it Escape and Return. What
+//! out of every capture; Enbate7's session tap gives it Escape and Return. What
 //! a choice does is the controller's ([`crate::screenshots`]).
 
 use super::*;
@@ -98,7 +98,7 @@ impl Toolbar {
 
 /// Adds the toolbar, hidden.
 pub(crate) fn install<S: 'static>(app: &mut rune::App<S>) -> OverlayHandle<Toolbar> {
-    let spec = rune::OverlaySpec::new("Oolha recording toolbar", SIZE, view)
+    let spec = rune::OverlaySpec::new("Enbate7 recording toolbar", SIZE, view)
         .edge(rune::ScreenEdge::Bottom)
         .margin(MARGIN)
         .align(rune::Align::Center)

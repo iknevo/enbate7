@@ -310,7 +310,7 @@ mod tests {
             shell_path(mixed).to_string_lossy(),
             r"C:\Users\a\AppData\Local\scrawl\captures\one.scrawl"
         );
-        let url = Path::new("https://example.com/oolha/");
+        let url = Path::new("https://example.com/enbate7/");
         assert_eq!(shell_path(url), url);
     }
 }

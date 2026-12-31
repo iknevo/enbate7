@@ -186,7 +186,7 @@ pub(crate) mod imp {
         };
 
         // If another external app is frontmost and has a normal window, scroll
-        // it directly; if OpenCode (Rune) is frontmost (or Oolha is frontmost over
+        // it directly; if OpenCode (Rune) is frontmost (or Enbate7 is frontmost over
         // Rune), target Rune's timeline at (mid_x, y + 0.58 * h).
         if let Some(front) = front_pid
             && !rune_pids.contains(&front)

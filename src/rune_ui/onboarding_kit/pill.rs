@@ -1,8 +1,8 @@
 //! The download pill and the inline language capsule button.
 //!
 //! [`pill`] carries [`PILL`] as a shared element, so the centerpiece loader on
-//! `"Setting up Oolha"` flies smoothly up to the top bar during the demo and
-//! permissions, then back to centre stage for `"Oolha is ready"`.
+//! `"Setting up Enbate7"` flies smoothly up to the top bar during the demo and
+//! permissions, then back to centre stage for `"Enbate7 is ready"`.
 
 use crate::desktop::i18n::{tr, tr_named};
 use rune::{Align, El, MotionIntent, Spring, Transition, el, icon, row, text};

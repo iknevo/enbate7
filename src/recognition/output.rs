@@ -74,7 +74,7 @@ pub(super) fn interrupted_dictation(
     super::fail_capture(failure, worker, device, events, indicator)
 }
 
-/// A shortcut dictation or `oolha dictation start` control capture whose
+/// A shortcut dictation or `enbate7 dictation start` control capture whose
 /// microphone failed keeps the audio delivered before the loss and hands it
 /// to `submit`: a normal one is transcribed and processed like an ordinary
 /// dictation, a raw one as heard, and either is copied instead of pasted

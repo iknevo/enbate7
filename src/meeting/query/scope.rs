@@ -1,5 +1,5 @@
 //! Which meetings a search reads (time range, one meeting, or a tag), and
-//! search results as data for `oolha meetings search --json`.
+//! search results as data for `enbate7 meetings search --json`.
 use super::*;
 
 /// Whether `meeting` carries `tag`, ignoring case; any meeting does when

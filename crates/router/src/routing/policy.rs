@@ -86,7 +86,7 @@ pub fn obeyed(to: &Scored) -> bool {
 
 /// Whether a send rests on something set down ahead of time: a page that names its session, or
 /// a `routing.sites`, `routing.apps` or `routing.terminals` rule the person saved (an "Always
-/// send … here" among them). Oolha sends only these without asking.
+/// send … here" among them). Enbate7 sends only these without asking.
 pub fn explicit(to: &Scored) -> bool {
     matches!(
         to.lead().map(|r| r.basis),

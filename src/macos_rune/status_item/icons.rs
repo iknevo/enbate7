@@ -1,8 +1,8 @@
-//! Selective SF Symbol icons for Oolha's macOS menu bar (`NSMenuItem`) and
-//! red-tinted Oolha logo styling while screen recording is active.
+//! Selective SF Symbol icons for Enbate7's macOS menu bar (`NSMenuItem`) and
+//! red-tinted Enbate7 logo styling while screen recording is active.
 //!
 //! Only rows that carry a meaningful visual cue get a symbol. `More Capture`,
-//! `View History`, `Settings…`, `Check for Updates…` and `Quit Oolha`
+//! `View History`, `Settings…`, `Check for Updates…` and `Quit Enbate7`
 //! intentionally have none: they stay plain text like most items in macOS's
 //! own menus, so the few icons that do appear stand out.
 
@@ -100,7 +100,7 @@ pub(super) fn apply_icon(item: &NSMenuItem, icon: Option<MenuIcon>) {
     item.setImage(icon.and_then(image).as_deref());
 }
 
-/// Tints the menu bar's idle Oolha template logo red while screen recording is
+/// Tints the menu bar's idle Enbate7 template logo red while screen recording is
 /// active, and restores the normal menu bar tint otherwise. Only template
 /// images respond to the content tint, so no extra indicator is drawn.
 pub(super) fn apply_recording_tint(button: &NSStatusBarButton, red: bool) {

@@ -1,5 +1,5 @@
 //! Example macOS notifications to answer by voice, and the Messages
-//! group conversation `"Without Oolha"` plays out in, drawn strictly with OpenCode
+//! group conversation `"Without Enbate7"` plays out in, drawn strictly with OpenCode
 //! theme tokens.
 
 use rune::{
@@ -9,6 +9,7 @@ use rune::{
 
 use super::super::controls::{KeySize, Paint, key_tray, keycap};
 use super::super::lists::allowed;
+use super::super::theme;
 use super::field_text;
 use super::mic::mic_level;
 use super::typing::Glyph;
@@ -225,8 +226,7 @@ pub(crate) fn notice(p: Paint, n: &Notice, reply: Reply<'_>, example: bool) -> E
 /// Right-aligned sent bubbles for the accidental double-send typos!
 fn sent_thread(p: Paint, bubbles: &[String]) -> El {
     let k = p.k;
-    let bubble_bg = rune_theme_opencode::scale("cobalt", k.dark, if k.dark { 4 } else { 3 });
-    let bubble_rim = rune_theme_opencode::scale("cobalt", k.dark, if k.dark { 7 } else { 6 });
+    let (bubble_bg, bubble_rim) = theme::own_message(k.dark);
     let mut list = col().key("sent-thread").w_full().gap(5.0).items_end();
     for (i, msg) in bubbles.iter().enumerate() {
         list = list.child(
@@ -490,10 +490,7 @@ pub(crate) fn carried_bubble(
             if k.dark { k.c.layer_02 } else { k.c.layer_01 },
             k.c.border_weak,
         ),
-        Side::You => (
-            rune_theme_opencode::scale("cobalt", k.dark, if k.dark { 4 } else { 3 }),
-            rune_theme_opencode::scale("cobalt", k.dark, if k.dark { 7 } else { 6 }),
-        ),
+        Side::You => theme::own_message(k.dark),
     };
     let words = text(copy.to_string())
         .key("msg")
@@ -752,7 +749,7 @@ pub(crate) fn tapback(p: Paint, glyph: Glyph, side: Side, own: bool, tail: bool)
     let k = p.k;
     let (card, _) = material(p);
     let (fill, ink) = if own {
-        (rune_theme_opencode::scale("cobalt", k.dark, 9), k.c.white)
+        theme::own_reaction(k)
     } else {
         (k.c.layer_04, p.muted())
     };

@@ -23,14 +23,14 @@ use super::{Forward, HOLD_MAX, RESUME_LEFT, RouteDelivery, SEND_HOLD, opencode_m
 /// the bundle there first.
 pub(super) const FILES_UNSEEN: &str = "OpenCode can't see files";
 
-/// OpenCode answered but refused Oolha's credentials (HTTP 401 or 403): the
+/// OpenCode answered but refused Enbate7's credentials (HTTP 401 or 403): the
 /// password in its registration was missing or didn't match, as when the
 /// service runs in WSL and writes its registration inside WSL's home.
-pub(super) const AUTH_REFUSED: &str = "OpenCode needs a password Oolha doesn't have";
+pub(super) const AUTH_REFUSED: &str = "OpenCode needs a password Enbate7 doesn't have";
 
 /// What process.log says beside [`AUTH_REFUSED`]; it never names the
 /// password itself.
-const AUTH_HINT: &str = "OpenCode refused Oolha's password. Oolha reads it from OpenCode's \
+const AUTH_HINT: &str = "OpenCode refused Enbate7's password. Enbate7 reads it from OpenCode's \
                          service.json under this user's ~/.local/state/opencode (or \
                          OPENCODE_PASSWORD); on Windows, turn on Labs › OpenCode in WSL \
                          when OpenCode runs there. The capture is saved and copied either way";
@@ -806,7 +806,7 @@ pub(super) fn send_why(error: &str, agent_host: bool) -> String {
     }
 }
 
-/// A delivery as a sentence for `oolha capture send`.
+/// A delivery as a sentence for `enbate7 capture send`.
 pub(super) fn describe(delivery: &RouteDelivery) -> String {
     match delivery {
         RouteDelivery::Sending { to } => format!("Sending to {to}"),

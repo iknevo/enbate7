@@ -142,7 +142,7 @@ fn unsupported(key: &Key, env: &Environment<'_>) -> Option<ControlError> {
                 .to_owned()
         } else {
             format!(
-                "does nothing on this OS: it needs {capability}, which Oolha has only elsewhere"
+                "does nothing on this OS: it needs {capability}, which Enbate7 has only elsewhere"
             )
         }
     };

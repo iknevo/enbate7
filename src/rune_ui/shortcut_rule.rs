@@ -1,5 +1,5 @@
 //! The OS's rules for a shortcut, the ones Settings applies when recording
-//! one; shared with `oolha settings set`. Kept out of `rune_ui.rs` so its
+//! one; shared with `enbate7 settings set`. Kept out of `rune_ui.rs` so its
 //! source stays under the file cap.
 
 use super::host;
@@ -19,7 +19,7 @@ pub(crate) fn hotkey_key_named(name: &str) -> Result<HotkeyKey, &'static str> {
     Ok(HotkeyKey::named(name))
 }
 
-/// The OS's shortcut rules for `oolha settings set`.
+/// The OS's shortcut rules for `enbate7 settings set`.
 pub(crate) fn shortcut_rules() -> crate::control::settings::ShortcutRules {
     crate::control::settings::ShortcutRules {
         key_named: |name| hotkey_key_named(name).map_err(str::to_owned),

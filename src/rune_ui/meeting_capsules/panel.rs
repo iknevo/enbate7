@@ -18,13 +18,13 @@ pub(super) use peek::LINK_FOOT;
 /// What a recording says beside its meter, in place of its title.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Notice {
-    /// Oolha leaves both tracks out until Resume (Labs › Pause meeting
+    /// Enbate7 leaves both tracks out until Resume (Labs › Pause meeting
     /// recordings).
     Paused,
-    /// Oolha leaves the microphone out of the recording (Labs › Mute the
+    /// Enbate7 leaves the microphone out of the recording (Labs › Mute the
     /// microphone while recording).
     Muted,
-    /// Call playback is muted to ears while Oolha keeps recording (Labs ›
+    /// Call playback is muted to ears while Enbate7 keeps recording (Labs ›
     /// Meeting radar).
     CallAudioMuted,
     /// The microphone is digitally silent (#1518).
@@ -78,7 +78,7 @@ const CONFIRM_INSET: f32 = CAPSULE.button_inset;
 
 pub(super) fn recording_notice(shown: &Recording) -> Option<Notice> {
     // The microphone's own switch says more than the silence warning that
-    // would otherwise stand in its place while Oolha leaves it out.
+    // would otherwise stand in its place while Enbate7 leaves it out.
     if crate::meeting::recording_paused() {
         Some(Notice::Paused)
     } else if crate::meeting::microphone_muted() {
@@ -1267,14 +1267,14 @@ pub(super) fn command_for_path(path: &str, windows: bool) -> String {
     }
 }
 
-/// This Oolha's executable, to run its `oolha meetings` commands.
+/// This Enbate7's executable, to run its `enbate7 meetings` commands.
 pub(super) fn hex_command() -> String {
     std::env::current_exe()
         .map(|path| command_for_path(&path.to_string_lossy(), cfg!(target_os = "windows")))
-        .unwrap_or_else(|_| "oolha".to_owned())
+        .unwrap_or_else(|_| "enbate7".to_owned())
 }
 
-/// Tells a coding agent how to read meeting `id` with this Oolha executable.
+/// Tells a coding agent how to read meeting `id` with this Enbate7 executable.
 pub(in crate::rune_ui) fn meeting_agent_prompt(
     id: &str,
     title: &str,
@@ -1283,7 +1283,7 @@ pub(in crate::rune_ui) fn meeting_agent_prompt(
     agent_prompt(&hex_command(), id, title, recording)
 }
 
-/// Tells a coding agent how to read meeting `id` with `oolha meetings`.
+/// Tells a coding agent how to read meeting `id` with `enbate7 meetings`.
 /// `recording` is how far its transcript reaches while it still records.
 pub(super) fn agent_prompt(hex: &str, id: &str, title: &str, recording: Option<u64>) -> String {
     let id = shell_word(id);
@@ -1294,14 +1294,14 @@ pub(super) fn agent_prompt(hex: &str, id: &str, title: &str, recording: Option<u
     );
     match recording {
         Some(reached_ms) => format!(
-            "Use my Oolha meeting {title:?} as context. It is still recording.\n\n\
+            "Use my Enbate7 meeting {title:?} as context. It is still recording.\n\n\
              Read the transcript so far:\n  {hex} meetings show {id} --md\n\n\
              Catch up on what was said since this prompt (the first turn may repeat):\n  \
              {hex} meetings show {id} --from {} --md\n\n{search}",
             meeting::format_duration(reached_ms),
         ),
         None => format!(
-            "Use my Oolha meeting {title:?} as context.\n\n\
+            "Use my Enbate7 meeting {title:?} as context.\n\n\
              Read its notes and transcript:\n  {hex} meetings show {id} --md\n\n{search}"
         ),
     }

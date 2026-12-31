@@ -98,7 +98,7 @@ fn said(
     }
 }
 
-/// A call where Oolha named two of the remote speakers and was unsure of one
+/// A call where Enbate7 named two of the remote speakers and was unsure of one
 /// line.
 fn named_call() -> (MeetingManifest, Vec<TranscriptEntry>) {
     let mut manifest = manifest();
@@ -154,7 +154,7 @@ fn speakers_are_saved_as_a_table_and_an_id_on_each_named_line() {
         serde_json::to_string(&entries[1]).unwrap(),
         r#"{"source":"system","start_ms":12000,"end_ms":12900,"text":"Thursday works.","speaker":"s1"}"#
     );
-    // A line Oolha was not sure of is saved as it always was.
+    // A line Enbate7 was not sure of is saved as it always was.
     assert_eq!(
         serde_json::to_string(&entries[2]).unwrap(),
         r#"{"source":"system","start_ms":19000,"end_ms":19900,"text":"Yeah."}"#
@@ -270,7 +270,7 @@ fn a_table_read_from_disk_is_cleaned_like_one_built_here() {
         {"id": "s1", "name": "A second s1", "from": "user"},
         {"id": "s2", "name": "You", "from": "call_app"},
         {"id": "s3", "name": "  ", "from": "calendar"},
-        // Not ids Oolha could have minted, an origin it does not know, and a
+        // Not ids Enbate7 could have minted, an origin it does not know, and a
         // row that is not a row: each is dropped without losing the rest.
         {"id": "U024BE7LH", "name": "Ana", "from": "call_app"},
         {"id": "s04", "name": "Ben", "from": "call_app"},

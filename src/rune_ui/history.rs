@@ -28,6 +28,7 @@ pub(super) mod dispatch;
 pub(super) mod fix;
 mod heatmap;
 mod ocr_prompt;
+pub(super) mod rewrite;
 mod selection;
 mod stats;
 #[cfg(hex_capture)]
@@ -43,11 +44,13 @@ use super::output::preview;
 pub(super) struct HistoryPane {
     #[cfg(hex_capture)]
     pub(super) unified: unified::Pane,
-    store: Option<History>,
-    /// Oolha: dictations' words can be fixed here, and Saved words opens
+    pub(super) store: Option<History>,
+    /// Enbate7: dictations' words can be fixed here, and Saved words opens
     /// from here instead of General.
     pub(super) words: bool,
     pub(super) fix: Option<fix::Fix>,
+    /// Sentences being written again after a word in what was heard was fixed.
+    pub(super) rewriting: rewrite::Rewrites,
     /// The Words tab's chosen row in the vocabulary editor.
     pub(super) word: Option<u64>,
     /// The entry a word was just fixed in, and the word.
@@ -147,7 +150,7 @@ impl HistoryPane {
                 .is_none()
                 .then(|| tr("History could not be loaded.").to_string()),
             store,
-            words: crate::app_paths::is_oolha(),
+            words: crate::app_paths::is_enbate7(),
             typing_wpm: crate::app_settings::DEFAULT_TYPING_WPM,
             ..Self::default()
         }
@@ -786,7 +789,8 @@ pub(super) fn poll(ui: &mut Ui) -> bool {
         && !ui.labs_open
         && ui.window.as_ref().is_none_or(rune::AppHandle::is_visible);
     let stats_on = ui.settings.labs.history_stats;
-    let mut changed = ui.history.poll(
+    let mut changed = rewrite::poll(ui);
+    changed |= ui.history.poll(
         visible,
         ui.settings.labs.keep_recordings,
         stats_on,
@@ -940,7 +944,8 @@ fn copy_action(ui: &Ui, p: Paint, id: u64, in_row: bool) -> El {
     let press = move |ui: &mut Ui, tx: &mut Tx| {
         // A pending Copy audio still lands on the clipboard when it
         // finishes, so it wins over a text Copy until then.
-        if ui.history.audio_copy_pending() {
+        // A sentence being written again is copied once it is.
+        if ui.history.audio_copy_pending() || rewrite::pending(ui, id) {
             return;
         }
         if let Some(entry) = ui.history.entry(id) {
@@ -956,6 +961,7 @@ fn copy_action(ui: &Ui, p: Paint, id: u64, in_row: bool) -> El {
     } else {
         ld::ghost_icon(p, "history-copy", glyph, tr("Copy"), press)
     }
+    .opacity(rewrite::copy_opacity(ui, id))
 }
 
 /// Nothing retained, or nothing matching: what History keeps and for how

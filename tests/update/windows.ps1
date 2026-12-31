@@ -5,13 +5,13 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $old = (Resolve-Path $old).Path
 $new = (Resolve-Path $new).Path
-$file = 'Oolha-windows-x64.zip'
+$file = 'Enbate7-windows-x64.zip'
 $bash = "$env:ProgramFiles\Git\bin\bash.exe"
 $work = (New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'update')).FullName
-$env:OOLHA_SERVED = (New-Item -ItemType Directory "$work\served").FullName
-$env:OOLHA_RELEASE_KEY = "$old\key.pem"
+$env:ENBATE7_SERVED = (New-Item -ItemType Directory "$work\served").FullName
+$env:ENBATE7_RELEASE_KEY = "$old\key.pem"
 $programs = "$env:LOCALAPPDATA\Programs"
-$program = "$programs\Oolha\Oolha.exe"
+$program = "$programs\Enbate7\Enbate7.exe"
 $logs = "$env:LOCALAPPDATA\oolha\logs"
 
 # Waits up to $seconds for $check.
@@ -26,7 +26,7 @@ function Ask($path, $what) {
 }
 # Never while the program is being swapped.
 function Version { try { ((Ask $program '--version') -split '\s+')[-1] } catch { '' } }
-function Running { [bool](Get-Process Oolha -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $program }) }
+function Running { [bool](Get-Process Enbate7 -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $program }) }
 # Its log folder only appears once it has started.
 function Refused { try { [bool](Get-ChildItem $logs -Filter *.log | Select-String "can't be trusted" -Quiet) } catch { $false } }
 function Clean { -not (Get-ChildItem $programs -Directory -Force -Filter '.Oolha-update-*') }
@@ -40,17 +40,17 @@ try {
   Set-Content "$work\downloads\SHA256SUMS" "$sum  $file"
   $server = Start-Process python -ArgumentList '-m', 'http.server', '8765', '--bind', '127.0.0.1', '--directory', "$work\downloads" -PassThru
   Start-Sleep 3
-  $env:OOLHA_DOWNLOADS = 'http://127.0.0.1:8765'
-  $env:OOLHA_NO_OPEN = '1'
+  $env:ENBATE7_DOWNLOADS = 'http://127.0.0.1:8765'
+  $env:ENBATE7_NO_OPEN = '1'
   Get-Content -Raw "$root\site\install.ps1" | Invoke-Expression
   $first = Version
   Expand-Archive "$new\$file" "$work\unpacked"
-  $latest = ((Ask "$work\unpacked\Oolha.exe" '--version') -split '\s+')[-1]
+  $latest = ((Ask "$work\unpacked\Enbate7.exe" '--version') -split '\s+')[-1]
   Write-Host "from $first to $latest"
 
   & $bash "$root/tests/update/release.sh" certificate
-  Import-Certificate "$env:OOLHA_SERVED\server.crt" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
-  $releases = Start-Process python -ArgumentList "$root\tests\update\serve.py" -WorkingDirectory $env:OOLHA_SERVED -PassThru
+  Import-Certificate "$env:ENBATE7_SERVED\server.crt" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+  $releases = Start-Process python -ArgumentList "$root\tests\update\serve.py" -WorkingDirectory $env:ENBATE7_SERVED -PassThru
 
   Write-Host '== a release someone else signed'
   & $bash "$root/tests/update/release.sh" key "$work\other.pem"
@@ -63,10 +63,10 @@ try {
   Write-Host "== a release that can't start"
   $opened = "$work\broken-opened"
   New-Item -ItemType Directory "$work\broken" | Out-Null
-  Add-Type -OutputType ConsoleApplication -OutputAssembly "$work\broken\Oolha.exe" -TypeDefinition @"
+  Add-Type -OutputType ConsoleApplication -OutputAssembly "$work\broken\Enbate7.exe" -TypeDefinition @"
 public static class Broken {
   public static int Main(string[] args) {
-    if (args.Length > 0 && args[0] == "--version") { System.Console.WriteLine("oolha 9.9.7"); return 0; }
+    if (args.Length > 0 && args[0] == "--version") { System.Console.WriteLine("enbate7 9.9.7"); return 0; }
     System.IO.File.AppendAllText(@"$opened", "opened");
     return 1;
   }
@@ -84,16 +84,16 @@ public static class Broken {
   if (-not (Within 120 { (Running) -and (Version) -eq $latest })) { throw 'It did not update' }
   if (-not (Within 60 { Clean })) { throw 'The old version was left behind' }
   if (-not (Running) -or (Version) -ne $latest) { throw 'The new version did not stay open' }
-  if ((Get-FileHash "$work\unpacked\LICENSE").Hash -ne (Get-FileHash "$programs\Oolha\LICENSE").Hash) { throw 'The licence is an old one' }
-  $key = 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/Oolha'
-  $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Oolha.lnk'
+  if ((Get-FileHash "$work\unpacked\LICENSE").Hash -ne (Get-FileHash "$programs\Enbate7\LICENSE").Hash) { throw 'The licence is an old one' }
+  $key = 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/Enbate7'
+  $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Enbate7.lnk'
   if (-not (Test-Path $shortcut) -or -not (Test-Path $key)) { throw 'The shortcut or the uninstaller is gone' }
   cmd /c (Get-ItemProperty $key).UninstallString
-  if ((Test-Path "$programs\Oolha") -or (Test-Path $shortcut) -or (Test-Path $key) -or -not (Clean)) { throw 'Something was left behind' }
+  if ((Test-Path "$programs\Enbate7") -or (Test-Path $shortcut) -or (Test-Path $key) -or -not (Clean)) { throw 'Something was left behind' }
   Write-Host "Updated from $first to $latest"
 } catch {
-  Get-ChildItem $programs, "$programs\Oolha" -Force -ErrorAction SilentlyContinue | Format-Table FullName, Length | Out-String | Write-Host
-  Get-Process Oolha -ErrorAction SilentlyContinue | Format-Table Id, StartTime, Path | Out-String | Write-Host
+  Get-ChildItem $programs, "$programs\Enbate7" -Force -ErrorAction SilentlyContinue | Format-Table FullName, Length | Out-String | Write-Host
+  Get-Process Enbate7 -ErrorAction SilentlyContinue | Format-Table Id, StartTime, Path | Out-String | Write-Host
   Get-ChildItem $logs -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 80 }
   throw
 } finally {

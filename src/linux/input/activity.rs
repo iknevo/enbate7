@@ -2,11 +2,11 @@
 //! pastes on Wayland, which ends a paste continuation
 //! ([`crate::continuation`]).
 //!
-//! Oolha reads no input devices there, so it asks the compositor when the seat
+//! Enbate7 reads no input devices there, so it asks the compositor when the seat
 //! goes quiet and when it wakes (`ext_idle_notifier_v1`, at version 2 for the
 //! notification idle inhibitors don't silence). That gives bursts of input
-//! without saying what was pressed, and Oolha's own shortcut and paste keys are
-//! bursts too. A burst that begins and ends at Oolha's own input is Oolha's; any
+//! without saying what was pressed, and Enbate7's own shortcut and paste keys are
+//! bursts too. A burst that begins and ends at Enbate7's own input is Enbate7's; any
 //! other is the person's and ends the continuation.
 //!
 //! X11, and a desktop without the protocol, report nothing: dictations paste
@@ -34,11 +34,11 @@ use crate::linux::session::LinuxSession;
 
 /// How long the seat is quiet before the compositor ends a burst.
 const QUIET: Duration = Duration::from_millis(250);
-/// How far a burst's first or last input may be from the moment Oolha noted
-/// its own: a shortcut reaches Oolha through the portal or a `hex` command
+/// How far a burst's first or last input may be from the moment Enbate7 noted
+/// its own: a shortcut reaches Enbate7 through the portal or a `hex` command
 /// after the compositor saw the key.
 const SLACK: Duration = Duration::from_millis(200);
-/// How many of Oolha's own inputs are remembered; a burst holds a few.
+/// How many of Enbate7's own inputs are remembered; a burst holds a few.
 const OWN_KEPT: usize = 16;
 /// The first `ext_idle_notifier_v1` with the input-only notification.
 const INPUT_VERSION: u32 = 2;
@@ -65,14 +65,14 @@ pub(crate) fn start() {
     });
 }
 
-/// Notes Oolha's own input: a shortcut event, or keys it is sending.
+/// Notes Enbate7's own input: a shortcut event, or keys it is sending.
 pub(crate) fn own() {
     if let Some(Some(watch)) = WATCH.get() {
         watch.bursts().own(Instant::now());
     }
 }
 
-/// Runs `send`, which sends Oolha's own keys.
+/// Runs `send`, which sends Enbate7's own keys.
 pub(crate) fn sending<T>(send: impl FnOnce() -> T) -> T {
     own();
     let sent = send();
@@ -96,13 +96,13 @@ impl Watch {
     }
 }
 
-/// The seat's bursts of input, and which of them were Oolha's own.
+/// The seat's bursts of input, and which of them were Enbate7's own.
 #[derive(Default)]
 struct Bursts {
     activity: InputActivity,
     /// When the burst in progress began; `None` while the seat is quiet.
     began: Option<Instant>,
-    /// Oolha's own recent input, oldest first.
+    /// Enbate7's own recent input, oldest first.
     own: VecDeque<Instant>,
 }
 
@@ -289,7 +289,7 @@ mod tests {
             self.input();
         }
 
-        /// An Oolha shortcut: the key, then Oolha hearing of it.
+        /// An Enbate7 shortcut: the key, then Enbate7 hearing of it.
         fn shortcut(&mut self) {
             self.input();
             self.wait(20);
@@ -422,7 +422,11 @@ mod tests {
 
         sending(key);
         settle();
-        assert_eq!(revision(), Some(before), "Oolha's own keys ended the join");
+        assert_eq!(
+            revision(),
+            Some(before),
+            "Enbate7's own keys ended the join"
+        );
 
         key();
         settle();

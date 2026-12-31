@@ -49,7 +49,7 @@ pub(in crate::control::settings) const SCREENSHOT_KEYS: &[Key] = &[
     optional(
         "screenshots.folder",
         Kind::Path,
-        "Folder screenshots and screen recordings are saved to; none uses ~/Pictures/Oolha \
+        "Folder screenshots and screen recordings are saved to; none uses ~/Pictures/Enbate7 \
          (macOS, Windows, Linux)",
     ),
     key(

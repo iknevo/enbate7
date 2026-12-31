@@ -12,7 +12,7 @@ pub fn is_dev_build() -> bool {
         cfg!(debug_assertions),
         cfg!(test),
         option_env!("HEX_LOCAL_BUILD"),
-        crate::app_paths::is_oolha().then_some("1"),
+        crate::app_paths::is_enbate7().then_some("1"),
         option_env!("HEX_BUILD_CHANNEL"),
         crate::VERSION,
     )
@@ -43,7 +43,7 @@ pub fn is_local_build() -> bool {
         cfg!(debug_assertions),
         cfg!(test),
         option_env!("HEX_LOCAL_BUILD"),
-        crate::app_paths::is_oolha().then_some("1"),
+        crate::app_paths::is_enbate7().then_some("1"),
         option_env!("HEX_BUILD_CHANNEL"),
         crate::VERSION,
     )

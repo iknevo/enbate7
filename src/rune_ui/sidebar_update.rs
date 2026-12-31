@@ -20,9 +20,9 @@ pub(super) enum MeetingHold {
 impl MeetingHold {
     fn reason(self) -> &'static str {
         match self {
-            Self::Recording => tr("Oolha is recording a meeting. You can restart once it ends."),
+            Self::Recording => tr("Enbate7 is recording a meeting. You can restart once it ends."),
             Self::Finishing => {
-                tr("Oolha is finishing the recording. You can restart when it’s done.")
+                tr("Enbate7 is finishing the recording. You can restart when it’s done.")
             }
         }
     }
@@ -117,7 +117,7 @@ pub(super) fn control(ui: &Ui, p: Paint) -> Option<El> {
     )
 }
 
-/// Under Download update on Windows, why this Oolha can't update itself and
+/// Under Download update on Windows, why this Enbate7 can't update itself and
 /// what to do (#1352).
 pub(super) fn blocked(ui: &Ui, p: Paint) -> Option<El> {
     let view = ui.view.as_ref()?;

@@ -37,16 +37,16 @@ const DEFAULT_LANGUAGE: &str = "en";
 
 #[derive(Parser)]
 #[command(
-    name = "oolha",
+    name = "enbate7",
     version = crate::VERSION,
     long_version = option_env!("HEX_LOCAL_LONG_VERSION"),
-    about = "Local Oolha dictation for Windows",
-    long_about = "Local Oolha dictation for Windows.\n\n\
+    about = "Local Enbate7 dictation for Windows",
+    long_about = "Local Enbate7 dictation for Windows.\n\n\
         Control commands (status, dictation, settings, model, window, …) drive the one running \
-        Oolha over its owner-only pipe and never launch it, except `start` and `restart`. Every \
+        Enbate7 over its owner-only pipe and never launch it, except `start` and `restart`. Every \
         one takes --json for a versioned reply (docs/cli.md). Exit codes: 0 done or nothing to \
-        change, 1 refused or failed, 2 usage, 3 Oolha isn't running.",
-    after_help = "Run `oolha <command> --help` for details, or `oolha settings list` for every setting."
+        change, 1 refused or failed, 2 usage, 3 Enbate7 isn't running.",
+    after_help = "Run `enbate7 <command> --help` for details, or `enbate7 settings list` for every setting."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -130,10 +130,10 @@ impl SelectionArgs {
     }
 }
 
-/// Loads DLLs only from System32 and Oolha's own folder, never the current
+/// Loads DLLs only from System32 and Enbate7's own folder, never the current
 /// folder or PATH. Another app's incompatible `dxcompiler.dll` on PATH
-/// crashed Oolha at its first shader compile (#587), and a DLL planted on PATH
-/// must not load into Oolha. Oolha's own imports loaded before this, except the
+/// crashed Enbate7 at its first shader compile (#587), and a DLL planted on PATH
+/// must not load into Enbate7. Enbate7's own imports loaded before this, except the
 /// delay-loaded vulkan-1.dll (`vulkan`); Windows, the GPU drivers, and COM
 /// load theirs by full path.
 pub(crate) fn restrict_dll_search() -> std::io::Result<()> {
@@ -157,8 +157,8 @@ pub fn run(shutdown: &'static AtomicBool) -> Result<()> {
         hidden: false,
         rune_args: Vec::new(),
     });
-    // Control and read commands talk to the running Oolha or read files: no
-    // log, lock, or Oolha of their own.
+    // Control and read commands talk to the running Enbate7 or read files: no
+    // log, lock, or Enbate7 of their own.
     if let Command::Control(command) = command {
         crate::control::cli::finish(crate::control::cli::run(command, Cli::command));
     }
@@ -592,7 +592,7 @@ mod tests {
 
         for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
             let mut script = Vec::new();
-            clap_complete::generate(shell, &mut Cli::command(), "oolha", &mut script);
+            clap_complete::generate(shell, &mut Cli::command(), "enbate7", &mut script);
             let script = String::from_utf8(script).expect("a completion script is UTF-8");
             assert!(
                 script.contains("dictation"),

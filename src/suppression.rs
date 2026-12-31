@@ -292,7 +292,7 @@ impl PendingInputEvents {
     }
 }
 
-/// Extra keys the session tap keeps from the app in front besides Oolha's
+/// Extra keys the session tap keeps from the app in front besides Enbate7's
 /// always-bound shortcuts. Published as one policy so Escape and Toggle's
 /// cancel shortcut cannot disagree across a listener pass, and a programmatic
 /// dictation claims neither.
@@ -660,8 +660,8 @@ unsafe extern "C" fn physical_event_callback(
     event
 }
 
-/// Whether a HID key press can reveal a chord Oolha would otherwise miss.
-/// Escape ends no dictation, and Oolha's own shortcuts act through their session events.
+/// Whether a HID key press can reveal a chord Enbate7 would otherwise miss.
+/// Escape ends no dictation, and Enbate7's own shortcuts act through their session events.
 fn is_chord_evidence(code: u16, flags: u64, hotkeys: RuntimeHotkeys) -> bool {
     // The Globe key's own event is the shortcut itself for the dictation
     // shortcuts that can hold Fn: the main, second, raw, and extra ones. Any
@@ -795,7 +795,7 @@ unsafe extern "C" fn event_callback(
             _ => crate::middle_mouse_dictation::reset(),
         }
     }
-    // Labs › Caps Lock dictation: every AlphaShift change, including Oolha's
+    // Labs › Caps Lock dictation: every AlphaShift change, including Enbate7's
     // own lock reset, reaches the gate; no IOKit runs on this thread.
     if event_type == EVENT_FLAGS_CHANGED {
         // SAFETY: CoreGraphics supplied a valid event to this callback.
@@ -958,7 +958,7 @@ unsafe extern "C" fn event_callback(
     let suppress = suppression.process_all(input, hotkeys, delivered, policy.takes_escape());
     drop(suppression);
     context.activity.observe(input, suppress);
-    // A key Oolha consumed (its shortcuts, Escape) was never the app's chord.
+    // A key Enbate7 consumed (its shortcuts, Escape) was never the app's chord.
     #[cfg(hex_capture)]
     {
         hud_effects::observe_key(event_type, event, suppress || list_swallows);
@@ -993,7 +993,7 @@ enum ListSwallow {
 
 /// Whether the capsule's list or suggestions may take a key press: only
 /// while captures are on, something is open, and shortcuts are live (no
-/// binding is being recorded and Oolha isn't paused). With captures turned
+/// binding is being recorded and Enbate7 isn't paused). With captures turned
 /// off, a capsule left open takes nothing.
 #[cfg(hex_capture)]
 fn list_takes_keys(capture_on: bool, open: bool, suspended: bool) -> bool {
@@ -1335,8 +1335,8 @@ impl ShortcutSuppression {
         self.key_presses.clear();
     }
 
-    /// Whether the tap keeps `input` from the app in front: Oolha's shortcuts,
-    /// Escape while Oolha takes it, and `hotkeys.cancel`, which the caller
+    /// Whether the tap keeps `input` from the app in front: Enbate7's shortcuts,
+    /// Escape while Enbate7 takes it, and `hotkeys.cancel`, which the caller
     /// leaves set only while a recording runs. `hotkeys.cancel_any_mode` also
     /// claims the cancel key by its key alone, for a held capture whose
     /// trigger's modifiers are still down.
@@ -1411,7 +1411,7 @@ fn paste_action(input: InputEvent, hotkeys: RuntimeHotkeys) -> Option<HotkeyActi
         .map(|_| HotkeyAction::PasteLast)
 }
 
-/// Labs › Model switch shortcut, matched like Paste Last: its press is Oolha's
+/// Labs › Model switch shortcut, matched like Paste Last: its press is Enbate7's
 /// and nothing else acts on it.
 fn model_switch_action(input: InputEvent, hotkeys: RuntimeHotkeys) -> Option<HotkeyAction> {
     let InputEvent::Key {
@@ -1428,7 +1428,7 @@ fn model_switch_action(input: InputEvent, hotkeys: RuntimeHotkeys) -> Option<Hot
         .map(|_| HotkeyAction::ModelSwitch)
 }
 
-/// Labs › Meeting shortcut, matched like Paste Last: its press is Oolha's and
+/// Labs › Meeting shortcut, matched like Paste Last: its press is Enbate7's and
 /// toggles meeting recording.
 fn meeting_action(input: InputEvent, hotkeys: RuntimeHotkeys) -> Option<HotkeyAction> {
     let InputEvent::Key {

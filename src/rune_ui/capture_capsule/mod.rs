@@ -462,7 +462,7 @@ pub(crate) struct CapsuleState {
     presence: Presence,
     /// Its place beside the meeting capsules (`desktop::overlay_dock`).
     dock: dock::Docked,
-    /// The keys Oolha's tap hands the capsule ([`Flow::keys`]): the overlay
+    /// The keys Enbate7's tap hands the capsule ([`Flow::keys`]): the overlay
     /// never takes focus.
     keys: Option<(
         crate::capture_host::CapsuleKeys,
@@ -957,7 +957,7 @@ fn place(overlay: &OverlayHandle<CapsuleState>, margin: f32) {
     }));
 }
 
-/// Takes, changes, or lets go of the keys the capsule wants from Oolha's tap,
+/// Takes, changes, or lets go of the keys the capsule wants from Enbate7's tap,
 /// and where no tap feeds the open search, the surface's keyboard.
 fn take_keys(s: &mut CapsuleState) {
     surface_keys::sync(s);
@@ -1050,7 +1050,7 @@ impl CaptureCapsule {
             OverlayPlacement, OverlaySpec, ScreenEdge,
         };
         let surface_keys = surface_keys::wanted_here();
-        let spec = OverlaySpec::new("Oolha capture", (PANEL_W, PANEL_H), view)
+        let spec = OverlaySpec::new("Enbate7 capture", (PANEL_W, PANEL_H), view)
             .options(OverlayOptions {
                 placement: Some(OverlayPlacement::Edge {
                     edge: ScreenEdge::Top,

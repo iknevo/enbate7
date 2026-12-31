@@ -1,4 +1,4 @@
-//! Remote Dictation custom API protocols, mapped onto opencode-ai over Oolha's net stack.
+//! Remote Dictation custom API protocols, mapped onto opencode-ai over Enbate7's net stack.
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};

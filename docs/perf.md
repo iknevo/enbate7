@@ -3,7 +3,7 @@
 For CPU-only capture-picker probes and the native overlay open-path audit,
 see [`perf/overlays.md`](../perf/overlays.md).
 
-Oolha is benchmarked with [strobe](https://github.com/anomalyco/strobe) as a native
+Enbate7 is benchmarked with [strobe](https://github.com/anomalyco/strobe) as a native
 app. strobe builds two variants (for example `origin/dev` and your checkout),
 launches each in a fresh private home, and compares them in alternating runs.
 
@@ -47,7 +47,7 @@ unlocked.
   `{cache}/cargo-target`, a target folder strobe shares between variants.
   The build output is `hex.exe` on Windows and `hex` on macOS and Linux.
 - The build's env keeps release's code and adds line tables in `hex.pdb`, so
-  CPU profiles name Oolha's functions: `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only`,
+  CPU profiles name Enbate7's functions: `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only`,
   `CARGO_PROFILE_RELEASE_STRIP=false`, and `CARGO_PROFILE_RELEASE_INCREMENTAL=false`.
   It needs no profile or feature in `Cargo.toml`, so every commit builds the
   same way: a `--base` from before the benches existed, and `--bisect` across
@@ -57,30 +57,30 @@ unlocked.
   (GNU fails with "dlltool not found"). Windows builds also need the Vulkan
   SDK (`docs/windows.md`).
 - Each variant keeps the GPU driver's compiled shaders across its own
-  launches (strobe's default, `gpuCache: "warm"`), as a machine that ran Oolha
+  launches (strobe's default, `gpuCache: "warm"`), as a machine that ran Enbate7
   before has them. Base and head never share them, and discarded warm-up
   launches fill them before the timed pairs. Without them, every launch
-  compiled Oolha's shaders again: a dictation spent 4.6 to 5.3 s of each 6 s
+  compiled Enbate7's shaders again: a dictation spent 4.6 to 5.3 s of each 6 s
   run in the driver's compiler. So `cold-launch` is a returning user's launch
-  (Oolha not running, shaders cached). A first launch after an install or a
+  (Enbate7 not running, shaders cached). A first launch after an install or a
   driver update would need a target with `gpuCache: "cold"`.
 
 ## Isolation
 
 The `hex` app profile in `strobe.json` keeps a launched copy away from your
-own Oolha:
+own Enbate7:
 
 - `HEX_APPLICATION_SUPPORT_DIR={home}/hex-data`: settings, history, logs,
   models, locks, and `local-api.json` live in the private home.
 - A data root other than the default claims its own Windows single-instance
-  event, so the copy never signals or yields to your running Oolha, and on
+  event, so the copy never signals or yields to your running Enbate7, and on
   Linux never hands the launch to your systemd unit. Inside a redirected
   home the default (`AppData/Roaming/hex`, `.local/share/hex`) follows the
   redirection, so name another folder, as `hex-data` does.
 - `HEX_DISABLE_UPDATES=1`: no update checks and no network.
 - `USERPROFILE` (Windows) and `HOME` locate `~/.config/oolha`, so your
   `hex.config.ts` stays out of the copy.
-- Every folder Oolha and Annotate derive from yours follows the copy's
+- Every folder Enbate7 and Annotate derive from yours follows the copy's
   environment on Windows too (`USERPROFILE`, `APPDATA`, `LOCALAPPDATA`;
   `app_paths` and `scrawl_router::user_dirs`), where `dirs` would ask the
   shell for your own: Annotate's captures folder and its retention, Scrawl's
@@ -96,12 +96,12 @@ own Oolha:
   `onboarding-complete` marker skips first-run setup. The two `scrawl-*`
   migrations skip importing Scrawl's settings from your home.
 - `guard` stops a run if your own `settings.json` or `local-api.json`
-  changes, or your Oolha exits. Each guard names its OS.
-- macOS: a variant runs as a bare `hex` executable, not `Oolha.app`, so it has
+  changes, or your Enbate7 exits. Each guard names its OS.
+- macOS: a variant runs as a bare `hex` executable, not `Enbate7.app`, so it has
   no bundle id and shares no Preferences, saved state, or permissions with
-  your installed Oolha. `moved` tells strobe that the copy keeps its data in
+  your installed Enbate7. `moved` tells strobe that the copy keeps its data in
   the private home (`HEX_APPLICATION_SUPPORT_DIR`), not in your
-  `~/Library/Application Support/oolha`, so your own Oolha there does not stop
+  `~/Library/Application Support/oolha`, so your own Enbate7 there does not stop
   the bench. strobe brings the copy's window to the front only after a
   minute without keyboard or mouse input. Every profile records the
   `anomaly-hex-identity` migration: without it, a copy whose setup isn't
@@ -132,7 +132,7 @@ The copy loads no model, except in the listening and dictation cases below.
 | `perf/interaction.bench.ts` | `model-picker` | `ui.cpu` | The speech model picker opened, its list of every model, back to the comparison, and closed | waits for an unlock |
 
 Secondary metrics are thread wakeups (`cpu.wakes`), GPU use, and private
-memory. `strobe query <rec> threads` names the threads; Oolha names every
+memory. `strobe query <rec> threads` names the threads; Enbate7 names every
 long-lived thread, and the window's thread is `hex-ui` on Windows.
 
 Tray cases use `window: false`: strobe neither waits for nor checks a window,
@@ -148,11 +148,11 @@ strobe query <rec> threads
 
 ## Listening cases
 
-`perf/listening.bench.ts` runs Oolha with its listener on: the
+`perf/listening.bench.ts` runs Enbate7 with its listener on: the
 `hex-listening` profile (microphone released while idle) and
 `hex-listening-warm` (microphone open, the default). The copy installs its
 keyboard hook and loads the default English model, which
-`perf/seeds/listening.ts` copies from this machine's own Oolha install into
+`perf/seeds/listening.ts` copies from this machine's own Enbate7 install into
 `perf/seeds/.generated` (gitignored). strobe shares a seed file this large (64 MB and up)
 read only between launches instead of copying it into each private home. The warm profile opens the machine's real microphone; neither records.
 
@@ -182,7 +182,7 @@ the model the listening seed links. Every microphone open in the copy plays
 that file instead, from its start, in 10 ms chunks at real-time pace, and
 no device is opened, so nothing is recorded.
 
-The bench drives the copy through its local API as `oolha dictation` does.
+The bench drives the copy through its local API as `enbate7 dictation` does.
 Each dictation starts as the sentence begins (with the microphone open,
 when the looping file comes round) and ends with `dictation stop --print`,
 which returns the processed text instead of pasting it. The profiles move
@@ -209,9 +209,9 @@ For synthetic vocabulary recall and false-replacement gates, see
 
 `perf/interaction.bench.ts` uses the Settings window the way a person does.
 strobe drives it from outside, through what Windows gives assistive
-technology: it finds each control in Oolha's accessibility tree (UI
+technology: it finds each control in Enbate7's accessibility tree (UI
 Automation, which Rune builds with AccessKit) and posts mouse and key input to
-the window. Oolha needs no build feature, flag, or bridge for this; a release
+the window. Enbate7 needs no build feature, flag, or bridge for this; a release
 build answers the same way for a screen reader.
 
 - Selectors are element keys, which the tree exposes as UI Automation
@@ -227,7 +227,7 @@ build answers the same way for a screen reader.
   ends when the change is in the tree, not after a fixed wait.
 - `interaction.*` counts an input only when the accessibility tree changed
   within a second of it, so the change shows to strobe as well as on screen.
-- The home holds a full History: 10,000 dictations, Oolha's cap, from
+- The home holds a full History: 10,000 dictations, Enbate7's cap, from
   `perf/seeds/history.ts` (written once into gitignored `perf/seeds/.generated/history`).
   The list shows the newest 200, as search results do.
 - Choosing a model is not a case: it downloads or loads a model, which costs

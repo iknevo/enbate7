@@ -10,7 +10,7 @@ The live folder is `HEX_CLEANUP_MODEL_DIR`, then the legacy
 CleanupTaggerV3.1, pinned to release `model-cleanup-tagger-3` (schema 3, Pure).
 The macOS and ONNX archives install atomically into `cleanup-v3/` on demand;
 existing `cleanup-v2/` installs are left untouched. Overrides never trigger a
-download. A changed bundle takes effect on the next model load (restart Oolha or
+download. A changed bundle takes effect on the next model load (restart Enbate7 or
 turn cleanup off and on to release an already-warm model). The same worker owns either model, retains idle
 unloading and per-request deadlines, and keeps the entire raw transcript if
 any line fails. Live requests carry the current transcription model's ASR

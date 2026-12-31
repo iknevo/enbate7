@@ -32,7 +32,7 @@ impl ScreenshotToolbar {
         }
     }
 
-    /// The `oolha settings` value, and the serde name saved in
+    /// The `enbate7 settings` value, and the serde name saved in
     /// `settings.json`.
     pub const fn id(self) -> &'static str {
         match self {
@@ -74,7 +74,7 @@ impl ScreenshotCorner {
         }
     }
 
-    /// The `oolha settings` value, and the serde name saved in
+    /// The `enbate7 settings` value, and the serde name saved in
     /// `settings.json`.
     pub const fn id(self) -> &'static str {
         match self {
@@ -99,7 +99,7 @@ impl ScreenshotStackOrder {
     /// Every choice, in the order the window shows them.
     pub const ALL: [Self; 2] = [Self::NewestFirst, Self::OldestFirst];
 
-    /// The `oolha settings` value, and the serde name saved in
+    /// The `enbate7 settings` value, and the serde name saved in
     /// `settings.json`.
     pub const fn id(self) -> &'static str {
         match self {
@@ -146,7 +146,7 @@ impl ScreenshotDestination {
         }
     }
 
-    /// The `oolha settings` value, and the serde name saved in
+    /// The `enbate7 settings` value, and the serde name saved in
     /// `settings.json`.
     pub const fn id(self) -> &'static str {
         match self {

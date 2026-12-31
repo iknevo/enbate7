@@ -226,30 +226,82 @@ fn check_hard_violations(
     failures
 }
 
-#[test]
-fn repo_satisfies_code_shape() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+/// The files git tracks, or nothing outside a checkout.
+fn tracked_files(root: &Path) -> Vec<String> {
     if !root.join(".git").exists() {
-        return;
+        return Vec::new();
     }
-    let Ok(output) = crate::desktop::background_process::command("git")
+    let output = crate::desktop::background_process::command("git")
         .args(["-C", env!("CARGO_MANIFEST_DIR"), "ls-files", "-z"])
-        .output()
-    else {
-        return;
+        .output();
+    let Some(output) = output.ok().filter(|output| output.status.success()) else {
+        return Vec::new();
     };
-    if !output.status.success() {
-        return;
-    }
-
-    let raw = String::from_utf8_lossy(&output.stdout);
-    let files: Vec<String> = raw
+    String::from_utf8_lossy(&output.stdout)
         .split('\0')
         .filter(|p| {
             !p.is_empty() && !p.starts_with("node_modules/") && !p.contains("/node_modules/")
         })
         .map(str::to_owned)
-        .collect();
+        .collect()
+}
+
+/// Enbate7 was first called Oolha. Installed copies still use these names, so
+/// they stay; the files below are the ones that deal with such a copy.
+#[test]
+fn only_what_an_installed_copy_uses_is_still_called_oolha() {
+    const STORED: &[&str] = &[
+        "io.github.iknevo.oolha",
+        "x-oolha-managed",
+        ".oolha-update-",
+        "oolha.service",
+        "support/oolha",
+        "share/oolha",
+        ".config/oolha",
+        "appdata%\\oolha",
+        "appdata%/oolha",
+        "oolha-english-default",
+        "oolha-menu-bar-default",
+    ];
+    const FORMER: &[&str] = &[
+        "src/agent_install.rs",
+        "src/app_paths.rs",
+        "src/capture_host/paste_source.rs",
+        "src/code_shape_tests.rs",
+        "src/linux/login_item.rs",
+        "src/linux/portal.rs",
+        "src/updater/install.rs",
+        "src/updater/macos.rs",
+        "src/updater/signature.rs",
+        "src/windows/login_item.rs",
+    ];
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut found = Vec::new();
+    for path in tracked_files(root) {
+        let app = path.starts_with("src/") || path.starts_with("crates/");
+        if !app || FORMER.contains(&path.as_str()) {
+            continue;
+        }
+        let Ok(text) = fs::read_to_string(root.join(&path)) else {
+            continue;
+        };
+        for (line, text) in text.lines().enumerate() {
+            let mut text = text.to_lowercase();
+            for name in STORED {
+                text = text.replace(name, "");
+            }
+            if text.contains("oolha") {
+                found.push(format!("{path}:{}", line + 1));
+            }
+        }
+    }
+    assert!(found.is_empty(), "say Enbate7 in {found:#?}");
+}
+
+#[test]
+fn repo_satisfies_code_shape() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let files = tracked_files(root);
 
     let mut code_lines = HashMap::new();
     for path in &files {

@@ -22,17 +22,17 @@ pub(super) fn permission_lines(need: CaptureNeed, grant: Grant) -> Done {
             why: why.map(Into::into),
             ask: Some(tr("Allow").into()),
             ask_button: true,
-            ..Done::plain(Lead::Warning, tr_fill("Oolha needs {}", name))
+            ..Done::plain(Lead::Warning, tr_fill("Enbate7 needs {}", name))
         },
         Grant::Asked => Done {
-            why: Some(tr("turn Oolha on in System Settings").into()),
+            why: Some(tr("turn Enbate7 on in System Settings").into()),
             ask: Some(tr("Allow").into()),
             ask_button: true,
-            ..Done::plain(Lead::Warning, tr_fill("Oolha needs {}", name))
+            ..Done::plain(Lead::Warning, tr_fill("Enbate7 needs {}", name))
         },
         Grant::Restart => Done {
-            why: Some(tr("restart Oolha to start annotating").into()),
-            ask: Some(tr("Restart Oolha").into()),
+            why: Some(tr("restart Enbate7 to start annotating").into()),
+            ask: Some(tr("Restart Enbate7").into()),
             ask_button: true,
             ..Done::plain(Lead::Warning, tr_fill("{} allowed", name))
         },
@@ -106,7 +106,7 @@ pub(super) fn hold_until(phase: &Phase) -> Option<f64> {
     }
 }
 
-/// Applies an editing key from Oolha's tap or hook to `edit` through Rune's
+/// Applies an editing key from Enbate7's tap or hook to `edit` through Rune's
 /// `TextEdit::key`, returning true when `edit.text` changed.
 pub(super) fn apply_edit(edit: &mut TextEdit, key: crate::capture_host::EditKey) -> bool {
     use crate::capture_host::{EditKey, TextStep};

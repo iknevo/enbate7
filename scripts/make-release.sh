@@ -1,8 +1,8 @@
 #!/bin/sh
 # Puts the files a release needs in dist/release: the Mac app built and signed
-# on this Mac, the Windows and Linux apps from two "Build Oolha" runs and their
-# signatures by Oolha's release key (scripts/release-key.sh), which an installed
-# Oolha checks, and SHA256SUMS, which the installers check. Publishes nothing.
+# on this Mac, the Windows and Linux apps from two "Build Enbate7" runs and their
+# signatures by Enbate7's release key (scripts/release-key.sh), which an installed
+# Enbate7 checks, and SHA256SUMS, which the installers check. Publishes nothing.
 #
 #   scripts/make-release.sh <windows run id> <linux run id>
 #
@@ -27,24 +27,24 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 out="$root/dist/release"
 mkdir -p "$out"
-rm -f "$out/Oolha-macos-arm64.zip" "$out/Oolha-windows-x64.zip" "$out/oolha-linux-x64.tar.gz" "$out/SHA256SUMS" "$out"/*.sig
+rm -f "$out/Enbate7-macos-arm64.zip" "$out/Enbate7-windows-x64.zip" "$out/enbate7-linux-x64.tar.gz" "$out/SHA256SUMS" "$out"/*.sig
 
-app=$(OOLHA_LOCAL_SIGNING=1 scripts/build-app.sh)
+app=$(ENBATE7_LOCAL_SIGNING=1 scripts/build-app.sh)
 if grep -raqF "$HOME" "$app"; then
   echo "The Mac app contains this Mac's home folder path." >&2
   exit 1
 fi
-# An installed Oolha only updates to an app that meets this.
-codesign --verify --deep --strict "-R=$(cat app/oolha-update-requirement.txt)" "$app"
+# An installed Enbate7 only updates to an app that meets this.
+codesign --verify --deep --strict "-R=$(cat app/enbate7-update-requirement.txt)" "$app"
 scripts/smoke-macos-app.sh "$app" >&2
-ditto -c -k --keepParent "$app" "$out/Oolha-macos-arm64.zip"
+ditto -c -k --keepParent "$app" "$out/Enbate7-macos-arm64.zip"
 
-gh run download "$1" -R iknevo/oolha -n Oolha-windows-x64 -D "$work/windows"
-(cd "$work/windows" && zip -qr "$out/Oolha-windows-x64.zip" .)
-gh run download "$2" -R iknevo/oolha -n Oolha-linux-x64 -D "$work/linux"
-cp "$work/linux/oolha-linux-x64.tar.gz" "$out/"
-for file in Oolha-windows-x64.zip oolha-linux-x64.tar.gz; do
+gh run download "$1" -R iknevo/oolha -n Enbate7-windows-x64 -D "$work/windows"
+(cd "$work/windows" && zip -qr "$out/Enbate7-windows-x64.zip" .)
+gh run download "$2" -R iknevo/oolha -n Enbate7-linux-x64 -D "$work/linux"
+cp "$work/linux/enbate7-linux-x64.tar.gz" "$out/"
+for file in Enbate7-windows-x64.zip enbate7-linux-x64.tar.gz; do
   scripts/release-key.sh sign "$version" "$out/$file"
   scripts/release-key.sh check "$version" "$out/$file"
 done
-(cd "$out" && shasum -a 256 Oolha-macos-arm64.zip Oolha-windows-x64.zip oolha-linux-x64.tar.gz > SHA256SUMS && cat SHA256SUMS)
+(cd "$out" && shasum -a 256 Enbate7-macos-arm64.zip Enbate7-windows-x64.zip enbate7-linux-x64.tar.gz > SHA256SUMS && cat SHA256SUMS)

@@ -1,5 +1,5 @@
-//! Deleting a meeting: the Meetings pane's Delete, and `oolha meetings delete`
-//! through the running Oolha's control host. One path, so both move the same
+//! Deleting a meeting: the Meetings pane's Delete, and `enbate7 meetings delete`
+//! through the running Enbate7's control host. One path, so both move the same
 //! files to the Trash and refuse for the same reasons.
 
 use std::path::Path;
@@ -11,7 +11,7 @@ use super::{
     notes_file, notes_in_progress, os, read_manifest, root,
 };
 
-/// Why a meeting can't be deleted, as `oolha meetings delete` reports it.
+/// Why a meeting can't be deleted, as `enbate7 meetings delete` reports it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DeleteRefusal {
     /// No meeting has that id.
@@ -20,16 +20,16 @@ pub enum DeleteRefusal {
     Recording,
     /// It is still transcribing.
     Transcribing,
-    /// Oolha is writing its notes.
+    /// Enbate7 is writing its notes.
     Notes,
-    /// It is waiting for the final transcript of a run Oolha quit during.
+    /// It is waiting for the final transcript of a run Enbate7 quit during.
     FinalPending,
-    /// Another Oolha holds its folder.
+    /// Another Enbate7 holds its folder.
     Busy,
 }
 
 impl DeleteRefusal {
-    /// The control error code, stable for `oolha meetings delete --json`.
+    /// The control error code, stable for `enbate7 meetings delete --json`.
     pub fn code(self) -> &'static str {
         match self {
             Self::Unknown => "not-found",
@@ -49,7 +49,7 @@ impl DeleteRefusal {
             Self::Transcribing => "Wait for the transcript to finish before deleting it",
             Self::Notes => "Wait for the notes to finish before deleting",
             Self::FinalPending => "Wait for its final transcript before deleting it",
-            Self::Busy => "Oolha is still working on this meeting",
+            Self::Busy => "Enbate7 is still working on this meeting",
         }
     }
 }
@@ -62,7 +62,7 @@ pub enum DeleteError {
 }
 
 impl DeleteError {
-    /// The control error code, stable for `oolha meetings delete --json`.
+    /// The control error code, stable for `enbate7 meetings delete --json`.
     pub fn code(&self) -> &'static str {
         match self {
             Self::Refused(refusal) => refusal.code(),
@@ -135,7 +135,7 @@ pub(super) fn delete_in(
     delete_meeting(&directory, move_to_trash)
 }
 
-/// An id comes from `oolha meetings list --json` and names one folder directly
+/// An id comes from `enbate7 meetings list --json` and names one folder directly
 /// under the meetings root: no separators, no `.` or `..`, no empty name, so
 /// a caller can't point deletion anywhere else.
 pub(super) fn plausible_id(id: &str) -> bool {

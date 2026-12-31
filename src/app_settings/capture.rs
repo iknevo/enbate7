@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// Annotate: Scrawl's captures inside Oolha, on macOS, Linux, and Windows
+/// Annotate: Scrawl's captures inside Enbate7, on macOS, Linux, and Windows
 /// (`capture_host`). On by default; off means no capture work at all.
 #[cfg(hex_capture)]
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -16,7 +16,7 @@ pub struct CaptureSettings {
     /// to export the last 15 s, or hold to narrate over it.
     pub replay_hotkey: Option<HotkeyBinding>,
     pub transcriber: CaptureTranscriber,
-    /// Where new captures go; `None` is Oolha's own annotations folder.
+    /// Where new captures go; `None` is Enbate7's own annotations folder.
     pub folder: Option<PathBuf>,
     /// Days a capture keeps its video, audio, and full-size frames; `None`
     /// keeps them.
@@ -25,7 +25,7 @@ pub struct CaptureSettings {
     pub bundle_days: Option<u32>,
     /// Where a written capture is sent among OpenCode sessions.
     pub routing: CaptureRouting,
-    /// Lets screen recordings, Oolha's own captures included, show Oolha's
+    /// Lets screen recordings, Enbate7's own captures included, show Enbate7's
     /// overlays: the capture capsule, picker, and ink, the dictation HUD,
     /// and the meeting capsules. Off keeps them out (`capture_host`).
     pub show_overlays_in_recordings: bool,
@@ -51,7 +51,7 @@ impl Default for CaptureSettings {
 
 /// Scrawl's router settings (`scrawl_capture::RouterConfig`, its
 /// camelCase JSON). Never holds a Jev key: Jev is called with
-/// `$OPENCODE_API_KEY` or OpenCode's own credential, so `oolha settings`
+/// `$OPENCODE_API_KEY` or OpenCode's own credential, so `enbate7 settings`
 /// never shows one.
 #[cfg(hex_capture)]
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
@@ -88,14 +88,14 @@ impl CaptureRouting {
 
     /// Runtime router configuration: `HEX_AGENT_HOST` / `HEX_AGENT_OPENCODE`
     /// override everything, falling back silently to `SCRAWL_AGENT_HOST` /
-    /// `SCRAWL_AGENT_OPENCODE`, then Oolha's own `capture.routing` settings, and
-    /// finally legacy `~/.config/scrawl/config.json` only when Oolha's own
+    /// `SCRAWL_AGENT_OPENCODE`, then Enbate7's own `capture.routing` settings, and
+    /// finally legacy `~/.config/scrawl/config.json` only when Enbate7's own
     /// `agent_host` isn't set.
     pub fn effective_config(&self) -> scrawl_capture::RouterConfig {
         if cfg!(test) {
             return self.0.clone();
         }
-        let legacy = (!crate::app_paths::is_oolha()
+        let legacy = (!crate::app_paths::is_enbate7()
             && std::env::var_os("HEX_APPLICATION_SUPPORT_DIR").is_none())
         .then(scrawl_capture::handoff::default_config_path);
         self.effective_config_with(legacy.as_deref(), |name| std::env::var(name).ok())
@@ -144,7 +144,7 @@ impl CaptureSettings {
         let mut roots = vec![self.captures_dir()];
         if self.folder.is_none()
             && !cfg!(test)
-            && !crate::app_paths::is_oolha()
+            && !crate::app_paths::is_enbate7()
             && std::env::var_os("HEX_APPLICATION_SUPPORT_DIR").is_none()
         {
             roots.push(scrawl_capture::handoff::builtin_captures_dir());
@@ -170,7 +170,7 @@ impl CaptureSettings {
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CaptureTranscriber {
-    /// The dictation model Oolha already has loaded, with word times.
+    /// The dictation model Enbate7 already has loaded, with word times.
     #[default]
     Parakeet,
     /// Apple's speech recognizer, as Scrawl uses by default.
@@ -216,7 +216,7 @@ pub fn capture_on() -> bool {
     CAPTURE_ON.load(Ordering::Acquire)
 }
 
-/// Scrawl's own app is running, so it owns the capture shortcut and Oolha
+/// Scrawl's own app is running, so it owns the capture shortcut and Enbate7
 /// doesn't match it.
 #[cfg(hex_capture)]
 pub fn scrawl_app_running() -> bool {
@@ -267,13 +267,13 @@ fn effective_routing_prefers_hex_env_then_scrawl_env_then_hex_settings_then_lega
     )
     .unwrap();
 
-    // 1. Unset in Oolha settings -> reads legacy ~/.config/scrawl/config.json silently.
+    // 1. Unset in Enbate7 settings -> reads legacy ~/.config/scrawl/config.json silently.
     let empty = CaptureRouting::default();
     let resolved = empty.effective_config_with(Some(&legacy), |_| None);
     assert_eq!(resolved.agent_host(), Some("legacy-box"));
     assert_eq!(resolved.agent_opencode(), "~/legacy/opencode");
 
-    // 2. Set in Oolha settings -> ignores legacy ~/.config/scrawl/config.json completely.
+    // 2. Set in Enbate7 settings -> ignores legacy ~/.config/scrawl/config.json completely.
     let mut hex_owned = CaptureRouting::default();
     hex_owned.update(|cfg| cfg.agent_host = Some("hex-settings-box".into()));
     let resolved = hex_owned.effective_config_with(Some(&legacy), |_| None);

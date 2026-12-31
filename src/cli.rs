@@ -6,16 +6,16 @@ use std::path::PathBuf;
 #[cfg(target_os = "macos")]
 #[derive(Parser)]
 #[command(
-    name = "oolha",
+    name = "enbate7",
     version = crate::VERSION,
     long_version = option_env!("HEX_LOCAL_LONG_VERSION"),
     about = "Local, observable voice control",
     long_about = "Local, observable voice control.\n\n\
         Control commands (status, dictation, meetings record, settings, model, window, …) drive \
-        the one running Oolha over its owner-only local API and never launch it, except `start` \
+        the one running Enbate7 over its owner-only local API and never launch it, except `start` \
         and `restart`. Every one takes --json for a versioned reply (docs/cli.md). Exit codes: \
-        0 done or nothing to change, 1 refused or failed, 2 usage, 3 Oolha isn't running.",
-    after_help = "Run `oolha <command> --help` for details, or `oolha settings list` for every setting."
+        0 done or nothing to change, 1 refused or failed, 2 usage, 3 Enbate7 isn't running.",
+    after_help = "Run `enbate7 <command> --help` for details, or `enbate7 settings list` for every setting."
 )]
 pub(super) struct Cli {
     #[command(subcommand)]

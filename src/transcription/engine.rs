@@ -125,7 +125,7 @@ pub(crate) enum Command {
         /// Where the stream publishes its text after each feed, when live
         /// text is on (Labs).
         partials: Option<Partials>,
-        /// Clip samples of Oolha's own sounds at the capture's head (the
+        /// Clip samples of Enbate7's own sounds at the capture's head (the
         /// pre-roll and the start tone): speech it heard there is never a
         /// lost opening.
         head_ignored: usize,
@@ -136,7 +136,7 @@ pub(crate) enum Command {
         stream: u64,
         samples: Vec<f32>,
     },
-    /// Raises the clip samples ignored at the stream's head, as Oolha's output
+    /// Raises the clip samples ignored at the stream's head, as Enbate7's output
     /// suppression only reports that it took effect after the stream began.
     /// The value only ever increases and is applied before the finalize.
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
@@ -570,7 +570,7 @@ impl TranscriptionEngine {
     }
 
     /// Opens a live stream whose opening-coverage check ignores `head_ignored`
-    /// clip samples: Oolha's own sounds at the capture's head, never a lost
+    /// clip samples: Enbate7's own sounds at the capture's head, never a lost
     /// opening.
     pub fn begin_ignoring_head(&self, head_ignored: usize) -> Option<LiveStream> {
         self.begin_where(
@@ -805,7 +805,7 @@ impl TranscriptionEngine {
 
     /// Parks a loaded model, freeing its memory while keeping its selection
     /// to reload on the next command that needs it. Ignored while recording
-    /// and for Apple Speech, which holds no model weights of Oolha's.
+    /// and for Apple Speech, which holds no model weights of Enbate7's.
     pub fn park(&self) {
         let _ = self.commands.send(Command::Park);
     }
@@ -937,7 +937,7 @@ impl TranscriptionEngine {
     }
 
     /// Where the model held after its last finished command runs, for
-    /// `oolha status`: `None` before a load and once it is unloaded.
+    /// `enbate7 status`: `None` before a load and once it is unloaded.
     pub(crate) fn held_backend(&self) -> Option<crate::transcription::SpeechBackend> {
         self.held
             .lock()
@@ -1828,7 +1828,7 @@ mod tests {
         finish_with_text_bounds_ignoring_head(clip, 0, text_start_ms, text_end_ms)
     }
 
-    /// As above, with `head_ignored` clip samples of Oolha's own sounds at the
+    /// As above, with `head_ignored` clip samples of Enbate7's own sounds at the
     /// capture's head, as the audio owner passes for a real capture.
     fn finish_with_text_bounds_ignoring_head(
         clip: &[f32],
@@ -2223,7 +2223,7 @@ mod tests {
     #[test]
     fn hexs_own_sounds_at_the_captures_head_are_not_a_lost_opening() {
         // The pre-roll (0-0.45 s), the 272 ms Classic start tone (0.45-0.72 s),
-        // and the tap's click (0.72-0.82 s) are Oolha's own sounds; the first
+        // and the tap's click (0.72-0.82 s) are Enbate7's own sounds; the first
         // word comes 0.8 s later. The stream lost nothing, so the clip is kept.
         let mut clip = vec![0.0; 7_200]; // 450 ms of pre-roll
         clip.extend(tone(4_352)); // the 272 ms start tone

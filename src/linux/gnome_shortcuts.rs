@@ -1,6 +1,6 @@
-//! Oolha's own GNOME custom keyboard shortcuts, for GNOME without a
+//! Enbate7's own GNOME custom keyboard shortcuts, for GNOME without a
 //! GlobalShortcuts portal (GNOME 46 and older, #781): entries in GNOME
-//! Settings › Keyboard › Custom Shortcuts that run `hex` commands. Oolha owns
+//! Settings › Keyboard › Custom Shortcuts that run `hex` commands. Enbate7 owns
 //! only the entries under its own paths (`…/custom-keybindings/hex-*/`) and
 //! leaves every other custom shortcut alone. GNOME runs a custom shortcut on
 //! the key press only, so dictation toggles there.
@@ -16,7 +16,7 @@ use crate::linux::gsettings::{
 const LIST_SCHEMA: &str = "org.gnome.settings-daemon.plugins.media-keys";
 const ENTRY_SCHEMA: &str = "org.gnome.settings-daemon.plugins.media-keys.custom-keybinding";
 const BASE: &str = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/";
-/// Every entry Oolha may write, by path name.
+/// Every entry Enbate7 may write, by path name.
 const ENTRIES: [&str; 5] = [
     "hex-dictation",
     "hex-paste-last",
@@ -35,10 +35,10 @@ struct Entry {
     accelerator: String,
 }
 
-/// Whether Oolha's entries should exist, or `None` while a starting listener
+/// Whether Enbate7's entries should exist, or `None` while a starting listener
 /// hasn't said how it gets its shortcuts. They stand in for a missing
 /// shortcuts portal only: once the portal (or X11) binds the shortcuts, an
-/// entry on the same key would also run `oolha dictation toggle` on every press
+/// entry on the same key would also run `enbate7 dictation toggle` on every press
 /// and repeat, stopping the hold the portal just started (#931).
 pub(crate) fn wanted(requested: bool, shortcuts: Option<DesktopShortcuts>) -> Option<bool> {
     match shortcuts {
@@ -49,8 +49,8 @@ pub(crate) fn wanted(requested: bool, shortcuts: Option<DesktopShortcuts>) -> Op
     }
 }
 
-/// Writes Oolha's entries for `settings`' shortcuts, starting `hex`, and
-/// removes Oolha's entries it no longer has a shortcut for. An entry already
+/// Writes Enbate7's entries for `settings`' shortcuts, starting `hex`, and
+/// removes Enbate7's entries it no longer has a shortcut for. An entry already
 /// listed keeps its key, which the person may have changed in GNOME Settings.
 /// Only what differs is written: every write makes GNOME's shortcut daemon
 /// rebuild its keys, and a burst of them can leave it holding a stale key
@@ -72,7 +72,7 @@ pub(crate) fn install(settings: &AppSettings, hex: &std::path::Path) -> Result<(
     write_list(&listed, &kept)
 }
 
-/// Removes every entry Oolha wrote.
+/// Removes every entry Enbate7 wrote.
 pub(crate) fn remove() -> Result<()> {
     write_list(&listed()?, &[])
 }
@@ -96,8 +96,8 @@ fn set_if_changed(path: &str, key: &str, value: &str) -> Result<()> {
     Ok(())
 }
 
-/// Lists Oolha's entries `kept` (and every entry that isn't Oolha's) in GNOME's
-/// custom shortcuts, and resets Oolha's others. The list is written only when
+/// Lists Enbate7's entries `kept` (and every entry that isn't Enbate7's) in GNOME's
+/// custom shortcuts, and resets Enbate7's others. The list is written only when
 /// it changes.
 fn write_list(listed: &[String], kept: &[&str]) -> Result<()> {
     let (reset, paths) = list_after(listed, kept);
@@ -117,8 +117,8 @@ fn write_list(listed: &[String], kept: &[&str]) -> Result<()> {
     Ok(())
 }
 
-/// For GNOME's custom shortcut list `listed`: Oolha's listed entries to reset
-/// (those not `kept`), and the list with only Oolha's `kept` entries. Entries
+/// For GNOME's custom shortcut list `listed`: Enbate7's listed entries to reset
+/// (those not `kept`), and the list with only Enbate7's `kept` entries. Entries
 /// keep their order, so an unchanged list comes back equal.
 fn list_after(listed: &[String], kept: &[&str]) -> (Vec<&'static str>, Vec<String>) {
     let ours = |path: &str| {
@@ -136,7 +136,7 @@ fn list_after(listed: &[String], kept: &[&str]) -> (Vec<&'static str>, Vec<Strin
                     reset.push(id);
                 }
             }
-            // Only Oolha's own duplicates go; the person's entries stay as
+            // Only Enbate7's own duplicates go; the person's entries stay as
             // they are.
             Some(_) if paths.contains(path) => {}
             _ => paths.push(path.clone()),
@@ -151,7 +151,7 @@ fn list_after(listed: &[String], kept: &[&str]) -> (Vec<&'static str>, Vec<Strin
     (reset, paths)
 }
 
-/// Oolha's entries for the shortcuts `settings` records. A shortcut GNOME
+/// Enbate7's entries for the shortcuts `settings` records. A shortcut GNOME
 /// can't bind (modifiers alone, a mouse button) gets none.
 fn entries(settings: &AppSettings) -> Vec<Entry> {
     let mut entries = Vec::new();
@@ -167,13 +167,13 @@ fn entries(settings: &AppSettings) -> Vec<Entry> {
     };
     add(
         "hex-dictation",
-        "Oolha: dictation",
+        "Enbate7: dictation",
         "dictation toggle",
         Some(&settings.dictation_hotkey),
     );
     add(
         "hex-paste-last",
-        "Oolha: paste last dictation",
+        "Enbate7: paste last dictation",
         "paste-last",
         settings.paste_last_hotkey.as_ref(),
     );
@@ -181,7 +181,7 @@ fn entries(settings: &AppSettings) -> Vec<Entry> {
     if settings.labs.typed_text {
         add(
             "hex-typed-text",
-            "Oolha: transform typed text",
+            "Enbate7: transform typed text",
             "typed-text",
             settings.active_typed_text_hotkey(),
         );
@@ -189,7 +189,7 @@ fn entries(settings: &AppSettings) -> Vec<Entry> {
     // Labs › Model switch shortcut: one key swaps the dictation model.
     add(
         "hex-model-switch",
-        "Oolha: switch speech model",
+        "Enbate7: switch speech model",
         "model switch",
         settings.active_model_switch_hotkey(),
     );
@@ -197,7 +197,7 @@ fn entries(settings: &AppSettings) -> Vec<Entry> {
     if settings.capture.enabled {
         add(
             "hex-annotate",
-            "Oolha: annotate",
+            "Enbate7: annotate",
             "annotate toggle",
             Some(&settings.capture.hotkey),
         );
@@ -290,7 +290,7 @@ mod tests {
     }
 
     /// #3681: a restart with the same shortcuts leaves GNOME's list as it
-    /// was, so nothing is written; only Oolha's dropped entries are reset.
+    /// was, so nothing is written; only Enbate7's dropped entries are reset.
     #[test]
     fn an_unchanged_list_is_left_alone() {
         let own = |name: &str| format!("{BASE}{name}/");
@@ -320,7 +320,7 @@ mod tests {
         assert_eq!(reset, ["hex-dictation", "hex-paste-last"]);
         assert_eq!(paths, [own("custom0"), own("custom1")]);
 
-        // A duplicate of Oolha's goes; a duplicate of the person's stays.
+        // A duplicate of Enbate7's goes; a duplicate of the person's stays.
         let doubled = [
             own("custom0"),
             own("hex-dictation"),
@@ -352,7 +352,7 @@ mod tests {
         assert_eq!(shell_word("/home/a b/hex"), "'/home/a b/hex'");
     }
 
-    /// Transform typed text gets a `oolha typed-text` entry only while its lab
+    /// Transform typed text gets a `enbate7 typed-text` entry only while its lab
     /// is on and its shortcut is bound; paste-last stays as it was.
     #[test]
     fn typed_text_joins_the_commands_only_while_its_lab_is_on() {

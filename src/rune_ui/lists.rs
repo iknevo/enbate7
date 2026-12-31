@@ -466,7 +466,7 @@ pub(super) fn fact(p: Paint, key: &str, label: &str, value: &str) -> El {
         )
 }
 
-/// How a permission's control reads, everywhere Oolha asks for one.
+/// How a permission's control reads, everywhere Enbate7 asks for one.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum PermissionControl {
     Allow,
@@ -559,9 +559,13 @@ pub(super) fn permission_control(
         PermissionControl::Restart => (
             None,
             12.0,
-            row_button(p, key, tr("Restart Oolha"), kind, move |ui: &mut Ui, _| {
-                allow(ui)
-            }),
+            row_button(
+                p,
+                key,
+                tr("Restart Enbate7"),
+                kind,
+                move |ui: &mut Ui, _| allow(ui),
+            ),
         ),
         PermissionControl::Allowed => (Some(check_mark(p)), 6.0, allowed_pill(p, key, kind)),
     };

@@ -1,13 +1,13 @@
 //! Labs › Only my languages: a dictation on Auto is transcribed only in the
 //! languages the person speaks (#1330).
 //!
-//! This is the one seam between Oolha's settings and transcribe.cpp's language
+//! This is the one seam between Enbate7's settings and transcribe.cpp's language
 //! limit (`RunOptions::allowed_languages`). [`ModelLanguages`] is what a
 //! loaded model on Auto can be limited to, [`ModelLanguages::limit`] the
 //! limit a dictation's run gets now, [`apply`] writes it into the run's
 //! options, and [`ModelLanguages::heard`] reads what the run picked
 //! ([`pick`]) and keeps it as that model's fallback for the rest of this run
-//! of Oolha.
+//! of Enbate7.
 //!
 //! transcribe.cpp matches codes by primary subtag and folds the old aliases
 //! (`nb`/`no`, `fil`/`tl`, …); a PICK model whose guess is too weak, or a
@@ -19,7 +19,7 @@ use std::sync::{LazyLock, Mutex};
 use super::models::{AUTO_LANGUAGE, AutoLanguages, ModelDefinition, TranscriptionModelId};
 
 /// The language each model last picked among the chosen ones, in this run
-/// of Oolha: a clip too short or unclear to tell falls back to it.
+/// of Enbate7: a clip too short or unclear to tell falls back to it.
 static LAST_PICKED: LazyLock<Mutex<HashMap<TranscriptionModelId, String>>> =
     LazyLock::new(Default::default);
 
@@ -41,7 +41,7 @@ pub(crate) struct LanguageLimit {
     /// order they were chosen.
     pub(crate) allowed: Vec<String>,
     /// What a clip too short or unclear to tell is transcribed in: the
-    /// language the model last picked among them in this run of Oolha, else
+    /// language the model last picked among them in this run of Enbate7, else
     /// the first one chosen. Only a model that picks has one.
     pub(crate) fallback: Option<String>,
 }
@@ -193,9 +193,9 @@ fn same_language(a: &str, b: &str) -> bool {
     primary(a).eq_ignore_ascii_case(&primary(b))
 }
 
-/// The languages `raw` lists, for `oolha settings set labs.auto_languages` and
-/// `oolha model use --language en,es`: a JSON list or a comma list of codes,
-/// trimmed, lowercased, and each once. Auto and codes Oolha doesn't know are
+/// The languages `raw` lists, for `enbate7 settings set labs.auto_languages` and
+/// `enbate7 model use --language en,es`: a JSON list or a comma list of codes,
+/// trimmed, lowercased, and each once. Auto and codes Enbate7 doesn't know are
 /// refused.
 pub(crate) fn parse_list(raw: &str) -> Result<Vec<String>, String> {
     let raw = raw.trim();

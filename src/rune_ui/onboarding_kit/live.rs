@@ -1,6 +1,6 @@
-//! Oolha's first run: the onboarding story, the one onboarding on every OS.
+//! Enbate7's first run: the onboarding story, the one onboarding on every OS.
 //! A new install (or an upgrade whose setup isn't ready) opens it at
-//! launch, and Run setup again and `oolha onboarding reset` replay it. The
+//! launch, and Run setup again and `enbate7 onboarding reset` replay it. The
 //! window's tour ([`onboarding`](super::super::onboarding)) is the state
 //! machine underneath: it starts the model download, asks for the
 //! permissions, relaunches when macOS needs it, watches the practice
@@ -8,7 +8,7 @@
 //! over the window and feeds them that real state each frame.
 //!
 //! When the Hugging Face cache holds a compatible model, the download page
-//! becomes the model step (`found_choice`): one list, Oolha's recommended
+//! becomes the model step (`found_choice`): one list, Enbate7's recommended
 //! model first and selected, then the models found. Picking ours downloads
 //! it; picking a found one uses it in place, and the story moves on without
 //! a download. Back on the next pages returns to the list. Nothing found
@@ -45,7 +45,7 @@ const STALL_AFTER: f64 = 30.0;
 
 /// What the real first run reports to the story's pages.
 pub(crate) struct Live {
-    /// Oolha's own dictation records.
+    /// Enbate7's own dictation records.
     pub(crate) listening: bool,
     /// The listener runs but its model, microphone, and shortcuts aren't up
     /// yet, so the practice waits instead of inviting a hold.
@@ -65,7 +65,7 @@ pub(crate) struct Live {
     /// General's "Turn off the mic when not dictating" was on when the
     /// first run opened, so the microphone opens only while you dictate.
     pub(crate) release_microphone: bool,
-    /// Every permission is on and one applies only after Oolha restarts.
+    /// Every permission is on and one applies only after Enbate7 restarts.
     pub(crate) restart: bool,
     /// macOS asks for Microphone and Accessibility; Windows only shows the
     /// Microphone row while its privacy switch is off.
@@ -74,12 +74,12 @@ pub(crate) struct Live {
     /// 27.3 calls it "System & App Protection Override".
     pub(crate) accessibility_renamed: bool,
     /// Whether System Settings takes a tile dragged into the Accessibility
-    /// list; macOS 27.3 adds Oolha with + instead.
+    /// list; macOS 27.3 adds Enbate7 with + instead.
     pub(crate) accessibility_drag_supported: bool,
-    /// The shortcut listener failed after setup and Oolha won't relaunch by
-    /// itself again: Reopen Oolha.
+    /// The shortcut listener failed after setup and Enbate7 won't relaunch by
+    /// itself again: Reopen Enbate7.
     pub(crate) reopen: bool,
-    /// macOS needed a restart and Oolha couldn't relaunch itself.
+    /// macOS needed a restart and Enbate7 couldn't relaunch itself.
     pub(crate) relaunch_failed: bool,
     /// The desktop's paste permission on GNOME and KDE Wayland: the
     /// permissions page explains it and asks before the practice pastes.
@@ -169,7 +169,7 @@ impl ModelStep {
 }
 
 impl Live {
-    /// macOS keeps showing the mic in use: Oolha holds it open between
+    /// macOS keeps showing the mic in use: Enbate7 holds it open between
     /// dictations unless "Turn off the mic when not dictating" is on. A
     /// listener that failed to start holds nothing.
     pub(crate) fn mic_stays_open(&self) -> bool {
@@ -425,9 +425,9 @@ pub(in crate::rune_ui) fn open(ui: &mut Ui) {
 /// A page of the first run, for scenes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::rune_ui) enum Page {
-    /// `"Setting up Oolha"`, or the model step when models were found.
+    /// `"Setting up Enbate7"`, or the model step when models were found.
     Download,
-    /// The demo, finished: `"With Oolha"`'s happy ending.
+    /// The demo, finished: `"With Enbate7"`'s happy ending.
     Demo,
     /// The first permission the run still asks for: the microphone, else
     /// Accessibility (or the desktop's paste permission).
@@ -508,7 +508,7 @@ pub(in crate::rune_ui) fn fixture_resume(ui: &mut Ui, page: Page) {
     poll(ui, &mut tx);
 }
 
-/// "Run setup again" and `oolha onboarding reset`: forgets that onboarding
+/// "Run setup again" and `enbate7 onboarding reset`: forgets that onboarding
 /// finished and opens it now. Settings, history, models, and permissions
 /// stay as they are, so the run finds them ready and passes their steps.
 pub(crate) fn restart(ui: &mut Ui, tx: &mut Tx) -> Result<(), String> {
@@ -521,7 +521,7 @@ pub(crate) fn restart(ui: &mut Ui, tx: &mut Tx) -> Result<(), String> {
     open(ui);
     tx.settle();
     if ui.first_run.is_none() {
-        return Err("Oolha could not open onboarding".into());
+        return Err("Enbate7 could not open onboarding".into());
     }
     Ok(())
 }
@@ -601,7 +601,7 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui, tx: &mut Tx) -> bool {
             }
         }
     };
-    // A model picked from the list is the one Oolha uses, whatever the
+    // A model picked from the list is the one Enbate7 uses, whatever the
     // language capsule last chose.
     let (choice_installed, status) = (
         checked.installed || tour_model == ItemStatus::Ready,
@@ -718,14 +718,14 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui, tx: &mut Tx) -> bool {
         s.replay.show(download, now);
     }
 
-    // Oolha's state arrives between frames, so the first run keeps polling;
+    // Enbate7's state arrives between frames, so the first run keeps polling;
     // a fixture shows one moment and stays still.
     advance_to(s, now, tx);
     let ready = s.step() == Step::Ready;
     if live_window && ui.is_on_screen() {
         tx.wake_after(FRAME);
     }
-    // Oolha is ready ends the tour's practice too, so a run quit on it
+    // Enbate7 is ready ends the tour's practice too, so a run quit on it
     // resumes there rather than at the practice.
     if ready
         && ui
@@ -751,7 +751,7 @@ pub(in crate::rune_ui) fn overlay(ui: &Ui, p: Paint, reduced: bool) -> Option<El
             .children(strip)
             .key("first-run")
             .role("dialog")
-            .label(tr("Setting up Oolha"))
+            .label(tr("Setting up Enbate7"))
             .absolute(0.0, 0.0)
             .on_press(|_: &mut Ui| {}),
     )
@@ -773,7 +773,7 @@ pub(super) fn press_continue(ui: &mut Ui) {
 }
 
 /// Skip on the demo or the practice: passes over that part to the next
-/// step setup still needs. It never records completion; only Oolha is ready
+/// step setup still needs. It never records completion; only Enbate7 is ready
 /// (or Continue without a model) does.
 pub(in crate::rune_ui) fn skip(ui: &mut Ui) {
     if let Some(s) = ui.first_run.as_mut() {
@@ -795,7 +795,7 @@ pub(in crate::rune_ui) fn continue_without_model(ui: &mut Ui) {
     onboarding::close(ui, true);
 }
 
-/// "Start using Oolha": closes the first run and the tour under it, and
+/// "Start using Enbate7": closes the first run and the tour under it, and
 /// records the tour finished once setup is ready.
 pub(super) fn finish(ui: &mut Ui) {
     let ready = ui
@@ -868,12 +868,12 @@ pub(super) fn back_to_models(ui: &mut Ui) {
     }
 }
 
-/// "Reopen Oolha" once the listener failed and Oolha won't relaunch itself.
+/// "Reopen Enbate7" once the listener failed and Enbate7 won't relaunch itself.
 pub(super) fn reopen(ui: &mut Ui) {
     onboarding::input(ui, Input::Reopen);
 }
 
-/// Oolha's shortcut didn't start, and Reopen Oolha: what a page shows instead
+/// Enbate7's shortcut didn't start, and Reopen Enbate7: what a page shows instead
 /// of asking for the shortcut until the listener is ready.
 pub(super) fn recovery(p: Paint) -> El {
     row()
@@ -881,13 +881,13 @@ pub(super) fn recovery(p: Paint) -> El {
         .gap(10.0)
         .center_y()
         .child(
-            text(tr("Oolha's shortcut didn't start."))
+            text(tr("Enbate7's shortcut didn't start."))
                 .key("why")
                 .font(super::landing::LEAD)
                 .color(p.muted()),
         )
         .child(
-            Button::new(tr("Reopen Oolha"))
+            Button::new(tr("Reopen Enbate7"))
                 .variant(ButtonVariant::Neutral)
                 .on_press(reopen)
                 .build_push(p.k)
@@ -942,7 +942,7 @@ pub(super) fn paste_later(ui: &mut Ui) {
     }
 }
 
-/// "Restart Oolha" once macOS applies a grant only after a restart. On macOS
+/// "Restart Enbate7" once macOS applies a grant only after a restart. On macOS
 /// 27.3 this spends the one restart offered for the keystroke grant, so a row
 /// that stays untrusted afterward takes the reset flow instead.
 pub(super) fn restart_hex(ui: &mut Ui) {
@@ -973,14 +973,14 @@ pub(super) fn practice_changed(ui: &mut Ui, tx: &mut Tx) {
 /// What the practice says in place of the shortcut invitation while the
 /// listener loads its model, microphone, and shortcuts.
 pub(super) fn warming_copy() -> &'static str {
-    tr("Getting Oolha ready to listen…")
+    tr("Getting Enbate7 ready to listen…")
 }
 
 /// What the practice dictation's last try needs said.
 pub(super) fn hint_copy(live: &Live) -> Option<&'static str> {
     Some(match live.practice {
         Practice::TooShort => tr("Keep holding the shortcut while you talk, then let go."),
-        Practice::NothingHeard => tr("Oolha didn't hear any words. Try again a little louder."),
+        Practice::NothingHeard => tr("Enbate7 didn't hear any words. Try again a little louder."),
         Practice::Failed => tr("That didn't work. Try again."),
         Practice::Transcribing => tr("Typing what you said…"),
         _ => return None,

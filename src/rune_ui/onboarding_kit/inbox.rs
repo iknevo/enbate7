@@ -1,5 +1,5 @@
 //! The Launch Room's row in a Messages list, waiting before `"Without
-//! Oolha"`: Jay's messages land on it with a ding each, its red badge counting
+//! Enbate7"`: Jay's messages land on it with a ding each, its red badge counting
 //! them, a ring leaving it with each, and then a pointer comes in and
 //! clicks it open. The click grows the row into the conversation, its faces,
 //! title, and Jay's question flying over as themselves ([`MATCHED`]); a
@@ -11,6 +11,7 @@ use rune::{
 };
 
 use super::super::controls::Paint;
+use super::super::theme;
 use super::cards::{FIELD_FONT, material};
 use super::scene_script::Script;
 use super::stories::Onboard;
@@ -155,7 +156,7 @@ pub(crate) fn launch_row(p: Paint, s: &Onboard, since: f64) -> El {
                 .size(ROW_W + 2.0 * out, ROW_H + 2.0 * out)
                 .radius(16.0 + out)
                 .continuous_corners()
-                .border(1.5, rune_theme_opencode::scale("cobalt", k.dark, 8))
+                .border(1.5, theme::answer_ring(k))
                 .opacity(0.5 * (1.0 - u).powf(1.6))
                 .instant_changes()
                 .transition(Transition::identity())

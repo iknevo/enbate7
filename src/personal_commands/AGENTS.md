@@ -1,13 +1,13 @@
-# Oolha Custom Transformations
+# Enbate7 Custom Transformations
 
-<!-- Oolha writes this file and replaces it when it changes. -->
+<!-- Enbate7 writes this file and replaces it when it changes. -->
 
-This folder configures custom text transformations for Oolha. Edit `hex.config.ts` (or `hex.config.js`; keep only one). `hex.d.ts` types `@hex/commands` and is managed by Oolha.
+This folder configures custom text transformations for Enbate7. Edit `hex.config.ts` (or `hex.config.js`; keep only one). `hex.d.ts` types `@hex/commands` and is managed by Enbate7.
 
-Oolha runs the config in an embedded QuickJS engine and hot-reloads after local `.ts`/`.js`/`.json` edits (type annotations are erased in place; enums, namespaces, parameter properties, and `import x = require()` are unsupported). No Node, Bun, or npm packages are used.
+Enbate7 runs the config in an embedded QuickJS engine and hot-reloads after local `.ts`/`.js`/`.json` edits (type annotations are erased in place; enums, namespaces, parameter properties, and `import x = require()` are unsupported). No Node, Bun, or npm packages are used.
 
 - Allowed imports: `@hex/commands`, `node:child_process` (`exec`, `execFile`), `node:util` (`promisify`), and relative files (`./lib.ts`, `./data.json`).
-- `fetch` and `node:child_process` run only after you approve the config in Oolha's Output pane (pass dictated text via `execFile` args/`input`, never a shell string).
+- `fetch` and `node:child_process` run only after you approve the config in Enbate7's Output pane (pass dictated text via `execFile` args/`input`, never a shell string).
 - Check types locally with `npx -y -p typescript tsc`. Full contract, limits, and examples: https://anoma.ly/hex/docs/transforms
 
 ```ts

@@ -488,7 +488,7 @@ pub(super) fn reveal(ui: &mut Ui, link: &LabsLink, tx: &mut Tx) {
             tx.scroll_into_view(format!("lab-card-{id}"));
             tx.wake_after(FLASH);
         }
-        None => tracing::warn!(feature = %id, "a Labs link named no feature this Oolha has"),
+        None => tracing::warn!(feature = %id, "a Labs link named no feature this Enbate7 has"),
     }
 }
 
@@ -545,7 +545,7 @@ fn shown(ui: &Ui) -> Vec<Row> {
         .collect()
 }
 
-/// The labs for sending annotations to a coding agent, which Oolha leaves out.
+/// The labs for sending annotations to a coding agent, which Enbate7 leaves out.
 fn sends_annotations(lab: &Lab) -> bool {
     matches!(
         lab,
@@ -862,13 +862,13 @@ fn rows(ui: &Ui) -> Vec<Row> {
             rows.push(row(Feature::HideMenuBarIcon, None));
             // A launch that is set up leaves the window closed (macOS).
             rows.push(row(Feature::StartInMenuBar, None));
-            // macOS's status item offers Pause Oolha while its keyboard
+            // macOS's status item offers Pause Enbate7 while its keyboard
             // listener stays up.
             rows.push(row(Feature::PauseMenu, None));
             // macOS's status item offers Start Dictation through the
             // listener's own toggle.
             rows.push(row(Feature::DictationMenu, None));
-            // macOS's app menu Quit Oolha closes the window instead.
+            // macOS's app menu Quit Enbate7 closes the window instead.
             // macOS's HUD reads the screen's notch from NSScreen.
             rows.push(row(Feature::NotchIndicator, Some(&WAVE)));
             // macOS's HUD reads its bottom gap from the saved setting.
@@ -893,11 +893,11 @@ fn rows(ui: &Ui) -> Vec<Row> {
                     Some(&super::sidebar::SCRAWL_ICON),
                 ));
             }
-            // Oolha's session tap hands a finished capsule the capture shortcut.
+            // Enbate7's session tap hands a finished capsule the capture shortcut.
             #[cfg(hex_capture)]
             if ui.platform.scrawl.is_some() {
                 rows.push(row(Feature::AnnotateShortcutPastes, Some(&KEYBOARD)));
-                // Oolha's session tap hands the open suggestions their arrow keys.
+                // Enbate7's session tap hands the open suggestions their arrow keys.
                 rows.push(row(Feature::AnnotateArrowSuggestions, Some(&KEYBOARD)));
             }
         }
@@ -1033,7 +1033,7 @@ fn rows(ui: &Ui) -> Vec<Row> {
         Some(_) => drop,
         None => Row {
             about: tr_fill(
-                "Drop a {} file on the Oolha window to save its transcript as a text file next to it",
+                "Drop a {} file on the Enbate7 window to save its transcript as a text file next to it",
                 super::drop_transcribe::formats(),
             )
             .into(),
@@ -1189,7 +1189,7 @@ fn flip(ui: &mut Ui, lab: Lab) {
             let saved = ui.settings.labs.clipboard_phrase_text.clone();
             ui.lab_store.sync_clipboard_phrase(&saved);
         }
-        // Oolha hears the browser through System Audio Recording.
+        // Enbate7 hears the browser through System Audio Recording.
         Feature::PauseBrowser if on && !ui.platform.system_audio => {
             ui.ask(super::platform::PlatformRequest::SystemAudio);
         }

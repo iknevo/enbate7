@@ -217,7 +217,7 @@ pub struct LocalApiOptions {
     /// Where `/streams` finds its engine; the running app's shared engine
     /// when unset.
     pub(crate) stream_engine: Option<crate::transcription::stream::EngineSource>,
-    /// A `oolha service` process, which has no dictation engine: `/streams`
+    /// A `enbate7 service` process, which has no dictation engine: `/streams`
     /// answers `503 engine-unavailable` and capabilities say so.
     pub(crate) without_streams: bool,
 }
@@ -235,7 +235,7 @@ impl LocalApi {
         )
     }
 
-    /// Start the running Linux or Windows app's local API. Oolha runs on
+    /// Start the running Linux or Windows app's local API. Enbate7 runs on
     /// without it, so a failure is only logged.
     #[cfg_attr(target_os = "macos", allow(dead_code))]
     pub fn start_for_app(
@@ -337,7 +337,7 @@ impl LocalApi {
         let stop_observed = Arc::new(AtomicBool::new(false));
         let worker_stop_observed = stop_observed.clone();
         let unexpected_shutdown = worker_shutdown.clone();
-        // A `oolha service` has no dictation engine to stream on.
+        // A `enbate7 service` has no dictation engine to stream on.
         let stream_engine: crate::transcription::stream::EngineSource = match options.stream_engine
         {
             _ if options.without_streams => Arc::new(|| Err("engine-unavailable")),
@@ -435,7 +435,7 @@ impl LocalApi {
         let Some(worker) = self.worker.take() else {
             return;
         };
-        // Retract discovery before draining so a replacement Oolha can publish
+        // Retract discovery before draining so a replacement Enbate7 can publish
         // while this listener is still bound and finishing in-flight requests.
         if let Some(discovery) = &self.discovery {
             discovery.remove_if_owned();
@@ -457,7 +457,7 @@ impl LocalApi {
     }
 }
 
-/// Runs `oolha service`: the local API without the app, until `shutdown`.
+/// Runs `enbate7 service`: the local API without the app, until `shutdown`.
 /// Published, it is the one discoverable service. Embedded (`--embedded`,
 /// the TypeScript SDK's direct child), it prints its endpoint as one JSON line
 /// on stdout instead and exits when its host closes stdin.
@@ -1923,7 +1923,7 @@ mod tests {
             raw_request_signalling(
                 port,
                 &format!(
-                    "GET /dictations/7/levels HTTP/1.1\r\nAuthorization: Bearer {level_token}\r\nX-Oolha-Dictation-Token: {level_owner}\r\nConnection: close\r\n\r\n"
+                    "GET /dictations/7/levels HTTP/1.1\r\nAuthorization: Bearer {level_token}\r\nX-Enbate7-Dictation-Token: {level_owner}\r\nConnection: close\r\n\r\n"
                 ),
                 b"rmsDb",
                 subscribed,
@@ -2535,7 +2535,7 @@ mod tests {
                 raw_request_signalling(
                     port,
                     &format!(
-                        "GET /dictations/{id}/levels HTTP/1.1\r\nAuthorization: Bearer {level_token}\r\nX-Oolha-Dictation-Token: {level_owner}\r\nConnection: close\r\n\r\n"
+                        "GET /dictations/{id}/levels HTTP/1.1\r\nAuthorization: Bearer {level_token}\r\nX-Enbate7-Dictation-Token: {level_owner}\r\nConnection: close\r\n\r\n"
                     ),
                     b"rmsDb",
                     subscribed,
@@ -2773,7 +2773,7 @@ mod tests {
         raw_request(
             port,
             &format!(
-                "{method} {path} HTTP/1.1\r\nAuthorization: Bearer {token}\r\nX-Oolha-Dictation-Token: {owner_token}\r\nConnection: close\r\n\r\n"
+                "{method} {path} HTTP/1.1\r\nAuthorization: Bearer {token}\r\nX-Enbate7-Dictation-Token: {owner_token}\r\nConnection: close\r\n\r\n"
             ),
         )
     }
@@ -2792,7 +2792,7 @@ mod tests {
         stream
             .write_all(
                 format!(
-                    "{method} {path} HTTP/1.1\r\nAuthorization: Bearer {token}\r\nX-Oolha-Dictation-Token: {owner_token}\r\nConnection: close\r\n\r\n"
+                    "{method} {path} HTTP/1.1\r\nAuthorization: Bearer {token}\r\nX-Enbate7-Dictation-Token: {owner_token}\r\nConnection: close\r\n\r\n"
                 )
                 .as_bytes(),
             )
@@ -2806,7 +2806,7 @@ mod tests {
         raw_request_bytes(
             port,
             &format!(
-                "GET {path} HTTP/1.1\r\nAuthorization: Bearer {token}\r\nX-Oolha-Dictation-Token: {owner_token}\r\nConnection: close\r\n\r\n"
+                "GET {path} HTTP/1.1\r\nAuthorization: Bearer {token}\r\nX-Enbate7-Dictation-Token: {owner_token}\r\nConnection: close\r\n\r\n"
             ),
         )
     }

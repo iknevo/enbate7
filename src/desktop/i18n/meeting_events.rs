@@ -7,7 +7,7 @@
 #[rustfmt::skip]
 pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
     ("Meeting events for other apps", ["Zdarzenia spotkań dla innych aplikacji", "供其他应用使用的会议事件", "他のアプリ向けの会議イベント", "Meeting-Ereignisse für andere Apps", "Eventos de reuniones para otras apps", "Події зустрічей для інших застосунків"]),
-    ("Let apps on this computer see which meeting Oolha is recording and when it starts, stops, or fails", ["Pozwól aplikacjom na tym komputerze widzieć, które spotkanie nagrywa Oolha oraz kiedy się zaczyna, kończy lub nie udaje", "让此电脑上的应用查看 Oolha 正在录制哪个会议，以及它何时开始、停止或失败", "このコンピュータ上のアプリが、Oolha が録音中の会議と、その開始・停止・失敗のタイミングを確認できるようにします", "Lässt Apps auf diesem Computer sehen, welches Meeting Oolha aufnimmt und wann es startet, stoppt oder fehlschlägt", "Permite que las apps de este equipo vean qué reunión graba Oolha y cuándo empieza, se detiene o falla", "Дозволяє застосункам на цьому комп'ютері бачити, яку зустріч записує Oolha і коли вона починається, зупиняється або завершується з помилкою"]),
+    ("Let apps on this computer see which meeting Enbate7 is recording and when it starts, stops, or fails", ["Pozwól aplikacjom na tym komputerze widzieć, które spotkanie nagrywa Enbate7 oraz kiedy się zaczyna, kończy lub nie udaje", "让此电脑上的应用查看 Enbate7 正在录制哪个会议，以及它何时开始、停止或失败", "このコンピュータ上のアプリが、Enbate7 が録音中の会議と、その開始・停止・失敗のタイミングを確認できるようにします", "Lässt Apps auf diesem Computer sehen, welches Meeting Enbate7 aufnimmt und wann es startet, stoppt oder fehlschlägt", "Permite que las apps de este equipo vean qué reunión graba Enbate7 y cuándo empieza, se detiene o falla", "Дозволяє застосункам на цьому комп'ютері бачити, яку зустріч записує Enbate7 і коли вона починається, зупиняється або завершується з помилкою"]),
 ];
 
 pub(super) const FRENCH: &[(&str, &str)] = &[
@@ -16,8 +16,8 @@ pub(super) const FRENCH: &[(&str, &str)] = &[
         "Événements de réunion pour d'autres apps",
     ),
     (
-        "Let apps on this computer see which meeting Oolha is recording and when it starts, stops, or fails",
-        "Permettez aux apps de cet ordinateur de voir quelle réunion Oolha enregistre, et quand elle démarre, s'arrête ou échoue",
+        "Let apps on this computer see which meeting Enbate7 is recording and when it starts, stops, or fails",
+        "Permettez aux apps de cet ordinateur de voir quelle réunion Enbate7 enregistre, et quand elle démarre, s'arrête ou échoue",
     ),
 ];
 
@@ -27,8 +27,8 @@ pub(super) const PORTUGUESE: &[(&str, &str)] = &[
         "Eventos de reunião para outros apps",
     ),
     (
-        "Let apps on this computer see which meeting Oolha is recording and when it starts, stops, or fails",
-        "Permite que apps neste computador vejam qual reunião o Oolha está gravando e quando ela começa, para ou falha",
+        "Let apps on this computer see which meeting Enbate7 is recording and when it starts, stops, or fails",
+        "Permite que apps neste computador vejam qual reunião o Enbate7 está gravando e quando ela começa, para ou falha",
     ),
 ];
 
@@ -38,8 +38,8 @@ pub(super) const RUSSIAN: &[(&str, &str)] = &[
         "События встреч для других приложений",
     ),
     (
-        "Let apps on this computer see which meeting Oolha is recording and when it starts, stops, or fails",
-        "Позволяет приложениям на этом компьютере видеть, какую встречу записывает Oolha и когда она начинается, останавливается или завершается ошибкой",
+        "Let apps on this computer see which meeting Enbate7 is recording and when it starts, stops, or fails",
+        "Позволяет приложениям на этом компьютере видеть, какую встречу записывает Enbate7 и когда она начинается, останавливается или завершается ошибкой",
     ),
 ];
 
@@ -49,8 +49,8 @@ pub(super) const HUNGARIAN: &[(&str, &str)] = &[
         "Megbeszélés-események más alkalmazásoknak",
     ),
     (
-        "Let apps on this computer see which meeting Oolha is recording and when it starts, stops, or fails",
-        "A számítógép alkalmazásai láthatják, melyik megbeszélést rögzíti az Oolha, és mikor indul, áll le vagy hiúsul meg",
+        "Let apps on this computer see which meeting Enbate7 is recording and when it starts, stops, or fails",
+        "A számítógép alkalmazásai láthatják, melyik megbeszélést rögzíti az Enbate7, és mikor indul, áll le vagy hiúsul meg",
     ),
 ];
 
@@ -60,7 +60,7 @@ pub(super) const TURKISH: &[(&str, &str)] = &[
         "Diğer uygulamalar için toplantı olayları",
     ),
     (
-        "Let apps on this computer see which meeting Oolha is recording and when it starts, stops, or fails",
-        "Bu bilgisayardaki uygulamaların Oolha'in hangi toplantıyı kaydettiğini ve ne zaman başladığını, durduğunu veya başarısız olduğunu görmesini sağlayın",
+        "Let apps on this computer see which meeting Enbate7 is recording and when it starts, stops, or fails",
+        "Bu bilgisayardaki uygulamaların Enbate7'nin hangi toplantıyı kaydettiğini ve ne zaman başladığını, durduğunu veya başarısız olduğunu görmesini sağlayın",
     ),
 ];

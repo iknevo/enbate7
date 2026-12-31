@@ -17,7 +17,7 @@ use crate::dictation::processor::Model;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) mod plain;
 
-/// OpenCode's models take far more than any excerpt Oolha sends.
+/// OpenCode's models take far more than any excerpt Enbate7 sends.
 const OPENCODE_CONTEXT_TOKENS: usize = 32_000;
 
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq)]
@@ -38,7 +38,7 @@ pub enum NotesWriter {
     AppleIntelligence,
     #[serde(rename = "opencode")]
     OpenCode {
-        /// `provider/model`, when Oolha named the model; `None` when
+        /// `provider/model`, when Enbate7 named the model; `None` when
         /// OpenCode's own default answered.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         model: Option<String>,
@@ -261,7 +261,7 @@ fn opencode<T: DeserializeOwned>(
     opencode_reporting(instructions, prompt, shape, timeout).map(|(answer, _)| answer)
 }
 
-/// [`opencode`], with the model that answered when Oolha named one.
+/// [`opencode`], with the model that answered when Enbate7 named one.
 fn opencode_reporting<T: DeserializeOwned>(
     instructions: &str,
     prompt: &str,

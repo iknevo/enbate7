@@ -1,4 +1,4 @@
-//! The captures folder as `oolha capture list|show|send|route` read it. Reads
+//! The captures folder as `enbate7 capture list|show|send|route` read it. Reads
 //! and explanations run on the control thread, off the listener; a send goes
 //! through the `capture-route` thread so it orders with the capsule's.
 
@@ -12,7 +12,7 @@ use crate::control::{
     ControlError, ControlReply, ScrawlCaptureDetail, ScrawlCaptureSession, ScrawlCaptureSummary,
 };
 
-/// How many captures `oolha capture list` shows unless told.
+/// How many captures `enbate7 capture list` shows unless told.
 const LIST: usize = 20;
 
 pub fn list(limit: Option<usize>) -> Result<ControlReply, ControlError> {
@@ -86,7 +86,7 @@ pub fn send(capture: &str, to: Option<String>, always: bool) -> Result<ControlRe
     if !super::routing::offered() {
         return Err(ControlError::new(
             "unsupported",
-            "Oolha only copies annotations; paste one where you want it",
+            "Enbate7 only copies annotations; paste one where you want it",
         ));
     }
     let dir = resolve(capture)?;
@@ -234,7 +234,7 @@ mod tests {
               "words":[{{"text":"make","t0":0,"t1":1}},{{"text":"it","t0":1,"t1":2}},
                        {{"text":"blue","t0":2,"t1":3}}]}},
             "strokes":[],"marks":[],"events":[],"keyframes":[],"contactSheet":"sheet.jpg",
-            "destination":{{"session":"ses_1","title":"Oolha","via":"chosen"}}}}"#
+            "destination":{{"session":"ses_1","title":"Enbate7","via":"chosen"}}}}"#
         );
         std::fs::write(dir.join("scrawl.json"), manifest).unwrap();
         std::fs::write(dir.join(delivery::PENDING), "{}").unwrap();
@@ -250,7 +250,7 @@ mod tests {
             summary.sent_to,
             Some(ScrawlCaptureSession {
                 session: "ses_1".into(),
-                title: "Oolha".into()
+                title: "Enbate7".into()
             })
         );
         assert!(summary.queued);

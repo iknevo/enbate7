@@ -1,6 +1,6 @@
-//! The Oolha mark: a thin single-hexagon outline matching Round 3 of the icon
+//! The Enbate7 mark: a thin single-hexagon outline matching Round 3 of the icon
 //! (`t573`, Hairline), built from one swappable [`HexGlyphSpec`], and the
-//! full three-hexagon logo `"Oolha is ready"` builds.
+//! full three-hexagon logo `"Enbate7 is ready"` builds.
 
 use rune::{El, LineCap, Shape, canvas};
 
@@ -151,19 +151,19 @@ pub(crate) fn hex_meter(p: Paint, key: &str, size: f32, progress: f32, closed: f
         .label(format!("{}%", (progress.clamp(0.0, 1.0) * 100.0).round()))
 }
 
-/// The app's own small mark, as its menu bar icon: Oolha's man, or Oolha's
+/// The app's own small mark, as its menu bar icon: Enbate7's man, or Enbate7's
 /// closed hexagon.
 pub(crate) fn app_mark(p: Paint, key: &str, size: f32) -> El {
-    if !crate::app_paths::is_oolha() {
+    if !crate::app_paths::is_enbate7() {
         return hex_meter(p, key, size, 1.0, 1.0);
     }
     canvas(super::logo::logo(size, 0.0, |_| (1.0, 1.0), p.text()))
         .key(key)
         .size(size, size)
-        .label("Oolha")
+        .label("Enbate7")
 }
 
-/// When each of the logo's hexagons lands on `"Oolha is ready"`, outside in,
+/// When each of the logo's hexagons lands on `"Enbate7 is ready"`, outside in,
 /// in seconds after the page appears; each sounds one rising note.
 pub(crate) const BUILD_AT: [f64; 3] = [0.0, 0.15, 0.30];
 /// When the last hexagon has settled.
@@ -225,7 +225,7 @@ fn rounded_hex(centre: Point, radius: f32, corner: f32) -> Vec<Point> {
     pts
 }
 
-/// The Oolha logo for `"Oolha is ready"`, built outside in `age` seconds after
+/// The Enbate7 logo for `"Enbate7 is ready"`, built outside in `age` seconds after
 /// the page appears: the outline, the middle line, then the filled centre,
 /// each springing in from just beyond its place. `handed`: the outline
 /// arrives from the download pill already drawn. Reduced Motion shows it
@@ -252,11 +252,11 @@ pub(crate) fn hex_logo(
         (1.0 + TRAVEL[i] * (1.0 - settle(t)), shown)
     };
 
-    if crate::app_paths::is_oolha() {
+    if crate::app_paths::is_enbate7() {
         return canvas(super::logo::logo(size, pad, stage, p.text()))
             .key(key)
             .size(total, total)
-            .label("Oolha");
+            .label("Enbate7");
     }
 
     let (scale, shown) = stage(0);
@@ -273,10 +273,10 @@ pub(crate) fn hex_logo(
         let core = rounded_hex(centre, INNER * half * scale, line * 0.75);
         shape = shape.fill(core, p.text().alpha(shown));
     }
-    canvas(shape).key(key).size(total, total).label("Oolha")
+    canvas(shape).key(key).size(total, total).label("Enbate7")
 }
 
-/// Oolha's progress ring: a circle from the top, clockwise, its first point
+/// Enbate7's progress ring: a circle from the top, clockwise, its first point
 /// again at the end as [`HexGlyphSpec::poly`] gives it.
 fn ring_poly(size: f32) -> Vec<Point> {
     let half = size * 0.5;
@@ -291,7 +291,7 @@ fn ring_poly(size: f32) -> Vec<Point> {
 fn meter_shape(p: Paint, size: f32, progress: f32, closed: f32) -> Shape {
     let spec = ACTIVE_GLYPH;
     let w = spec.stroke_width(size);
-    let poly = if crate::app_paths::is_oolha() {
+    let poly = if crate::app_paths::is_enbate7() {
         ring_poly(size)
     } else {
         spec.poly(size, 1.0)

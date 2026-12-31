@@ -18,8 +18,8 @@ pub(in crate::rune_ui) fn fixture(ui: &mut Ui) {
             output: "OpenCode".into(),
         },
         TextReplacement {
-            matched_phrase: "oolha app".into(),
-            output: "Oolha".into(),
+            matched_phrase: "enbate7 app".into(),
+            output: "Enbate7".into(),
         },
     ];
     chat.transformations = vec!["smart-punctuation".into()];

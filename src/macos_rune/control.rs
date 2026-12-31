@@ -2,7 +2,7 @@
 //! thread answers what it owns (the window, the menu bar's meeting state,
 //! settings saves) and hands commands that wait on the listener or the
 //! window to a short-lived thread, so a slow answer never stalls the run loop.
-//! Commands only the listener answers (`oolha dictation`, `oolha paste-last`)
+//! Commands only the listener answers (`enbate7 dictation`, `enbate7 paste-last`)
 //! skip the main thread: the control thread hands them over at once
 //! ([`answer_off_main`]).
 
@@ -30,7 +30,7 @@ const WINDOW_TIMEOUT: Duration = Duration::from_secs(1);
 /// How long `meetings record|stop` and `model use` wait to confirm, inside
 /// the local API's own control deadline.
 const CONFIRM_WAIT: Duration = Duration::from_secs(8);
-/// Lets the local API write the reply before Oolha quits.
+/// Lets the local API write the reply before Enbate7 quits.
 const QUIT_GRACE: Duration = Duration::from_millis(250);
 
 /// A `meetings record|stop` waiting for the controller to confirm.
@@ -80,7 +80,7 @@ impl Pump {
                         if restart && !crate::desktop::onboarding::spawn_relaunch() {
                             return Err(ControlError::new(
                                 "unsupported",
-                                "only an installed Oolha.app can restart itself; quit it and open \
+                                "only an installed Enbate7.app can restart itself; quit it and open \
                                  it again",
                             ));
                         }
@@ -89,8 +89,8 @@ impl Pump {
                     let quitting = answer.is_ok();
                     let _ = reply.send(
                         match answer {
-                            Ok(()) if restart => ControlReply::done("Restarting Oolha"),
-                            Ok(()) => ControlReply::done("Quitting Oolha"),
+                            Ok(()) if restart => ControlReply::done("Restarting Enbate7"),
+                            Ok(()) => ControlReply::done("Quitting Enbate7"),
                             Err(error) => error.into(),
                         }
                         .into(),
@@ -248,7 +248,7 @@ impl Pump {
                     return Some(ControlReply::error(
                         "not-installed",
                         format!(
-                            "{} isn't installed; `oolha model install {}` downloads it ({})",
+                            "{} isn't installed; `enbate7 model install {}` downloads it ({})",
                             definition.name,
                             selection.model.as_str(),
                             definition.size_label()
@@ -290,8 +290,8 @@ impl Pump {
                         .map_err(|error| ControlError::new("unavailable", error.to_string()))
                         .map(|()| {
                             ControlReply::done(format!(
-                                "Downloading {} ({}); Oolha switches to it once it's ready. \
-                                 `oolha status` shows progress, `oolha model cancel` stops it",
+                                "Downloading {} ({}); Enbate7 switches to it once it's ready. \
+                                 `enbate7 status` shows progress, `enbate7 model cancel` stops it",
                                 definition.name,
                                 definition.size_label()
                             ))
@@ -311,7 +311,7 @@ impl Pump {
                 if capture.recording.is_some() || capture.pending_jobs > 0 {
                     return Some(ControlReply::error(
                         "busy",
-                        "Oolha is dictating; try again once it finishes",
+                        "Enbate7 is dictating; try again once it finishes",
                     ));
                 }
                 let plan = match other_model::planned(&settings) {
@@ -333,7 +333,7 @@ impl Pump {
                 }
                 match runtime.send(Request::SwapModel) {
                     Ok(()) => Some(ControlReply::done(format!(
-                        "Switching to {} · {}; Oolha keeps the current model if it fails",
+                        "Switching to {} · {}; Enbate7 keeps the current model if it fails",
                         crate::transcription::models::definition(plan.to.model).name,
                         crate::transcription::models::language_name(&plan.to.language)
                     ))),
@@ -378,10 +378,12 @@ impl Pump {
                     ControlReply::error("unsupported", "updates are managed by your organization")
                 }
                 DesktopUpdateStatus::Unavailable | DesktopUpdateStatus::SourceBuild => {
-                    ControlReply::error("unavailable", "this Oolha build doesn't update itself")
+                    ControlReply::error("unavailable", "this Enbate7 build doesn't update itself")
                 }
                 _ => match crate::macos_rune::update_action(&DesktopAction::CheckForUpdates) {
-                    Ok(()) => ControlReply::done("Checking for updates; Oolha shows what it finds"),
+                    Ok(()) => {
+                        ControlReply::done("Checking for updates; Enbate7 shows what it finds")
+                    }
                     Err(error) => ControlReply::error("unavailable", format!("{error:#}")),
                 },
             }),
@@ -439,9 +441,9 @@ impl Pump {
         None
     }
 
-    /// `oolha meetings mute|unmute` (Labs › Mute the microphone while
+    /// `enbate7 meetings mute|unmute` (Labs › Mute the microphone while
     /// recording): flips the switch here, as the recording capsule does, so
-    /// `oolha status` reads it at once, then hands the recorder the same request.
+    /// `enbate7 status` reads it at once, then hands the recorder the same request.
     fn meeting_microphone(&mut self, muted: bool, expected_id: Option<&str>) -> ControlReply {
         let (request, answer) = match control::meetings::plan_mute(
             &self.meeting_state,
@@ -462,7 +464,7 @@ impl Pump {
         answer
     }
 
-    /// `oolha meetings import` (Labs › Import audio from the command line):
+    /// `enbate7 meetings import` (Labs › Import audio from the command line):
     /// hands the file to the recorder, answering with the new meeting's id
     /// once it is on its way. Meetings shows any later failure, as for
     /// Import audio…. The one-import claim is taken here, before sending, so
@@ -497,12 +499,12 @@ impl Pump {
             let answer = match (event, waiter.stop) {
                 (Some(ControllerEvent::RecordingStarted { id, title, .. }), false) => {
                     let message = format!(
-                        "Recording “{title}”; `oolha meetings stop` stops and transcribes it"
+                        "Recording “{title}”; `enbate7 meetings stop` stops and transcribes it"
                     );
                     ControlReply::done_with_id(message, id.clone())
                 }
                 // A stop replies once the recorder has begun transcribing,
-                // as `oolha meetings stop` documents, or once it discarded a
+                // as `enbate7 meetings stop` documents, or once it discarded a
                 // recording with no speech; Stopping only says it is on its
                 // way there.
                 (Some(ControllerEvent::Discarded(_)), true) => {
@@ -515,9 +517,9 @@ impl Pump {
                     ControlReply::error("failed", format!("{title}: {error}"))
                 }
                 _ if now >= waiter.deadline => ControlReply::done(if waiter.stop {
-                    "Asked the meeting to stop; `oolha status` shows when it's transcribing"
+                    "Asked the meeting to stop; `enbate7 status` shows when it's transcribing"
                 } else {
-                    "Oolha is starting the recording; `oolha status` shows when it's recording"
+                    "Enbate7 is starting the recording; `enbate7 status` shows when it's recording"
                 }),
                 _ => return true,
             };
@@ -609,7 +611,7 @@ fn spawn(work: impl FnOnce() + Send + 'static) {
     }
 }
 
-/// Answers a call that needs only the listener (`oolha dictation`, `hex
+/// Answers a call that needs only the listener (`enbate7 dictation`, `hex
 /// paste-last`) from a thread of its own, or returns it for the main thread,
 /// whose pump drains its channels on a timer.
 pub(super) fn answer_off_main(runtime: &RuntimeHandle, call: ControlCall) -> Option<ControlCall> {
@@ -686,7 +688,7 @@ fn listener_command(
 }
 
 /// Answers `reply` from a thread; a dropped reply reads as `control-unavailable`.
-/// `oolha screenshot` uses the same output choices as the shortcut.
+/// `enbate7 screenshot` uses the same output choices as the shortcut.
 /// With `pick`, open the picker instead.
 fn screenshot(pick: bool, reply: &SyncSender<ControlResponse>) -> Option<ControlReply> {
     #[cfg(hex_capture)]
@@ -694,7 +696,7 @@ fn screenshot(pick: bool, reply: &SyncSender<ControlResponse>) -> Option<Control
         if !crate::labs::capture() {
             return Some(ControlReply::error(
                 "disabled",
-                "Labs › Capture is off; turn it on with `oolha settings set labs.capture on`",
+                "Labs › Capture is off; turn it on with `enbate7 settings set labs.capture on`",
             ));
         }
         if pick {
@@ -734,7 +736,7 @@ fn background(
     });
 }
 
-/// A refused `oolha model switch`, with the code the CLI prints.
+/// A refused `enbate7 model switch`, with the code the CLI prints.
 fn switch_error_reply(error: crate::transcription::other_model::SwitchError) -> ControlReply {
     let code = if matches!(
         &error,
@@ -753,7 +755,7 @@ fn load() -> Result<AppSettings, ControlError> {
     })
 }
 
-/// `oolha dictation --mic`: the connected input the name picks, as Settings
+/// `enbate7 dictation --mic`: the connected input the name picks, as Settings
 /// lists inputs.
 fn connected_microphone(requested: Option<&str>) -> Result<Option<String>, ControlError> {
     let Some(requested) = requested else {
@@ -763,7 +765,7 @@ fn connected_microphone(requested: Option<&str>) -> Result<Option<String>, Contr
         return Err(ControlError::new(
             "disabled",
             "Labs › Pick the microphone from the CLI is off; turn it on with \
-             `oolha labs on dictation-mic`",
+             `enbate7 labs on dictation-mic`",
         ));
     }
     let devices = crate::audio::input_devices().map_err(|error| {
@@ -781,12 +783,12 @@ fn listener_ready(runtime: &RuntimeHandle) -> Result<(), ControlError> {
     if let Some(failure) = listener.and_then(|listener| listener.warning.as_ref()) {
         return Err(ControlError::new(
             "listener-stopped",
-            format!("the listener stopped ({failure}); restart Oolha"),
+            format!("the listener stopped ({failure}); restart Enbate7"),
         ));
     }
     Err(ControlError::new(
         "not-ready",
-        "Oolha is waiting for setup (permissions or the dictation model); run `oolha status`",
+        "Enbate7 is waiting for setup (permissions or the dictation model); run `enbate7 status`",
     ))
 }
 
@@ -802,7 +804,7 @@ fn ask<T: Send + 'static>(
     receiver.recv_timeout(LISTENER_TIMEOUT).map_err(|_| {
         ControlError::new(
             "unavailable",
-            "the listener didn't answer in time; check `oolha status`",
+            "the listener didn't answer in time; check `enbate7 status`",
         )
     })
 }
@@ -871,7 +873,7 @@ fn launch_at_login(enabled: Option<bool>) -> Result<ControlReply, ControlError> 
     if !bundled {
         return Err(ControlError::new(
             "unsupported",
-            "only an installed Oolha.app can launch at login",
+            "only an installed Enbate7.app can launch at login",
         ));
     }
     let after = crate::desktop::login_item::set_now(Some(enabled)).map_err(|error| {
@@ -886,7 +888,7 @@ fn launch_at_login(enabled: Option<bool>) -> Result<ControlReply, ControlError> 
     )))
 }
 
-/// What `oolha model use` asks the runtime: the installed-only path, which
+/// What `enbate7 model use` asks the runtime: the installed-only path, which
 /// verifies the model on disk and never downloads or repairs it.
 fn use_request(selection: crate::transcription::models::TranscriptionSelection) -> Request {
     Request::UseInstalledSelection(selection)
@@ -960,7 +962,7 @@ fn wait_for_model(
         }
     }
     Ok(ControlReply::done(format!(
-        "Loading {name}; `oolha status` shows when it's ready"
+        "Loading {name}; `enbate7 status` shows when it's ready"
     )))
 }
 
@@ -1009,7 +1011,7 @@ fn status(
 ) -> Result<ControlReply, ControlError> {
     let published = runtime
         .published()
-        .ok_or_else(|| ControlError::new("not-ready", "Oolha is still starting; try again"))?;
+        .ok_or_else(|| ControlError::new("not-ready", "Enbate7 is still starting; try again"))?;
     // A stopped listener cannot say what it was doing.
     let snapshot = match &published.listener.warning {
         Some(failure) => Err(ControlError::new("listener-stopped", failure.clone())),

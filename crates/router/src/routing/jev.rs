@@ -381,7 +381,7 @@ pub struct Past {
 }
 
 /// What a caller adds to the question: earlier items, sessions to always put to Jev (pinned
-/// in Oolha; they don't win on their own), and what was on screen.
+/// in Enbate7; they don't win on their own), and what was on screen.
 #[derive(Clone, Debug, Default)]
 pub struct Asking {
     pub history: Vec<Past>,
@@ -391,7 +391,7 @@ pub struct Asking {
 
 // MARK: The screen
 
-/// What was on screen around an item, as text (never images): the state's `screen`. Oolha sends
+/// What was on screen around an item, as text (never images): the state's `screen`. Enbate7 sends
 /// it with dictation; a capture fills the windows and the recorded app's session. Private: it
 /// goes to Jev and the saved decision only, never to scrawl.log.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -605,7 +605,7 @@ fn name_in(value: Option<&Value>, max: usize) -> Option<String> {
     (!text.is_empty()).then_some(text)
 }
 
-/// `text` cut to about `max` characters around its middle, where Oolha puts the cursor.
+/// `text` cut to about `max` characters around its middle, where Enbate7 puts the cursor.
 fn trim_around(text: &str, max: usize) -> String {
     let text = text.trim();
     let count = text.chars().count();

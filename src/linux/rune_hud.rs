@@ -1,10 +1,10 @@
 //! The Linux recording HUD: the shared Rune HUD (`rune_hud`), the capsule or
-//! Dot scope drawn on the GPU, as an overlay in the Oolha process.
+//! Dot scope drawn on the GPU, as an overlay in the Enbate7 process.
 //! Rune makes it a layer-shell surface on Wayland (overlay layer, no
 //! keyboard, empty input region) and an override-redirect window with an
 //! empty input shape on X11, so it never takes focus or a click. On a
 //! Wayland compositor without layer-shell (GNOME), Rune opens only the HUD
-//! as that X11 window on XWayland; the rest of Oolha stays on Wayland.
+//! as that X11 window on XWayland; the rest of Enbate7 stays on Wayland.
 //!
 //! It only observes: the listener reports its capture, meter, and pending
 //! output through `LinuxIndicator`, which never waits on the HUD and turns
@@ -145,7 +145,7 @@ pub(crate) fn install<S: 'static>(app: &mut rune::App<S>) {
     let _ = HUD.set(sender);
 }
 
-/// Why the HUD can't show, logged once per reason: Oolha reaches no display at
+/// Why the HUD can't show, logged once per reason: Enbate7 reaches no display at
 /// all (a service started without the session's environment, #756), the
 /// Wayland compositor offers no layer-shell (GNOME's Mutter) and there is no
 /// XWayland for Rune to show it on instead, or Rune could not open the overlay.
@@ -184,8 +184,8 @@ impl Limitation {
     fn describe(&self) -> (String, String) {
         match self {
             Self::NoDisplay => (
-                "Oolha has no Wayland or X11 display (no WAYLAND_DISPLAY or DISPLAY in its environment)".into(),
-                "Recording HUD unavailable: Oolha can't reach your display. If Oolha runs as a systemd service, import the session's environment (on Hyprland: exec-once = dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP). Dictation still works.".into(),
+                "Enbate7 has no Wayland or X11 display (no WAYLAND_DISPLAY or DISPLAY in its environment)".into(),
+                "Recording HUD unavailable: Enbate7 can't reach your display. If Enbate7 runs as a systemd service, import the session's environment (on Hyprland: exec-once = dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP). Dictation still works.".into(),
             ),
             Self::NoLayerShell => (
                 "compositor has no layer-shell and XWayland is not running".into(),

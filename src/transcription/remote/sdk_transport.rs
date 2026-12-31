@@ -1,4 +1,4 @@
-//! HTTP transport bridge between opencode-ai and Oolha's blocking net client.
+//! HTTP transport bridge between opencode-ai and Enbate7's blocking net client.
 
 use std::collections::BTreeMap;
 use std::io::Read;

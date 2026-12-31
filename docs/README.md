@@ -1,4 +1,4 @@
-# Notes on how Oolha works
+# Notes on how Enbate7 works
 
 Start with [`../README.md`](../README.md) to install or build it. These notes
 explain parts of the code:
@@ -14,9 +14,11 @@ explain parts of the code:
   [`opencode-compatibility.md`](opencode-compatibility.md): models outside this
   computer.
 - [`hex-annotation.md`](hex-annotation.md): the files Annotate saves.
+- [`local-model.md`](local-model.md): Gemma 4, the English written on this
+  computer.
 - [`cleanup-v3-runtime.md`](cleanup-v3-runtime.md): "Clean up what I say".
 - [`perf.md`](perf.md): the benchmarks.
 
-They cover parts of the code that Oolha hides, such as Meetings and Labs. The
-program is `oolha` in the Mac app and in the downloads, and `target/*/hex` when
+They cover parts of the code that Enbate7 hides, such as Meetings and Labs. The
+program is `enbate7` in the Mac app and in the downloads, and `target/*/hex` when
 cargo builds it.

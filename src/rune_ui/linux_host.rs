@@ -1,7 +1,7 @@
 //! The Linux window's host: the dictation host in this process
 //! (`linux_app::HostHandle`), which owns the listener, shortcuts, models,
 //! History, and updates. A headless render without one reads the running
-//! Oolha's `oolha status` instead.
+//! Enbate7's `enbate7 status` instead.
 
 use std::sync::Arc;
 
@@ -22,11 +22,11 @@ pub(super) const HOST_SAVES_SHORTCUTS: bool = true;
 pub(super) const RECORDS_KEY_EVENTS: bool = true;
 /// X11 and portal shortcuts paste with Ctrl+V; terminals want Ctrl+Shift+V.
 pub(super) const TERMINAL_PASTE: bool = true;
-/// Linux has no tray, so the window offers Quit Oolha.
+/// Linux has no tray, so the window offers Quit Enbate7.
 pub(super) const QUIT_IN_WINDOW: bool = true;
 
 /// Closes an open window and gives the event loop a moment to tear its
-/// surface down before Oolha quits. Quitting with the window still open
+/// surface down before Enbate7 quits. Quitting with the window still open
 /// destroyed it during the loop's exit, which crashed NVIDIA's driver on
 /// Wayland (#821); closing it first, as the window's own close does, exits
 /// cleanly. Bounded, so a loop that never answers still quits.
@@ -45,7 +45,7 @@ pub(super) fn close_before_quit(window: &rune::AppHandle<super::Ui>) {
 }
 
 /// The host the window's app runs beside; none for a headless `--snap` of
-/// another process's `oolha status`.
+/// another process's `enbate7 status`.
 pub(crate) type Connect = Option<HostHandle>;
 
 pub(super) enum Backend {
@@ -86,7 +86,7 @@ impl Backend {
                 }
                 Ok(())
             }
-            Self::Status(..) => Err(eyre!("This window only shows `oolha status`")),
+            Self::Status(..) => Err(eyre!("This window only shows `enbate7 status`")),
         }
     }
 
@@ -98,7 +98,7 @@ impl Backend {
     ) -> Result<AppSettings> {
         match self {
             Self::Host(host, _) => host.save_settings(base, settings),
-            Self::Status(..) => Err(eyre!("This window only shows `oolha status`")),
+            Self::Status(..) => Err(eyre!("This window only shows `enbate7 status`")),
         }
     }
 
@@ -191,7 +191,7 @@ pub(super) fn history(
     connect.as_ref()?.history()
 }
 
-/// The window's recorder and `oolha settings set` both refuse a key X11 or
+/// The window's recorder and `enbate7 settings set` both refuse a key X11 or
 /// the shortcuts portal can't bind, before it is saved.
 pub(super) fn validate_hotkey(
     target: ShortcutTarget,
@@ -200,7 +200,7 @@ pub(super) fn validate_hotkey(
     let wayland = crate::linux::session::LinuxSession::detect().is_wayland();
     if binding.key.as_ref().is_some_and(|key| key.is_mouse()) && wayland {
         return Err(tr(
-            "Configure mouse shortcuts in your Wayland desktop using the oolha commands",
+            "Configure mouse shortcuts in your Wayland desktop using the enbate7 commands",
         ));
     }
     let hotkey = LinuxHotkey::from(binding);

@@ -1,4 +1,4 @@
-//! Labs › Meeting radar: mute call playback to your ears while Oolha keeps
+//! Labs › Meeting radar: mute call playback to your ears while Enbate7 keeps
 //! recording and transcribing, and watch remote (`MeetingSource::System`)
 //! transcript turns in two stages (0 ms local word-boundary matching first,
 //! plus an optional throttled Jev semantic check over `crate::net`) with a

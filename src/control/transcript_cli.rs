@@ -54,7 +54,7 @@ pub struct HistoryArgs {
     pub action: Option<HistoryAction>,
 }
 
-/// History changes, carried out by the running Oolha (`crate::control`).
+/// History changes, carried out by the running Enbate7 (`crate::control`).
 #[derive(Subcommand, Debug)]
 pub enum HistoryAction {
     /// Delete every retained dictation.
@@ -132,7 +132,7 @@ pub enum MeetingsCommand {
         /// Only entries starting before this offset: mm:ss, h:mm:ss, or seconds.
         #[arg(long)]
         to: Option<String>,
-        /// Only chapter N (counting from 1), as `oolha meetings chapters` lists them.
+        /// Only chapter N (counting from 1), as `enbate7 meetings chapters` lists them.
         #[arg(long, conflicts_with_all = ["from", "to"])]
         chapter: Option<usize>,
     },
@@ -165,7 +165,7 @@ pub enum MeetingsCommand {
     /// List, add, and remove meeting tags (Labs › Meeting tags).
     #[command(subcommand)]
     Tags(TagsCommand),
-    /// Start recording a meeting in the running Oolha, visibly, as the menu
+    /// Start recording a meeting in the running Enbate7, visibly, as the menu
     /// bar's Record Meeting does (needs meetings.enabled).
     Record {
         /// The meeting's title (default: the calendar event's, or a
@@ -177,7 +177,7 @@ pub enum MeetingsCommand {
     },
     /// Stop the recording meeting and transcribe it (Stop & Transcribe).
     Stop {
-        /// Stop only this meeting (the id `oolha status --json` prints); another
+        /// Stop only this meeting (the id `enbate7 status --json` prints); another
         /// meeting recording is left running and the command exits 1.
         #[arg(long)]
         id: Option<String>,
@@ -188,7 +188,7 @@ pub enum MeetingsCommand {
     /// recording (macOS; Labs › Mute the microphone while recording).
     /// Exits 1 when nothing is recording or the lab is off.
     Mute {
-        /// Only this meeting (the id `oolha status --json` prints); another
+        /// Only this meeting (the id `enbate7 status --json` prints); another
         /// meeting recording is left as it is and the command exits 1.
         #[arg(long)]
         id: Option<String>,
@@ -198,7 +198,7 @@ pub enum MeetingsCommand {
     /// Bring the recording meeting's microphone back (macOS; Labs › Mute
     /// the microphone while recording).
     Unmute {
-        /// Only this meeting (the id `oolha status --json` prints).
+        /// Only this meeting (the id `enbate7 status --json` prints).
         #[arg(long)]
         id: Option<String>,
         #[command(flatten)]
@@ -211,10 +211,10 @@ pub enum MeetingsCommand {
     },
     /// Delete a finished meeting: move its exported Markdown and its recording
     /// folder to the Trash, as the Meetings pane's Delete does. Nothing is
-    /// removed outright, and Oolha asks for no confirmation; ask the person
+    /// removed outright, and Enbate7 asks for no confirmation; ask the person
     /// first.
     Delete {
-        /// The exact id `oolha meetings list --json` prints.
+        /// The exact id `enbate7 meetings list --json` prints.
         id: String,
         #[command(flatten)]
         output: crate::control::cli::Output,
@@ -224,7 +224,7 @@ pub enum MeetingsCommand {
     /// replaces is kept; `restore-transcript` swaps it back. Answers once the
     /// run is under way; Meetings shows its progress.
     Retranscribe {
-        /// The exact id `oolha meetings list --json` prints.
+        /// The exact id `enbate7 meetings list --json` prints.
         id: String,
         /// The language code to transcribe in, such as `de` or `auto`, when
         /// the speech model takes one (default: dictation's language).
@@ -239,12 +239,12 @@ pub enum MeetingsCommand {
     /// Swap a meeting's transcript with the one `retranscribe` replaced
     /// (Labs › Transcribe meetings again).
     RestoreTranscript {
-        /// The exact id `oolha meetings list --json` prints.
+        /// The exact id `enbate7 meetings list --json` prints.
         id: String,
         #[command(flatten)]
         output: crate::control::cli::Output,
     },
-    /// Import an audio file as a meeting in the running Oolha, as Meetings ›
+    /// Import an audio file as a meeting in the running Enbate7, as Meetings ›
     /// Import audio… does: transcribed, summarized, and exported (macOS;
     /// Labs › Import audio from the command line). Answers with the new
     /// meeting's id once the import is under way.
@@ -419,7 +419,7 @@ fn default_typing_wpm() -> u32 {
 
 /// A saved typing speed of any JSON shape: a number is clamped, and
 /// anything else (text, null, a negative number) reads as the default so one
-/// bad field never breaks `oolha history`.
+/// bad field never breaks `enbate7 history`.
 fn lenient_typing_wpm<'de, D>(deserializer: D) -> std::result::Result<u32, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -438,14 +438,14 @@ struct StatsOutput {
     retention: HistoryRetention,
     #[serde(flatten)]
     stats: HistoryStats,
-    /// Labs › Dictation stats' daily rollup, filled in by `oolha history
+    /// Labs › Dictation stats' daily rollup, filled in by `enbate7 history
     /// stats` after the totals; the command refuses while the lab is off, so
     /// successful output always has it.
     #[serde(skip_serializing_if = "Option::is_none")]
     yearly: Option<YearlyOutput>,
 }
 
-/// The Labs › Dictation stats rollup in `oolha history stats --json`.
+/// The Labs › Dictation stats rollup in `enbate7 history stats --json`.
 #[derive(Serialize)]
 struct YearlyOutput {
     dictations: u64,
@@ -505,12 +505,12 @@ fn require_history_stats(on: bool) -> Result<()> {
         Ok(())
     } else {
         Err(eyre!(
-            "Dictation stats are a Labs feature and are off. Turn them on with `oolha labs on history-stats` or in Settings › Labs."
+            "Dictation stats are a Labs feature and are off. Turn them on with `enbate7 labs on history-stats` or in Settings › Labs."
         ))
     }
 }
 
-/// Labs › Dictation stats' rollup for `oolha history stats --json`. `hex
+/// Labs › Dictation stats' rollup for `enbate7 history stats --json`. `hex
 /// history stats` refuses while the lab is off, so the field is always there.
 fn yearly_output(history: &Path, now: u64) -> YearlyOutput {
     let usage = crate::history::usage::Usage::load(
@@ -520,7 +520,7 @@ fn yearly_output(history: &Path, now: u64) -> YearlyOutput {
     YearlyOutput::from(&usage)
 }
 
-/// `oolha history stats`.
+/// `enbate7 history stats`.
 fn history_stats(since: Option<&str>, until: Option<&str>, json: bool) -> Result<()> {
     require_history_stats(crate::labs::history_stats())?;
     let root = crate::app_paths::support_dir()?;
@@ -584,7 +584,7 @@ fn stats_text(stats: &HistoryStats) -> String {
     text
 }
 
-/// Labs › Keep recordings for `oolha history`, read from the saved settings:
+/// Labs › Keep recordings for `enbate7 history`, read from the saved settings:
 /// this command never applies them to the process, so the runtime switch
 /// (`crate::labs::keep_recordings`) can read off while the lab is on.
 fn keep_recordings(settings: &AppSettings) -> bool {
@@ -913,7 +913,7 @@ fn meetings_to(
             require_tags(tags)?;
             tags::run(&library, command, &mut out)
         }
-        // `main` sends these to the running Oolha.
+        // `main` sends these to the running Enbate7.
         MeetingsCommand::Record { .. }
         | MeetingsCommand::Stop { .. }
         | MeetingsCommand::Mute { .. }
@@ -922,11 +922,11 @@ fn meetings_to(
         | MeetingsCommand::Delete { .. }
         | MeetingsCommand::Retranscribe { .. }
         | MeetingsCommand::RestoreTranscript { .. }
-        | MeetingsCommand::Import { .. } => Err(eyre!("this command needs the running Oolha")),
+        | MeetingsCommand::Import { .. } => Err(eyre!("this command needs the running Enbate7")),
     }
 }
 
-/// `oolha meetings search --json`: the best `query.limit` matching passages.
+/// `enbate7 meetings search --json`: the best `query.limit` matching passages.
 fn search_json(
     matches: &SearchMatches,
     query: &SearchQuery,

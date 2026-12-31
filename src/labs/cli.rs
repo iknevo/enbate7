@@ -1,4 +1,4 @@
-//! `oolha labs`: list the features, turn one on or off, and open its row.
+//! `enbate7 labs`: list the features, turn one on or off, and open its row.
 
 use clap::Subcommand;
 use color_eyre::Result;
@@ -26,12 +26,12 @@ pub enum LabsCommand {
     On { feature: String },
     /// Turn a Labs feature off.
     Off { feature: String },
-    /// Print the link that opens Oolha's Labs page at a feature's row (macOS).
+    /// Print the link that opens Enbate7's Labs page at a feature's row (macOS).
     #[cfg(target_os = "macos")]
     Link { feature: String },
 }
 
-/// `oolha labs`: edits `settings.json`; a running Oolha applies most changes
+/// `enbate7 labs`: edits `settings.json`; a running Enbate7 applies most changes
 /// when it next starts.
 pub fn run(command: Option<&LabsCommand>) -> Result<()> {
     #[cfg(target_os = "macos")]
@@ -45,7 +45,7 @@ pub fn run(command: Option<&LabsCommand>) -> Result<()> {
         );
         return Ok(());
     }
-    // Listing, or handing the change to a running Oolha, never writes the file.
+    // Listing, or handing the change to a running Enbate7, never writes the file.
     let settings = AppSettings::read()?;
     let (name, on) = match command {
         None | Some(LabsCommand::List) => {
@@ -77,7 +77,7 @@ pub fn run(command: Option<&LabsCommand>) -> Result<()> {
         return Err(eyre!(why));
     }
     let state = if on { "on" } else { "off" };
-    // A running Oolha saves and applies it at once, as its Labs row would.
+    // A running Enbate7 saves and applies it at once, as its Labs row would.
     if let Some(reply) = crate::control::cli::set_in_running_hex(
         feature.settings_key(),
         if on { "true" } else { "false" },
@@ -118,7 +118,7 @@ fn announce_note(feature: Feature, on: bool) {
 }
 
 /// Why Labs › Live typing can't work here, on this Wayland compositor: it
-/// offers no input method Oolha can use (GNOME). `None` when it can work, off
+/// offers no input method Enbate7 can use (GNOME). `None` when it can work, off
 /// Wayland, and on every other OS.
 #[cfg(target_os = "linux")]
 fn live_typing_note() -> Option<&'static str> {
@@ -136,11 +136,11 @@ fn live_typing_note() -> Option<&'static str> {
 }
 
 /// The feature `name` names, if this OS has it and `reaches` admits it.
-/// Features that left Labs: `oolha labs` still knows their names.
+/// Features that left Labs: `enbate7 labs` still knows their names.
 const GRADUATED: [(&str, &str); 47] = [
     (
         "meetings",
-        "meetings graduated: turn on Meetings in the Meetings pane, or oolha settings set meetings.enabled true",
+        "meetings graduated: turn on Meetings in the Meetings pane, or enbate7 settings set meetings.enabled true",
     ),
     (
         "custom-models",
@@ -152,7 +152,7 @@ const GRADUATED: [(&str, &str); 47] = [
     ),
     (
         "transcribe-files",
-        "transcribe-files graduated: oolha transcribe <file> is always available now",
+        "transcribe-files graduated: enbate7 transcribe <file> is always available now",
     ),
     (
         "restore-shortcut-default",
@@ -164,7 +164,7 @@ const GRADUATED: [(&str, &str); 47] = [
     ),
     (
         "more-call-apps",
-        "more-call-apps graduated: Oolha always offers to record calls in every call app and website it knows now",
+        "more-call-apps graduated: Enbate7 always offers to record calls in every call app and website it knows now",
     ),
     (
         "meeting-notes-vocabulary",
@@ -176,7 +176,7 @@ const GRADUATED: [(&str, &str); 47] = [
     ),
     (
         "subtitle-export",
-        "subtitle-export graduated: oolha meetings show --srt and --vtt are always available now",
+        "subtitle-export graduated: enbate7 meetings show --srt and --vtt are always available now",
     ),
     (
         "movable-meeting-capsules",
@@ -184,31 +184,31 @@ const GRADUATED: [(&str, &str); 47] = [
     ),
     (
         "expire-meeting-audio",
-        "expire-meeting-audio moved: set Keep audio in Meetings › Settings › After a meeting, or oolha settings set meetings.audio_retention",
+        "expire-meeting-audio moved: set Keep audio in Meetings › Settings › After a meeting, or enbate7 settings set meetings.audio_retention",
     ),
     (
         "stop-when-call-ends",
-        "stop-when-call-ends moved: turn on Stop when the call ends in Meetings › Settings › Calls, or oolha settings set meetings.stop_when_call_ends true",
+        "stop-when-call-ends moved: turn on Stop when the call ends in Meetings › Settings › Calls, or enbate7 settings set meetings.stop_when_call_ends true",
     ),
     (
         "meeting-descriptive-filenames",
-        "meeting-descriptive-filenames moved: turn on Descriptive meeting file names in Meetings › Settings › Export, or oolha settings set meetings.export.descriptive_filenames true",
+        "meeting-descriptive-filenames moved: turn on Descriptive meeting file names in Meetings › Settings › Export, or enbate7 settings set meetings.export.descriptive_filenames true",
     ),
     (
         "meeting-notes-file",
-        "meeting-notes-file moved: turn on Separate notes file in Meetings › Settings › Export, or oolha settings set meetings.export.notes_file true",
+        "meeting-notes-file moved: turn on Separate notes file in Meetings › Settings › Export, or enbate7 settings set meetings.export.notes_file true",
     ),
     (
         "yearly-stats",
-        "yearly-stats moved: turn on Dictation stats in Settings › Labs, or oolha labs on history-stats (it includes the year heatmap and all-time totals now)",
+        "yearly-stats moved: turn on Dictation stats in Settings › Labs, or enbate7 labs on history-stats (it includes the year heatmap and all-time totals now)",
     ),
     (
         "shell-completions",
-        "shell-completions graduated: oolha completions <shell> always prints a completion script",
+        "shell-completions graduated: enbate7 completions <shell> always prints a completion script",
     ),
     (
         "print-start",
-        "print-start graduated: oolha dictation start --print works on macOS without a switch",
+        "print-start graduated: enbate7 dictation start --print works on macOS without a switch",
     ),
     (
         "vocabulary-biasing",
@@ -232,7 +232,7 @@ const GRADUATED: [(&str, &str); 47] = [
     ),
     (
         "quit-closes-window",
-        "quit-closes-window was removed: ⌘Q quits Oolha",
+        "quit-closes-window was removed: ⌘Q quits Enbate7",
     ),
     (
         "api-browser-access",
@@ -244,31 +244,31 @@ const GRADUATED: [(&str, &str); 47] = [
     ),
     (
         "playground",
-        "playground was removed: use `oolha app -- --list-scenes` and `--snap` for headless scene renders",
+        "playground was removed: use `enbate7 app -- --list-scenes` and `--snap` for headless scene renders",
     ),
     (
         "clean-up-what-i-say",
-        "clean-up-what-i-say graduated: Clean up what I say is on by default in Output, or oolha settings set clean_up_what_i_say false",
+        "clean-up-what-i-say graduated: Clean up what I say is on by default in Output, or enbate7 settings set clean_up_what_i_say false",
     ),
     (
         "clean-up-what-i-say-v2",
-        "clean-up-what-i-say-v2 graduated: Clean up what I say is on by default in Output, or oolha settings set clean_up_what_i_say false",
+        "clean-up-what-i-say-v2 graduated: Clean up what I say is on by default in Output, or enbate7 settings set clean_up_what_i_say false",
     ),
     (
         "screen-vocabulary",
-        "screen-vocabulary graduated: Words on screen is on by default in General › Advanced › Dictation on macOS, or oolha settings set screen_vocabulary false",
+        "screen-vocabulary graduated: Words on screen is on by default in General › Advanced › Dictation on macOS, or enbate7 settings set screen_vocabulary false",
     ),
     (
         "learn-from-corrections",
-        "learn-from-corrections graduated: Learn from corrections is on by default in General › Advanced › Dictation on macOS, or oolha settings set learn_from_corrections false",
+        "learn-from-corrections graduated: Learn from corrections is on by default in General › Advanced › Dictation on macOS, or enbate7 settings set learn_from_corrections false",
     ),
     (
         "speaker-names",
-        "speaker-names graduated: Speaker names is on by default in Meetings › Settings on macOS and Windows, or oolha settings set meetings.speaker_names false",
+        "speaker-names graduated: Speaker names is on by default in Meetings › Settings on macOS and Windows, or enbate7 settings set meetings.speaker_names false",
     ),
     (
         "live-chapters",
-        "live-chapters graduated: Live chapters is on by default in Meetings › Settings, or oolha settings set meetings.live_chapters false",
+        "live-chapters graduated: Live chapters is on by default in Meetings › Settings, or enbate7 settings set meetings.live_chapters false",
     ),
     (
         "transcript-edits",
@@ -300,31 +300,31 @@ const GRADUATED: [(&str, &str); 47] = [
     ),
     (
         "sidebar-search",
-        "sidebar-search moved into new-settings-window: turn on New settings window, or oolha labs on new-settings-window",
+        "sidebar-search moved into new-settings-window: turn on New settings window, or enbate7 labs on new-settings-window",
     ),
     (
         "settings-rows",
-        "settings-rows is called new-settings-window now: oolha labs on new-settings-window",
+        "settings-rows is called new-settings-window now: enbate7 labs on new-settings-window",
     ),
     (
         "screenshots",
-        "screenshots moved into capture: turn on Capture, or oolha labs on capture",
+        "screenshots moved into capture: turn on Capture, or enbate7 labs on capture",
     ),
     (
         "screen-recording",
-        "screen-recording moved into capture: turn on Capture, or oolha labs on capture",
+        "screen-recording moved into capture: turn on Capture, or enbate7 labs on capture",
     ),
     (
         "screenshot-auto-close",
-        "screenshot-auto-close moved into capture: turn on Capture and toggle screenshots.auto_close, or oolha labs on capture",
+        "screenshot-auto-close moved into capture: turn on Capture and toggle screenshots.auto_close, or enbate7 labs on capture",
     ),
     (
         "screenshot-copy-closes",
-        "screenshot-copy-closes moved into capture: turn on Capture and toggle screenshots.copy_closes, or oolha labs on capture",
+        "screenshot-copy-closes moved into capture: turn on Capture and toggle screenshots.copy_closes, or enbate7 labs on capture",
     ),
     (
         "unified-capture",
-        "unified-capture moved into capture: turn on Capture, or oolha labs on capture",
+        "unified-capture moved into capture: turn on Capture, or enbate7 labs on capture",
     ),
 ];
 
@@ -336,7 +336,7 @@ pub(super) fn resolve(name: &str, reaches: impl Fn(Feature) -> bool + Copy) -> R
         .filter(|feature| feature.on_this_os() && reaches(*feature))
         .ok_or_else(|| {
             eyre!(
-                "unknown Labs feature {name:?}; this Oolha has: {}",
+                "unknown Labs feature {name:?}; this Enbate7 has: {}",
                 Feature::available_where(reaches)
                     .map(Feature::name)
                     .collect::<Vec<_>>()
@@ -362,7 +362,7 @@ fn list(settings: &AppSettings) -> String {
             .map(|note| format!(" ({note})"))
             .unwrap_or_default();
         out.push_str(&format!(
-            "{:<width$}  {:<7}  {:<8}  {}{note} (oolha settings {})\n",
+            "{:<width$}  {:<7}  {:<8}  {}{note} (enbate7 settings {})\n",
             feature.name(),
             if feature.managed().is_some() {
                 "managed"
@@ -379,8 +379,8 @@ fn list(settings: &AppSettings) -> String {
     out
 }
 
-/// `oolha experiments …`, from before Labs.
+/// `enbate7 experiments …`, from before Labs.
 pub fn run_retired_experiments() -> Result<()> {
-    println!("Experiments are now Labs: oolha labs, oolha labs on|off <feature>");
+    println!("Experiments are now Labs: enbate7 labs, enbate7 labs on|off <feature>");
     Ok(())
 }

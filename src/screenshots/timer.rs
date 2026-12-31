@@ -44,7 +44,7 @@ const BOTTOM_MARGIN: f32 = 64.0;
 /// within a couple of frames.
 const TICK: Duration = Duration::from_millis(25);
 /// How long the worker gives the overlay to disappear before the capture;
-/// the shot excludes Oolha's windows anyway, so a busy event loop never puts
+/// the shot excludes Enbate7's windows anyway, so a busy event loop never puts
 /// the countdown in the picture.
 const HIDE_WAIT: Duration = Duration::from_millis(500);
 
@@ -178,7 +178,7 @@ pub(crate) fn install<S: 'static>(app: &mut rune::App<S>) {
 }
 
 fn spec() -> OverlaySpec<TimerState> {
-    OverlaySpec::new("Oolha screenshot countdown", SIZE, view)
+    OverlaySpec::new("Enbate7 screenshot countdown", SIZE, view)
         .edge(ScreenEdge::Bottom)
         .margin(BOTTOM_MARGIN)
         .align(Align::Center)
@@ -324,7 +324,7 @@ fn run(overlay: OverlayHandle<TimerState>, countdown: Countdown, target: Capture
         return;
     }
     // Hide first, and wait for the window to leave the screen. The capture
-    // excludes Oolha's own windows as well, so a blocked event loop can only
+    // excludes Enbate7's own windows as well, so a blocked event loop can only
     // delay the hide, never leak the countdown into the shot.
     let (hidden, woken) = std::sync::mpsc::sync_channel(1);
     overlay.after_hidden(move |_, _| {

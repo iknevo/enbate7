@@ -32,7 +32,7 @@ pub struct HttpsReply {
     pub body: String,
 }
 
-/// One outbound HTTPS POST through the host's TLS/proxy stack (`src/net` in Oolha).
+/// One outbound HTTPS POST through the host's TLS/proxy stack (`src/net` in Enbate7).
 pub type HttpsPost = fn(
     url: &str,
     bearer_key: &str,

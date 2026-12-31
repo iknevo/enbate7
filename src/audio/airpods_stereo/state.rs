@@ -33,7 +33,7 @@ pub fn note_dictation_finished() {
     DICTATING.store(false, Ordering::Release);
 }
 
-/// Whether Oolha is capturing a dictation right now.
+/// Whether Enbate7 is capturing a dictation right now.
 pub fn is_dictating() -> bool {
     DICTATING.load(Ordering::Acquire)
 }
@@ -129,11 +129,11 @@ pub struct DesiredState {
     pub release_while_idle: bool,
     /// A dictation or meeting is capturing now: every release waits.
     pub recording: bool,
-    /// Oolha's current Bluetooth microphone, when it is one Oolha can upgrade.
+    /// Enbate7's current Bluetooth microphone, when it is one Enbate7 can upgrade.
     pub target: Option<HeadsetTarget>,
 }
 
-/// One headset Oolha holds in Stereo HFP.
+/// One headset Enbate7 holds in Stereo HFP.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EngagedHeadset {
     pub output_id: u32,
@@ -186,7 +186,7 @@ enum ReleaseMode {
     Fast,
 }
 
-/// Oolha's Stereo HFP decision layer.
+/// Enbate7's Stereo HFP decision layer.
 #[derive(Debug)]
 pub struct StereoController<H: BluetoothHal> {
     engaged: Option<EngagedHeadset>,

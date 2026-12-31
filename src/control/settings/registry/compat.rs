@@ -36,7 +36,7 @@ pub const RETIRED: &[(&str, &str)] = &[
     ),
 ];
 
-/// Settings that act only where Oolha has a capability (by its
+/// Settings that act only where Enbate7 has a capability (by its
 /// `rune_ui::capabilities` name), the same one that shows their row in the
 /// window. The first matching prefix decides.
 pub const NEEDS: &[(&str, &str)] = &[

@@ -6,7 +6,7 @@
 //! On macOS they are managed preferences (configuration profiles) in the
 //! `io.github.iknevo.oolha` domain, and only a value the profile forces counts, so a key
 //! a person wrote with `defaults write` locks nothing. On Windows they are
-//! nonzero DWORDs under `HKLM\SOFTWARE\Policies\Oolha` (where
+//! nonzero DWORDs under `HKLM\SOFTWARE\Policies\Enbate7` (where
 //! `DisableUpdates` lives); only the machine-wide hive counts, since a person
 //! can write their own `HKCU`. Linux has no locks.
 //!
@@ -25,7 +25,7 @@ use crate::app_settings::{AppSettings, MeetingSummaries};
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Lock {
     /// No new meeting recording or meeting processing; existing meetings stay
-    /// readable (`oolha meetings`, `oolha mcp`).
+    /// readable (`enbate7 meetings`, `enbate7 mcp`).
     Meetings,
     Annotate,
     /// No OpenCode generation: mode rewrites, meeting notes, and Annotate's
@@ -154,7 +154,7 @@ impl Policy {
         self.locks(Lock::Labs).then_some(Lock::Labs)
     }
 
-    /// The lock on `oolha settings` key `name`, if any.
+    /// The lock on `enbate7 settings` key `name`, if any.
     pub fn setting_lock(self, name: &str) -> Option<Lock> {
         if let Some(feature) = crate::labs::Feature::for_settings_key(name) {
             return self.labs_lock(feature);
@@ -266,7 +266,7 @@ mod platform {
     use winreg::enums::HKEY_LOCAL_MACHINE;
 
     /// The policy key `DisableUpdates` already lives under.
-    const POLICY_KEY: &str = r"SOFTWARE\Policies\Oolha";
+    const POLICY_KEY: &str = r"SOFTWARE\Policies\Enbate7";
 
     /// Whether the machine-wide policy sets `key` to a nonzero DWORD. `HKCU`
     /// is ignored: a person can write their own hive, so it locks nothing.
@@ -465,7 +465,7 @@ mod tests {
     }
 
     /// An organization's DisableAnnotate lock reaches the agent tools lab: the
-    /// card reads managed, `oolha labs on` and `oolha settings set` refuse, the
+    /// card reads managed, `enbate7 labs on` and `enbate7 settings set` refuse, the
     /// gate reads off, and the saved switch is never rewritten.
     #[test]
     fn the_annotate_lock_holds_agent_tools_off_and_keeps_its_switch_saved() {
@@ -611,7 +611,7 @@ mod tests {
         );
         assert_eq!(labs.setting_lock("pause_browser_media"), Some(Lock::Labs));
         assert_eq!(labs.setting_lock("sound_effects"), None);
-        // A choice that is only partly locked: `oolha settings` refuses
+        // A choice that is only partly locked: `enbate7 settings` refuses
         // `opencode` itself.
         let opencode = Policy::default().with(Lock::OpenCodeProcessing);
         assert_eq!(opencode.setting_lock("meetings.summaries"), None);

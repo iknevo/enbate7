@@ -6,7 +6,7 @@
 //! click records the display.
 //!
 //! It takes the pointer only while it shows and never takes focus: Escape
-//! and the capture shortcut reach the capsule through Oolha's tap, and the
+//! and the capture shortcut reach the capsule through Enbate7's tap, and the
 //! shortcut records what the picker shows ([`PickerOverlay::aim`]).
 //!
 //! [`Scene::at`] decides what shows from the mode, the windows, the pointer
@@ -100,7 +100,7 @@ pub(crate) struct Window {
     pub(crate) id: u32,
     pub(crate) frame: [f32; 4],
     pub(crate) label: String,
-    /// Oolha's visible Capture History panel: a still window target only.
+    /// Enbate7's visible Capture History panel: a still window target only.
     pub(crate) own: bool,
 }
 
@@ -320,7 +320,7 @@ impl Aim {
         ]
     }
 
-    /// The window under the pointer, in global points. Oolha's own Capture
+    /// The window under the pointer, in global points. Enbate7's own Capture
     /// History panel is hittable only for still window shots.
     fn hovered(&self, purpose: unified::Purpose) -> Option<&Window> {
         self.hovered_allowing(still_purpose(purpose))
@@ -597,7 +597,7 @@ pub(crate) struct PickerState {
     backdrop: bool,
     /// The whole display's badge.
     screen_label: &'static str,
-    /// Whether this picker may list Oolha's visible Capture History panel.
+    /// Whether this picker may list Enbate7's visible Capture History panel.
     allow_history: bool,
     /// The purpose of a classic picker; the unified bar carries its own.
     classic_purpose: unified::Purpose,
@@ -1366,7 +1366,7 @@ impl PickerOverlay {
             act,
             PickerRole {
                 kind: PickerKind::Annotate,
-                name: "Oolha capture picker",
+                name: "Enbate7 capture picker",
                 screen_label: crate::desktop::i18n::tr("Full screen · Click to record"),
                 exclude_from_capture: !crate::capture_host::own_windows_recorded(),
                 prewarm: true,
@@ -1762,9 +1762,9 @@ pub(crate) mod tests {
     fn only_the_exact_history_window_id_is_marked_own() {
         let target = |id| scrawl_capture::model::TargetInfo {
             mode: scrawl_capture::model::CaptureMode::Window,
-            app: Some("Oolha".into()),
+            app: Some("Enbate7".into()),
             bundle_id: Some("anomaly.hex".into()),
-            window_title: Some("Oolha screenshot history".into()),
+            window_title: Some("Enbate7 screenshot history".into()),
             window_id: Some(id),
             display_id: 1,
             frame: scrawl_capture::screens::with_scale([0.0, 0.0, 1140.0, 760.0], 1.0),
@@ -1796,7 +1796,7 @@ pub(crate) mod tests {
         let history = Window {
             id: 9,
             frame: [50.0, 40.0, 600.0, 400.0],
-            label: "Oolha — Oolha screenshot history".into(),
+            label: "Enbate7 — Enbate7 screenshot history".into(),
             own: true,
         };
         let mut state = PickerState::new();
