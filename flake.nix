@@ -61,6 +61,8 @@
             fileset = lib.fileset.unions [
               ./Cargo.lock
               ./Cargo.toml
+              ./LICENSE
+              ./THIRD_PARTY_NOTICES.md
               ./app
               ./assets
               ./build.rs
@@ -143,13 +145,17 @@
 
           postFixup = ''
             # Keep the real executable named enbate7 and the wrapper at the
-            # command people run. The updater checks the canonical executable
-            # path, which stays inside /nix/store either way.
+            # command people run. src/linux/login_item.rs finds the wrapper from
+            # this layout, so launch at login goes through it too. The updater
+            # checks the canonical executable path, which stays inside
+            # /nix/store either way.
             mkdir -p $out/libexec/enbate7
             mv $out/bin/hex $out/libexec/enbate7/enbate7
             makeWrapper $out/libexec/enbate7/enbate7 $out/bin/enbate7 \
               --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath runtimeLibraries} \
               --prefix PATH : ${lib.makeBinPath runtimeTools}
+
+            install -Dm644 -t $out/share/licenses/enbate7 LICENSE THIRD_PARTY_NOTICES.md
 
             mkdir -p $out/share/applications
             cat > $out/share/applications/io.github.iknevo.oolha.desktop <<EOF

@@ -240,7 +240,8 @@ fn ours(entry: &str) -> bool {
 }
 
 /// The executable the entry starts: a managed install's `current/hex`,
-/// which outlives the version directory this process runs from.
+/// which outlives the version directory this process runs from, or a Nix
+/// package's wrapper.
 pub(crate) fn launcher() -> Result<PathBuf> {
     let executable = std::env::current_exe().wrap_err("could not locate the Enbate7 executable")?;
     // Linux names a running binary that was removed or replaced "… (deleted)".
@@ -260,7 +261,44 @@ pub(crate) fn launcher() -> Result<PathBuf> {
     if managed {
         return Ok(current);
     }
-    Ok(shim(&executable).unwrap_or(executable))
+    Ok(nix_wrapper(&executable, &nix_profiles())
+        .or_else(|| shim(&executable))
+        .unwrap_or(executable))
+}
+
+/// Where Nix links the programs a person or the system installed.
+fn nix_profiles() -> Vec<PathBuf> {
+    let mut profiles = Vec::new();
+    if let Some(home) = dirs::home_dir() {
+        profiles.push(home.join(".nix-profile"));
+    }
+    if let Some(state) = dirs::state_dir() {
+        profiles.push(state.join("nix/profile"));
+    }
+    if let Some(user) = std::env::var_os("USER") {
+        profiles.push(Path::new("/etc/profiles/per-user").join(user));
+    }
+    profiles.push("/run/current-system/sw".into());
+    profiles.push("/nix/var/nix/profiles/default".into());
+    profiles
+}
+
+/// The `bin/enbate7` of the Nix package (`flake.nix`) that keeps `executable`
+/// in `libexec`: only that wrapper gives Enbate7 its libraries and paste
+/// tools. A profile's link to it comes first, as it outlives the version.
+fn nix_wrapper(executable: &Path, profiles: &[PathBuf]) -> Option<PathBuf> {
+    const WRAPPER: &str = "bin/enbate7";
+    let package = executable.ancestors().nth(3)?;
+    if executable != package.join("libexec/enbate7/enbate7") {
+        return None;
+    }
+    let wrapper = package.join(WRAPPER);
+    let target = fs::canonicalize(&wrapper).ok()?;
+    profiles
+        .iter()
+        .map(|profile| profile.join(WRAPPER))
+        .find(|link| fs::canonicalize(link).is_ok_and(|path| path == target))
+        .or(Some(wrapper))
 }
 
 /// A version manager's shim for `executable` (mise, asdf: `<root>/shims/hex`
@@ -435,6 +473,45 @@ mod tests {
         // The entry's program reads back through both levels of escaping.
         let odd = Path::new("/tmp/my $dir/100%/a\"b\\c/hex");
         assert_eq!(program(&entry(odd)).as_deref(), Some(odd));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_nix_package_starts_through_its_wrapper() {
+        let root = std::env::temp_dir().join(format!("hex-login-nix-{}", std::process::id()));
+        let package = |version: &str| {
+            let package = root.join("store").join(version);
+            for file in ["bin/enbate7", "libexec/enbate7/enbate7"] {
+                let file = package.join(file);
+                fs::create_dir_all(file.parent().unwrap()).unwrap();
+                fs::write(file, "").unwrap();
+            }
+            package
+        };
+        let (old, new) = (package("old"), package("new"));
+        let program = |package: &Path| package.join("libexec/enbate7/enbate7");
+        let profile = root.join("profile");
+        let profiles = [root.join("missing"), profile.clone()];
+        // `nix run`: no profile has it.
+        assert_eq!(
+            nix_wrapper(&program(&new), &profiles),
+            Some(new.join("bin/enbate7"))
+        );
+        std::os::unix::fs::symlink(&new, &profile).unwrap();
+        assert_eq!(
+            nix_wrapper(&program(&new), &profiles),
+            Some(profile.join("bin/enbate7"))
+        );
+        // The profile's is another version.
+        assert_eq!(
+            nix_wrapper(&program(&old), &profiles),
+            Some(old.join("bin/enbate7"))
+        );
+        // Not laid out as the package.
+        assert_eq!(nix_wrapper(&new.join("bin/enbate7"), &profiles), None);
+        assert_eq!(nix_wrapper(Path::new("/usr/bin/enbate7"), &profiles), None);
+        fs::remove_file(new.join("bin/enbate7")).unwrap();
+        assert_eq!(nix_wrapper(&program(&new), &profiles), None);
         fs::remove_dir_all(root).unwrap();
     }
 
