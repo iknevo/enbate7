@@ -807,8 +807,8 @@ impl Recording {
     }
 
     /// Has the translation model on this computer ready when the words are,
-    /// with the same rule: only the app's own capture loads it. That model
-    /// runs only on a Mac so far.
+    /// with the same rule: only the app's own capture loads it. Linux loads it
+    /// from its listener.
     #[cfg(target_os = "macos")]
     fn load_translation_model(&self) {
         if !matches!(self.environment, RecordingEnvironmentState::Disabled) {

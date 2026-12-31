@@ -1,0 +1,74 @@
+name: Try Gemma 4 on Linux
+
+# Downloads and runs the model as the app does (tests/linux/gemma.sh), in the
+# image the released app is built in, and builds the Nix package with its
+# engine. Started by hand, before a release that changes either.
+on:
+  workflow_dispatch:
+  # Until this is on main, where it can be started by hand.
+  push:
+    branches: [gemma-linux]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gemma-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  download:
+    name: Download and write English
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: linux-gemma-${{ hashFiles('packaging/linux/build.Dockerfile') }}
+          cache-on-failure: true
+      - name: Try it on Debian 12
+        run: |
+          docker build --quiet --tag enbate7-build --file packaging/linux/build.Dockerfile packaging/linux
+          toolchain=$(dirname "$(rustup which cargo)")
+          home=$(mktemp -d)
+          docker run --rm --init --user "$(id -u):$(id -g)" \
+            --volume "$PWD:$PWD" --volume "$HOME/.cargo:$HOME/.cargo" --volume "$home:$home" \
+            --volume "$toolchain:$toolchain:ro" --volume "$HOME/.rustup:$HOME/.rustup:ro" \
+            --env HOME="$home" --env CARGO_HOME="$HOME/.cargo" --env RUSTUP_HOME="$HOME/.rustup" \
+            --env PATH="$toolchain:$HOME/.cargo/bin:/usr/local/bin:/usr/bin:/bin" \
+            --env GITHUB_ACTIONS --env OPENSSL_NO_VENDOR=1 --env CC=clang --env CXX=clang++ \
+            --env TRANSCRIBE_CMAKE_ARGS="-DGGML_NATIVE=OFF -DTRANSCRIBE_USE_SYSTEM_BLAS=OFF" \
+            --workdir "$PWD" enbate7-build tests/linux/gemma.sh
+
+  nix:
+    name: Nix package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install Nix
+        run: |
+          curl -fsSL https://releases.nixos.org/nix/nix-2.31.2/install | sh -s -- --no-daemon
+          echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
+          mkdir -p ~/.config/nix
+          echo "experimental-features = nix-command flakes" >> ~/.config/nix/nix.conf
+      - name: Start its engine
+        run: |
+          engine=$(nix build .#engine --no-link --print-out-paths)/libexec/enbate7-engine
+          "$engine/llama-server" --version
+          "$engine/llama-server" --list-devices
+          if ldd "$engine"/llama-server "$engine"/*.so* | grep "not found"; then exit 1; fi
+      - name: Build Enbate7 with it
+        run: |
+          app=$(nix build .#default --no-link --print-out-paths)
+          "$app/bin/enbate7" --version
+          server=$(grep -oE '/nix/store/[^" ]+/llama-server' "$app/bin/enbate7")
+          "$server" --version

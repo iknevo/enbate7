@@ -38,8 +38,8 @@ action, which is started by hand.
 
 - `src/dictation`, `src/recognition`, `src/paste`: from the shortcut to the text.
   `src/dictation/claude_code.rs` writes the English with Claude Code, and
-  `src/dictation/local_model` with Gemma 4 on this computer (Apple silicon only
-  so far).
+  `src/dictation/local_model` with Gemma 4 on this computer (not on Windows
+  yet).
 - `src/transcription`: the speech models.
 - `src/rune_ui`: the window. Its colours are in `theme.rs`, and
   [DESIGN.md](DESIGN.md) says how to use them. Enbate7's own parts are

@@ -5,13 +5,14 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use color_eyre::eyre::{Result, WrapErr, bail, eyre};
 
 use crate::transcription::models::sha256_hex;
 
 /// One pinned file of the download.
+#[derive(Clone, Copy)]
 struct Pinned {
     url: &'static str,
     name: &'static str,
@@ -28,7 +29,8 @@ const MODEL: Pinned = Pinned {
 };
 
 /// llama.cpp's own build (MIT). Only for the systems the whole path has been
-/// tried on.
+/// tried on. Linux's runs on the graphics card through Vulkan, or on the
+/// processor without one.
 const ENGINE: Option<Pinned> = if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
     Some(Pinned {
         url: "https://github.com/ggml-org/llama.cpp/releases/download/b13852/llama-b13852-bin-macos-arm64.tar.gz",
@@ -36,10 +38,41 @@ const ENGINE: Option<Pinned> = if cfg!(all(target_os = "macos", target_arch = "a
         bytes: 17_993_546,
         sha256: "4c99ede323ea8b9ffcb6a87f809e2f9e343154f82f41163d0eeebd4b9b29337a",
     })
+} else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
+    // flake.nix has the same one.
+    Some(Pinned {
+        url: "https://github.com/ggml-org/llama.cpp/releases/download/b13852/llama-b13852-bin-ubuntu-vulkan-x64.tar.gz",
+        name: "llama-b13852",
+        bytes: 33_131_723,
+        sha256: "708be63c07f224d916753ed9fbb2e8fb47f7959a82ad422c50290dbafcabd54f",
+    })
 } else {
     None
 };
 const SERVER: &str = "llama-server";
+
+/// Where this computer's engine comes from.
+enum Engine {
+    Download(Pinned),
+    /// Its program, already here.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    Included(PathBuf),
+}
+
+fn engine() -> Option<&'static Engine> {
+    static ENGINE_HERE: OnceLock<Option<Engine>> = OnceLock::new();
+    ENGINE_HERE
+        .get_or_init(|| {
+            // NixOS can't start a downloaded program, so the Nix package
+            // brings the engine and says where it is.
+            #[cfg(target_os = "linux")]
+            if let Some(server) = std::env::var_os("ENBATE7_LLAMA_SERVER") {
+                return Some(Engine::Included(server.into()));
+            }
+            ENGINE.map(Engine::Download)
+        })
+        .as_ref()
+}
 
 /// What it takes while it runs, for the window.
 pub(crate) const MEMORY: &str = "4.5 GB";
@@ -70,12 +103,16 @@ fn work() -> MutexGuard<'static, Option<Work>> {
 
 /// Whether this computer can run it.
 pub(crate) fn available() -> bool {
-    ENGINE.is_some()
+    engine().is_some()
 }
 
 /// The download's size, as the window says it.
 pub(crate) fn size() -> String {
-    let bytes = MODEL.bytes + ENGINE.map_or(0, |engine| engine.bytes);
+    let engine = match engine() {
+        Some(Engine::Download(engine)) => engine.bytes,
+        _ => 0,
+    };
+    let bytes = MODEL.bytes + engine;
     format!("{:.1} GB", bytes as f64 / 1e9)
 }
 
@@ -93,10 +130,36 @@ pub(crate) fn status() -> Status {
 /// get their names once checked.
 pub(super) fn installed() -> Option<(PathBuf, PathBuf)> {
     let folder = folder().ok()?;
-    let server = folder.join(ENGINE?.name).join(SERVER);
+    let server = server(engine()?, &folder);
     let model = folder.join(MODEL.name);
     let whole = fs::metadata(&model).is_ok_and(|file| file.len() == MODEL.bytes);
     (whole && server.is_file()).then_some((server, model))
+}
+
+fn server(engine: &Engine, folder: &Path) -> PathBuf {
+    match engine {
+        Engine::Download(engine) => folder.join(engine.name).join(SERVER),
+        Engine::Included(server) => server.clone(),
+    }
+}
+
+/// Left beside the model once the engine only worked without the graphics
+/// card. It holds the version that found out: the next Enbate7 tries again,
+/// and so does a new download.
+const NO_GPU: &str = "no-gpu";
+
+pub(super) fn gpu_failed() -> bool {
+    folder()
+        .and_then(|folder| Ok(fs::read_to_string(folder.join(NO_GPU))?))
+        .is_ok_and(|version| version == crate::VERSION)
+}
+
+pub(super) fn remember_gpu_failed() {
+    if let Err(error) =
+        folder().and_then(|folder| Ok(fs::write(folder.join(NO_GPU), crate::VERSION)?))
+    {
+        tracing::warn!(%error, "could not note that the translation model needs the processor");
+    }
 }
 
 /// All of it lives here and nothing else does.
@@ -176,7 +239,7 @@ fn show(cancelled: &Arc<AtomicBool>, status: Status) {
 }
 
 fn install(cancelled: &Arc<AtomicBool>) -> Result<()> {
-    let engine = ENGINE.ok_or_else(|| eyre!("There is no build of it for this computer yet"))?;
+    let engine = engine().ok_or_else(|| eyre!("There is no build of it for this computer yet"))?;
     let folder = folder()?;
     crate::app_paths::create_private_dir(&folder)?;
     let model = folder.join(MODEL.name);
@@ -185,36 +248,47 @@ fn install(cancelled: &Arc<AtomicBool>) -> Result<()> {
         crate::transcription::hf_endpoint::endpoint(),
         MODEL.url
     );
-    let total = (MODEL.bytes + engine.bytes) as f32;
+    let engine_bytes = match engine {
+        Engine::Download(engine) => engine.bytes,
+        Engine::Included(_) => 0,
+    };
+    let total = (MODEL.bytes + engine_bytes) as f32;
     let progress = |bytes: u64| {
         // In steps a person can see, so the window isn't drawn for each piece.
         let part = (bytes as f32 / total * 1000.0).floor() / 1000.0;
         show(cancelled, Status::Downloading(part));
     };
 
-    let program = folder.join(engine.name);
-    if !program.join(SERVER).is_file() {
-        let archive = folder.join("engine.partial");
-        fetch(&engine, engine.url, &archive, cancelled, progress)?;
-        let unpacked = folder.join("engine");
-        if unpacked.exists() {
+    let mut keep = vec![MODEL.name];
+    if let Engine::Download(engine) = engine {
+        keep.push(engine.name);
+        let program = folder.join(engine.name);
+        if !program.join(SERVER).is_file() {
+            let archive = folder.join("engine.partial");
+            fetch(engine, engine.url, &archive, cancelled, progress)?;
+            let unpacked = folder.join("engine");
+            if unpacked.exists() {
+                fs::remove_dir_all(&unpacked)?;
+            }
+            fs::create_dir(&unpacked)?;
+            unpack(&archive, &unpacked)?;
+            fs::rename(unpacked.join(engine.name), &program)
+                .wrap_err("the engine's download isn't what was expected")?;
             fs::remove_dir_all(&unpacked)?;
+            fs::remove_file(&archive)?;
         }
-        fs::create_dir(&unpacked)?;
-        unpack(&archive, &unpacked)?;
-        fs::rename(unpacked.join(engine.name), &program)
-            .wrap_err("the engine's download isn't what was expected")?;
-        fs::remove_dir_all(&unpacked)?;
-        fs::remove_file(&archive)?;
     }
+    // Before the 4 GB, not after.
+    #[cfg(target_os = "linux")]
+    check_starts(&server(engine, &folder))?;
     if !fs::metadata(&model).is_ok_and(|file| file.len() == MODEL.bytes) {
         let partial = folder.join(format!("{}.partial", MODEL.name));
         fetch(&MODEL, &model_url, &partial, cancelled, |bytes| {
-            progress(engine.bytes + bytes);
+            progress(engine_bytes + bytes);
         })?;
         fs::rename(&partial, &model)?;
     }
-    remove_older(&folder, &[engine.name, MODEL.name]);
+    remove_older(&folder, &keep);
     Ok(())
 }
 
@@ -275,6 +349,33 @@ fn unpack(archive: &Path, into: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Whether this Linux has what the engine needs, in words that say what to do.
+#[cfg(target_os = "linux")]
+fn check_starts(server: &Path) -> Result<()> {
+    let output = crate::desktop::background_process::command(server)
+        .arg("--version")
+        .stdin(Stdio::null())
+        .output();
+    let said = match output {
+        Ok(output) if output.status.success() => return Ok(()),
+        Ok(output) => String::from_utf8_lossy(&output.stderr).into_owned(),
+        Err(error) => error.to_string(),
+    };
+    tracing::warn!(%said, "the translation model's engine can't start");
+    match missing_library(&said) {
+        Some(library) => bail!("It needs {library}. Install that on this computer, then try again"),
+        None => bail!("The program that runs it can't start on this computer"),
+    }
+}
+
+/// The library the system's loader said it couldn't find.
+#[cfg(any(target_os = "linux", test))]
+fn missing_library(said: &str) -> Option<&str> {
+    let (_, rest) = said.split_once("error while loading shared libraries: ")?;
+    let (library, _) = rest.split_once(": cannot open shared object file")?;
+    Some(library)
+}
+
 /// Whatever an earlier Enbate7 used instead of `keep`.
 fn remove_older(folder: &Path, keep: &[&str]) {
     let Ok(entries) = fs::read_dir(folder) else {
@@ -317,6 +418,24 @@ mod tests {
         left.sort();
         fs::remove_dir_all(&folder).unwrap();
         assert_eq!(left, ["llama-new", "new.gguf"]);
+    }
+
+    #[test]
+    fn a_missing_library_is_named() {
+        let said = "/x/llama-server: error while loading shared libraries: libgomp.so.1: cannot open shared object file: No such file or directory\n";
+        assert_eq!(missing_library(said), Some("libgomp.so.1"));
+        let newer = "error while loading shared libraries: /x/libggml.so.1: file too short";
+        assert_eq!(missing_library(newer), None);
+        assert_eq!(missing_library("Illegal instruction"), None);
+    }
+
+    /// The Nix package pins the same engine, so what is tried is what runs.
+    #[test]
+    fn the_nix_package_brings_the_same_engine() {
+        let flake = include_str!("../../../flake.nix");
+        let engine = ENGINE.map(|engine| engine.name).unwrap_or("llama-b13852");
+        let version = engine.strip_prefix("llama-").unwrap();
+        assert!(flake.contains(&format!("engineVersion = \"{version}\"")));
     }
 
     #[test]

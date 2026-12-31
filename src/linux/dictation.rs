@@ -1208,8 +1208,9 @@ pub(crate) fn run(
                 }
                 if capture.become_intentional(captured_through) && finishing.is_none() {
                     // Ordinary shortcut chords and short taps never mute,
-                    // lower, or pause audio.
+                    // lower, or pause audio, or load the translation model.
                     suppressor.suppress();
+                    crate::dictation::local_model::recording_started();
                 }
                 // A release in its tail never starts an input method: a
                 // short tap must stay inert even while its last audio lands.
