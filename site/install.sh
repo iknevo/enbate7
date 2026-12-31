@@ -6,9 +6,14 @@
 # Running it again updates Enbate7, and it replaces a copy from when Enbate7 was
 # called Oolha. To remove it, add "-s -- --uninstall" after "sh". Settings,
 # history and models are never touched.
+#
+# On Linux, ENBATE7_INSTALL=nix builds the flake with Nix instead of downloading
+# the finished app, and running this again then updates that. ENBATE7_INSTALL=download
+# goes back to the finished app.
 set -eu
 
 downloads=${ENBATE7_DOWNLOADS:-https://github.com/iknevo/enbate7/releases/latest/download}
+flake=${ENBATE7_FLAKE:-github:iknevo/enbate7-source}
 id=io.github.iknevo.oolha
 
 say() { printf '%s\n' "$*"; }
@@ -40,12 +45,25 @@ fetch() {
 running() {
   if [ "$system" = mac ]; then
     ps -axo comm= | grep -Fxq "$1"
-  else
-    for process in /proc/[0-9]*/exe; do
-      [ "$(readlink "$process" 2>/dev/null)" != "$1" ] || return 0
-    done
-    return 1
+    return
   fi
+  target=$(readlink -f "$1" 2>/dev/null || printf '%s' "$1")
+  # A Nix install's bin/enbate7 is a makeWrapper script; the process it starts
+  # is the real program in libexec beside it.
+  real=
+  case "$target" in
+    */bin/enbate7)
+      candidate="${target%/bin/enbate7}/libexec/enbate7/enbate7"
+      [ ! -e "$candidate" ] || real=$candidate
+      ;;
+  esac
+  for process in /proc/[0-9]*/exe; do
+    exe=$(readlink "$process" 2>/dev/null) || continue
+    [ "$exe" != "$1" ] || return 0
+    [ "$exe" != "$target" ] || return 0
+    [ -z "$real" ] || [ "$exe" != "$real" ] || return 0
+  done
+  return 1
 }
 
 # Asks the program at $1 to quit, and waits for it.
@@ -120,6 +138,130 @@ uninstall_mac() {
   say "$HOME/Library/Application Support/oolha."
 }
 
+nix_cmd() {
+  nix --extra-experimental-features 'nix-command flakes' "$@"
+}
+
+# A profile of Enbate7's own, so installing and removing it never changes the
+# person's normal Nix profile. src/linux/login_item.rs looks for it here too.
+nix_paths() {
+  profile_dir="${XDG_STATE_HOME:-$HOME/.local/state}/enbate7"
+  profile="$profile_dir/profile"
+  nix_program="$profile/bin/enbate7"
+}
+
+# Whether to install the flake: only when asked to, or when that is how the
+# Enbate7 already here was installed. Having Nix is not enough, as the flake
+# is built from source and may not be public.
+install_with_nix() {
+  case "${ENBATE7_INSTALL:-}" in
+    nix) return 0 ;;
+    download) return 1 ;;
+  esac
+  [ -L "$profile" ]
+}
+
+# Removes Enbate7's Nix profile. Nix frees the space when it next collects
+# garbage.
+remove_nix_profile() {
+  rm -f "$profile" "$profile"-[0-9]*-link
+  rmdir "$profile_dir" 2>/dev/null || true
+}
+
+# Writes the desktop entry that points at the launcher at $1, unless the user
+# replaced our entry with one of their own.
+write_desktop_entry() {
+  entry="$menu/$id.desktop"
+  if [ ! -e "$entry" ] || grep -q '^X-Oolha-Managed=true' "$entry"; then
+    cat > "$entry" <<ENTRY
+[Desktop Entry]
+Type=Application
+Name=Enbate7
+Comment=Speak Egyptian Arabic, type English
+Exec="$1"
+Icon=$id
+Terminal=false
+Categories=Utility;Accessibility;
+StartupWMClass=$id
+X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2
+X-Oolha-Managed=true
+ENTRY
+  fi
+}
+
+install_linux() {
+  [ "$(id -u)" != 0 ] || fail "run this as yourself, not as root."
+  case "${ENBATE7_INSTALL:-}" in
+    ''|nix|download) ;;
+    *) fail "ENBATE7_INSTALL must be nix or download." ;;
+  esac
+  nix_paths
+  if install_with_nix; then
+    install_linux_nix
+  else
+    install_linux_download
+  fi
+}
+
+install_linux_nix() {
+  case "$(uname -m)" in
+    x86_64) ;;
+    aarch64) ;;
+    *) fail "this needs a 64-bit Intel, AMD or ARM computer." ;;
+  esac
+  if [ "$(uname -m)" = x86_64 ]; then
+    [ ! -r /proc/cpuinfo ] || grep -qw avx2 /proc/cpuinfo ||
+      fail "this needs a processor with AVX2 (2013 or newer)."
+  fi
+  command -v nix >/dev/null 2>&1 ||
+    fail "Nix is not installed. Install Nix, or run with ENBATE7_INSTALL=download."
+
+  folder="$HOME/.local/opt/enbate7"
+  former="$HOME/.local/opt/oolha"
+  bin="$HOME/.local/bin"
+  menu="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+
+  # Built before anything is closed or replaced: it can take long, and when it
+  # fails the Enbate7 already here goes on working.
+  say "Building Enbate7 with Nix. The first time can take a while…"
+  built=$(nix_cmd build --refresh --no-link --print-out-paths "$flake") ||
+    fail "Nix could not build Enbate7 from $flake. To install the finished app instead, set ENBATE7_INSTALL=download."
+  [ -x "$built/bin/enbate7" ] || fail "Nix finished without building an enbate7 program."
+
+  [ ! -x "$nix_program" ] || quit_running "$nix_program"
+  [ ! -x "$folder/enbate7" ] || quit_running "$folder/enbate7"
+  [ ! -x "$former/oolha" ] || quit_running "$former/oolha"
+  [ ! -x "$former/enbate7" ] || quit_running "$former/enbate7"
+
+  mkdir -p "$profile_dir" "$bin" "$menu"
+  nix_cmd build --no-link --profile "$profile" "$built" ||
+    fail "Nix could not install Enbate7."
+  [ -x "$nix_program" ] || fail "Nix finished without installing an enbate7 program."
+
+  launcher="$bin/enbate7"
+  if [ ! -e "$bin/enbate7" ] || [ -L "$bin/enbate7" ]; then
+    ln -sfn "$nix_program" "$bin/enbate7"
+  else
+    launcher=$nix_program
+    say "Left $bin/enbate7 alone: it is another program."
+  fi
+  case "$(readlink "$bin/oolha" 2>/dev/null || true)" in
+    "$former/oolha"|"$folder/enbate7"|"$nix_program")
+      ln -sfn "$nix_program" "$bin/oolha"
+      ;;
+  esac
+
+  # From here on the new install is in place and runnable. Drop the copies the
+  # old installer made, after updating the launchers so none point at them.
+  write_desktop_entry "$launcher"
+  if [ -d "$folder" ]; then rm -rf "$folder"; fi
+  if [ -d "$former" ]; then rm -rf "$former"; fi
+  rm -rf "$HOME/.local/opt/.Oolha-update-"*
+
+  say "Enbate7 is installed. Open it from your apps, or run $launcher"
+  say "Updates come from Nix: run this installer again to update."
+}
+
 # Names the system libraries the program at $1 can't find, and how to get them.
 missing_libraries() {
   missing=$(ldd "$1" 2>/dev/null | awk '/not found/ { print $1 }' | sort -u)
@@ -140,7 +282,7 @@ missing_libraries() {
   fi
 }
 
-install_linux() {
+install_linux_download() {
   [ "$(uname -m)" = x86_64 ] || fail "this needs a 64-bit Intel or AMD computer (x86_64)."
   [ "$(id -u)" != 0 ] || fail "run this as yourself, not as root."
   [ ! -r /proc/cpuinfo ] || grep -qw avx2 /proc/cpuinfo ||
@@ -160,6 +302,7 @@ install_linux() {
   [ -x "$work/new/enbate7/enbate7" ] || fail "the downloaded file is not what was expected."
   quit_running "$folder/enbate7"
   quit_running "$former/oolha"
+  [ ! -x "$nix_program" ] || quit_running "$nix_program"
   mkdir -p "$HOME/.local/opt" "$bin" "$menu"
   # Copied beside the old one first, so a full disk never leaves half a copy.
   rm -rf "$folder.new"
@@ -174,26 +317,13 @@ install_linux() {
     say "Left $bin/enbate7 alone: it is another program."
   fi
   # The command people already use goes on working.
-  if [ "$(readlink "$bin/oolha" 2>/dev/null)" = "$former/oolha" ]; then
-    ln -sfn "$folder/enbate7" "$bin/oolha"
-  fi
+  case "$(readlink "$bin/oolha" 2>/dev/null || true)" in
+    "$former/oolha"|"$nix_program") ln -sfn "$folder/enbate7" "$bin/oolha" ;;
+  esac
   rm -rf "$former"
-  entry="$menu/$id.desktop"
-  if [ ! -e "$entry" ] || grep -q '^X-Oolha-Managed=true' "$entry"; then
-    cat > "$entry" <<ENTRY
-[Desktop Entry]
-Type=Application
-Name=Enbate7
-Comment=Speak Egyptian Arabic, type English
-Exec="$folder/enbate7"
-Icon=$id
-Terminal=false
-Categories=Utility;Accessibility;
-StartupWMClass=$id
-X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2
-X-Oolha-Managed=true
-ENTRY
-  fi
+  write_desktop_entry "$folder/enbate7"
+  # It takes the place of a copy installed with Nix.
+  if [ -L "$profile" ]; then remove_nix_profile; fi
   say "Enbate7 is installed. Open it from your apps, or run $folder/enbate7"
   missing_libraries "$folder/enbate7"
   if [ -n "${WAYLAND_DISPLAY:-}" ]; then
@@ -205,17 +335,43 @@ ENTRY
 
 uninstall_linux() {
   folder="$HOME/.local/opt/enbate7"
-  program="$folder/enbate7"
-  if [ ! -e "$folder" ] && [ -e "$HOME/.local/opt/oolha" ]; then
-    folder="$HOME/.local/opt/oolha"
-    program="$folder/oolha"
-  fi
+  former="$HOME/.local/opt/oolha"
   data="${XDG_DATA_HOME:-$HOME/.local/share}"
-  [ -e "$folder" ] || fail "it is not in $folder."
-  quit_running "$program"
-  rm -rf "$folder" "$HOME/.local/opt/.Oolha-update-"*
+  nix_paths
+
+  have_nix=
+  if [ -L "$profile" ] || [ -e "$profile" ]; then
+    have_nix=1
+    quit_running "$nix_program"
+  fi
+  old_program=
+  if [ -d "$folder" ]; then
+    old_program="$folder/enbate7"
+    quit_running "$old_program"
+  fi
+  former_program=
+  if [ -d "$former" ]; then
+    [ ! -e "$former/oolha" ] || { former_program="$former/oolha"; quit_running "$former_program"; }
+    [ ! -e "$former/enbate7" ] || { former_program="$former/enbate7"; quit_running "$former_program"; }
+  fi
+  if [ -z "$have_nix" ] && [ -z "$old_program" ] && [ -z "$former_program" ]; then
+    fail "it is not installed."
+  fi
+
+  if [ -n "$have_nix" ]; then remove_nix_profile; fi
+  if [ -n "$old_program" ]; then rm -rf "$folder"; fi
+  if [ -n "$former_program" ]; then rm -rf "$former"; fi
+  if [ -n "$old_program$former_program" ]; then rm -rf "$HOME/.local/opt/.Oolha-update-"*; fi
+
   for command in enbate7 oolha; do
-    [ "$(readlink "$HOME/.local/bin/$command" 2>/dev/null)" != "$program" ] || rm -f "$HOME/.local/bin/$command"
+    link="$HOME/.local/bin/$command"
+    # Only a link this installer made: a file here is another program.
+    [ -L "$link" ] || continue
+    case "$(readlink "$link")" in
+      "$nix_program"|"$folder/enbate7"|"$former/oolha"|"$former/enbate7")
+        rm -f "$link"
+        ;;
+    esac
   done
   for entry in "$data/applications/$id.desktop" "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/$id.desktop"; do
     if grep -qs '^X-Oolha-Managed=true' "$entry"; then rm -f "$entry"; fi
