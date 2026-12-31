@@ -118,6 +118,7 @@ mod sidebar_update;
 mod sidebar_v2;
 mod sound_sets;
 mod speech_model;
+pub(crate) mod theme;
 pub(crate) mod translate;
 pub(crate) mod vocabulary;
 mod whats_new;

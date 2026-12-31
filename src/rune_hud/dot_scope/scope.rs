@@ -1024,15 +1024,15 @@ fn saturate(color: [f32; 3], amount: f32) -> [f32; 3] {
     color.map(|c| (luma + (c - luma) * amount).clamp(0.0, 1.0))
 }
 
-/// Warm pearl while recording, cooling to agent blue while processing, and
-/// coral on failure.
+/// Warm pearl while recording, cooling to Oolha's sky blue while processing,
+/// and coral on failure.
 pub fn palette(dark: bool, pose: &Pose, saturation: f32) -> Palette {
     let (you, you_core, agent, agent_core, coral, coral_core) = if dark {
         (
             [0.86, 0.83, 0.77],
             [0.98, 0.96, 0.92],
-            [0.70, 0.78, 0.90],
-            [0.92, 0.95, 1.0],
+            [0.46, 0.62, 0.85],
+            [0.80, 0.88, 1.0],
             [1.0, 0.38, 0.31],
             [1.0, 0.66, 0.6],
         )

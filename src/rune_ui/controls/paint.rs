@@ -33,7 +33,7 @@ pub(crate) struct Paint {
 }
 
 fn window_kit(dark: bool, refined: bool) -> Kit {
-    let mut kit = rune_theme_opencode::kit(dark).clone();
+    let mut kit = crate::rune_ui::theme::kit(dark).clone();
     kit.metrics.segmented = Some(rune_kit::SegmentedMetrics {
         inset: kit.radius.md - kit.radius.sm,
         gap: 2.0,
@@ -48,7 +48,7 @@ fn window_kit(dark: bool, refined: bool) -> Kit {
 impl Paint {
     pub(in crate::rune_ui) fn new(dark: bool, scale: f32) -> Self {
         Self {
-            k: rune_theme_opencode::kit(dark),
+            k: crate::rune_ui::theme::kit(dark),
             hair: 1.0 / scale,
             #[cfg(hex_live_knobs)]
             tuning: None,

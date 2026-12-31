@@ -53,7 +53,7 @@ fn kit() -> &'static Kit {
     static KITS: [OnceLock<Kit>; 2] = [const { OnceLock::new() }; 2];
     KITS[usize::from(rune::theme::blends_srgb())].get_or_init(|| {
         let g = &GLASS;
-        let mut kit = rune_theme_opencode::kit(true).clone();
+        let mut kit = crate::rune_ui::theme::kit(true).clone();
         kit.c.layer_01 = white(0.05);
         kit.c.layer_02 = white(0.11);
         kit.c.layer_03 = white(g.selected);

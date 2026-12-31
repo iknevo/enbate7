@@ -19,7 +19,7 @@ const DOT: f32 = CAPSULE.row_gap;
 const MAX_W: f32 = 120.0;
 
 pub(super) fn badge(p: Paint, recording: &Recording, w: f32, h: f32, id: u64) -> El {
-    let dark = rune_theme_opencode::kit(true);
+    let dark = crate::rune_ui::theme::kit(true);
     let ink = dark.c.text_base;
     let number = |value| {
         text(value)

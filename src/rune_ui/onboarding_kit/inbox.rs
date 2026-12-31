@@ -338,25 +338,23 @@ pub(crate) fn photo_face(p: Paint, name: &str, size: f32) -> Option<El> {
 /// times the largest face (a notice's 32 pt icon) at 2×.
 const PHOTOS: [(&str, &[u8]); 1] = [("Jay", include_bytes!("../../../assets/onboarding/jay.jpg"))];
 
+/// A picture built into the app, waited for so the first frame has it.
+pub(super) fn decoded(bytes: &'static [u8]) -> Option<rune::Image> {
+    let cache = rune::ImageCache::new(std::sync::Arc::new(|| {}));
+    let image = cache.load(bytes);
+    image.wait().ok()?;
+    // The image reports ready a moment before its pixels hold it.
+    while image.pixels().size() == (0, 0) {
+        std::thread::yield_now();
+    }
+    Some(image)
+}
+
 /// `name`'s photo, decoded on first use and kept, so the first frame that
 /// shows it already has it.
 fn photo(name: &str) -> Option<&'static rune::Pixels> {
     static DECODED: std::sync::OnceLock<Vec<Option<rune::Image>>> = std::sync::OnceLock::new();
-    let decoded = DECODED.get_or_init(|| {
-        let cache = rune::ImageCache::new(std::sync::Arc::new(|| {}));
-        PHOTOS
-            .iter()
-            .map(|(_, bytes)| {
-                let image = cache.load(*bytes);
-                image.wait().ok()?;
-                // The image reports ready a moment before its pixels hold it.
-                while image.pixels().size() == (0, 0) {
-                    std::thread::yield_now();
-                }
-                Some(image)
-            })
-            .collect()
-    });
+    let decoded = DECODED.get_or_init(|| PHOTOS.iter().map(|(_, bytes)| decoded(bytes)).collect());
     let i = PHOTOS.iter().position(|(who, _)| *who == name)?;
     decoded[i].as_ref().map(rune::Image::pixels)
 }

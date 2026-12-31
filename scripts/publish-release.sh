@@ -33,7 +33,7 @@ esac
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 gh repo clone "$repo" "$work/public" -- --quiet
-cp "$root/site/index.html" "$root/site/icon.svg" "$root/site/output.png" \
+cp "$root/site/index.html" "$root/site/icon.svg" "$root/site/backdrop.jpg" "$root/site/output.png" \
   "$root/site/inter.woff2" "$root/site/inter-license.txt" \
   "$root/site/install.sh" "$root/site/install.ps1" "$root/LICENSE" \
   "$root/THIRD_PARTY_NOTICES.md" "$root/packaging/downloads/README.md" "$work/public/"

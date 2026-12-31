@@ -2767,7 +2767,7 @@ mod tests {
 
     #[test]
     fn the_call_ended_lines_fit_beside_its_buttons() {
-        let style = rune_theme_opencode::kit(false).ty;
+        let style = crate::rune_ui::theme::kit(false).ty;
         for kind in [call_ended_countdown(23), call_ended()] {
             assert_eq!(panel_width(&kind), CALL_ENDED.0);
             let (mut rt, _, _) = runtime(kind, false, false, CALL_ENDED);

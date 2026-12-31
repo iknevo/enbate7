@@ -640,7 +640,7 @@ pub(crate) fn resolved_theme() -> Theme {
 }
 
 pub(crate) fn theme_for_dark(dark: bool) -> Theme {
-    let colors = rune_theme_opencode::kit(dark).c;
+    let colors = crate::rune_ui::theme::kit(dark).c;
     Theme {
         base: rgb(colors.bg_base),
         ink: rgb(colors.text_base),

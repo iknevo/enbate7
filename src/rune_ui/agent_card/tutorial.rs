@@ -370,7 +370,7 @@ fn agent_chip(p: Paint, agent: Agent, found: bool) -> El {
 /// The first prompt as a short terminal session: what you paste, the
 /// commands your agent runs, and what it says back.
 fn transcript(p: Paint) -> El {
-    let k = rune_theme_opencode::kit(true);
+    let k = crate::rune_ui::theme::kit(true);
     let line = |key: &str, copy: String, color| {
         text(copy)
             .key(key.to_owned())

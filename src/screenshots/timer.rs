@@ -412,7 +412,7 @@ fn view(state: &TimerState, cx: &mut Cx<TimerState>) -> El {
     }
     let dark = cx.system_dark();
     let glassed = crate::rune_ui::glass::on();
-    let k = rune_theme_opencode::kit(dark || glassed);
+    let k = crate::rune_ui::theme::kit(dark || glassed);
     let hair = 1.0 / cx.env().scale;
     let shell = row()
         .key("pill")

@@ -256,7 +256,7 @@ fn actions(p: Paint, shot: &Shot, pinned: bool, w: f32, h: f32) -> El {
 
 // White controls share a quiet shadow regardless of the desktop appearance.
 fn soft_shadow(mut face: El) -> El {
-    let k = rune_theme_opencode::kit(false);
+    let k = crate::rune_ui::theme::kit(false);
     for mut shadow in k.shadow_layers(&k.elevation.raised) {
         shadow.color = shadow.color.alpha(shadow.color.a * 0.5);
         face = face.box_shadow(shadow);
@@ -275,7 +275,7 @@ fn control(
     let copy = command == Command::Copy;
     let remove = command == Command::Remove;
     let c = p.k.c;
-    let light = rune_theme_opencode::kit(false);
+    let light = crate::rune_ui::theme::kit(false);
     let (fill, hover, ink) = if remove {
         (p.k.alpha(c.black, 0.44), c.black, c.white)
     } else if copy {

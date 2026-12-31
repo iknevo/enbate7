@@ -221,7 +221,7 @@ fn hide_expired(deadline: Instant) {
 
 pub(crate) fn view(plate: &EchoPlate, cx: &mut Cx<EchoPlate>) -> El {
     let glass = crate::rune_ui::glass::on();
-    let kit = rune_theme_opencode::kit(cx.system_dark() || glass);
+    let kit = crate::rune_ui::theme::kit(cx.system_dark() || glass);
     let hair = 1.0 / cx.env().scale;
     let root = row()
         .key("voice-remote-echo")

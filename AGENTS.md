@@ -35,9 +35,11 @@ action, which is started by hand.
 - `src/dictation`, `src/recognition`, `src/paste`: from the shortcut to the text.
   `src/dictation/claude_code.rs` writes the English with Claude Code.
 - `src/transcription`: the speech models.
-- `src/rune_ui`: the window. Oolha's own parts are `output/english.rs`,
-  `output/spoken.rs` and `history/words.rs`, with tests in `oolha_tests.rs`.
+- `src/rune_ui`: the window. Its colours are in `theme.rs`, and
+  [DESIGN.md](DESIGN.md) says how to use them. Oolha's own parts are
+  `output/english.rs`, `output/spoken.rs` and `history/words.rs`, with tests in
+  `oolha_tests.rs`.
 - `src/capture_host`, `crates/{capture,capture-core,router}`: Annotate.
 - `src/{macos_rune,windows,linux}`: each system.
-- `app/oolha/draw.swift`: draws every icon.
+- `app/oolha/draw.swift`: draws every icon and gradient.
 - `site`: the web page.

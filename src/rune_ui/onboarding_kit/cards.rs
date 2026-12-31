@@ -128,7 +128,7 @@ pub(crate) enum Reply<'a> {
 pub(crate) fn lines_card_height(n: &Notice, lines: usize) -> f32 {
     // Measure how many lines `n.body` takes inside the top message column
     // (`CARD_W - 2*CARD_PAD - ICON - 10.0`).
-    let k = rune_theme_opencode::kit(true);
+    let k = crate::rune_ui::theme::kit(true);
     let body_w = CARD_W - 2.0 * CARD_PAD - ICON - 10.0;
     let (_, bh) = rune::text::measure(n.body, &[], k.ty.ui, Some(body_w));
     let top_h = (12.0 + 1.0 + 20.0 + 1.0 + bh).max(ICON);

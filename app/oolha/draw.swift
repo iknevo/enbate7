@@ -39,6 +39,52 @@ func rgb(_ hex: UInt32) -> CGColor {
             blue: CGFloat(hex & 255) / 255, alpha: 1)
 }
 
+/// A soft light behind a picture: where it is and how far it reaches, in
+/// fractions of the picture from its top left, and how bright it is.
+struct Light {
+    let x, y, reachX, reachY, strength: Double
+}
+
+/// Oolha's gradient: lights shining along a ramp of colours, with film grain.
+/// The grain also hides the steps between shades.
+func gradient(_ width: Int, _ height: Int, ramp: [UInt32], lights: [Light], grain: Double = 5) -> CGImage {
+    let stops = ramp.map { [Double($0 >> 16 & 255), Double($0 >> 8 & 255), Double($0 & 255)] }
+    var seed: UInt64 = 1
+    var pixels = [UInt8](repeating: 255, count: width * height * 4)
+    for row in 0..<height {
+        for column in 0..<width {
+            let (x, y) = (Double(column) / Double(width), Double(row) / Double(height))
+            var light = 0.0
+            for l in lights {
+                let (dx, dy) = ((x - l.x) / l.reachX, (y - l.y) / l.reachY)
+                light += l.strength * exp(-(dx * dx + dy * dy))
+            }
+            let at = min(max(light, 0), 0.9999) * Double(stops.count - 1)
+            let (step, part) = (Int(at), at - Double(Int(at)))
+            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            let noise = (Double(seed >> 40) / Double(1 << 24) - 0.5) * 2 * grain
+            for channel in 0..<3 {
+                let value = stops[step][channel] + (stops[step + 1][channel] - stops[step][channel]) * part + noise
+                pixels[(row * width + column) * 4 + channel] = UInt8(min(max(value.rounded(), 0), 255))
+            }
+        }
+    }
+    return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+                   space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                   bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                   provider: CGDataProvider(data: Data(pixels) as CFData)!, decode: nil, shouldInterpolate: true,
+                   intent: .defaultIntent)!
+}
+
+/// From ink through navy, cobalt and sky to paper.
+let night: [UInt32] = [0x0B0D12, 0x101526, 0x101D52, 0x102776, 0x1D48A4, 0x3F6CBE, 0x759ED8, 0xBCD0EA, 0xEEEFE8]
+/// The same light by day: paper, then pale and sky blue.
+let day: [UInt32] = [0xEEEFE8, 0xE2E8E9, 0xCBDCE9, 0x9DBAE0, 0x759ED8]
+
+func jpeg(_ image: CGImage, _ quality: Double) -> Data {
+    NSBitmapImageRep(cgImage: image).representation(using: .jpeg, properties: [.compressionFactor: quality])!
+}
+
 /// The app icon on macOS's grid: an 824-point tile in a 1024-point square.
 /// Windows and Linux have no such grid, so there the tile fills the square.
 func appIcon(_ size: Int, filling: Bool = false) -> Data {
@@ -119,6 +165,24 @@ for size in [16, 24, 32, 48, 64, 128, 256, 512] {
     try marked(appIcon(size, filling: true)).write(to: root.appendingPathComponent(
         "packaging/linux/icons/hicolor/\(size)x\(size)/apps/io.github.iknevo.oolha.png"))
 }
+
+// Behind the first-run pages, whose words sit in the middle and at the bottom.
+let first = root.appendingPathComponent("assets/onboarding")
+try jpeg(gradient(980, 760, ramp: night, lights: [
+    Light(x: -0.12, y: 1.06, reachX: 0.27, reachY: 0.56, strength: 1.25),
+    Light(x: 1.16, y: 0.42, reachX: 0.24, reachY: 0.24, strength: 0.95),
+    Light(x: 0.98, y: 1.25, reachX: 0.40, reachY: 0.36, strength: 0.55),
+]), 0.72).write(to: first.appendingPathComponent("backdrop-dark.jpg"))
+try jpeg(gradient(980, 760, ramp: day, lights: [
+    Light(x: -0.10, y: 1.10, reachX: 0.36, reachY: 0.54, strength: 1.15),
+    Light(x: 1.16, y: -0.20, reachX: 0.50, reachY: 0.56, strength: 0.85),
+], grain: 4), 0.72).write(to: first.appendingPathComponent("backdrop-light.jpg"))
+
+// Behind the top of the web page.
+try jpeg(gradient(1600, 940, ramp: night, lights: [
+    Light(x: -0.08, y: 0.95, reachX: 0.20, reachY: 0.42, strength: 1.1),
+    Light(x: 1.10, y: 0.40, reachX: 0.24, reachY: 0.36, strength: 1.1),
+]), 0.7).write(to: root.appendingPathComponent("site/backdrop.jpg"))
 
 // An .ico is a directory of pictures; Windows reads PNG ones.
 let windows = root.appendingPathComponent("resources/windows")

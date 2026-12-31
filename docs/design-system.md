@@ -10,11 +10,16 @@ language:
   and the rest.
 - **`rune-theme-opencode`** provides every colour, elevation, radius, type
   style, and motion token (`rune_theme_opencode::kit(dark)`), which is
-  `@opencode/ui`'s tokens as data. Oolha follows the system appearance, so every
-  view works in light and dark; Labs › Appearance can force the main window
-  light or dark. The dictation HUD (including its previews) and the meeting
-  recording pill (including its expanded controls and finished summary) always draw dark. Other
-  overlays follow the OS.
+  `@opencode/ui`'s tokens as data.
+- **[`rune_ui/theme.rs`](../src/rune_ui/theme.rs)** lays Oolha's own colours
+  over them ([DESIGN.md](../DESIGN.md) says why). Use `theme::kit(dark)`, never
+  the crate's. Unit tests keep the crate's colours, which their reference
+  pictures show.
+
+Oolha follows the system appearance, so every view works in light and dark;
+Labs › Appearance can force the main window light or dark. The dictation HUD
+(including its previews) and the meeting recording pill (including its expanded
+controls and finished summary) always draw dark. Other overlays follow the OS.
 
 The window follows OpenCode Desktop's layout: a deep-background sidebar and a
 raised, rounded content panel. A pane's header reads the same in every pane:
@@ -67,8 +72,8 @@ by a Rune overlay's compositor on every OS, hand-tuned in HUD Lab.
    `p.k.ty.*` type, `p.k.radius.*`, `p.k.elevation.*`, `p.k.motion.*`, or
    the `Paint` shorthands (`text`, `muted`, `faint`, `accent`, `danger`,
    `success`). The raw numbers left in views are layout metrics: row heights,
-   column widths, and gaps. Never write a colour literal outside the theme
-   crate.
+   column widths, and gaps. Never write a colour literal outside
+   `rune_ui/theme.rs`.
 2. **Kit components first.** Use a `rune-kit` component when one fits. When
    Oolha needs more, extend the Oolha piece below that does the job, or add one
    beside it; never keep two helpers for the same job.

@@ -147,14 +147,14 @@ fn target(p: Paint, label: &'static str, width: f32, face: El) -> El {
 }
 
 pub(super) fn dark_face(p: Paint, face: El) -> El {
-    let dark = rune_theme_opencode::kit(true);
+    let dark = crate::rune_ui::theme::kit(true);
     face.fill(dark.alpha(dark.c.layer_01, 0.82))
         .border(p.hair, dark.light(0.16))
 }
 
 // White controls share a quiet shadow regardless of the desktop appearance.
 fn soft_shadow(mut face: El) -> El {
-    let k = rune_theme_opencode::kit(false);
+    let k = crate::rune_ui::theme::kit(false);
     for mut shadow in k.shadow_layers(&k.elevation.raised) {
         shadow.color = shadow.color.alpha(shadow.color.a * 0.5);
         face = face.box_shadow(shadow);
@@ -172,7 +172,7 @@ fn icon_target(p: Paint, label: &'static str, style: Face) -> El {
     let face = el().size(side, side).radius(side * 0.5).center();
     let face = match style {
         Face::Corner(..) | Face::Trash => {
-            let dark = rune_theme_opencode::kit(true);
+            let dark = crate::rune_ui::theme::kit(true);
             dark_face(p, face)
                 .group_fill(dark.c.layer_03)
                 .child(icon(glyph, size).color(dark.c.text_base))
@@ -193,7 +193,7 @@ fn icon_target(p: Paint, label: &'static str, style: Face) -> El {
 
 fn copy_target(p: Paint, copied: bool) -> El {
     // The pill stays white over both light and dark captures.
-    let k = rune_theme_opencode::kit(false);
+    let k = crate::rune_ui::theme::kit(false);
     let (label, glyph, ink) = if copied {
         (tr("Copied"), &icons::CHECK, k.c.success.fg)
     } else {

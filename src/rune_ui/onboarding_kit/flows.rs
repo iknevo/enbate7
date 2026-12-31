@@ -1,6 +1,8 @@
 //! The onboarding options, each composed from the kit's pieces on the
 //! full-window page.
 
+use std::sync::OnceLock;
+
 use crate::desktop::i18n::tr;
 use rune::{Beat, El, Sequence, Transition, col, el, icon, row, text};
 use rune_kit::{Button, ButtonVariant, glyphs};
@@ -37,7 +39,34 @@ pub(super) fn view(p: Paint, s: &Onboard) -> El {
         .w_full()
         .h_full()
         .fill(p.k.c.bg_deep)
+        .children(backdrop(p))
         .children(page)
+}
+
+/// Oolha's gradient behind the pages, drawn by `app/oolha/draw.swift`. It is
+/// dark where the words are in the dark theme and pale there in the light one.
+fn backdrop(p: Paint) -> Option<El> {
+    static DARK: OnceLock<Option<rune::Image>> = OnceLock::new();
+    static LIGHT: OnceLock<Option<rune::Image>> = OnceLock::new();
+    if !crate::app_paths::is_oolha() {
+        return None;
+    }
+    let (kept, bytes): (_, &'static [u8]) = if p.k.dark {
+        let bytes = include_bytes!("../../../assets/onboarding/backdrop-dark.jpg");
+        (&DARK, bytes)
+    } else {
+        let bytes = include_bytes!("../../../assets/onboarding/backdrop-light.jpg");
+        (&LIGHT, bytes)
+    };
+    let image = kept.get_or_init(|| super::inbox::decoded(bytes)).as_ref()?;
+    Some(
+        el().key("backdrop")
+            .absolute(0.0, 0.0)
+            .w_full()
+            .h_full()
+            .pixels(image.pixels())
+            .a11y_hidden(),
+    )
 }
 
 fn top_bar() -> El {

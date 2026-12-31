@@ -120,7 +120,7 @@ impl Presentation {
         let Kind::Offer(_, c) = kind else {
             return Self::default();
         };
-        let kit = rune_theme_opencode::kit(true);
+        let kit = crate::rune_ui::theme::kit(true);
         let measure = |s: &str, font| rune::text::measure(s, &[], font, None).0;
         let title = |s: &str| measure(s, kit.ty.ui_medium);
         let provider = c.provider();
@@ -172,7 +172,7 @@ impl Presentation {
             .last
             .replace(now)
             .map_or(1. / 60., |p| (now - p).clamp(0., 0.1) as f32);
-        let motion = rune_theme_opencode::kit(true).motion;
+        let motion = crate::rune_ui::theme::kit(true).motion;
         let spring = if reduced {
             motion.overlay
         } else {

@@ -101,7 +101,7 @@ fn expected_rgb(color: rune::Color) -> Rgb {
 #[test]
 fn themes_resolve_native_kit_tokens_through_srgb_encode() {
     for dark in [false, true] {
-        let kit = rune_theme_opencode::kit(dark).c;
+        let kit = crate::rune_ui::theme::kit(dark).c;
         let theme = theme_for_dark(dark);
         assert_eq!(theme.base, expected_rgb(kit.bg_base));
         assert_eq!(theme.ink, expected_rgb(kit.text_base));

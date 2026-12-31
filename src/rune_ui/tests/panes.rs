@@ -3672,7 +3672,7 @@ fn the_main_window_paints_the_forced_appearance_not_the_os() {
             .expect("the window paints its background")
             .fill
     };
-    assert_eq!(fill(&rt), rune_theme_opencode::kit(false).c.bg_deep);
+    assert_eq!(fill(&rt), crate::rune_ui::theme::kit(false).c.bg_deep);
     rt.update(|ui, _| {
         ui.settings.labs.appearance = true;
         ui.settings.labs.appearance_theme = AppearanceTheme::Dark;
@@ -3680,7 +3680,7 @@ fn the_main_window_paints_the_forced_appearance_not_the_os() {
     refresh(&mut rt);
     assert_eq!(
         fill(&rt),
-        rune_theme_opencode::kit(true).c.bg_deep,
+        crate::rune_ui::theme::kit(true).c.bg_deep,
         "the OS is light, so only the lab's Dark paints the window dark"
     );
 }
@@ -4636,7 +4636,7 @@ fn a_long_labs_store_scrolls_by_dragging_its_scroll_bar() {
     rt.pointer_move(area[0] + area[2] / 2.0, area[1] + area[3] / 2.0);
     settle(&mut rt);
     let thumb = at(&rt, "scroll-scroll-area/scroll-bar/thumb-slot/thumb");
-    assert_eq!(thumb.fill, rune_theme_opencode::kit(true).c.text_faint);
+    assert_eq!(thumb.fill, crate::rune_ui::theme::kit(true).c.text_faint);
     assert_eq!(thumb.opacity, 1.0);
     assert!(thumb.rect[2] >= 4.0, "the pane thumb is wide enough to see");
     assert!(

@@ -151,7 +151,7 @@ struct FailureLayout {
 }
 
 fn failure_layout(message: &str) -> FailureLayout {
-    let style = rune_theme_opencode::kit(false).ty.ui;
+    let style = crate::rune_ui::theme::kit(false).ty.ui;
     let line_height = style.line_px();
     let (_, measured) = rune::text::measure(message, &[], style, Some(FAILURE_TEXT_W));
     let text_height = measured
@@ -845,7 +845,7 @@ mod tests {
             "plate height {ph} vs window {}",
             layout.window_height
         );
-        let line = rune_theme_opencode::kit(false).ty.ui.line_px();
+        let line = crate::rune_ui::theme::kit(false).ty.ui.line_px();
         assert!(fh >= line * 1.9, "more than one line of text: {fh}");
         assert!(
             fh <= line * FAILURE_MAX_LINES as f32 + 1.0,
