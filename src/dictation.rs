@@ -793,9 +793,9 @@ impl Recording {
             return false;
         }
         self.intentional = true;
-        self.load_translation_model();
         #[cfg(target_os = "macos")]
         {
+            self.load_translation_model();
             self.begin_apple_warmth();
             self.environment.activate(&mut self.suppression_reports);
         }
@@ -807,7 +807,9 @@ impl Recording {
     }
 
     /// Has the translation model on this computer ready when the words are,
-    /// with the same rule: only the app's own capture loads it.
+    /// with the same rule: only the app's own capture loads it. That model
+    /// runs only on a Mac so far.
+    #[cfg(target_os = "macos")]
     fn load_translation_model(&self) {
         if !matches!(self.environment, RecordingEnvironmentState::Disabled) {
             crate::dictation::local_model::recording_started();

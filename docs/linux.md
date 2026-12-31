@@ -254,8 +254,8 @@ rustup default stable
 Build Enbate7 as your desktop user, then open it:
 
 ```sh
-git clone https://github.com/iknevo/oolha.git
-cd enbate7
+git clone https://github.com/iknevo/enbate7-source.git
+cd enbate7-source
 cargo build --locked --release
 ./target/release/hex
 ```

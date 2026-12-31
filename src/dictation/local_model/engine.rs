@@ -65,6 +65,7 @@ pub(crate) fn want(instructions: Option<String>) {
 
 /// Loads the model while the person is still speaking. Costs the capture
 /// path a thread, and nothing while another model is chosen.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn recording_started() {
     static LOADING: AtomicBool = AtomicBool::new(false);
     if !IS_WANTED.load(Ordering::Acquire) || LOADING.swap(true, Ordering::AcqRel) {

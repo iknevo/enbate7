@@ -4,7 +4,7 @@ version = "4.0.0"
 edition = "2024"
 default-run = "hex"
 license = "MIT"
-repository = "https://github.com/iknevo/oolha"
+repository = "https://github.com/iknevo/enbate7-source"
 
 # Crates imported from Scrawl live under `crates/`. Plain `cargo build` and
 # `cargo test` still select only Hex; pass `--workspace` or `-p` for the others.
