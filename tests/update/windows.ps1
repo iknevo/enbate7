@@ -27,6 +27,8 @@ function Ask($path, $what) {
 # Never while the program is being swapped.
 function Version { try { ((Ask $program '--version') -split '\s+')[-1] } catch { '' } }
 function Running { [bool](Get-Process Oolha -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $program }) }
+# Its log folder only appears once it has started.
+function Refused { try { [bool](Get-ChildItem $logs -Filter *.log | Select-String "can't be trusted" -Quiet) } catch { $false } }
 function Clean { -not (Get-ChildItem $programs -Directory -Force -Filter '.Oolha-update-*') }
 function Publish { & $bash "$root/tests/update/release.sh" publish @args; if ($LASTEXITCODE) { throw 'It could not be published' } }
 
@@ -54,7 +56,7 @@ try {
   & $bash "$root/tests/update/release.sh" key "$work\other.pem"
   Publish 9.9.8 "$new\$file" "$work\other.pem"
   Start-Process $program
-  if (-not (Within 60 { Select-String -Path "$logs\*.log" -Pattern "can't be trusted" -Quiet -ErrorAction SilentlyContinue })) { throw 'Nothing was refused' }
+  if (-not (Within 60 { Refused })) { throw 'Nothing was refused' }
   if (-not (Running) -or (Version) -ne $first) { throw 'It is not the first version any more' }
   if (-not (Clean)) { throw 'Something of the refused release was unpacked' }
 
