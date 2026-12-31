@@ -12,10 +12,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: gemma-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   download:
     name: Download and write English

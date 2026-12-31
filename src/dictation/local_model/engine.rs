@@ -91,11 +91,13 @@ pub(crate) fn want(instructions: Option<String>) {
     *wanted() = instructions;
 }
 
+/// The model is being loaded ahead of the words, instructions included.
+static LOADING: AtomicBool = AtomicBool::new(false);
+
 /// Loads the model while the person is still speaking. Costs the capture
 /// path a thread, and nothing while another model is chosen.
 #[cfg_attr(windows, allow(dead_code))]
 pub(crate) fn recording_started() {
-    static LOADING: AtomicBool = AtomicBool::new(false);
     if !IS_WANTED.load(Ordering::Acquire) || LOADING.swap(true, Ordering::AcqRel) {
         return;
     }
@@ -136,6 +138,17 @@ fn load() -> Result<()> {
         )?;
     }
     Ok(())
+}
+
+/// `ready`, once it has read the instructions if it is about to. Asking
+/// sooner makes it read them twice at once: 23 seconds on a slow processor.
+pub(super) fn ready_to_write(deadline: Duration, cancelled: &AtomicBool) -> Result<Server> {
+    let started = Instant::now();
+    while LOADING.load(Ordering::Acquire) {
+        check(started, deadline, cancelled)?;
+        thread::sleep(POLL);
+    }
+    ready(deadline.saturating_sub(started.elapsed()), cancelled)
 }
 
 /// The engine with the model loaded, starting it if it isn't running.
