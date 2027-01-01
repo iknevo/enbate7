@@ -43,7 +43,7 @@ pub(super) fn write(bundle: &Path) {
     };
     if let Err(error) = write_with(bundle, |parts| profiles.rewrite_parts(parts)) {
         tracing::warn!(
-            error = format!("{error:#}"),
+            error = crate::dictation::claude_code::for_log(&format!("{error:#}")),
             "the annotation keeps its words as they were heard"
         );
     }

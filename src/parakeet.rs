@@ -1000,7 +1000,7 @@ fn run_processor_worker(
             } else {
                 tracing::warn!(
                     profile = observation.profile,
-                    %error,
+                    error = crate::dictation::claude_code::for_log(error),
                     "dictation processing fell back to the previous pipeline output"
                 );
             }
