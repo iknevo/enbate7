@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::dictation::vocabulary::{self as saved, VocabularyEntry};
+use crate::rune_ui::vocabulary::Field;
 
 /// Saves `words` as the whole vocabulary, shown by every list of it.
 fn with_words(rt: &mut Runtime<Ui>, words: Vec<VocabularyEntry>) {
@@ -71,4 +72,25 @@ fn enbate7_two_words_around_a_mark_are_fixed_together() {
         };
         assert_eq!(saved::correct_rewrite(again, words), want);
     }
+}
+
+/// The word being edited keeps its card when what is typed no longer matches
+/// the search that found it.
+#[test]
+fn enbate7_a_word_stays_open_while_the_search_no_longer_finds_it() {
+    let mut rt = runtime("history-saved-words");
+    rt.update(|ui, _| ui.history.search = rune::TextEdit::new("opencode"));
+    settle(&mut rt);
+    let id = rt.state.history.word.unwrap();
+    rt.update(|ui, _| {
+        let term = ui.vocabulary.edit(id, Field::Term);
+        *term = rune::TextEdit::new("Sig");
+        term.focused = true;
+    });
+    settle(&mut rt);
+    assert!(rt.find("word-term").is_some(), "{:?}", texts(&rt));
+    typed(&mut rt, "ma");
+    settle(&mut rt);
+    tap(&mut rt, "history-tab-all");
+    assert_eq!(rt.state.settings.vocabulary[0].term, "Sigma");
 }

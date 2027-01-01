@@ -88,7 +88,12 @@ pub(super) fn view(ui: &Ui, p: Paint) -> (El, El) {
             .position_in_set(index + 1, count),
         );
     }
-    let chosen = words.iter().find(|word| ui.history.word == Some(word.id));
+    // Found among all the words: what is typed in the card, or in the search,
+    // may leave it out of the list while it is open.
+    let chosen = ui
+        .vocabulary
+        .saved_words()
+        .find(|word| ui.history.word == Some(word.id));
     let card = match chosen {
         Some(word) => detail(ui, p, word.id),
         None if count == 0 && !ui.history.search.text.trim().is_empty() => ld::empty_state(
