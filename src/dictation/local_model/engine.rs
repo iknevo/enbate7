@@ -5,7 +5,7 @@
 
 use std::net::{Ipv4Addr, TcpListener};
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{RecvTimeoutError, channel};
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -32,6 +32,8 @@ const POLL: Duration = Duration::from_millis(15);
 
 struct Running {
     child: Child,
+    /// It may use the graphics card.
+    gpu: bool,
     server: Server,
     used: Instant,
 }
@@ -57,17 +59,45 @@ fn wanted() -> MutexGuard<'static, Option<String>> {
 /// `wanted` without its lock, for the capture path.
 static IS_WANTED: AtomicBool = AtomicBool::new(false);
 
+/// The engine failed by itself on the graphics card since Enbate7 started.
+static GPU_FAILED: AtomicBool = AtomicBool::new(false);
+
+/// Whether the next engine may use the graphics card. Without it, it is slower
+/// and works. A Mac's always can.
+#[cfg(target_os = "macos")]
+fn on_gpu() -> bool {
+    true
+}
+#[cfg(not(target_os = "macos"))]
+fn on_gpu() -> bool {
+    use crate::app_settings::TranscriptionDevice;
+    crate::transcription::local_transcriber::device() != TranscriptionDevice::Cpu
+        && !GPU_FAILED.load(Ordering::Acquire)
+        && !files::gpu_failed()
+}
+
+/// Whether the engine ended by itself, as a broken graphics driver makes it.
+/// Not when something killed it, such as Linux short of memory, or when the
+/// shell couldn't start it at all.
+fn gave_up(status: ExitStatus) -> bool {
+    status
+        .code()
+        .is_some_and(|code| !matches!(code, 0 | 126 | 127 | 137 | 143))
+}
+
 /// Notes whether a mode uses this model, and with what instructions.
 pub(crate) fn want(instructions: Option<String>) {
     IS_WANTED.store(instructions.is_some(), Ordering::Release);
     *wanted() = instructions;
 }
 
+/// The model is being loaded ahead of the words, instructions included.
+static LOADING: AtomicBool = AtomicBool::new(false);
+
 /// Loads the model while the person is still speaking. Costs the capture
 /// path a thread, and nothing while another model is chosen.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(windows, allow(dead_code))]
 pub(crate) fn recording_started() {
-    static LOADING: AtomicBool = AtomicBool::new(false);
     if !IS_WANTED.load(Ordering::Acquire) || LOADING.swap(true, Ordering::AcqRel) {
         return;
     }
@@ -89,8 +119,11 @@ fn load() -> Result<()> {
         return Ok(());
     }
     let never = AtomicBool::new(false);
-    let fresh = running().is_none();
+    let before = running()
+        .as_ref()
+        .map(|running| running.server.address.clone());
     let server = ready(LOAD, &never)?;
+    let fresh = before.as_ref() != Some(&server.address);
     let instructions = wanted().clone();
     if let Some(instructions) = instructions.filter(|_| fresh) {
         // Reading the instructions is most of a short dictation's wait.
@@ -107,47 +140,78 @@ fn load() -> Result<()> {
     Ok(())
 }
 
+/// `ready`, once it has read the instructions if it is about to. Asking
+/// sooner makes it read them twice at once: 23 seconds on a slow processor.
+pub(super) fn ready_to_write(deadline: Duration, cancelled: &AtomicBool) -> Result<Server> {
+    let started = Instant::now();
+    while LOADING.load(Ordering::Acquire) {
+        check(started, deadline, cancelled)?;
+        thread::sleep(POLL);
+    }
+    ready(deadline.saturating_sub(started.elapsed()), cancelled)
+}
+
 /// The engine with the model loaded, starting it if it isn't running.
 pub(super) fn ready(deadline: Duration, cancelled: &AtomicBool) -> Result<Server> {
     let started = Instant::now();
-    let server = {
-        let mut running = running();
-        let alive = running
-            .as_mut()
-            .is_some_and(|running| matches!(running.child.try_wait(), Ok(None)));
-        if !alive {
-            let (program, model) =
-                files::installed().ok_or_else(|| eyre!("{NAME} isn't downloaded yet"))?;
-            *running = Some(start(&program, &model)?);
-            thread::spawn(stop_when_idle);
-        }
-        let running = running.as_mut().expect("just started");
-        running.used = Instant::now();
-        running.server.clone()
-    };
+    let mut tried = false;
     let agent = crate::net::loopback_agent(|config| {
         config
             .timeout_global(Some(Duration::from_secs(2)))
             .http_status_as_error(false)
     });
-    let health = format!("http://{}/health", server.address);
     loop {
+        let (server, gpu) = keep_running(&mut tried)?;
         if agent
-            .get(&health)
+            .get(format!("http://{}/health", server.address))
             .call()
             .is_ok_and(|response| response.status() == 200)
         {
+            // Only now is it known that the graphics card was the reason.
+            if !gpu && GPU_FAILED.load(Ordering::Acquire) && !files::gpu_failed() {
+                files::remember_gpu_failed();
+            }
             return Ok(server);
-        }
-        let stopped = running()
-            .as_mut()
-            .is_none_or(|running| !matches!(running.child.try_wait(), Ok(None)));
-        if stopped {
-            return Err(eyre!("{NAME} couldn't start"));
         }
         check(started, deadline, cancelled)?;
         thread::sleep(POLL);
     }
+}
+
+/// The engine that runs, and whether it may use the graphics card. Starts one
+/// if there is none: once for each wait (`tried`), and once more without the
+/// graphics card when that is what failed.
+fn keep_running(tried: &mut bool) -> Result<(Server, bool)> {
+    let mut running = running();
+    let ended = match running.as_mut() {
+        None => Some(false),
+        Some(running) => match running.child.try_wait() {
+            Ok(None) => None,
+            Ok(Some(status)) => Some(running.gpu && !cfg!(target_os = "macos") && gave_up(status)),
+            Err(_) => Some(false),
+        },
+    };
+    if let Some(gpu_failed) = ended {
+        if gpu_failed {
+            GPU_FAILED.store(true, Ordering::Release);
+            tracing::warn!(
+                "the translation model failed on the graphics card; using the processor"
+            );
+        } else if *tried {
+            return Err(eyre!("{NAME} couldn't start"));
+        }
+        *tried = true;
+        let (program, model) =
+            files::installed().ok_or_else(|| eyre!("{NAME} isn't downloaded yet"))?;
+        let watched = running.is_some();
+        *running = Some(start(&program, &model, on_gpu())?);
+        if !watched {
+            thread::spawn(stop_when_idle);
+        }
+    }
+    let running = running.as_mut().expect("just started");
+    running.used = Instant::now();
+    Ok((running.server.clone(), running.gpu))
 }
 
 fn check(started: Instant, deadline: Duration, cancelled: &AtomicBool) -> Result<()> {
@@ -160,7 +224,7 @@ fn check(started: Instant, deadline: Duration, cancelled: &AtomicBool) -> Result
     Ok(())
 }
 
-fn start(program: &Path, model: &Path) -> Result<Running> {
+fn start(program: &Path, model: &Path, gpu: bool) -> Result<Running> {
     // Free now, and nothing else asks for it in the moment between.
     let port = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?
         .local_addr()?
@@ -175,19 +239,32 @@ fn start(program: &Path, model: &Path) -> Result<Running> {
         .args(["--host", "127.0.0.1", "--port", &port.to_string()])
         .args(["--ctx-size", &(CONTEXT * SLOTS).to_string()])
         .args(["--parallel", &SLOTS.to_string()])
-        .args(["--n-gpu-layers", "99", "--jinja", "--offline"])
+        .args(["--jinja", "--offline"])
         .args(["--no-ui", "--no-slots", "--log-disable"])
         // Not an argument: other programs can read those.
         .env("LLAMA_API_KEY", &key)
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
+    if cfg!(target_os = "macos") {
+        command.args(["--n-gpu-layers", "99"]);
+    } else if !gpu {
+        command
+            .args(["--device", "none"])
+            // It looks for graphics cards even so, and a broken driver can
+            // crash it there: the second name is the one older systems read.
+            .env("VK_DRIVER_FILES", "/dev/null")
+            .env("VK_ICD_FILENAMES", "/dev/null");
+    }
+    // Otherwise it puts on the card what fits beside the speech model, and
+    // the rest on the processor.
     let child = command
         .spawn()
         .wrap_err_with(|| format!("could not start {NAME}"))?;
-    tracing::info!("loading the translation model");
+    tracing::info!(gpu, "loading the translation model");
     Ok(Running {
         child,
+        gpu,
         server: Server {
             address: format!("127.0.0.1:{port}"),
             key,
@@ -198,7 +275,7 @@ fn start(program: &Path, model: &Path) -> Result<Running> {
 
 /// A command for `program` that ends when Enbate7 does, however it does: a
 /// shell waits on a pipe only Enbate7 holds, and kills the program when it
-/// closes.
+/// closes. It ends as the program did, for `gave_up`.
 #[cfg(unix)]
 fn tied_to_us(program: &Path) -> Command {
     const SCRIPT: &str = r#"exec 3<&0
@@ -208,7 +285,9 @@ engine=$!
 watcher=$!
 exec 3<&-
 wait $engine
-kill $watcher 2>/dev/null"#;
+ended=$?
+kill $watcher 2>/dev/null
+exit $ended"#;
     let mut command = crate::desktop::background_process::command("/bin/sh");
     command.args(["-c", SCRIPT]).arg(program);
     command
@@ -384,6 +463,15 @@ mod tests {
         assert!(!last_used(IDLE), "idle");
     }
 
+    /// For `tests/linux/gemma.sh`, which kills it and looks for the engine.
+    #[test]
+    #[ignore = "waits to be killed, with the downloaded model loaded"]
+    fn live_engine_waits_to_be_killed() {
+        ready(LOAD, &AtomicBool::new(false)).unwrap();
+        println!("\nready {}", std::process::id());
+        thread::sleep(Duration::from_secs(120));
+    }
+
     /// The engine must never outlive Enbate7, holding gigabytes.
     #[cfg(unix)]
     #[test]
@@ -424,9 +512,36 @@ mod tests {
             .spawn()
             .unwrap();
         let started = Instant::now();
-        while failed.try_wait().unwrap().is_none() {
+        let status = loop {
+            if let Some(status) = failed.try_wait().unwrap() {
+                break status;
+            }
             assert!(started.elapsed() < Duration::from_secs(20), "it is noticed");
             thread::sleep(POLL);
-        }
+        };
+        assert!(gave_up(status), "{status}");
+    }
+
+    /// Linux short of memory kills the engine: that isn't the graphics card's
+    /// fault, and an abort in its driver is.
+    #[cfg(unix)]
+    #[test]
+    fn only_an_engine_that_ended_by_itself_gave_up() {
+        let after = |script: &str| {
+            let mut child = tied_to_us(Path::new("/bin/sh"))
+                .args(["-c", script])
+                .stdin(Stdio::piped())
+                .stderr(Stdio::null())
+                .spawn()
+                .unwrap();
+            let input = child.stdin.take();
+            let status = child.wait().unwrap();
+            drop(input);
+            gave_up(status)
+        };
+        assert!(after("kill -ABRT $$"));
+        assert!(after("kill -SEGV $$"));
+        assert!(!after("kill -KILL $$"));
+        assert!(!after("exit 0"));
     }
 }

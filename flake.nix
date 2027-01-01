@@ -14,6 +14,51 @@
 
       version = (builtins.fromTOML (builtins.readFile ./Cargo.toml)).package.version;
 
+      # llama.cpp's own build, which runs Gemma 4. Other Linux systems download
+      # it in the app (src/dictation/local_model/files.rs), but NixOS can't
+      # start it as it comes.
+      engineVersion = "b13852";
+      engineBuilds = {
+        x86_64-linux = {
+          name = "ubuntu-vulkan-x64";
+          hash = "sha256-cIvmPAfyJNkWdT7Z+7Lo+0f3lZqCrUIsUCkNuvyr1U8=";
+        };
+        aarch64-linux = {
+          name = "ubuntu-vulkan-arm64";
+          hash = "sha256-/hclK0pVwdsckuyo10jGHWgeSaG3UvJj2eQ0FcvWKpE=";
+        };
+      };
+      mkEngine =
+        pkgs:
+        let
+          build = engineBuilds.${pkgs.stdenv.hostPlatform.system};
+        in
+        pkgs.stdenv.mkDerivation {
+          pname = "enbate7-engine";
+          version = engineVersion;
+          src = pkgs.fetchurl {
+            url = "https://github.com/ggml-org/llama.cpp/releases/download/${engineVersion}/llama-${engineVersion}-bin-${build.name}.tar.gz";
+            inherit (build) hash;
+          };
+          nativeBuildInputs = [ pkgs.autoPatchelfHook ];
+          buildInputs = with pkgs; [
+            openssl
+            stdenv.cc.cc.lib
+            vulkan-loader
+          ];
+          dontStrip = true;
+          # It looks for its graphics and processor code beside itself.
+          installPhase = ''
+            mkdir -p $out/libexec/enbate7-engine
+            rm -f libggml-rpc.so
+            cp -a llama-server *.so* LICENSE $out/libexec/enbate7-engine/
+          '';
+          meta = {
+            license = pkgs.lib.licenses.mit;
+            platforms = pkgs.lib.platforms.linux;
+          };
+        };
+
       mkEnbate7 =
         pkgs:
         let
@@ -153,6 +198,7 @@
             mv $out/bin/hex $out/libexec/enbate7/enbate7
             makeWrapper $out/libexec/enbate7/enbate7 $out/bin/enbate7 \
               --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath runtimeLibraries} \
+              --set ENBATE7_LLAMA_SERVER ${mkEngine pkgs}/libexec/enbate7-engine/llama-server \
               --prefix PATH : ${lib.makeBinPath runtimeTools}
 
             install -Dm644 -t $out/share/licenses/enbate7 LICENSE THIRD_PARTY_NOTICES.md
@@ -204,6 +250,7 @@
       packages = forAllSystems (pkgs: {
         default = mkEnbate7 pkgs;
         enbate7 = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+        engine = mkEngine pkgs;
       });
 
       apps = forAllSystems (

@@ -49,7 +49,7 @@ pub(crate) fn generate(prompt: &str, deadline: Duration, cancelled: &AtomicBool)
     }
     // Loading has its own time: right after the computer starts it alone can
     // take longer than a dictation may.
-    let server = engine::ready(engine::LOAD, cancelled)?;
+    let server = engine::ready_to_write(engine::LOAD, cancelled)?;
     let started = Instant::now();
     let (instructions, dictation) = super::claude_code::split(prompt);
     // Two minutes of speech, 1,300 letters, took 16 seconds on an M2. A slow

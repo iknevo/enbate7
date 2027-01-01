@@ -9,7 +9,7 @@ two:
 
 - **Claude**, on Mac, Windows or Linux: [Claude Code](https://claude.com/claude-code),
   installed and signed in. It gets the text of what you said, never the audio.
-- **Gemma 4**, on a Mac only for now: a 4.2 GB download in Enbate7, on the Output
+- **Gemma 4**, on Mac or Linux for now: a 4.2 GB download in Enbate7, on the Output
   page. With "Use Claude if it fails" turned off, nothing you say is sent
   anywhere.
 
