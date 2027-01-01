@@ -566,8 +566,11 @@ pub const MODELS: &[ModelDefinition] = &[
     ModelDefinition {
         id: TranscriptionModelId::TinyAsrArabic,
         name: text("TinyASR Arabic"),
-        // On an Apple M2 with 4 threads: 60 clips of 1 to 22 s, 307 s in all.
-        realtime: "~17x",
+        // Measured on an Apple M2 (CPU, 4 threads) through the engine, warm: 60
+        // Arabic clips of 1 to 22 s, 306 s in all, ran at 51x on a rested Mac
+        // and 41x after minutes of other work. QwenCleo ran them at 5x to 7x
+        // there, under its own figure, so this one isn't flattered beside it.
+        realtime: "~41x",
         // Enbate7 has no figure that compares with the other models'.
         word_error_rate: None,
         streams: false,

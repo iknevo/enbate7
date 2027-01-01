@@ -347,8 +347,8 @@ pub(crate) fn choices_for_runtime(language: &str) -> Vec<ModelChoice> {
 
 /// The model offered straight after the recommended one for `language`, with
 /// no badge. TinyASR Arabic is the small download beside QwenCleo, but the
-/// catalog's figures don't make it "Fastest": Cohere's and Whisper's, taken on
-/// a GPU, are higher.
+/// catalog's figures don't make it "Fastest": Cohere Transcribe 2's, taken on a
+/// GPU, is higher.
 fn beside_recommended(language: &str) -> Option<TranscriptionModelId> {
     (language == "ar").then_some(TranscriptionModelId::TinyAsrArabic)
 }
