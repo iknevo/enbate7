@@ -7,15 +7,20 @@
 # called Oolha. To remove it, add "-s -- --uninstall" after "sh". Settings,
 # history and models are never touched.
 #
-# On Linux, ENBATE7_INSTALL=nix builds the flake with Nix instead of downloading
-# the finished app, and running this again then updates that. NixOS does this
-# without being asked, as the finished app can't start there.
-# ENBATE7_INSTALL=download gets the finished app anywhere.
+# On Linux, ENBATE7_INSTALL=nix builds the latest release with Nix instead of
+# downloading the finished app, and running this again then updates that. NixOS
+# does this without being asked, as the finished app can't start there.
+# ENBATE7_INSTALL=download gets the finished app anywhere, and ENBATE7_FLAKE
+# builds another flake, such as github:iknevo/enbate7 for the newest changes.
 set -eu
 
 downloads=${ENBATE7_DOWNLOADS:-https://github.com/iknevo/enbate7/releases/latest/download}
-flake=${ENBATE7_FLAKE:-github:iknevo/enbate7}
+flake=${ENBATE7_FLAKE:-}
 id=io.github.iknevo.oolha
+# What the Mac app has to be signed with, which an installed Enbate7 asks of its
+# updates too. The same as app/enbate7-update-requirement.txt, which
+# tests/update/installer.sh checks, as this script is served on its own.
+requirement='identifier "io.github.iknevo.oolha" and certificate leaf = H"920c7d0c1d42f6b7c92cea66048bcd3ffedee202"'
 # Only NixOS has this file. The tests point it elsewhere.
 nixos=${ENBATE7_NIXOS_FILE:-/etc/NIXOS}
 
@@ -110,8 +115,9 @@ install_mac() {
   app="$folder/Enbate7.app"
   fetch Enbate7-macos-arm64.zip
   ditto -x -k "$work/Enbate7-macos-arm64.zip" "$work/new"
-  codesign --verify --deep --strict "$work/new/Enbate7.app" 2>/dev/null ||
-    fail "the downloaded app is damaged. Try again."
+  # That it is whole, and that it is Enbate7's own: anyone can sign an app.
+  codesign --verify --deep --strict "-R=$requirement" "$work/new/Enbate7.app" 2>/dev/null ||
+    fail "the downloaded app is damaged or isn't the one Enbate7's maker signed, so it was not installed. Try again, and if this comes back, report it at https://github.com/iknevo/enbate7/issues."
   quit_running "$app/Contents/MacOS/enbate7"
   former="$folder/Oolha.app"
   if former_mac "$former"; then quit_former_mac "$former"; else former=; fi
@@ -143,6 +149,20 @@ uninstall_mac() {
 
 nix_cmd() {
   nix --extra-experimental-features 'nix-command flakes' "$@"
+}
+
+# Puts the latest release's tag in $tag, from where its page leads. GitHub's API
+# would say it too, but only so many times an hour.
+latest_tag() {
+  page=$(curl -fsSLI --retry 3 -o /dev/null -w '%{url_effective}' \
+    https://github.com/iknevo/enbate7/releases/latest) || return 1
+  tag=${page##*/releases/tag/}
+  # Without a release, it leads to another page.
+  case "$tag" in
+    *[!0-9A-Za-z.-]*) return 1 ;;
+    v[0-9]*) ;;
+    *) return 1 ;;
+  esac
 }
 
 # A profile of Enbate7's own, so installing and removing it never changes the
@@ -224,6 +244,12 @@ install_linux_nix() {
   bin="$HOME/.local/bin"
   menu="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 
+  # Only what was released: the default branch also holds unfinished changes.
+  if [ -z "$flake" ]; then
+    latest_tag || fail "the latest version could not be found on GitHub. Check your connection and try again."
+    flake="github:iknevo/enbate7/$tag"
+  fi
+
   # Built before anything is closed or replaced: it can take long, and when it
   # fails the Enbate7 already here goes on working.
   say "Building Enbate7 with Nix. The first time can take a while…"
@@ -304,7 +330,11 @@ install_linux_download() {
   fetch enbate7-linux-x64.tar.gz
   mkdir -p "$work/new"
   tar -xzf "$work/enbate7-linux-x64.tar.gz" -C "$work/new"
-  [ -x "$work/new/enbate7/enbate7" ] || fail "the downloaded file is not what was expected."
+  # Asks whether the program was packed as one, not whether it can run here: a
+  # careful Linux lets nothing run from its temporary folder (noexec), where
+  # "[ -x ]" is false for every file.
+  [ -n "$(find "$work/new/enbate7/enbate7" -type f -perm -100 2>/dev/null)" ] ||
+    fail "the downloaded file is not what was expected."
   quit_running "$folder/enbate7"
   quit_running "$former/oolha"
   [ ! -x "$nix_program" ] || quit_running "$nix_program"
@@ -312,6 +342,11 @@ install_linux_download() {
   # Copied beside the old one first, so a full disk never leaves half a copy.
   rm -rf "$folder.new"
   cp -R "$work/new/enbate7" "$folder.new"
+  # This is where it runs from, so here it has to be allowed to.
+  if [ ! -x "$folder.new/enbate7" ]; then
+    rm -rf "$folder.new"
+    fail "this computer doesn't let programs run from $HOME/.local/opt. Allow it there (its disk is probably mounted with noexec), then try again."
+  fi
   rm -rf "$folder"
   mv "$folder.new" "$folder"
   # What an update made in the app may have left beside it.
