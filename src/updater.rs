@@ -398,8 +398,9 @@ impl Core {
     /// Switches to the newest staged update once Restart to update's final
     /// check has run, whatever its result. True when Enbate7 now quits. A meeting
     /// that started recording since the click keeps the update staged and the
-    /// restart waiting, and a quit that began during the check never swaps: the
-    /// drain installs the update itself.
+    /// restart waiting, and a quit that began during the check never swaps: on
+    /// a Mac the drain installs the update itself, and elsewhere it waits for
+    /// another Restart to update.
     fn finish_restart(&mut self, next: Phase, hold: Option<&'static str>, quitting: bool) -> bool {
         // Quitting installs the staged update itself (`install_on_quit`), and
         // it holds this lock while it does; a swap here would exchange the same
@@ -409,10 +410,12 @@ impl Core {
             return true;
         }
         if quitting {
-            // The drain installs what is staged; this check must not swap, nor
-            // hold the quit for an update that is already being installed.
+            // A Mac's drain installs what is staged; this check must not swap,
+            // nor hold the quit for an update that is already being installed.
             self.restart = Restart::Done(Ok(()));
-            tracing::info!("a quit started during Restart to update; the drain installs it");
+            tracing::info!(
+                "a quit started during Restart to update, which leaves the update to it"
+            );
             return true;
         }
         if let Some(hold) = hold {
@@ -719,8 +722,11 @@ impl Updater {
         }
     }
 
-    /// Quitting with an update ready installs it for the next launch; the
-    /// other platforms activate it when it is staged.
+    /// Quitting a Mac with an update ready installs it for the next launch. On
+    /// Windows and Linux only Restart to update does: the process it leaves
+    /// behind (`install.rs`) watches the new version start and puts the old one
+    /// back if it can't, and nothing would watch a launch that comes after a
+    /// quit. An update left waiting there is unpacked again at the next launch.
     #[cfg(target_os = "macos")]
     pub fn install_on_quit(&self) {
         lock(&self.shared.core).install_on_quit();
