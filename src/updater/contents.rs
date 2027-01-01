@@ -5,7 +5,7 @@
 
 use std::fs::{self, File};
 use std::io::{BufReader, Read};
-#[cfg(any(windows, test))]
+#[cfg(any(windows, all(test, target_os = "macos")))]
 use std::io::{Seek, SeekFrom};
 use std::path::Path;
 use std::time::Instant;
@@ -86,7 +86,7 @@ fn compare_with(
 }
 
 /// The plain file `name` in a `.tar.gz`, and its size.
-#[cfg(any(not(windows), test))]
+#[cfg(not(windows))]
 fn in_tar(archive: File, name: &str) -> Result<(impl Read, u64)> {
     const BLOCK: usize = 512;
     let text = |field: &[u8]| {
@@ -115,7 +115,7 @@ fn in_tar(archive: File, name: &str) -> Result<(impl Read, u64)> {
 }
 
 /// The file `name` in a `.zip`, and its size.
-#[cfg(any(windows, test))]
+#[cfg(any(windows, all(test, target_os = "macos")))]
 fn in_zip(mut archive: File, name: &str) -> Result<(Box<dyn Read>, u64)> {
     const END: usize = 22;
     const CENTRAL: usize = 46;
