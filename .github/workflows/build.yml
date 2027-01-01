@@ -193,6 +193,7 @@ jobs:
           # Only main keeps its build, which every branch then starts from.
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: ./.github/actions/linux-build-image
+        if: ${{ !inputs.release }}
       - name: Make it an old version that trusts a throwaway key
         if: inputs.update_test
         shell: bash
