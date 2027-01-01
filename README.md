@@ -4,9 +4,9 @@ Speak Egyptian Arabic mixed with English, and Enbate7 types clean English where
 your cursor is.
 
 It turns your speech into text on your own computer, then an AI model rewrites
-that text in English: the Claude you already have, or Gemma 4 on your own Mac.
-With Gemma 4, everything can happen on your Mac, and neither your voice nor your
-text is sent anywhere. There is no subscription of its own.
+that text in English: the Claude you already have, or Gemma 4 on your own Mac or
+Linux computer. With Gemma 4, everything can happen on that computer, and neither
+your voice nor your text is sent anywhere. There is no subscription of its own.
 
 <img src="docs/images/output.png" width="640" alt="Enbate7's Output page with its AI model list open: Claude's models, and Gemma 4 on this computer">
 
@@ -19,8 +19,8 @@ text is sent anywhere. There is no subscription of its own.
    a speech model made for Egyptian Arabic mixed with English, writes down what
    you said. This happens on your computer. The first run downloads the model
    (2.2 GB).
-3. Claude Sonnet, through Claude Code, turns those words into English. On a Mac,
-   Gemma 4 can do it on your computer instead.
+3. Claude Sonnet, through Claude Code, turns those words into English. On a Mac
+   or Linux, Gemma 4 can do it on your computer instead.
 4. The English is pasted into the app you're in.
 
 **What leaves your computer:** the text of what you said, sent to Claude. The
@@ -35,10 +35,11 @@ version you have.
 
 - **Write in English** (Output): on by default. Turn it off to paste your words
   in the language you said them.
-- **AI model** (Output): Claude through Claude Code by default. On a Mac you can
-  choose [Gemma 4 E4B](https://huggingface.co/unsloth/gemma-4-E4B-it-qat-GGUF)
+- **AI model** (Output): Claude through Claude Code by default. On a Mac or Linux
+  you can choose [Gemma 4 E4B](https://huggingface.co/unsloth/gemma-4-E4B-it-qat-GGUF)
   instead: a 4.2 GB download that then works offline, with no account, and uses
-  about 4.5 GB of memory while you dictate. If it fails, Claude can take over.
+  about 4.5 GB of memory while you dictate. On Linux it uses your graphics card
+  if it can, and is slower without one. If it fails, Claude can take over.
 - **Dictate without processing** (Output): a second shortcut that pastes your
   words exactly as you said them, whenever you want Arabic instead of English.
 - **History**: your past dictations and annotations. Press a wrong word to
@@ -63,7 +64,7 @@ To write in English you need one of these two:
 
 - **Claude**, on Mac, Windows or Linux: [Claude Code](https://claude.com/claude-code),
   installed and signed in.
-- **Gemma 4**, on a Mac only for now: a 4.2 GB download from the Output page.
+- **Gemma 4**, on Mac or Linux for now: a 4.2 GB download from the Output page.
 
 The first time, Enbate7 downloads its speech model, about 2.2 GB.
 

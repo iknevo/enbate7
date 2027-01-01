@@ -47,4 +47,5 @@ ENBATE7_CASES=cases.json cargo test --bin hex -- --ignored --nocapture live_gemm
 
 The **Try Gemma 4 on Linux** action downloads and runs it there
 (`tests/linux/gemma.sh`). Its machine has no graphics card, so it says nothing
-about speed.
+about speed. It was also tried by hand on a Linux computer before it was
+released.

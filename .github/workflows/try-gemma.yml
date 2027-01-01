@@ -5,9 +5,6 @@ name: Try Gemma 4 on Linux
 # engine. Started by hand, before a release that changes either.
 on:
   workflow_dispatch:
-  # Until this is on main, where it can be started by hand.
-  push:
-    branches: [gemma-linux]
 
 permissions:
   contents: read

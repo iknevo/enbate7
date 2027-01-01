@@ -26,7 +26,7 @@ works when the text can be sent without editing it.
 
 The speech model is made for Egyptian Arabic mixed with English and runs on the
 person's own computer. The English comes from the Claude they already have, or
-from a model that runs on their Mac, so Enbate7 has no subscription.
+from a model that runs on their Mac or Linux computer, so Enbate7 has no subscription.
 
 ## Operating Context
 
