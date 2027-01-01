@@ -688,17 +688,17 @@ impl HistoryStore {
     }
 
     /// Writes entry `id`'s transcript and inserted text after a word in
-    /// either was fixed.
-    pub fn fix_text(&mut self, id: u64, raw: &str, text: &str) -> io::Result<bool> {
+    /// either was fixed, keeping what they were as its newest version.
+    pub fn fix_text(&mut self, id: u64, raw: &str, text: &str, now_ms: u64) -> io::Result<bool> {
         self.change(id, |entry| {
-            entry.raw_text = truncated(raw, MAX_TEXT_BYTES);
-            entry.final_text = truncated(text, MAX_TEXT_BYTES);
+            entry.fix(raw, text, now_ms);
             true
         })
     }
 
     /// Writes `text` as entry `id`'s inserted text, made from the transcript
-    /// `raw`. Returns whether it still has that transcript.
+    /// `raw`. Returns whether it still has that transcript. It follows a fix,
+    /// which kept the text from before both, so this keeps no version.
     pub fn rewrite_text(&mut self, id: u64, raw: &str, text: &str) -> io::Result<bool> {
         self.change(id, |entry| {
             let current = entry.raw_text == raw;

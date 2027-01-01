@@ -1,6 +1,7 @@
 //! An entry's earlier transcripts (Labs › Keep recordings): Replace after
 //! Transcribe again keeps the text it replaces, with the model and forced
-//! language that made it, newest first and at most [`MAX_VERSIONS`].
+//! language that made it, newest first and at most [`MAX_VERSIONS`]. So does
+//! Fix a word.
 //! Versions live in the entry, so they count toward History's text cap and
 //! leave with it.
 
@@ -85,6 +86,21 @@ impl HistoryEntry {
         });
     }
 
+    /// A word was fixed in `raw` or `text`; what they were becomes the newest
+    /// version. The same models made them, so their records stay.
+    pub fn fix(&mut self, raw: &str, text: &str, now_ms: u64) {
+        let raw = truncated(raw, MAX_TEXT_BYTES);
+        let text = truncated(text, MAX_TEXT_BYTES);
+        if raw == self.raw_text && text == self.final_text {
+            return;
+        }
+        let previous = self.current();
+        self.push(previous);
+        self.raw_text = raw;
+        self.final_text = text;
+        self.text_ms = Some(now_ms);
+    }
+
     /// Version `index` becomes the text again; the current one becomes the
     /// newest version. False when there is no such version.
     pub fn restore(&mut self, index: usize) -> bool {
@@ -103,7 +119,7 @@ impl HistoryEntry {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
-    use crate::history::{HistoryDraft, HistoryKind, HistoryRetention, HistoryStore};
+    use crate::history::{History, HistoryDraft, HistoryKind, HistoryRetention, HistoryStore};
 
     fn store(name: &str) -> (std::path::PathBuf, HistoryStore) {
         let directory = std::env::temp_dir().join(format!(
@@ -204,6 +220,49 @@ mod tests {
         assert_eq!(entry.versions[0].language.as_deref(), Some("es"));
         assert!(!store.restore_version(id, 1).unwrap());
         assert!(!store.restore_version(id + 1, 0).unwrap());
+    }
+
+    #[test]
+    fn a_fixed_word_and_the_sentence_made_from_it_keep_one_version_to_go_back_to() {
+        let (_, mut store) = store("fix");
+        // History reads the real clock, so the entry is from now.
+        let now = crate::history::now_ms();
+        let id = store.record(draft("first"), now).unwrap().unwrap();
+        let history = History::new(store);
+        let entry = || history.search("").remove(0);
+        let before = entry();
+
+        // A fix, the sentence written again from it, then Try again.
+        history.fix_text(id, "raw fixed", "first").unwrap();
+        history.rewrite_text(id, "raw fixed", "fixed").unwrap();
+        history
+            .rewrite_text(id, "raw fixed", "fixed again")
+            .unwrap();
+        let after = entry();
+        assert_eq!(after.final_text, "fixed again");
+        assert_eq!(after.model, before.model, "the same model heard it");
+        let earlier: Vec<_> = after
+            .versions
+            .iter()
+            .map(|version| (version.raw_text.as_str(), version.final_text.as_str()))
+            .collect();
+        assert_eq!(earlier, [("raw first", "first")]);
+
+        // One that changes nothing leaves nothing to go back to.
+        history.fix_text(id, "raw fixed", "fixed again").unwrap();
+        assert_eq!(entry().versions.len(), 1);
+
+        history.restore_version(id, 0).unwrap();
+        let restored = entry();
+        assert_eq!(restored.final_text, before.final_text);
+        assert_eq!(restored.raw_text, before.raw_text);
+        assert_eq!(restored.text_ms, None);
+        assert_eq!(restored.versions[0].final_text, "fixed again");
+
+        for n in 0..MAX_VERSIONS + 2 {
+            history.fix_text(id, "raw", &format!("fix {n}")).unwrap();
+        }
+        assert_eq!(entry().versions.len(), MAX_VERSIONS);
     }
 
     #[test]

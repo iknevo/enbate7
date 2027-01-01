@@ -249,8 +249,7 @@ fn apply(ui: &mut Ui, id: u64, side: Side, heard: &str, term: &str) {
                 ui.history.error = Some(error.to_string());
             }
         } else if let Some(entry) = ui.history.entries.iter_mut().find(|entry| entry.id == id) {
-            entry.raw_text = raw;
-            entry.final_text = body;
+            entry.fix(&raw, &body, crate::history::now_ms());
         }
         ui.history.copied = None;
     } else {

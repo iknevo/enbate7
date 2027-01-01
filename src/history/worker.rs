@@ -264,7 +264,7 @@ impl History {
     }
 
     pub fn fix_text(&self, id: u64, raw: &str, text: &str) -> io::Result<bool> {
-        self.synced().fix_text(id, raw, text)
+        self.synced().fix_text(id, raw, text, now_ms())
     }
 
     pub fn rewrite_text(&self, id: u64, raw: &str, text: &str) -> io::Result<bool> {
@@ -279,10 +279,10 @@ impl History {
         self.synced_read().recording_path(id)
     }
 
-    /// The text entry `id` reads after a Replace or Use this version made
-    /// it differ from `kept`, the text Paste Last remembered; `None` when
-    /// it was never changed (History may have shortened a long `kept`), is
-    /// back to `kept`, or is gone or can't be pasted.
+    /// The text entry `id` reads after a Replace, Fix a word, or Use this
+    /// version made it differ from `kept`, the text Paste Last remembered;
+    /// `None` when it was never changed (History may have shortened a long
+    /// `kept`), is back to `kept`, or is gone or can't be pasted.
     #[cfg_attr(target_os = "macos", allow(dead_code))]
     pub(crate) fn changed_paste_text(&self, id: u64, kept: &str) -> Option<String> {
         let store = self.synced_read();
