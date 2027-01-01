@@ -805,7 +805,11 @@ seconds after Enbate7 starts and once a day. Enbate7 downloads a new version, ch
 that its own release key signed it (`src/updater/signature.rs`), and unpacks it
 in `~/.local/opt/.Oolha-update-<version>`. **Restart to update** swaps the program
 in and opens it once the old one has quit; if it fails to start, the old one is
-put back (`src/updater/install.rs`). Any other copy links to the site instead.
+put back (`src/updater/install.rs`). An update nobody restarted into is swapped
+in the same way the next time Enbate7 is opened as the app, once it has been
+checked again, and a version that failed to start is not tried twice
+(`src/updater/waiting.rs`); a copy that systemd runs as someone's own service
+waits for **Restart to update**. Any other copy links to the site instead.
 **Check the installers**, given a run made with `update_test`, tries all of this
 (`tests/update`).
 
