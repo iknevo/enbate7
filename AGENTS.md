@@ -31,9 +31,10 @@ cargo run -- app -- --snap /tmp/output.png --scene output-english --theme dark
 
 The last line draws a page without starting the app; scenes are in
 `src/rune_ui/scenes.rs`. On GitHub, every pull request and every push to main
-runs **Check Enbate7**: `scripts/check` on macOS and Linux, and the lint on
-Windows. The apps for Windows and Linux are built by the **Build Enbate7**
-action, which is started by hand.
+runs **Check Enbate7**: `scripts/check` on macOS, and the lint on Linux and
+Windows. The Linux tests run only when **Check Enbate7** is started by hand. The
+apps for Windows and Linux are built by the **Build Enbate7** action, which is
+also started by hand.
 
 ## Where things are
 

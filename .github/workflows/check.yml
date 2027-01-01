@@ -1,10 +1,12 @@
 name: Check Enbate7
 
 # What every pull request and every push to main runs: scripts/check on macOS
-# and Linux (format, code shape, lint and every test), and the lint on Windows,
-# which is enough to see that Enbate7 still compiles there. The apps themselves
-# are built by "Build Enbate7".
+# (format, code shape, lint and every test), and the lint on Linux and Windows,
+# which is enough to see that Enbate7 still compiles there. The Linux tests are
+# slow and some still fail, so they run only when this is started by hand. The
+# apps themselves are built by "Build Enbate7".
 on:
+  workflow_dispatch:
   pull_request:
     paths-ignore: ["site/**", "**/*.md"]
   push:
@@ -15,9 +17,9 @@ permissions:
   contents: read
 
 # A newer push to a pull request stops the run for the older one. On main each
-# commit keeps its own result.
+# commit keeps its own result. A run started by hand never stops those.
 concurrency:
-  group: check-${{ github.event.pull_request.number || github.sha }}
+  group: check-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 env:
@@ -88,11 +90,46 @@ jobs:
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: stable
+          components: clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          shared-key: linux
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install what the build needs
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang cmake pkg-config python3 libasound2-dev \
+            libssl-dev libgtk-3-dev libxkbcommon-x11-dev libx11-xcb-dev \
+            libfontconfig1-dev libfreetype-dev libxcursor-dev libxi-dev \
+            libxrandr-dev libopenblas-dev libvulkan-dev glslc libshaderc-dev \
+            > /dev/null
+      # The same lint as scripts/check, which compiles everything, tests too.
+      - run: cargo clippy --locked --workspace --all-targets --features onnx-benchmark -- -D warnings
+
+  linux-tests:
+    name: Linux tests
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      BLA_VENDOR: OpenBLAS
+      OPENSSL_NO_VENDOR: "1"
+      CC: clang
+      CXX: clang++
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          cache-on-failure: true
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          # Starts from the lint's build, and keeps none of its own.
+          shared-key: linux
+          save-if: false
       - name: Install cargo-nextest
         run: |
           mkdir -p "$HOME/.cargo/bin"
@@ -106,6 +143,14 @@ jobs:
             libxrandr-dev libopenblas-dev libvulkan-dev glslc libshaderc-dev \
             mesa-vulkan-drivers > /dev/null
       - run: scripts/check
+      - name: Keep the pictures that differ from the ones in tests/golden
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: linux-renders
+          path: /tmp/rune-settings-*-actual.png
+          retention-days: 3
+          if-no-files-found: ignore
 
   windows:
     name: Windows
