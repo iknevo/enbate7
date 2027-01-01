@@ -137,7 +137,7 @@ impl SfxTrack {
         if !had_model {
             self.push(now + 0.12, Tone::Onboarding(OnboardingTone::Hexagon));
         }
-        // Jay's messages landing on the Launch Room's row.
+        // Karim's messages landing on the Launch Room's row.
         for at in super::inbox::DINGS {
             self.push(now + at, Tone::Onboarding(OnboardingTone::Incoming));
         }
@@ -169,7 +169,7 @@ impl SfxTrack {
     }
 
     /// `"Without Enbate7"` from `from`: every keystroke, harder as panic builds
-    /// (a space-bar thud under the tap), a soft send, Jay's messages, a
+    /// (a space-bar thud under the tap), a soft send, Karim's messages, a
     /// deadpan tick on `"Read"`, and the selected set's error on removal.
     /// The keys are always the mechanical clack (`scripts/sounds/comedy.py`),
     /// whatever the reader picked for their own typing: this is someone else's
@@ -493,7 +493,7 @@ impl SfxTrack {
 
 #[cfg(test)]
 mod tests {
-    use super::super::fixture::ANSWER_JAY;
+    use super::super::fixture::ANSWER_KARIM;
     use super::*;
 
     #[test]
@@ -631,7 +631,7 @@ mod tests {
     fn voice_and_permission_cues_include_real_dictation_tones_and_motion_beats() {
         let mut track = SfxTrack::default();
         track.on_download_start(0.0);
-        track.on_voice_take(10.0, &ANSWER_JAY);
+        track.on_voice_take(10.0, &ANSWER_KARIM);
         track.on_microphone(14.0);
         track.on_accessibility(17.0);
         track.on_almost_ready(21.5);

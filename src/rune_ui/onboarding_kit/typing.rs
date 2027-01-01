@@ -1,7 +1,7 @@
 //! `"Without Enbate7"` as one timeline, played from a [`Script`]: a scene file
-//! in `scenes/` (syntax in `scenes/README.md`). In the shipping scene Jay
+//! in `scenes/` (syntax in `scenes/README.md`). In the shipping scene Karim
 //! (CEO) is presenting to the investors and asks whether we're ready to
-//! ship; you type the answer by hand, slow and shaky, then frantic, and every
+//! launch; you type the answer by hand, slow and shaky, then frantic, and every
 //! fix makes it worse until he removes you from the group mid-word.
 //!
 //! Lines before `start` are already there before the Launch Room's row:
@@ -20,9 +20,9 @@ pub(crate) struct Timing {
     /// From the conversation opening to the scene's clock: the lines from
     /// before `start` land before it opens, or in it, opening in place.
     pub(crate) opening: f64,
-    /// From pressing start to Jay's first line after it.
+    /// From pressing start to Karim's first line after it.
     pub(crate) arrive: f64,
-    /// Reading time per word of each of Jay's messages, after a fixed beat.
+    /// Reading time per word of each of Karim's messages, after a fixed beat.
     pub(crate) read_word: f64,
     /// How long the boss's typing dots pulse, for a plain `dots`.
     pub(crate) jay_typing: f64,
@@ -62,7 +62,7 @@ impl Default for Timing {
 
 impl Timing {
     /// The first run's: the conversation is there as setup finishes, and
-    /// Jay's messages land in it without a long wait for his next.
+    /// Karim's messages land in it without a long wait for his next.
     pub(crate) fn first_run() -> Self {
         Self {
             opening: FIRST_RUN_OPENING,
@@ -92,11 +92,11 @@ pub(crate) enum Glyph {
 const SLOW_BEFORE: f64 = 0.6;
 const SLOW_AFTER: f64 = 0.8;
 /// From opening the conversation to the scene's clock. The lines before
-/// it are already there, this far apart; Jay starts typing again once it
+/// it are already there, this far apart; Karim starts typing again once it
 /// has opened.
 pub(crate) const INTRO: f64 = 1.6;
 const FIRST_RUN_OPENING: f64 = 0.8;
-/// When the conversation is on screen before Jay's messages, the first of
+/// When the conversation is on screen before Karim's messages, the first of
 /// them lands this long after it.
 const FIRST_ARRIVES: f64 = 0.3;
 const BEFORE_STEP: f64 = 0.4;
@@ -187,7 +187,7 @@ pub(crate) enum Focus {
     Waiting,
     /// One chat line: an incoming message, a sent one, the system line.
     Line(usize),
-    /// Jay's typing dots.
+    /// Karim's typing dots.
     Dots,
     /// The field and the keyboard, while you type.
     Field,
@@ -784,7 +784,7 @@ impl Scene {
         self.typos
     }
 
-    /// From Jay's first message after the button to your removal: what
+    /// From Karim's first message after the button to your removal: what
     /// answering by hand cost.
     pub(crate) fn score_secs(&self) -> f64 {
         let asked = self
@@ -821,7 +821,7 @@ impl Scene {
         &self.taps
     }
 
-    /// Jay's typing dots at `t`: which pause (`0..`) is running, if any.
+    /// Karim's typing dots at `t`: which pause (`0..`) is running, if any.
     pub(crate) fn dots(&self, t: f64) -> Option<usize> {
         self.dots.iter().position(|&(a, b)| (a..b).contains(&t))
     }
@@ -1115,7 +1115,7 @@ fn ring(hits: &[(f64, f32)], t: f64, hz: f32) -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use super::super::fixture::ANSWER_JAY;
+    use super::super::fixture::ANSWER_KARIM;
     use super::*;
 
     fn sent(scene: &Scene) -> Vec<&str> {
@@ -1152,7 +1152,7 @@ mod tests {
     }
 
     #[test]
-    fn jay_has_asked_before_the_button() {
+    fn karim_has_asked_before_the_button() {
         let scene = Scene::default();
         assert_eq!(scene.shown(-0.01), 2);
         assert_eq!(scene.focus(-0.01), Focus::Waiting);
@@ -1181,8 +1181,8 @@ mod tests {
 
     #[test]
     fn a_tapback_stays_on_the_line_above_it() {
-        // The second haha lands after Jay's next line, still on yours.
-        let src = "title Room\nboss Jay coral\nJay: so?\nstart\ntype ok\nsend\ntap haha 0.2 haha 0.8\nwait 0.3\nJay: STOP [0.5]\nend removed\nwith\nhex Yes, on my way.\nscore {hex}\ntyped {secs}\n";
+        // The second haha lands after Karim's next line, still on yours.
+        let src = "title Room\nboss Karim coral\nKarim: so?\nstart\ntype ok\nsend\ntap haha 0.2 haha 0.8\nwait 0.3\nKarim: STOP [0.5]\nend removed\nwith\nhex Yes, on my way.\nscore {hex}\ntyped {secs}\n";
         let script: &'static Script = Box::leak(Box::new(scene_script::parse(src).unwrap()));
         let scene = Scene::play(&Timing::default(), script);
         let mine = scene.lines().iter().position(|l| l.text == "ok").unwrap();
@@ -1294,7 +1294,7 @@ mod tests {
         let slip = scene.lines().iter().find(|l| l.who == Who::You).unwrap().at;
         assert!(read - slip >= 1.0, "a silence before Read");
         assert!(
-            scene.typing_secs() > ANSWER_JAY.release * 2.5,
+            scene.typing_secs() > ANSWER_KARIM.release * 2.5,
             "{}",
             scene.typing_secs()
         );
@@ -1354,7 +1354,7 @@ mod tests {
     fn tapbacks_land_on_lines_already_there() {
         // The shipping scene taps only in its payoff, so this one taps a line
         // in "Without Enbate7".
-        let src = "title Room\nboss Jay coral\nJay: so?\nstart\ntype ok\nsend\ntap haha 0.15 haha 0.3\nwait 0.3\nJay: STOP [0.5]\nend removed\nwith\nhex Yes, on my way.\nscore {hex}\ntyped {secs}\n";
+        let src = "title Room\nboss Karim coral\nKarim: so?\nstart\ntype ok\nsend\ntap haha 0.15 haha 0.3\nwait 0.3\nKarim: STOP [0.5]\nend removed\nwith\nhex Yes, on my way.\nscore {hex}\ntyped {secs}\n";
         let script: &'static Script = Box::leak(Box::new(scene_script::parse(src).unwrap()));
         let scene = Scene::play(&Timing::default(), script);
         assert!(!scene.all_taps().is_empty());

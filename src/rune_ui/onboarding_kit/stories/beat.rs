@@ -8,7 +8,7 @@ use super::Step;
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct TypingRun {
     pub(crate) from: f64,
-    /// The conversation came on screen open, Jay's messages landing in it,
+    /// The conversation came on screen open, Karim's messages landing in it,
     /// rather than growing out of the Launch Room's clicked row.
     pub(crate) in_place: bool,
 }

@@ -2,15 +2,15 @@
 //!
 //! 1. The Launch Room's row in a Messages list dings and pulses with an
 //!    unread badge; clicking it opens the conversation ([`super::inbox`]).
-//! 2. In the `"Launch Room"` group, Jay (CEO) has asked whether we're ready
-//!    to ship, investors in the room. You type the answer by hand, faster as
+//! 2. In the `"Launch Room"` group, Karim (CEO) has asked whether we're ready
+//!    to launch, investors in the room. You type the answer by hand, faster as
 //!    panic builds, and a finger slips onto Return: `"Yse, we're dead"`.
-//!    Silence, then `"Read"`. Every fix makes it worse until Jay removes you
+//!    Silence, then `"Read"`. Every fix makes it worse until Karim removes you
 //!    from the group mid-word ([`typing::Scene`]).
-//! 3. `"With Enbate7"` in two beats: the disaster rewinds back to Jay's question,
+//! 3. `"With Enbate7"` in two beats: the disaster rewinds back to Karim's question,
 //!    then the keyboard melts away to `⌥`, Enbate7's real `Dot scope` HUD
 //!    (`rune_hud.wgsl`) rises, and the answer lands in about 1.5 seconds.
-//!    Jay is delighted.
+//!    Karim is delighted.
 //! 4. The score: what answering by hand cost against Enbate7's time.
 //!
 //! One thing has the eye at a time; the rest dims, deeply only when the
@@ -42,6 +42,7 @@ use super::typing::{Focus, Glyph, Line, Scene, Timing, Who};
 pub(crate) use stage_fx::VOICE_CALL_AT;
 use stage_fx::{camera, camera_focus, laptop_deck, laptop_lid, mode_call, mode_chip, slam};
 
+mod spoken;
 mod stage_fx;
 
 use super::composition::{LAPTOP_BEZEL, Layout, STAGE_H, STAGE_W, keys_map};
@@ -85,7 +86,7 @@ const SLOW_THREAD: f32 = 0.42;
 const CUT_IN: f64 = 0.8;
 /// `"Without Enbate7"`'s field holds one line.
 const WITHOUT_LINES: usize = 1;
-/// From the stage settling to the button's clock: Jay's question arrives
+/// From the stage settling to the button's clock: Karim's question arrives
 /// as the stage settles ([`typing::Scene`]'s lines before the button).
 const PRE_ROLL: f64 = 1.2;
 /// `"With Enbate7"`'s first beat: the disaster zips back out, newest first.
@@ -106,7 +107,7 @@ const MELT_FROM: f64 = 0.1;
 const HUD_RISES: f64 = MELT_FROM + MELT * 0.6;
 /// Keys other than the shortcut once they've melted away.
 const MELTED: f32 = 0.14;
-/// The keyboard while Jay talks, and before the button.
+/// The keyboard while Karim talks, and before the button.
 const IDLE: f32 = 0.52;
 /// The keyboard while you type.
 const TYPING: f32 = 0.92;
@@ -145,7 +146,7 @@ fn scene_time(s: &Onboard) -> Option<f64> {
     s.demo()?.typing_from().map(|from| s.now - from)
 }
 
-/// The thread's time: [`scene_time`], or before the button, Jay's question
+/// The thread's time: [`scene_time`], or before the button, Karim's question
 /// arriving as the stage settles.
 fn thread_time(s: &Onboard) -> Option<f64> {
     scene_time(s).or_else(|| {
@@ -169,13 +170,16 @@ fn heard_for(take: &'static Take, streams: bool) -> Vec<f64> {
     let count = take.text().split_whitespace().count();
     (0..count)
         .map(|i| {
+            let heard = take
+                .updates
+                .iter()
+                .find(|(_, partial)| partial.split_whitespace().count() > i)
+                .map_or(take.release, |(at, _)| *at);
             if streams {
-                take.updates
-                    .iter()
-                    .find(|(_, partial)| partial.split_whitespace().count() > i)
-                    .map_or(take.release, |(at, _)| *at)
+                heard
             } else {
-                take.release + i as f64 * BURST
+                // The English of an Arabic line comes later still.
+                heard.max(take.release + i as f64 * BURST)
             }
         })
         .collect()
@@ -683,7 +687,11 @@ pub(super) fn stage(p: Paint, s: &Onboard) -> El {
             hollow: &|[x, y, w, h]| {
                 let dx = (x + w * 0.5 - pocket[0]) / POCKET[0];
                 let dy = (y + h * 0.5 - pocket[1]) / POCKET[1];
-                pocket_u * (1.0 - smoothstep(((dx * dx + dy * dy).sqrt() - 1.0) / 0.35))
+                let hud = pocket_u * (1.0 - smoothstep(((dx * dx + dy * dy).sqrt() - 1.0) / 0.35));
+                hud.max(spoken::hollow(
+                    s,
+                    [deck[0] + x + w * 0.5, deck[1] + y + h * 0.5],
+                ))
             },
         },
     );
@@ -769,6 +777,8 @@ pub(super) fn stage(p: Paint, s: &Onboard) -> El {
                 .motion_intent(MotionIntent::KICK | MotionIntent::BOUNCE),
         );
 
+    let spoken_el = spoken::line(p, s);
+
     // The pointer stays to lift off the row it clicked, unless the user's
     // own click opened it first.
     let clicked = |at: f64| parked_from.is_some_and(|from| at - from >= inbox::CLICK_AT - 0.05);
@@ -797,6 +807,7 @@ pub(super) fn stage(p: Paint, s: &Onboard) -> El {
         .children((layout == Layout::Laptop).then(|| laptop_deck(p)))
         .child(keys_el)
         .children(hud_el)
+        .children(spoken_el)
         .children((layout == Layout::Laptop).then(|| laptop_lid(p)));
     let camera = if card_place.is_identity() {
         camera.children(conversation)
@@ -868,7 +879,6 @@ fn room(script: &'static Script<'static>, title: &'static str) -> Notice {
         key: "room",
         app: App::Messages,
         from: title,
-        person: None,
         place: script.group,
         body: "",
         field: "iMessage",
@@ -912,9 +922,9 @@ fn boss_typing(p: Paint, script: &'static Script<'static>, now: f64, reduced: bo
 
 /// `"Without Enbate7"`'s thread at `t`: every line so far, each at
 /// `opacity(line index, line)` with `"Read"` under the one it reads, and
-/// Jay's typing dots.
+/// Karim's typing dots.
 /// The thread at scene time `t`. While the conversation opens out of its
-/// row, `reveal` holds back every line but Jay's question, which flies over
+/// row, `reveal` holds back every line but Karim's question, which flies over
 /// from the row.
 fn thread_at(
     p: Paint,
@@ -992,7 +1002,7 @@ fn thread_at(
     thread
 }
 
-/// The conversation as `"Without Enbate7"` stands now, Jay's question already
+/// The conversation as `"Without Enbate7"` stands now, Karim's question already
 /// there before the button.
 fn without_hex_card(p: Paint, s: &Onboard, focus: Focus, frozen: bool, opening: Option<f64>) -> El {
     let t = thread_time(s).unwrap_or(-1e-3);
@@ -1036,7 +1046,7 @@ fn scene_card(
     let opacity = |i: usize, line: &Line| match focus {
         Focus::Waiting => 1.0,
         Focus::Line(j) | Focus::Read(j) if i == j => 1.0,
-        // Jay's last two lines stay readable over the removal: the firing
+        // Karim's last two lines stay readable over the removal: the firing
         // reads as one stack.
         _ if removed && i + 2 == shown => 0.82,
         _ if removed && i + 3 == shown => 0.55,
@@ -1094,7 +1104,7 @@ fn scene_card(
 
 /// The same question, answered by voice, `since` seconds into `"With Enbate7"`.
 /// It opens on the rewind: the disaster zips back out, newest first, until
-/// Jay's question is all that's left.
+/// Karim's question is all that's left.
 fn with_hex_card(p: Paint, s: &Onboard, since: f64) -> El {
     let reduced = s.reduced.get();
     let beats = hex_beats(s.streams(), &s.timing);
@@ -1124,7 +1134,7 @@ fn with_hex_card(p: Paint, s: &Onboard, since: f64) -> El {
     } else {
         let question = if composing { 1.0 } else { OLDER };
         let mut thread = thread_at(p, s, &s.scene, -1e-3, None, |_, _| question);
-        // Jay typing at the question gives way to the reply's own beats
+        // Karim typing at the question gives way to the reply's own beats
         // once it's sent: one set of dots, one face.
         if sent && s.scene.dots(-1e-3).is_some() {
             thread.pop();
@@ -1248,7 +1258,7 @@ fn with_hex_card(p: Paint, s: &Onboard, since: f64) -> El {
 }
 
 /// What the keyboard is lit to at scene time `t` in `"Without Enbate7"`: up
-/// while you type and through Return's flash, back while Jay talks, and down
+/// while you type and through Return's flash, back while Karim talks, and down
 /// only when the story freezes.
 fn keyboard_target(s: &Onboard, t: f64) -> f32 {
     if t < 0.0 {
@@ -1402,13 +1412,23 @@ mod tests {
 
     #[test]
     fn streamed_words_leave_within_one_and_a_half_seconds() {
-        let at = heard_for(take(), true);
+        let take = &super::super::fixture::ANSWER_KARIM;
+        let at = heard_for(take, true);
         assert_eq!(at.len(), 7);
         assert_eq!(at[0], 0.16);
         assert!(at.windows(2).all(|w| w[0] <= w[1]));
-        assert!(*at.last().unwrap() <= take().release);
-        let burst = heard_for(take(), false);
-        assert_eq!(burst[0], take().release);
+        assert!(*at.last().unwrap() <= take.release);
+        let burst = heard_for(take, false);
+        assert_eq!(burst[0], take.release);
+    }
+
+    #[test]
+    fn english_leaves_only_once_the_arabic_is_said() {
+        for streams in [true, false] {
+            let at = heard_for(take(), streams);
+            assert!(at[0] > take().release, "{at:?}");
+            assert!(at.windows(2).all(|w| w[0] < w[1]));
+        }
     }
 
     #[test]
@@ -1429,7 +1449,7 @@ mod tests {
     }
 
     #[test]
-    fn hex_sends_after_the_words_land_and_jay_replies_after() {
+    fn hex_sends_after_the_words_land_and_karim_replies_after() {
         let beats = hex_beats(true, &Timing::default());
         let landed = flights_from(true, 0.0)
             .iter()

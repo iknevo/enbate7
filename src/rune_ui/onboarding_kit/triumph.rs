@@ -358,7 +358,7 @@ mod tests {
         assert!((replies[1] - replies[0] - t.cheer).abs() < 1e-9);
         assert!(beats.dots.is_some_and(|(_, until)| until == replies[0]));
         assert!(beats.taps.iter().all(|&(at, _)| at > beats.send));
-        assert_eq!(beats.title(beats.done, "Launch Room"), "Ready, Not Dead");
+        assert_eq!(beats.title(beats.done, "Launch Room"), "Ready to Launch");
         let [(confetti, Effect::Confetti), (fireworks, Effect::Fireworks)] = beats.effects[..]
         else {
             panic!("{:?}", beats.effects);

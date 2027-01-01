@@ -96,7 +96,7 @@ impl Take {
 
 /// Confident 1.5 s spoken answer when the investors are in the room: what
 /// `"Without Enbate7"` choked on, then the rest of the thought.
-pub(crate) const ANSWER_JAY: Take = Take {
+pub(crate) const ANSWER_KARIM: Take = Take {
     updates: &[
         (0.16, "Yes,"),
         (0.34, "Yes, we're"),
@@ -151,9 +151,9 @@ mod tests {
 
     #[test]
     fn a_take_reports_its_newest_partial_in_one_and_a_half_seconds() {
-        assert_eq!(ANSWER_JAY.partial(0.0), "");
-        assert_eq!(ANSWER_JAY.partial(0.4), "Yes, we're");
-        assert!(ANSWER_JAY.partial(2.0).ends_with('.'));
-        assert!(ANSWER_JAY.finished(1.5));
+        assert_eq!(ANSWER_KARIM.partial(0.0), "");
+        assert_eq!(ANSWER_KARIM.partial(0.4), "Yes, we're");
+        assert!(ANSWER_KARIM.partial(2.0).ends_with('.'));
+        assert!(ANSWER_KARIM.finished(1.5));
     }
 }

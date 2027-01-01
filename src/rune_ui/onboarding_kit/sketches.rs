@@ -25,8 +25,8 @@ use super::versus;
 
 const SKETCHES: [(&str, &str); 3] = [
     (
-        "sketch-first-date.scene",
-        include_str!("scenes/sketch-first-date.scene"),
+        "sketch-dinner.scene",
+        include_str!("scenes/sketch-dinner.scene"),
     ),
     (
         "sketch-dream-job.scene",

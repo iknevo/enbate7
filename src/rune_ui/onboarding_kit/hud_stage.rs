@@ -387,7 +387,7 @@ pub(crate) fn voice_or_idle_slot(
 
 #[cfg(test)]
 mod tests {
-    use super::super::fixture::ANSWER_JAY;
+    use super::super::fixture::ANSWER_KARIM;
     use super::*;
 
     #[test]
@@ -430,16 +430,20 @@ mod tests {
 
     #[test]
     fn dot_hud_appears_listens_wipes_done_and_leaves() {
-        assert!(frame_at(&ANSWER_JAY, -0.1, false).is_none());
-        let open = frame_at(&ANSWER_JAY, 0.25, false).expect("HUD open while speaking");
+        assert!(frame_at(&ANSWER_KARIM, -0.1, false).is_none());
+        let open = frame_at(&ANSWER_KARIM, 0.25, false).expect("HUD open while speaking");
         assert!(open.pose.opacity > 0.5 && open.pose.live > 0.2);
 
-        let wiping = frame_at(&ANSWER_JAY, ANSWER_JAY.release + DONE_DELAY + 0.08, false)
-            .expect("HUD wiping Done right after completion");
+        let wiping = frame_at(
+            &ANSWER_KARIM,
+            ANSWER_KARIM.release + DONE_DELAY + 0.08,
+            false,
+        )
+        .expect("HUD wiping Done right after completion");
         assert!(wiping.pose.opacity > 0.05);
 
         assert!(
-            frame_at(&ANSWER_JAY, ANSWER_JAY.release + 1.0, false).is_none(),
+            frame_at(&ANSWER_KARIM, ANSWER_KARIM.release + 1.0, false).is_none(),
             "HUD collapses away cleanly after Done"
         );
 

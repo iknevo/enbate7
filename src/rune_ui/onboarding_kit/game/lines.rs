@@ -1,9 +1,9 @@
 //! The practice game's messages: themes of three from one corner of the
-//! player's life, each a little worse than the one before, the third the
-//! most unhinged. A run plays the themes in a random order; the story plays
+//! player's life, each going a little further than the one before, and all
+//! clear enough to answer at a glance. A run plays the themes in a random order; the story plays
 //! them as written, so its scripted answers land where they always do.
 
-use super::super::cards::{ADAM, App, DAX, Notice};
+use super::super::cards::{AMR, App, Notice, ZIAD};
 use super::super::fixture::Take;
 
 /// One message, and the story's answer to it.
@@ -15,7 +15,7 @@ pub(super) struct Line {
     pub(super) heat: f32,
 }
 
-/// Three messages, mundane to absurd.
+/// Three messages, from everyday to a little silly.
 pub(super) type Theme = [Line; 3];
 
 const fn messages(key: &'static str, from: &'static str, body: &'static str) -> Notice {
@@ -23,7 +23,6 @@ const fn messages(key: &'static str, from: &'static str, body: &'static str) -> 
         key,
         app: App::Messages,
         from,
-        person: None,
         place: None,
         body,
         field: "iMessage",
@@ -40,7 +39,6 @@ const fn slack(
         key,
         app: App::Slack,
         from,
-        person: None,
         place: Some(place),
         body,
         field: "Reply in thread",
@@ -57,8 +55,8 @@ pub(super) const THEMES: [Theme; 9] = [
         line(
             messages(
                 "milk",
-                "Sam next door",
-                "are you near the store? could you grab some milk",
+                "Hany · Neighbor",
+                "Are you near the store? Can you get me milk?",
             ),
             &Take {
                 updates: &[
@@ -77,40 +75,40 @@ pub(super) const THEMES: [Theme; 9] = [
         line(
             messages(
                 "eggs",
-                "Sam next door",
-                "also eggs. and a ladder. don't ask",
+                "Hany · Neighbor",
+                "And some eggs and bread too, please.",
             ),
             &Take {
-                updates: &[(0.3, "Asking"), (0.55, "Asking anyway.")],
+                updates: &[(0.3, "Anything"), (0.55, "Anything else?")],
                 release: 0.8,
             },
             0.65,
         ),
         line(
             messages(
-                "goose",
-                "Sam next door",
-                "fine. the goose is on the roof again",
+                "cat",
+                "Hany · Neighbor",
+                "One more thing: your cat is in my kitchen.",
             ),
             &Take {
                 updates: &[
-                    (0.3, "Tell"),
-                    (0.5, "Tell the goose"),
-                    (0.8, "Tell the goose I'm coming."),
+                    (0.3, "Sorry,"),
+                    (0.5, "Sorry, coming"),
+                    (0.8, "Sorry, coming to get her."),
                 ],
                 release: 1.05,
             },
             0.92,
         ),
     ],
-    // The work Slack spiral.
+    // The meeting that grows.
     [
         line(
             slack(
-                "sync",
-                "Priya",
+                "meeting",
+                "Yasmin",
                 "#general",
-                "can we sync for 5 mins before standup?",
+                "Can we talk for 5 minutes before the meeting?",
             ),
             &Take {
                 updates: &[(0.3, "Sure,"), (0.65, "Sure, five minutes.")],
@@ -120,29 +118,29 @@ pub(super) const THEMES: [Theme; 9] = [
         ),
         line(
             slack(
-                "offsite",
-                "Priya",
+                "hour",
+                "Yasmin",
                 "#general",
-                "update: the 5 min sync is now a two-day offsite",
+                "Actually, I need an hour. Is that okay?",
             ),
             &Take {
-                updates: &[(0.3, "I'll pack"), (0.6, "I'll pack a snack.")],
+                updates: &[(0.3, "I'll bring"), (0.6, "I'll bring the coffee.")],
                 release: 0.85,
             },
             0.65,
         ),
         line(
             slack(
-                "canoe",
-                "Priya",
+                "friday",
+                "Yasmin",
                 "#general",
-                "the offsite is in a canoe. bring your laptop",
+                "Everyone is busy, so it's on Friday. Our day off.",
             ),
             &Take {
                 updates: &[
-                    (0.3, "Booking"),
-                    (0.55, "Booking a bigger"),
-                    (0.8, "Booking a bigger canoe."),
+                    (0.3, "Can we"),
+                    (0.55, "Can we do"),
+                    (0.8, "Can we do Sunday instead?"),
                 ],
                 release: 1.0,
             },
@@ -154,7 +152,7 @@ pub(super) const THEMES: [Theme; 9] = [
         line(
             Notice {
                 place: Some("Family chat"),
-                ..messages("lid", "Mom", "who has the tupperware with the blue lid")
+                ..messages("box", "Mama", "Who took my box with the blue lid?")
             },
             &Take {
                 updates: &[(0.3, "Not me.")],
@@ -165,10 +163,10 @@ pub(super) const THEMES: [Theme; 9] = [
         line(
             Notice {
                 place: Some("Family chat"),
-                ..messages("heirloom", "Mom", "your father says it's an heirloom now")
+                ..messages("search", "Mama", "I looked everywhere. Who has it?")
             },
             &Take {
-                updates: &[(0.3, "It's a"), (0.5, "It's a lid.")],
+                updates: &[(0.3, "Ask"), (0.5, "Ask Baba.")],
                 release: 0.75,
             },
             0.7,
@@ -176,17 +174,13 @@ pub(super) const THEMES: [Theme; 9] = [
         line(
             Notice {
                 place: Some("Family chat"),
-                ..messages(
-                    "christmas",
-                    "Mom",
-                    "christmas is cancelled until the lid comes home",
-                )
+                ..messages("dinner", "Mama", "No dinner until my box comes home.")
             },
             &Take {
                 updates: &[
-                    (0.3, "The lid"),
-                    (0.55, "The lid is coming"),
-                    (0.8, "The lid is coming home."),
+                    (0.3, "The box"),
+                    (0.55, "The box is coming"),
+                    (0.8, "The box is coming home."),
                 ],
                 release: 1.0,
             },
@@ -197,9 +191,9 @@ pub(super) const THEMES: [Theme; 9] = [
     [
         line(
             messages(
-                "alarm",
-                "Dave · Landlord",
-                "stopping by tuesday to check the smoke alarm",
+                "tap",
+                "Hassan · Landlord",
+                "I'm coming on Tuesday to fix the kitchen tap.",
             ),
             &Take {
                 updates: &[(0.3, "Tuesday"), (0.55, "Tuesday works.")],
@@ -210,35 +204,35 @@ pub(super) const THEMES: [Theme; 9] = [
         line(
             messages(
                 "cousin",
-                "Dave · Landlord",
-                "bringing my cousin. he's sort of a plumber",
+                "Hassan · Landlord",
+                "My cousin will fix it. He watched a video.",
             ),
             &Take {
-                updates: &[(0.3, "Sort of?")],
+                updates: &[(0.3, "A video?")],
                 release: 0.6,
             },
             0.8,
         ),
         line(
             messages(
-                "boiler",
-                "Dave · Landlord",
-                "good news, my cousin lives in your boiler now",
+                "bucket",
+                "Hassan · Landlord",
+                "Small problem. Do you have a bucket?",
             ),
             &Take {
-                updates: &[(0.3, "Welcome"), (0.55, "Welcome home, cousin.")],
+                updates: &[(0.3, "I have"), (0.55, "I have two buckets.")],
                 release: 0.85,
             },
             0.9,
         ),
     ],
-    // The dating app.
+    // The coffee that becomes a party.
     [
         line(
             messages(
                 "coffee",
-                "Jordan · Hinge",
-                "hey! still on for coffee saturday?",
+                "Laila",
+                "Hey! Are we still on for coffee on Saturday?",
             ),
             &Take {
                 updates: &[(0.3, "Can't"), (0.5, "Can't wait.")],
@@ -247,28 +241,24 @@ pub(super) const THEMES: [Theme; 9] = [
             0.5,
         ),
         line(
-            messages(
-                "vet",
-                "Jordan · Hinge",
-                "my mom's coming too. she wants to vet you",
-            ),
+            messages("friends", "Laila", "I invited two friends. Is that okay?"),
             &Take {
-                updates: &[(0.3, "Tell her"), (0.6, "Tell her I'm lovely.")],
+                updates: &[(0.3, "Of course,"), (0.6, "Of course, bring them.")],
                 release: 0.85,
             },
             0.65,
         ),
         line(
             messages(
-                "venue",
-                "Jordan · Hinge",
-                "mom booked a venue. we get engaged at two",
+                "twenty",
+                "Laila",
+                "They told everyone. There are twenty of us now.",
             ),
             &Take {
                 updates: &[
-                    (0.3, "Can we"),
-                    (0.55, "Can we do"),
-                    (0.8, "Can we do two thirty?"),
+                    (0.3, "We need"),
+                    (0.55, "We need a"),
+                    (0.8, "We need a bigger table."),
                 ],
                 release: 1.0,
             },
@@ -278,7 +268,12 @@ pub(super) const THEMES: [Theme; 9] = [
     // The group project.
     [
         line(
-            slack("slides", "Tom", "#group-4", "did anyone start the slides?"),
+            slack(
+                "slides",
+                "Mahmoud",
+                "#group-4",
+                "Did anyone start the slides?",
+            ),
             &Take {
                 updates: &[(0.3, "Not yet.")],
                 release: 0.6,
@@ -288,77 +283,77 @@ pub(super) const THEMES: [Theme; 9] = [
         line(
             slack(
                 "one-slide",
-                "Tom",
+                "Mahmoud",
                 "#group-4",
-                "ok I started. it's one slide. it says hi",
+                "I started. I made one slide. It says hello.",
             ),
             &Take {
-                updates: &[(0.3, "Strong"), (0.5, "Strong start.")],
+                updates: &[(0.3, "Good"), (0.5, "Good start.")],
                 release: 0.75,
             },
             0.7,
         ),
         line(
             slack(
-                "airport",
-                "Tom",
+                "traffic",
+                "Mahmoud",
                 "#group-4",
-                "we present in 10. I'm at the airport. good luck",
+                "We present in 10 and I'm stuck in traffic.",
             ),
             &Take {
                 updates: &[
-                    (0.3, "Safe"),
-                    (0.5, "Safe travels,"),
-                    (0.75, "Safe travels, Tom."),
+                    (0.3, "I'll"),
+                    (0.5, "I'll start,"),
+                    (0.75, "I'll start, drive safely."),
                 ],
                 release: 0.95,
             },
             0.92,
         ),
     ],
-    // The pet sitter.
+    // The cat sitter.
     [
         line(
             messages(
-                "judgy",
-                "Riley · Pet sitter",
-                "fed the cat! she seems a bit judgmental",
+                "fed",
+                "Farida · Cat sitter",
+                "I fed the cat. She keeps staring at me.",
             ),
             &Take {
-                updates: &[(0.3, "She is.")],
+                updates: &[(0.3, "She likes you.")],
                 release: 0.6,
             },
             0.6,
         ),
         line(
             messages(
-                "thermostat",
-                "Riley · Pet sitter",
-                "she found the thermostat. it's 90 degrees",
+                "sofa",
+                "Farida · Cat sitter",
+                "She took the sofa. I'm sitting on the floor.",
             ),
             &Take {
-                updates: &[(0.3, "She runs"), (0.5, "She runs cold.")],
+                updates: &[(0.3, "It's her"), (0.5, "It's her sofa.")],
                 release: 0.75,
             },
             0.7,
         ),
         line(
             messages(
-                "wifi",
-                "Riley · Pet sitter",
-                "she changed the wifi password and won't tell me",
+                "key",
+                "Farida · Cat sitter",
+                "She locked me out. Where is the spare key?",
             ),
             &Take {
-                updates: &[(0.3, "Try"), (0.5, "Try tuna.")],
+                updates: &[(0.3, "Under"), (0.5, "Under the plant.")],
                 release: 0.7,
             },
             0.95,
         ),
     ],
-    // Dad's tech support.
+    // Baba's tech support.
     [
         line(
-            messages("bigger", "Dad", "how do I make the text bigger"),
+            messages("bigger", "Baba", "How do I make the text bigger?"),
             &Take {
                 updates: &[(0.3, "Command"), (0.5, "Command plus.")],
                 release: 0.75,
@@ -366,7 +361,11 @@ pub(super) const THEMES: [Theme; 9] = [
             0.5,
         ),
         line(
-            messages("huge", "Dad", "the text is huge now. one word per screen"),
+            messages(
+                "huge",
+                "Baba",
+                "Now it's too big. I see one word at a time.",
+            ),
             &Take {
                 updates: &[(0.3, "Command"), (0.5, "Command minus.")],
                 release: 0.75,
@@ -375,15 +374,15 @@ pub(super) const THEMES: [Theme; 9] = [
         ),
         line(
             messages(
-                "fridge",
-                "Dad",
-                "I pressed something and the fridge is on zoom",
+                "aunt",
+                "Baba",
+                "I pressed something. Now I'm calling your aunt.",
             ),
             &Take {
                 updates: &[
-                    (0.3, "Wave"),
-                    (0.5, "Wave to the"),
-                    (0.75, "Wave to the fridge."),
+                    (0.3, "Say"),
+                    (0.5, "Say hello"),
+                    (0.75, "Say hello from me."),
                 ],
                 release: 0.95,
             },
@@ -393,7 +392,7 @@ pub(super) const THEMES: [Theme; 9] = [
     // The team.
     [
         line(
-            DAX,
+            ZIAD,
             &Take {
                 updates: &[
                     (0.3, "On"),
@@ -405,12 +404,12 @@ pub(super) const THEMES: [Theme; 9] = [
             0.6,
         ),
         line(
-            ADAM,
+            AMR,
             &Take {
                 updates: &[
-                    (0.3, "Figma"),
-                    (0.55, "Figma deserved"),
-                    (0.85, "Figma deserved it."),
+                    (0.3, "Send me"),
+                    (0.55, "Send me the"),
+                    (0.85, "Send me the right one."),
                 ],
                 release: 1.05,
             },
@@ -418,13 +417,13 @@ pub(super) const THEMES: [Theme; 9] = [
         ),
         line(
             slack(
-                "review",
-                "Frank",
-                "#hex",
-                "the PR is reviewing us now. changes requested",
+                "lunch",
+                "Mostafa",
+                "#general",
+                "Fixed! The client is happy. Lunch is on me.",
             ),
             &Take {
-                updates: &[(0.3, "Fair,"), (0.5, "Fair, honestly.")],
+                updates: &[(0.3, "Koshary,"), (0.5, "Koshary, please.")],
                 release: 0.75,
             },
             0.92,

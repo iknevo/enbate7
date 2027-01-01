@@ -24,7 +24,8 @@ pub(super) const SCENES: &[&str] = &[
     "onboarding-model-found-recommended",
     "onboarding-model-found-downloading",
     "onboarding-model-found-back",
-    // The demo while the model downloads.
+    // The demo while the model downloads, spoken and then sent.
+    "onboarding-demo-speaking",
     "onboarding-demo",
     // Permissions (macOS): to do, refused, stale entry, waiting for a
     // restart; Windows' microphone privacy switch.
@@ -51,6 +52,7 @@ pub(super) const SCENES: &[&str] = &[
 /// The optional pages: the demo and the practice.
 const OPTIONAL: &[&str] = &[
     "onboarding-model-found-back",
+    "onboarding-demo-speaking",
     "onboarding-demo",
     "onboarding-try",
     "mac-onboarding-try",

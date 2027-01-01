@@ -106,7 +106,7 @@ const SAID_GAP: f32 = 10.0;
 const BIG_SIZE: f32 = 76.0;
 const BIG_LINE: f32 = 78.0;
 
-const NAME: &str = "Alex Morgan";
+const NAME: &str = "Nour Hassan";
 const CERT_H: f32 = 150.0;
 const CERT_PAD: f32 = 16.0;
 const SIGN: Field = Field {
@@ -117,7 +117,7 @@ const SIGN: Field = Field {
 const SIGN_Y: f32 = CERT_H - CERT_PAD - 8.0 - 30.0;
 
 const SAY_NAME: Take = Take {
-    updates: &[(0.35, "Alex"), (0.7, NAME)],
+    updates: &[(0.35, "Nour"), (0.7, NAME)],
     release: 0.95,
 };
 
@@ -2158,9 +2158,9 @@ mod tests {
         let mut play = Play::new(0.0, 0, 0);
         play.paste("On my way.", 1.5);
         play.paste("Nope.", 4.0);
-        play.paste("Alex Rivera", 7.0);
+        play.paste("Nour Adel", 7.0);
         let cert = play.certificate().unwrap();
-        assert_eq!(cert.text, "Alex Rivera");
+        assert_eq!(cert.text, "Nour Adel");
         assert!(play.share.is_some_and(|at| at > cert.shatter()));
         let (words, keys, secs) = play.stats();
         assert_eq!((words, keys), (6, 0));

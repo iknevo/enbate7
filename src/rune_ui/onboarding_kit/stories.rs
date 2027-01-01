@@ -501,7 +501,7 @@ impl Onboard {
         if !matches!(demo.phase, DemoPhase::Parked) || demo.typing.is_some() {
             return;
         }
-        // The conversation opens on Jay finishing his question; the scene's
+        // The conversation opens on Karim finishing his question; the scene's
         // clock starts once it lands.
         let from = self.now + self.timing.opening;
         demo.typing = Some(TypingRun {
@@ -514,7 +514,7 @@ impl Onboard {
         self.auto_due_at = Some(from + self.scene.duration());
     }
 
-    /// `"Without Enbate7"` with the conversation already open: Jay's messages
+    /// `"Without Enbate7"` with the conversation already open: Karim's messages
     /// land in it one by one, each with its sound, and the scene's clock
     /// starts after them. The first run opens this way.
     pub(crate) fn open_scene(&mut self) {
@@ -786,7 +786,7 @@ fn next_beat(s: &mut Onboard, now: f64) -> Option<f64> {
 /// there to press `Continue →`.
 const SCORE_HOLD: f64 = 4.5;
 
-/// `"With Enbate7"`: the shortcut goes down and Jay's answer is spoken.
+/// `"With Enbate7"`: the shortcut goes down and Karim's answer is spoken.
 fn hear(s: &mut Onboard, now: f64) {
     s.take = Script::chosen().take();
     if let Some(demo) = s.beat.demo_mut() {
@@ -1222,7 +1222,7 @@ fn smooth(u: f32) -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use super::super::fixture::ANSWER_JAY;
+    use super::super::fixture::ANSWER_KARIM;
     use super::*;
 
     fn run(flow: Flow, speech: Speech) -> Onboard {
@@ -1282,10 +1282,12 @@ mod tests {
         }
         hear(&mut s, 0.0);
         let mut tx = Tx::default();
-        poll(&mut s, 0.8, &mut tx);
+        let take = s.take;
+        poll(&mut s, take.release - 0.1, &mut tx);
         assert_eq!(s.partial, "");
-        poll(&mut s, ANSWER_JAY.release + 0.1, &mut tx);
-        assert_eq!(s.partial, ANSWER_JAY.text());
+        // The shipping scene is spoken in Arabic: its English comes just after.
+        poll(&mut s, take.updates.last().unwrap().0 + 0.1, &mut tx);
+        assert_eq!(s.partial, ANSWER_KARIM.text());
     }
 
     #[test]
@@ -1324,7 +1326,7 @@ mod tests {
     }
 
     #[test]
-    fn the_conversation_opens_in_place_and_jay_arrives_in_it() {
+    fn the_conversation_opens_in_place_and_karim_arrives_in_it() {
         use crate::feedback::{OnboardingTone, Tone};
         let mut s = Onboard::new(Flow::FirstRun);
         s.had_model = true;
@@ -1335,7 +1337,7 @@ mod tests {
         assert!(!versus::waiting_to_start(&s), "no row to click");
         let opened = s.scene.lead_in();
         assert_eq!(s.typing_from(), Some(opened));
-        // Empty as it comes on, then Jay's question lands in it, each line
+        // Empty as it comes on, then Karim's question lands in it, each line
         // with its sound, and he types again.
         assert_eq!(s.scene.shown(-opened), 0);
         assert_eq!(s.scene.shown(-0.2), 2);

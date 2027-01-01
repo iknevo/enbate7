@@ -427,6 +427,8 @@ pub(in crate::rune_ui) fn open(ui: &mut Ui) {
 pub(in crate::rune_ui) enum Page {
     /// `"Setting up Enbate7"`, or the model step when models were found.
     Download,
+    /// The demo, as the Arabic of `"With Enbate7"` is spoken.
+    Speaking,
     /// The demo, finished: `"With Enbate7"`'s happy ending.
     Demo,
     /// The first permission the run still asks for: the microphone, else
@@ -438,6 +440,9 @@ pub(in crate::rune_ui) enum Page {
     Try,
     Ready,
 }
+
+/// Seconds into the Arabic that [`Page::Speaking`] holds.
+const SPEAKING_AT: f64 = 1.5;
 
 /// The page the first run shows, for the window tests (Linux only).
 #[cfg(all(test, target_os = "linux"))]
@@ -476,6 +481,7 @@ pub(in crate::rune_ui) fn fixture_resume(ui: &mut Ui, page: Page) {
     };
     let reached = |s: &Onboard| match page {
         Page::Download => matches!(s.step(), Step::Pick | Step::Started),
+        Page::Speaking => s.step() == Step::Hearing,
         Page::Demo => s.step() == Step::Heard,
         Page::Permissions => matches!(s.step(), Step::Microphone | Step::Accessibility),
         Page::Waiting => s.step() == Step::Waiting,
@@ -501,6 +507,12 @@ pub(in crate::rune_ui) fn fixture_resume(ui: &mut Ui, page: Page) {
     // download's progress counts from here, so a scene never shows it
     // stalled.
     s.now += 10.0;
+    // Mid-sentence, rather than settled.
+    if page == Page::Speaking
+        && let Some(from) = s.demo().and_then(|demo| demo.take_from())
+    {
+        s.now = from + SPEAKING_AT;
+    }
     s.auto_due_at = None;
     if let Some(live) = s.live.as_mut() {
         live.progress = None;

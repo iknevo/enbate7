@@ -498,6 +498,9 @@ pub(super) const SCENES: &[Scene] = &[
     ("onboarding-model-found-downloading", found::loading),
     ("onboarding-model-found-recommended", found::present),
     ("onboarding-model-found-back", found::chosen),
+    ("onboarding-demo-speaking", |ui| {
+        first_run(ui, FirstRun::Downloading, Page::Speaking)
+    }),
     ("onboarding-demo", |ui| {
         first_run(ui, FirstRun::Downloading, Page::Demo)
     }),

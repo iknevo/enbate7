@@ -1,8 +1,8 @@
 //! The Launch Room's row in a Messages list, waiting before `"Without
-//! Enbate7"`: Jay's messages land on it with a ding each, its red badge counting
+//! Enbate7"`: Karim's messages land on it with a ding each, its red badge counting
 //! them, a ring leaving it with each, and then a pointer comes in and
 //! clicks it open. The click grows the row into the conversation, its faces,
-//! title, and Jay's question flying over as themselves ([`MATCHED`]); a
+//! title, and Karim's question flying over as themselves ([`MATCHED`]); a
 //! click of the user's own opens it sooner.
 
 use rune::{
@@ -38,7 +38,7 @@ pub(crate) const PRESSED: f32 = 0.97;
 const AIM: [f32; 2] = [ROW_W * 0.64, ROW_H * 0.6];
 const FROM: [f32; 2] = [AIM[0] + 120.0, AIM[1] + 150.0];
 
-/// The ids the row's faces, title, and Jay's question share with the
+/// The ids the row's faces, title, and Karim's question share with the
 /// conversation they fly into ([`rune::El::matched`]).
 pub(crate) const MATCHED: [&str; 3] = ["launch-room-faces", "launch-room-title", "launch-room-ask"];
 
@@ -299,12 +299,8 @@ pub(crate) fn group_faces(p: Paint, face: f32) -> El {
     )
 }
 
-/// A contact's round face: their photo if they have one, else their
-/// initial in their colour.
+/// A contact's round face: their initial in their colour.
 pub(crate) fn face(p: Paint, name: &str, colour: &str, size: f32) -> El {
-    if let Some(photo) = photo_face(p, name, size) {
-        return photo;
-    }
     let dark = p.k.dark;
     let initial: String = name.chars().take(1).collect();
     el().size(size, size)
@@ -325,20 +321,6 @@ pub(crate) fn face(p: Paint, name: &str, colour: &str, size: f32) -> El {
         )
 }
 
-/// `name`'s photo in a circle `size` points across, if they have one.
-pub(crate) fn photo_face(p: Paint, name: &str, size: f32) -> Option<El> {
-    Some(
-        el().size(size, size)
-            .radius(size * 0.5)
-            .pixels(photo(name)?)
-            .border(p.hair, p.k.c.border_weak),
-    )
-}
-
-/// The photos of the people who have one, 96 px square: one and a half
-/// times the largest face (a notice's 32 pt icon) at 2×.
-const PHOTOS: [(&str, &[u8]); 1] = [("Jay", include_bytes!("../../../assets/onboarding/jay.jpg"))];
-
 /// A picture built into the app, waited for so the first frame has it.
 pub(super) fn decoded(bytes: &'static [u8]) -> Option<rune::Image> {
     let cache = rune::ImageCache::new(std::sync::Arc::new(|| {}));
@@ -349,13 +331,4 @@ pub(super) fn decoded(bytes: &'static [u8]) -> Option<rune::Image> {
         std::thread::yield_now();
     }
     Some(image)
-}
-
-/// `name`'s photo, decoded on first use and kept, so the first frame that
-/// shows it already has it.
-fn photo(name: &str) -> Option<&'static rune::Pixels> {
-    static DECODED: std::sync::OnceLock<Vec<Option<rune::Image>>> = std::sync::OnceLock::new();
-    let decoded = DECODED.get_or_init(|| PHOTOS.iter().map(|(_, bytes)| decoded(bytes)).collect());
-    let i = PHOTOS.iter().position(|(who, _)| *who == name)?;
-    decoded[i].as_ref().map(rune::Image::pixels)
 }

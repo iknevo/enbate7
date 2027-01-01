@@ -8,7 +8,7 @@ use rune::{Beat, El, Sequence, Transition, col, el, icon, row, text};
 use rune_kit::{Button, ButtonVariant, glyphs};
 
 use super::super::controls::{Paint, PushSize};
-use super::cards::{ADAM, DAX, FRANK, JAY, Notice, Reply, floating, notice};
+use super::cards::{AMR, KARIM, MOSTAFA, Notice, Reply, ZIAD, floating, notice};
 use super::fixture::Download;
 use super::hex_meter::hex_meter;
 use super::landing::{LEAD, arrives, heading, keys, language_pick, ready};
@@ -157,7 +157,7 @@ fn hold(p: Paint, s: &Onboard, rest: &str) -> El {
         .child(text(rest).key("rest").font(LEAD).color(p.muted()))
 }
 
-fn jay_reply<'a>(s: &'a Onboard, hint: &'a str) -> Reply<'a> {
+fn karim_reply<'a>(s: &'a Onboard, hint: &'a str) -> Reply<'a> {
     match s.step() {
         Step::YourTurn => Reply::Ask {
             keys: &s.caps,
@@ -204,25 +204,24 @@ fn pill_flow(p: Paint, s: &Onboard) -> Vec<El> {
     } else {
         slot()
     });
-    let cards =
-        col()
-            .key("cards")
-            .gap(12.0)
-            .items_center()
-            .child(floating(
-                notice(p, &FRANK, example(s, 0), true),
-                drift(s),
-                0.0,
-            ))
-            .child(floating(
-                notice(p, &ADAM, example(s, 1), true),
-                drift(s),
-                0.4,
-            ))
-            .children(parked.then(|| {
-                notice(p, &JAY, jay_reply(s, "to answer Jay"), false).transition(arrives())
-            }))
-            .child(mic_line(p, parked && s.can_hear(), s.listening_peak()));
+    let cards = col()
+        .key("cards")
+        .gap(12.0)
+        .items_center()
+        .child(floating(
+            notice(p, &MOSTAFA, example(s, 0), true),
+            drift(s),
+            0.0,
+        ))
+        .child(floating(
+            notice(p, &AMR, example(s, 1), true),
+            drift(s),
+            0.4,
+        ))
+        .children(parked.then(|| {
+            notice(p, &KARIM, karim_reply(s, "to answer Karim"), false).transition(arrives())
+        }))
+        .child(mic_line(p, parked && s.can_hear(), s.listening_peak()));
     let words = if s.can_hear() {
         "Hold a key and talk. Enbate7 types it wherever your cursor is."
     } else {
@@ -236,7 +235,7 @@ fn pill_flow(p: Paint, s: &Onboard) -> Vec<El> {
             "That's it",
             "Enbate7 pastes wherever your cursor is, in any app.",
         ),
-        _ => ("turn", "Your turn", "Answer Jay with your voice."),
+        _ => ("turn", "Your turn", "Answer Karim with your voice."),
     };
     let act = match s.step() {
         Step::Pick => language_pick(p, Onboard::pick),
@@ -300,7 +299,7 @@ fn fill_flow(p: Paint, s: &Onboard) -> Vec<El> {
     let d = download(s);
     let hearing = s.step() == Step::Hearing;
     let card = |n: &Notice, index: usize, reply: Reply<'_>| {
-        let dim = hearing && n.key != JAY.key;
+        let dim = hearing && n.key != KARIM.key;
         arriving(
             floating(notice(p, n, reply, false), drift(s), index as f64 * 0.5),
             index,
@@ -347,8 +346,8 @@ fn fill_flow(p: Paint, s: &Onboard) -> Vec<El> {
         .flex_wrap()
         .gaps(16.0, 16.0)
         .justify_center()
-        .child(card(&JAY, 0, jay_reply(s, "to answer")))
-        .child(card(&DAX, 1, Reply::Empty));
+        .child(card(&KARIM, 0, karim_reply(s, "to answer")))
+        .child(card(&ZIAD, 1, Reply::Empty));
     vec![
         top_bar(),
         middle()

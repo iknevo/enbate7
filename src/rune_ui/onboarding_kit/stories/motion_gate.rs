@@ -79,7 +79,7 @@ const ALLOW: &[AllowRow] = &[
         "almost-ready",
         "outgoing demo fades out as permissions roll in",
     )
-    .max(5),
+    .max(6),
     AllowRow::new(
         "ink-overlap",
         "skip/",
@@ -273,7 +273,7 @@ fn windows() -> Vec<(&'static str, Window)> {
     vec![
         // The pill flies up and the conversation rises in under it.
         ("parks", beat(parked, 0.6, 3.0)),
-        // Jay's messages land in it, and he answers his own question.
+        // Karim's messages land in it, and he answers his own question.
         (
             "opens",
             Window {

@@ -12,7 +12,7 @@ use std::fmt;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use super::fixture::{ANSWER_JAY, Take};
+use super::fixture::{ANSWER_KARIM, Take};
 use super::typing::Glyph;
 
 /// Every bundled scene, by file name.
@@ -174,7 +174,7 @@ pub(crate) enum Op<'a> {
         line: Option<&'a str>,
         taps: Taps,
     },
-    /// A neutral system line, such as `"Mom changed the group photo"`.
+    /// A neutral system line, such as `"Mama changed the group photo"`.
     Status(&'a str),
     /// The thread's new name, with a system line.
     Rename(&'a str),
@@ -206,8 +206,11 @@ pub(crate) enum Cheer<'a> {
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Triumph<'a> {
-    /// What you say, holding the shortcut.
+    /// What lands in the field: what you say holding the shortcut, or its
+    /// English when you say [`said`](Self::said).
     pub(crate) hex: &'a str,
+    /// What you say, when it isn't the words that land.
+    pub(crate) said: Option<&'a str>,
     pub(crate) cheers: Vec<Cheer<'a>>,
     /// The score's title; `{hex}` is how long you spoke.
     pub(crate) score: &'a str,
@@ -229,6 +232,35 @@ pub(crate) struct Script<'a> {
     pub(crate) ops: Vec<Op<'a>>,
     pub(crate) with: Triumph<'a>,
     take: OnceLock<&'static Take>,
+    said: OnceLock<&'static Take>,
+}
+
+/// From letting go to the first English word, while the AI writes it.
+const WRITING: f64 = 0.16;
+/// Between the English words, which land together.
+const WRITTEN_STEP: f64 = 0.03;
+
+/// The words of `text` as they are heard at an easy speaking pace.
+fn spoken(text: &str) -> &'static Take {
+    let count = text.split_whitespace().count();
+    let release = (0.1 + 0.2 * count as f64).max(1.0);
+    let step = (release - 0.26) / count.max(1) as f64;
+    timed(text, (release * 10.0).round() / 10.0, 0.16, step)
+}
+
+/// The words of `text` coming one by one, `step` apart from `first`.
+fn timed(text: &str, release: f64, first: f64, step: f64) -> &'static Take {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let updates: Vec<(f64, &'static str)> = (1..=words.len())
+        .map(|n| {
+            let partial: &'static str = Box::leak(words[..n].join(" ").into_boxed_str());
+            (first + step * (n - 1) as f64, partial)
+        })
+        .collect();
+    Box::leak(Box::new(Take {
+        updates: Box::leak(updates.into_boxed_slice()),
+        release,
+    }))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -345,26 +377,27 @@ impl Script<'_> {
         self.people[usize::from(who)]
     }
 
-    /// Your spoken line as a take: the fixture's recorded timings when it's
-    /// that sentence, else even word timings at an easy speaking pace.
+    /// What you say in Arabic, as it's heard; `None` when you say the words
+    /// that land.
+    pub(crate) fn said(&self) -> Option<&'static Take> {
+        self.with
+            .said
+            .map(|said| *self.said.get_or_init(|| spoken(said)))
+    }
+
+    /// Your line as a take: the fixture's recorded timings when it's that
+    /// sentence, else even word timings at an easy speaking pace. The English
+    /// of an Arabic line comes only after its release.
     pub(crate) fn take(&self) -> &'static Take {
         self.take.get_or_init(|| {
-            if self.with.hex == ANSWER_JAY.text() {
-                return &ANSWER_JAY;
+            if let Some(said) = self.said() {
+                let release = said.release;
+                return timed(self.with.hex, release, release + WRITING, WRITTEN_STEP);
             }
-            let words: Vec<&str> = self.with.hex.split_whitespace().collect();
-            let release = (0.1 + 0.2 * words.len() as f64).max(1.0);
-            let step = (release - 0.26) / words.len().max(1) as f64;
-            let updates: Vec<(f64, &'static str)> = (1..=words.len())
-                .map(|n| {
-                    let partial: &'static str = Box::leak(words[..n].join(" ").into_boxed_str());
-                    (0.16 + step * (n - 1) as f64, partial)
-                })
-                .collect();
-            Box::leak(Box::new(Take {
-                updates: Box::leak(updates.into_boxed_slice()),
-                release: (release * 10.0).round() / 10.0,
-            }))
+            if self.with.hex == ANSWER_KARIM.text() {
+                return &ANSWER_KARIM;
+            }
+            spoken(self.with.hex)
         })
     }
 }
@@ -414,6 +447,7 @@ struct Parser<'a> {
     lead: Option<&'a str>,
     ops: Vec<Op<'a>>,
     hex: Option<&'a str>,
+    said: Option<&'a str>,
     cheers: Vec<Cheer<'a>>,
     score: Option<&'a str>,
     typed: Option<&'a str>,
@@ -447,6 +481,7 @@ fn parse_as(src: &str, sketch: bool) -> Result<Script<'_>, ParseErrors> {
         lead: None,
         ops: Vec::new(),
         hex: None,
+        said: None,
         cheers: Vec::new(),
         score: None,
         typed: None,
@@ -593,7 +628,7 @@ fn taps(tokens: &[&str]) -> Result<Taps, String> {
     Ok(out)
 }
 
-const COMMANDS: [&str; 26] = [
+const COMMANDS: [&str; 27] = [
     "title",
     "group",
     "boss",
@@ -617,6 +652,7 @@ const COMMANDS: [&str; 26] = [
     "rename",
     "end",
     "with",
+    "said",
     "hex",
     "effect",
     "score",
@@ -710,7 +746,7 @@ impl<'a> Parser<'a> {
             }
             "group" => {
                 self.setting(word)?;
-                needs("a subtitle, such as `Jay, you, and 3 investors`")?;
+                needs("a subtitle, such as `Karim, you, and 3 investors`")?;
                 self.group = Some(rest);
             }
             "boss" => {
@@ -742,7 +778,7 @@ impl<'a> Parser<'a> {
             }
             "pill" => {
                 self.setting(word)?;
-                needs("its words, such as `Jay is presenting`")?;
+                needs("its words, such as `Karim is presenting`")?;
                 self.pill = Some(rest);
             }
             "lead" => {
@@ -764,11 +800,11 @@ impl<'a> Parser<'a> {
                 self.without(word)?;
                 let (after, said) = rest
                     .split_once(char::is_whitespace)
-                    .ok_or("`cut` looks like `cut 0.5 Jay: text`")?;
+                    .ok_or("`cut` looks like `cut 0.5 Karim: text`")?;
                 let after = number(after)?;
                 let (name, text) = said
                     .split_once(':')
-                    .ok_or("`cut` looks like `cut 0.5 Jay: text`")?;
+                    .ok_or("`cut` looks like `cut 0.5 Karim: text`")?;
                 let who = self.speaker(name.trim())?;
                 let (text, opts) = options(text);
                 let label = match opts {
@@ -956,7 +992,7 @@ impl<'a> Parser<'a> {
             }
             "status" | "rename" => {
                 needs(if word == "status" {
-                    "its words, such as `Jay made you CEO`"
+                    "its words, such as `Karim made you CEO`"
                 } else {
                     "the new name"
                 })?;
@@ -1005,12 +1041,19 @@ impl<'a> Parser<'a> {
                 }
                 self.part = Part::With;
             }
-            "hex" | "effect" | "score" | "typed" => {
+            "said" | "hex" | "effect" | "score" | "typed" => {
                 if self.part != Part::With {
                     return Err(format!("`{word}` belongs after `with`"));
                 }
                 needs("something after it")?;
                 match word {
+                    "said" if self.said.is_some() => {
+                        return Err("you speak once: one `said` line".into());
+                    }
+                    "said" if self.hex.is_some() => {
+                        return Err("`said` comes before `hex`, its English".into());
+                    }
+                    "said" => self.said = Some(rest),
                     "hex" if self.hex.is_some() => {
                         return Err("you speak once: one `hex` line".into());
                     }
@@ -1151,11 +1194,13 @@ impl<'a> Parser<'a> {
             ops: self.ops,
             with: Triumph {
                 hex: self.hex.unwrap_or_default(),
+                said: self.said,
                 cheers: self.cheers,
                 score: self.score.unwrap_or_default(),
                 typed: self.typed.unwrap_or_default(),
             },
             take: OnceLock::new(),
+            said: OnceLock::new(),
         })
     }
 }
@@ -1270,8 +1315,8 @@ mod tests {
     #[test]
     fn comments_go_but_names_and_hashes_in_words_stay() {
         assert_eq!(strip_comment("send slip   # oops"), "send slip   ");
-        assert_eq!(strip_comment("Jay: hi [#desk]"), "Jay: hi [#desk]");
-        assert_eq!(strip_comment("Jay: we're #1"), "Jay: we're #1");
+        assert_eq!(strip_comment("Karim: hi [#desk]"), "Karim: hi [#desk]");
+        assert_eq!(strip_comment("Karim: we're #1"), "Karim: we're #1");
         assert_eq!(strip_comment("  # all of it"), "");
     }
 
@@ -1321,9 +1366,24 @@ mod tests {
         assert_eq!(take.text(), "Yes, on my way.");
         assert!(take.updates.windows(2).all(|w| w[0].0 < w[1].0));
         assert!(take.updates.last().unwrap().0 < take.release);
-        // The default scene says the line the voice fixture was timed for.
-        let jay = bundled("default.scene").take();
-        assert_eq!(jay.updates, ANSWER_JAY.updates);
-        assert_eq!(jay.release, ANSWER_JAY.release);
+        // The C scene says the line the voice fixture was timed for.
+        let jay = bundled("C-v3.scene").take();
+        assert_eq!(jay.updates, ANSWER_KARIM.updates);
+        assert_eq!(jay.release, ANSWER_KARIM.release);
+    }
+
+    #[test]
+    fn the_shipping_scene_hears_arabic_and_writes_english_after_it() {
+        let s = bundled("default.scene");
+        let said = s.said().expect("spoken in Arabic");
+        let take = s.take();
+        assert!(said.text().starts_with("أيوه"), "{}", said.text());
+        assert!(said.updates.last().unwrap().0 < said.release);
+        assert_eq!(take.text(), ANSWER_KARIM.text());
+        assert_eq!(take.release, said.release);
+        assert!(take.updates[0].0 > said.release, "nothing lands before");
+        assert!(bundled("C-v3.scene").said().is_none());
+        let late = errors(&TINY.replace("effect confetti", "said أيوه"));
+        assert!(late[0].contains("before `hex`"), "{late:?}");
     }
 }
