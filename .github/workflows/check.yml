@@ -65,6 +65,11 @@ jobs:
           curl -LsSf "https://get.nexte.st/$NEXTEST_VERSION/mac" | tar zxf - -C "$HOME/.cargo/bin"
       - name: Install the Metal toolchain
         run: xcrun --sdk macosx metal --version || xcodebuild -downloadComponent MetalToolchain
+      - name: Install ffmpeg, which the recording tests make and read movies with
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: brew install --quiet ffmpeg
       - run: scripts/check
 
   linux:
