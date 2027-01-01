@@ -60,7 +60,9 @@ jobs:
           # Only main keeps its build, which every branch then starts from.
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install cargo-nextest
-        run: curl -LsSf "https://get.nexte.st/$NEXTEST_VERSION/mac" | tar zxf - -C "$HOME/.cargo/bin"
+        run: |
+          mkdir -p "$HOME/.cargo/bin"
+          curl -LsSf "https://get.nexte.st/$NEXTEST_VERSION/mac" | tar zxf - -C "$HOME/.cargo/bin"
       - name: Install the Metal toolchain
         run: xcrun --sdk macosx metal --version || xcodebuild -downloadComponent MetalToolchain
       - run: scripts/check
@@ -87,7 +89,9 @@ jobs:
           cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install cargo-nextest
-        run: curl -LsSf "https://get.nexte.st/$NEXTEST_VERSION/linux" | tar zxf - -C "$HOME/.cargo/bin"
+        run: |
+          mkdir -p "$HOME/.cargo/bin"
+          curl -LsSf "https://get.nexte.st/$NEXTEST_VERSION/linux" | tar zxf - -C "$HOME/.cargo/bin"
       - name: Install what the build needs, and a Vulkan driver for the tests that draw
         run: |
           sudo apt-get update -qq
