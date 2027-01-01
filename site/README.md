@@ -40,7 +40,7 @@ only once that runs: never edit the branch by hand. The latest release holds
    about an hour, as they use no shared cache: what it holds would be signed too.
    The next step refuses any other run.
 3. `scripts/make-release.sh <windows run> <linux run>` on the Mac that holds the
-   signing certificate.
+   signing certificate. That Mac needs only the Command Line Tools, not Xcode.
 4. `scripts/publish-release.sh`, which tags the commit those files were built
    from, whatever was pushed since, and publishes the site after the release.
 
