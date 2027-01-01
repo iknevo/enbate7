@@ -3,9 +3,11 @@
 //! with every tool, MCP server and settings file off: the transcript is only
 //! ever text to rewrite. The audio never leaves the computer.
 
+mod ahead;
+
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, channel};
 use std::thread;
@@ -13,6 +15,7 @@ use std::time::{Duration, Instant};
 
 use color_eyre::eyre::{Result, WrapErr, eyre};
 
+pub(crate) use self::ahead::{Ahead, Wanted, recording_started, want};
 use super::processor::{Model, ModelChoice};
 
 /// The provider half of a `provider/model` key.
@@ -149,10 +152,56 @@ pub(crate) fn generate(
     deadline: Duration,
     cancelled: &AtomicBool,
 ) -> Result<String> {
+    let (executable, folder) = place()?;
+    write(&executable, &folder, prompt, model, deadline, cancelled)
+}
+
+/// Claude Code's program, and the empty folder it runs in.
+fn place() -> Result<(PathBuf, PathBuf)> {
     let executable = executable().ok_or_else(|| eyre!("Claude Code isn't installed"))?;
     let folder = crate::app_paths::support_dir()?.join("claude-code");
     crate::app_paths::create_private_dir(&folder)?;
-    run(&executable, &folder, prompt, model, deadline, cancelled)
+    Ok((executable, folder))
+}
+
+/// Asks the Claude Code that was started with the recording, and a new one
+/// when there is none or it doesn't answer.
+fn write(
+    executable: &Path,
+    folder: &Path,
+    prompt: &str,
+    model: &str,
+    deadline: Duration,
+    cancelled: &AtomicBool,
+) -> Result<String> {
+    let started = Instant::now();
+    let (instructions, dictation) = split(prompt);
+    if let Some(waiting) = ahead::take(model, instructions) {
+        match waiting.ask(dictation, started, deadline, cancelled) {
+            Ok(text) => return Ok(text),
+            Err(error) => {
+                check(started, deadline, cancelled)?;
+                tracing::warn!(%error, "asking a new Claude Code");
+            }
+        }
+    }
+    run(
+        executable, folder, prompt, model, started, deadline, cancelled,
+    )
+}
+
+/// Whether there is still time, and someone still wants the answer.
+fn check(started: Instant, deadline: Duration, cancelled: &AtomicBool) -> Result<()> {
+    if cancelled.load(Ordering::Acquire) {
+        return Err(eyre!("the Claude Code rewrite was cancelled"));
+    }
+    if started.elapsed() >= deadline {
+        return Err(eyre!(
+            "Claude Code took more than {} seconds",
+            deadline.as_secs()
+        ));
+    }
+    Ok(())
 }
 
 /// The standing instructions, and everything about this one dictation. Only
@@ -171,16 +220,9 @@ pub(super) fn split(prompt: &str) -> (&str, &str) {
         )
 }
 
-fn run(
-    executable: &Path,
-    folder: &Path,
-    prompt: &str,
-    model: &str,
-    deadline: Duration,
-    cancelled: &AtomicBool,
-) -> Result<String> {
-    let started = Instant::now();
-    let (instructions, dictation) = split(prompt);
+/// Claude Code as both ways of asking it start it: what it is told later is
+/// only ever text to rewrite.
+fn command(executable: &Path, folder: &Path, instructions: &str, model: &str) -> Command {
     let mut command = crate::desktop::background_process::command(executable);
     command
         .args(["-p", "--model", model])
@@ -205,7 +247,22 @@ fn run(
     if let Some(path) = search_path(executable) {
         command.env("PATH", path);
     }
-    let mut child = command.spawn().wrap_err("could not start Claude Code")?;
+    command
+}
+
+fn run(
+    executable: &Path,
+    folder: &Path,
+    prompt: &str,
+    model: &str,
+    started: Instant,
+    deadline: Duration,
+    cancelled: &AtomicBool,
+) -> Result<String> {
+    let (instructions, dictation) = split(prompt);
+    let mut child = command(executable, folder, instructions, model)
+        .spawn()
+        .wrap_err("could not start Claude Code")?;
     let mut stdin = child.stdin.take();
     let dictation = dictation.to_owned();
     thread::spawn(move || {
@@ -223,16 +280,9 @@ fn run(
         {
             break status;
         }
-        if cancelled.load(Ordering::Acquire) {
+        if let Err(error) = check(started, deadline, cancelled) {
             stop(&mut child);
-            return Err(eyre!("the Claude Code rewrite was cancelled"));
-        }
-        if started.elapsed() >= deadline {
-            stop(&mut child);
-            return Err(eyre!(
-                "Claude Code took more than {} seconds",
-                deadline.as_secs()
-            ));
+            return Err(error);
         }
         thread::sleep(POLL);
     };
@@ -291,10 +341,10 @@ mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
 
-    const PROMPT: &str = "Rules.\n\nProfile instructions:\nEnglish.\n\nForeground application: Notes\nBrowser host: none\n\nRaw transcript:\n<transcript>\nسري\n</transcript>";
+    pub(super) const PROMPT: &str = "Rules.\n\nProfile instructions:\nEnglish.\n\nForeground application: Notes\nBrowser host: none\n\nRaw transcript:\n<transcript>\nسري\n</transcript>";
 
     /// A stand-in for Claude Code, in its own folder.
-    fn fake(name: &str, script: &str) -> PathBuf {
+    pub(super) fn fake(name: &str, script: &str) -> PathBuf {
         let folder =
             std::env::temp_dir().join(format!("enbate7-claude-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
@@ -311,6 +361,7 @@ mod tests {
             folder,
             PROMPT,
             "sonnet",
+            Instant::now(),
             deadline,
             &AtomicBool::new(cancelled),
         );
@@ -375,6 +426,7 @@ mod tests {
                 &folder,
                 &prompt,
                 "sonnet",
+                started,
                 Duration::from_secs(20),
                 &AtomicBool::new(false),
             )

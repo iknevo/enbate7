@@ -647,6 +647,9 @@ struct Recording {
     /// or when it passes the hold threshold) until it is dropped.
     #[cfg(target_os = "macos")]
     apple_warmth: Option<crate::dictation::apple_cleanup::warmth::Warmth>,
+    /// Keeps a Claude Code waiting for this recording's words; cancelling the
+    /// recording ends it.
+    writer: Option<crate::dictation::claude_code::Ahead>,
     /// Filters Hex Microphone from the hold threshold until the recording
     /// ends (macOS follows its recording environment instead).
     #[cfg(target_os = "linux")]
@@ -710,6 +713,7 @@ impl Recording {
             capture: None,
             #[cfg(target_os = "macos")]
             apple_warmth: None,
+            writer: None,
             #[cfg(target_os = "linux")]
             voice_filter: None,
         })
@@ -806,14 +810,21 @@ impl Recording {
         true
     }
 
-    /// Has the translation model on this computer ready when the words are,
-    /// with the same rule: only the app's own capture loads it. Linux loads it
+    /// Has the model that writes the English ready when the words are, with
+    /// the same rule: only the app's own capture loads it. Linux loads it
     /// from its listener.
     #[cfg(target_os = "macos")]
-    fn load_translation_model(&self) {
+    fn load_translation_model(&mut self) {
         if !matches!(self.environment, RecordingEnvironmentState::Disabled) {
-            crate::dictation::local_model::recording_started();
+            self.start_writer();
         }
+    }
+
+    /// Starts whichever model writes the English: Gemma or Claude Code.
+    #[cfg_attr(windows, allow(dead_code))]
+    fn start_writer(&mut self) {
+        crate::dictation::local_model::recording_started();
+        self.writer = crate::dictation::claude_code::recording_started();
     }
 
     /// Starts keeping Apple's on-device model loaded for this recording, once
@@ -1147,6 +1158,14 @@ impl DictationCapture {
         recording.become_intentional()
     }
 
+    /// Has the model that writes the English ready for the active recording.
+    #[cfg(any(test, target_os = "linux"))]
+    pub fn start_writer(&mut self) {
+        if let Some(recording) = &mut self.recording {
+            recording.start_writer();
+        }
+    }
+
     /// Counts the active recording as intentional now, whatever its length.
     pub fn mark_intentional(&mut self) -> bool {
         let Some(recording) = &mut self.recording else {
@@ -1416,6 +1435,9 @@ impl DictationCapture {
             return Finish::Discard;
         };
 
+        if let Some(writer) = recording.writer.take() {
+            writer.finished();
+        }
         let stream = recording.stream.take();
         let pause_chunks = recording.pause_chunks.take();
         let kept_tail = recording
@@ -1872,6 +1894,32 @@ mod tests {
             capture.finish(start + Duration::from_millis(100)),
             Finish::Discard
         ));
+    }
+
+    #[test]
+    fn the_waiting_claude_code_is_kept_only_for_a_recording_with_words() {
+        let start = capture_time();
+        let recording = || {
+            let (ahead, ended) = crate::dictation::claude_code::Ahead::for_test();
+            let mut capture = DictationCapture::new(16_000);
+            capture.start(start);
+            capture.recording.as_mut().unwrap().writer = Some(ahead);
+            (capture, ended)
+        };
+        let (mut capture, ended) = recording();
+        capture.cancel();
+        assert!(ended.recv().is_err(), "cancelled");
+        let (mut capture, ended) = recording();
+        let _ = capture.finish(start + Duration::from_millis(100));
+        assert!(ended.recv().is_err(), "a short tap");
+        let (mut capture, ended) = recording();
+        let _ = capture.finish(start + Duration::from_secs(1));
+        assert!(ended.recv().is_ok());
+
+        // Nothing is started unless Claude Code was chosen.
+        let (mut capture, _ended) = recording();
+        capture.start_writer();
+        assert!(capture.recording.unwrap().writer.is_none());
     }
 
     #[test]

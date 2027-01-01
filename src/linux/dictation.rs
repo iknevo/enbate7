@@ -1210,7 +1210,7 @@ pub(crate) fn run(
                     // Ordinary shortcut chords and short taps never mute,
                     // lower, or pause audio, or load the translation model.
                     suppressor.suppress();
-                    crate::dictation::local_model::recording_started();
+                    capture.start_writer();
                 }
                 // A release in its tail never starts an input method: a
                 // short tap must stay inert even while its last audio lands.

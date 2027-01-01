@@ -336,7 +336,7 @@ impl Profiles {
             }
         }
         if crate::app_paths::is_enbate7() {
-            use crate::dictation::local_model;
+            use crate::dictation::{claude_code, local_model};
             local_model::want(
                 profiles
                     .saved
@@ -348,6 +348,12 @@ impl Profiles {
                     })
                     .map(|profile| instructions(&profile.prompt)),
             );
+            let Model { provider, id, .. } = writer(profiles.default.model.as_ref());
+            let claude = profiles.default.ai_enabled && provider == claude_code::PROVIDER;
+            claude_code::want(claude.then(|| claude_code::Wanted {
+                model: id,
+                instructions: instructions(&profiles.default.prompt),
+            }));
         }
         profiles
     }
@@ -1204,6 +1210,18 @@ fn generate(prompt: &str, model: Option<&Model>, deadline: Duration) -> Result<S
         .map(|generated| generated.text)
 }
 
+/// The model Enbate7 writes with when `model` is chosen: a saved choice from
+/// when OpenCode was offered gets the default.
+fn writer(model: Option<&Model>) -> Model {
+    use crate::dictation::{claude_code, local_model};
+    model
+        .filter(|model| {
+            [claude_code::PROVIDER, local_model::PROVIDER].contains(&model.provider.as_str())
+        })
+        .cloned()
+        .unwrap_or_else(claude_code::default_model)
+}
+
 fn generate_cancellable(
     prompt: &str,
     model: Option<&Model>,
@@ -1212,13 +1230,7 @@ fn generate_cancellable(
 ) -> Result<Generated> {
     if crate::app_paths::is_enbate7() {
         use crate::dictation::{claude_code, local_model};
-        // A saved choice from when OpenCode was offered gets the default.
-        let chosen = model
-            .filter(|model| {
-                [claude_code::PROVIDER, local_model::PROVIDER].contains(&model.provider.as_str())
-            })
-            .cloned()
-            .unwrap_or_else(claude_code::default_model);
+        let chosen = writer(model);
         let text = if chosen.provider == local_model::PROVIDER {
             local_model::generate(prompt, deadline, cancelled)?
         } else {
