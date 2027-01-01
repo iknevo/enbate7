@@ -180,7 +180,7 @@ pub fn arguments(given: impl IntoIterator<Item = OsString>) -> Option<&'static [
 /// what systemd calls the process it started (`SYSTEMD_EXEC_PID`), and `cgroup`
 /// is `/proc/self/cgroup`. Desktops start apps as services named `app-…`, which
 /// last as long as anything in them.
-#[cfg(any(target_os = "linux", test))]
+#[cfg(any(target_os = "linux", all(test, unix)))]
 pub fn own_service(cgroup: &str, exec_pid: Option<&str>, pid: u32) -> bool {
     exec_pid.and_then(|exec_pid| exec_pid.parse().ok()) == Some(pid)
         && cgroup
