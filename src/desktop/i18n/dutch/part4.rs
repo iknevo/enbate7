@@ -140,6 +140,7 @@ pub(super) const TRANSLATIONS: &[(&str, &str)] = &[
     ("Parakeet v3, retrained for fewer wrong words", "Parakeet v3, hertraind voor minder foute woorden"),
     ("Chinese and 29 more, and it reads your vocabulary", "Chinees en nog 29 talen, en het leest je woordenlijst"),
     ("Egyptian Arabic, mixed with English", "Egyptisch Arabisch, gemengd met Engels"),
+    ("Egyptian Arabic, in a small download that needs no GPU", "Egyptisch Arabisch, in een kleine download die geen GPU nodig heeft"),
     ("Whisper, tuned for Hebrew", "Whisper, afgestemd op Hebreeuws"),
     ("IBM's model for seven languages, with punctuation", "Het model van IBM voor zeven talen, met interpunctie"),
     ("Whisper, tuned for Norwegian by its National Library", "Whisper, afgestemd op Noors door de Nationale Bibliotheek van Noorwegen"),

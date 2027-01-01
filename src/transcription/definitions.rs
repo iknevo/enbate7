@@ -18,8 +18,8 @@ use super::artifacts::{
     NEMOTRON_3_5_ASR_ARTIFACT, NEMOTRON_3_5_LANGUAGES, NEMOTRON_3_5_LOCALES, ORUKEET_ARTIFACT,
     PARAKEET_ULTRA_ARTIFACT, PARAKEET_UNIFIED_ENGLISH_ARTIFACT, PARAKEET_V2_ARTIFACT,
     PARAKEET_V3_ARTIFACT, PARAKEET_V3_LANGUAGES, QWEN_1_7B_ARTIFACT, QWEN_ARTIFACT, QWEN_LANGUAGES,
-    QWENCLEO_ARTIFACT, UNDERDOG_BARK_3_CLEAN_ARTIFACT, UNDERDOG_BARK_3_PRO_ARTIFACT,
-    WHISPER_ARTIFACT,
+    QWENCLEO_ARTIFACT, TINYASR_ARABIC_FILES, UNDERDOG_BARK_3_CLEAN_ARTIFACT,
+    UNDERDOG_BARK_3_PRO_ARTIFACT, WHISPER_ARTIFACT,
 };
 use super::languages::LANGUAGES;
 use super::models::TranscriptionModelId;
@@ -109,7 +109,19 @@ pub enum VocabularyUse {
 pub enum ModelRuntime {
     /// A GGUF file: the catalog's pinned artifact, or an import's own.
     Gguf(Cow<'static, GgufArtifact>),
+    /// A TinyASR language pack, which `tiny_asr` runs on the CPU.
+    TinyAsr(&'static TinyAsrFiles),
     AppleSpeech,
+}
+
+/// The two pinned files a TinyASR model is made of. Both stay on disk as the
+/// `.gz` files they are downloaded as, and are unpacked in memory to load.
+pub struct TinyAsrFiles {
+    /// The language pack (`.tzf.gz`): the file a model's path names.
+    pub pack: GgufArtifact,
+    /// Silero VAD's ONNX file (`.onnx.gz`), which finds the speech. It is not
+    /// the GGUF speech detector Enbate7 downloads with every model.
+    pub vad: GgufArtifact,
 }
 
 impl From<transcribe_cpp::AllowedLanguages> for AutoLanguages {
@@ -123,20 +135,42 @@ impl From<transcribe_cpp::AllowedLanguages> for AutoLanguages {
 }
 
 impl ModelRuntime {
-    pub fn is_gguf(&self) -> bool {
-        matches!(self, Self::Gguf(_))
+    /// Every pinned file the model is made of, the one its path names first.
+    /// Empty for a model the system manages.
+    pub fn artifacts(&self) -> Vec<&GgufArtifact> {
+        match self {
+            Self::Gguf(artifact) => vec![artifact.as_ref()],
+            Self::TinyAsr(files) => vec![&files.pack, &files.vad],
+            Self::AppleSpeech => Vec::new(),
+        }
+    }
+
+    /// Whether Enbate7 keeps the model's files itself, so it can download,
+    /// check and delete them. Otherwise the system manages the model.
+    pub fn keeps_files(&self) -> bool {
+        !matches!(self, Self::AppleSpeech)
+    }
+
+    /// Whether the model always runs on the CPU, whatever Settings › Speech
+    /// engine says, so nothing about a GPU applies to it.
+    #[cfg_attr(target_os = "macos", allow(dead_code))]
+    pub fn cpu_only(&self) -> bool {
+        matches!(self, Self::TinyAsr(_))
     }
 }
 
+/// One pinned file on Hugging Face: a GGUF model, or one of a TinyASR model's
+/// two files ([`TinyAsrFiles`]).
 #[derive(Clone)]
 pub struct GgufArtifact {
-    /// The file name in its repository, which every download URL uses.
+    /// The file's path in its repository, which every download URL uses.
     pub filename: Cow<'static, str>,
     /// The name Enbate7 stores it under in its one flat models folder, when that
     /// must differ from `filename`. `None` keeps `filename`. Only a collision
     /// needs one: KBLab's and NbAiLab's Whisper medium files are both called
     /// `ggml-model-q5_0.bin` and are both 539,212,484 bytes, and the folder's
-    /// installed check compares size alone.
+    /// installed check compares size alone. A `filename` in a folder needs one
+    /// too.
     pub stored_as: Option<&'static str>,
     pub revision: &'static str,
     pub repository: &'static str,
@@ -185,7 +219,7 @@ impl ModelDefinition {
                     && (!super::custom_models::uses_k_quants(id) || k_quants)
             }
             (ModelRuntime::Gguf(_), TranscriptionModelId::ParakeetUltra) => parakeet_ultra,
-            (ModelRuntime::Gguf(_), _) => true,
+            (ModelRuntime::Gguf(_) | ModelRuntime::TinyAsr(_), _) => true,
         }
     }
 
@@ -306,12 +340,12 @@ impl ModelDefinition {
     }
 
     pub fn size_label(&self) -> String {
-        match &self.runtime {
-            ModelRuntime::AppleSpeech => "Managed".into(),
-            ModelRuntime::Gguf(artifact) if artifact.bytes >= 1_000_000_000 => {
-                format!("{:.1} GB", artifact.bytes as f64 / 1_000_000_000.0)
+        match self.download_bytes() {
+            None => "Managed".into(),
+            Some(bytes) if bytes >= 1_000_000_000 => {
+                format!("{:.1} GB", bytes as f64 / 1_000_000_000.0)
             }
-            ModelRuntime::Gguf(artifact) => format!("{} MB", artifact.bytes / 1_000_000),
+            Some(bytes) => format!("{} MB", bytes / 1_000_000),
         }
     }
 
@@ -323,7 +357,7 @@ impl ModelDefinition {
             ModelRuntime::Gguf(artifact) => {
                 super::readiness::vocabulary_use_for_architecture(artifact.architecture)
             }
-            ModelRuntime::AppleSpeech => VocabularyUse::None,
+            ModelRuntime::TinyAsr(_) | ModelRuntime::AppleSpeech => VocabularyUse::None,
         }
     }
 
@@ -359,7 +393,7 @@ impl ModelDefinition {
     }
 
     /// The GGUF file's architecture (`parakeet`, `whisper`, `qwen3_asr`, …);
-    /// `None` for a model the system manages, or an import whose manifest
+    /// `None` for a model with no GGUF file, or an import whose manifest
     /// names no architecture Enbate7 knows.
     pub fn architecture(&self) -> Option<&'static str> {
         match &self.runtime {
@@ -381,11 +415,16 @@ impl ModelDefinition {
             .is_some_and(super::readiness::reports_language_for_architecture)
     }
 
+    /// The size of everything the model downloads; `None` when the system
+    /// manages it.
     pub fn download_bytes(&self) -> Option<u64> {
-        match &self.runtime {
-            ModelRuntime::Gguf(artifact) => Some(artifact.bytes),
-            ModelRuntime::AppleSpeech => None,
-        }
+        self.runtime.keeps_files().then(|| {
+            self.runtime
+                .artifacts()
+                .iter()
+                .map(|artifact| artifact.bytes)
+                .sum()
+        })
     }
 }
 
@@ -520,6 +559,20 @@ pub const MODELS: &[ModelDefinition] = &[
         word_error_rate: Some(19.85),
         streams: false,
         runtime: gguf(&QWENCLEO_ARTIFACT),
+        languages: languages(&["ar"]),
+        accepts_language_hint: true,
+        supports_language_detection: false,
+    },
+    ModelDefinition {
+        id: TranscriptionModelId::TinyAsrArabic,
+        name: text("TinyASR Arabic"),
+        // On an Apple M2 with 4 threads: 60 clips of 1 to 22 s, 307 s in all.
+        realtime: "~17x",
+        // Enbate7 has no figure that compares with the other models'.
+        word_error_rate: None,
+        streams: false,
+        runtime: ModelRuntime::TinyAsr(&TINYASR_ARABIC_FILES),
+        // The pack recognizes one dialect at a time; `tiny_asr` picks it.
         languages: languages(&["ar"]),
         accepts_language_hint: true,
         supports_language_detection: false,

@@ -239,6 +239,53 @@ and does not ship the weights.
 
 License: https://www.apache.org/licenses/LICENSE-2.0
 
+## TinyASR
+
+The TinyASR library (https://github.com/dkaraush/tinyasr), at commit
+`82df8aaa266baacd80f54f80459028dd24e55b31`. The Apache License 2.0. Its source is
+in `vendor/tinyasr` with its license, and is compiled into Enbate7.
+
+License: https://www.apache.org/licenses/LICENSE-2.0
+
+## TinyASR Arabic
+
+Telegram Messenger's TinyASR speech models. The Apache License 2.0. When TinyASR
+Arabic is chosen, Enbate7 downloads `models/ar.tzf.gz` and
+`models/silero_vad.onnx.gz` from
+https://huggingface.co/TelegramMessenger/TinyASR/tree/688bb321efd4609a4ff1378647faba0a6ce4e48e
+and does not ship the weights.
+
+License: https://www.apache.org/licenses/LICENSE-2.0
+
+The models were trained primarily on YODAS v3 by ESPnet, under Creative Commons
+Attribution 3.0 Unported (CC BY 3.0). Its dataset card credits each source:
+https://huggingface.co/datasets/espnet/yodas3
+
+License: https://creativecommons.org/licenses/by/3.0/
+
+`silero_vad.onnx.gz` is Silero VAD (https://github.com/snakers4/silero-vad),
+under the MIT license:
+
+> Copyright (c) 2020-present Silero Team
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
 ## Gemma 4 E4B
 
 Google's Gemma 4 E4B, instruction-tuned with quantization-aware training,

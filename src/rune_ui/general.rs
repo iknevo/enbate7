@@ -1357,7 +1357,8 @@ fn speech_engine_row(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> CardRow {
         .or(restart_note)
         .or(crash_note)
         .or(out_of_memory_note)
-        .or(failed_note);
+        .or(failed_note)
+        .filter(|_| crate::transcription::local_transcriber::uses_gpu(&ui.settings.transcription));
     icon_row(
         p,
         "speech-engine",

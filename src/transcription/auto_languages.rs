@@ -391,8 +391,10 @@ mod tests {
     fn the_engine_agrees_with_the_catalog_on_installed_models() {
         let mut checked = 0;
         for model in MODELS {
-            if !model.runtime.is_gguf()
-                || !model.supports_language_detection
+            if !matches!(
+                model.runtime,
+                crate::transcription::models::ModelRuntime::Gguf(_)
+            ) || !model.supports_language_detection
                 || !crate::transcription::models::is_installed(model, AUTO_LANGUAGE)
             {
                 continue;

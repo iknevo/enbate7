@@ -1042,6 +1042,7 @@ const TRANSLATIONS: &[(&str, &str)] = &[
     ("Parakeet v3, retrained for fewer wrong words", "Daha az yanlış kelime için yeniden eğitilmiş Parakeet v3"),
     ("Chinese and 29 more, and it reads your vocabulary", "Çince ve 29 dil daha; kelime listenizi de okur"),
     ("Egyptian Arabic, mixed with English", "İngilizceyle karışık Mısır Arapçası"),
+    ("Egyptian Arabic, in a small download that needs no GPU", "Mısır Arapçası. İndirmesi küçük, GPU gerektirmez"),
     ("Whisper, tuned for Hebrew", "İbranice için ayarlanmış Whisper"),
     ("IBM's model for seven languages, with punctuation", "IBM'in yedi dil için noktalamalı modeli"),
     ("Whisper, tuned for Norwegian by its National Library", "Ulusal Kütüphane tarafından Norveççe için ayarlanmış Whisper"),
