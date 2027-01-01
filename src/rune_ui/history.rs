@@ -178,6 +178,14 @@ impl HistoryPane {
         let (revision, entries) = store.search_at(&self.searched);
         self.revision = Some(revision);
         self.entries = entries;
+        // The open dictation may be older than the newest ones: a search found
+        // it and was cleared. It stays, as the oldest, until it is left.
+        if let Some(id) = self.selected
+            && self.searched.trim().is_empty()
+            && !self.entries.iter().any(|entry| entry.id == id)
+        {
+            self.entries.extend(store.entry(id));
+        }
         if self
             .selected
             .is_some_and(|id| !self.entries.iter().any(|entry| entry.id == id))

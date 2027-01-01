@@ -356,6 +356,18 @@ impl History {
         self.search_at(query).1
     }
 
+    /// Entry `id`, if it is still within retention. [`History::search`] would
+    /// miss one older than its newest [`MAX_SEARCH_RESULTS`].
+    pub fn entry(&self, id: u64) -> Option<HistoryEntry> {
+        let store = self.synced_read();
+        let cutoff = store.retention.cutoff(now_ms());
+        store
+            .entries()
+            .find(|entry| entry.id == id)
+            .filter(|entry| cutoff.is_none_or(|cutoff| entry.timestamp_ms >= cutoff))
+            .cloned()
+    }
+
     /// The store's revision ([`HistoryStore::revision`]), after picking up
     /// another process's write.
     pub fn revision(&self) -> u64 {

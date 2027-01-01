@@ -99,7 +99,7 @@ fn job(ui: &Ui, id: u64, cancelled: Arc<AtomicBool>) -> Option<Box<dyn FnOnce() 
         let store = ui.history.store.clone();
         // The entry in the list may be older than the fix just saved.
         let entry = match &store {
-            Some(store) => store.search("").into_iter().find(|entry| entry.id == id)?,
+            Some(store) => store.entry(id)?,
             None => entry.clone(),
         };
         #[cfg(test)]
@@ -235,6 +235,8 @@ pub(super) fn keep_open(ui: &mut Ui, id: u64, rewriting: bool) {
     let gone = !dictation || ui.history.entry(id).is_none();
     if (gone || rewriting) && !ui.history.search.text.is_empty() {
         ui.history.search = TextEdit::default();
+        // Reading the list keeps the open dictation in it, however old it is.
+        ui.history.selected = selected;
         ui.history.reload(ui.settings.labs.history_stats);
     }
     ui.history.selected = selected;
