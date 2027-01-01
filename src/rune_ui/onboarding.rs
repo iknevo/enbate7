@@ -65,8 +65,11 @@ impl Tour {
 }
 
 pub(super) fn progress(ui: &Ui) -> (bool, ModelProgress) {
-    let ready = ui.picker.selected_ready(&ui.settings);
-    let selected = crate::transcription::models::validate(&ui.settings.transcription).ok();
+    let chosen = super::found_choice::chosen(ui);
+    let selection = chosen.as_ref().unwrap_or(&ui.settings.transcription);
+    let ready = selection.model == ui.settings.transcription.model
+        && ui.picker.selected_ready(&ui.settings);
+    let selected = crate::transcription::models::validate(selection).ok();
     let transcription = ui.view.as_ref().map(|view| &view.transcription);
     let downloading = selected.and_then(|model| {
         (transcription.and_then(|t| t.preparing) == Some(model.id)).then(|| {
@@ -98,7 +101,9 @@ pub(super) fn poll(ui: &mut Ui) -> bool {
             && ui
                 .tour
                 .as_ref()
-                .is_some_and(|tour| matches!(tour.flow.step(), Step::Welcome | Step::Setup));
+                .is_some_and(|tour| matches!(tour.flow.step(), Step::Welcome | Step::Setup))
+            // Enbate7's own choice has no such limit: nothing downloads unasked.
+            || super::found_choice::unanswered(ui);
         let choosing = super::found_choice::offered(
             ui,
             ui.tour
@@ -106,7 +111,7 @@ pub(super) fn poll(ui: &mut Ui) -> bool {
                 .map_or(ItemStatus::Todo, |tour| tour.flow.view().model),
         );
         if choosing && ui.found.recommended.is_none() {
-            ui.found.recommended = Some(ui.settings.transcription.clone());
+            ui.found.recommended = Some(super::found_choice::recommended(ui));
         }
         if let Some(tour) = &mut ui.tour {
             tour.flow.hold_download(held);
@@ -179,6 +184,7 @@ fn apply(ui: &mut Ui, effect: Effect) {
                 .found
                 .choice
                 .take()
+                .or_else(|| super::found_choice::chosen(ui))
                 .unwrap_or_else(|| ui.settings.transcription.clone());
             match crate::transcription::models::validate(&selection) {
                 Ok(_) => ui.send(Request::ChooseModel {
@@ -222,6 +228,14 @@ fn apply(ui: &mut Ui, effect: Effect) {
 pub(super) fn close(ui: &mut Ui, finished: bool) {
     if finished
         && ui.live()
+        && crate::desktop::onboarding::saved_model().is_some()
+        && ui.picker.selected_ready(&ui.settings)
+    {
+        super::found_choice::discard_other(ui);
+    }
+    super::found_choice::forget(ui);
+    if finished
+        && ui.live()
         && let Err(error) = crate::desktop::onboarding::record_completion()
     {
         tracing::warn!(%error, "could not record onboarding completion");
@@ -253,8 +267,9 @@ pub(super) fn fixture(ui: &mut Ui, step: Step, downloading: bool) {
 }
 
 pub(super) fn set_downloaded(ui: &mut Ui, percent: u64) {
+    let chosen = super::found_choice::chosen(ui);
     if let Some(view) = &mut ui.view {
-        let model = ui.settings.transcription.model;
+        let model = chosen.map_or(ui.settings.transcription.model, |chosen| chosen.model);
         let bytes = crate::transcription::models::definition(model)
             .download_bytes()
             .unwrap_or(0);

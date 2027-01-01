@@ -257,6 +257,8 @@ pub(super) fn poll(ui: &mut Ui) -> bool {
                     // The file replaces whatever the first run refused: that
                     // pick is over, and its reason with it.
                     ui.found.error = None;
+                    ui.found.picked = None;
+                    ui.found.selected = None;
                     if let Some(tour) = &mut ui.tour {
                         tour.flow.pick_replaced();
                     }

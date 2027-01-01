@@ -19,7 +19,7 @@ use objc2::runtime::{AnyClass, Bool};
 #[cfg(target_os = "macos")]
 use objc2_foundation::NSString;
 
-use crate::transcription::models::TranscriptionSelection;
+use crate::transcription::models::{TranscriptionModelId, TranscriptionSelection};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PermissionState {
@@ -922,6 +922,9 @@ fn relaunched_at_consumed(marker: &Path) -> Option<u64> {
 /// falls back to the TCC reset flow. Cleared once Accessibility reads Ready.
 const POST_EVENT_RESTART: &str = "onboarding-accessibility-restart";
 
+/// The model Enbate7's first run was told to download, until it is finished.
+const CHOSEN_MODEL: &str = "onboarding-model";
+
 /// Records that Restart Enbate7 was used while macOS 27.3's keystroke grant was
 /// missing, so the next stale Accessibility row offers the reset flow instead
 /// of another restart. Nothing is recorded below 27.3 or off macOS.
@@ -1013,6 +1016,44 @@ pub(crate) fn saved_step_at(directory: &Path) -> Option<Step> {
     }
 }
 
+/// Remembers which model the first run's choice was, so a run quit during its
+/// download goes on with it; `None` forgets it.
+pub fn record_model(model: Option<TranscriptionModelId>) {
+    let result =
+        crate::app_paths::support_dir().and_then(|directory| record_model_at(&directory, model));
+    if let Err(error) = result {
+        tracing::warn!(%error, "could not record the chosen speech model");
+    }
+}
+
+pub fn saved_model() -> Option<TranscriptionModelId> {
+    saved_model_at(&crate::app_paths::support_dir().ok()?)
+}
+
+pub(crate) fn record_model_at(
+    directory: &Path,
+    model: Option<TranscriptionModelId>,
+) -> color_eyre::Result<()> {
+    let path = directory.join(CHOSEN_MODEL);
+    let Some(model) = model else {
+        return match fs::remove_file(path) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error.into()),
+            _ => Ok(()),
+        };
+    };
+    fs::create_dir_all(directory)?;
+    fs::write(path, model.as_str())?;
+    Ok(())
+}
+
+pub(crate) fn saved_model_at(directory: &Path) -> Option<TranscriptionModelId> {
+    fs::read_to_string(directory.join(CHOSEN_MODEL))
+        .ok()?
+        .trim()
+        .parse()
+        .ok()
+}
+
 pub fn completion_recorded() -> bool {
     let Ok(directory) = crate::app_paths::support_dir() else {
         return false;
@@ -1075,7 +1116,12 @@ pub(crate) fn recheck_after_identity_change_at(
     let reopen = !setup_ready;
     if reopen {
         record_pending_at(directory)?;
-        for marker in ["onboarding-complete", "onboarding-step", POST_EVENT_RESTART] {
+        for marker in [
+            "onboarding-complete",
+            "onboarding-step",
+            CHOSEN_MODEL,
+            POST_EVENT_RESTART,
+        ] {
             match fs::remove_file(directory.join(marker)) {
                 Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
                     return Err(error.into());
@@ -1100,6 +1146,7 @@ pub(crate) fn reset_at(directory: &Path) -> color_eyre::Result<()> {
     for marker in [
         "onboarding-complete",
         "onboarding-step",
+        CHOSEN_MODEL,
         "onboarding-relaunch",
         POST_EVENT_RESTART,
     ] {
@@ -1127,9 +1174,11 @@ pub(crate) fn record_completion_at(directory: &Path) -> color_eyre::Result<()> {
     let temporary = directory.join(".onboarding-complete.tmp");
     write_owner_only_marker(&temporary, true)?;
     fs::rename(temporary, destination)?;
-    match fs::remove_file(directory.join("onboarding-step")) {
-        Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error.into()),
-        _ => {}
+    for marker in ["onboarding-step", CHOSEN_MODEL] {
+        match fs::remove_file(directory.join(marker)) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error.into()),
+            _ => {}
+        }
     }
     crate::durable::sync_directory(directory)?;
     Ok(())
@@ -1654,6 +1703,31 @@ mod tests {
             fs::read(directory.join("models/model.gguf")).unwrap(),
             b"weights"
         );
+
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn the_chosen_model_is_kept_only_until_onboarding_finishes() {
+        let directory =
+            std::env::temp_dir().join(format!("hex-onboarding-model-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&directory);
+        fs::create_dir_all(&directory).unwrap();
+        let tiny = TranscriptionModelId::TinyAsrArabic;
+        assert_eq!(saved_model_at(&directory), None, "nothing chosen yet");
+        for finish in [record_completion_at, reset_at] {
+            record_model_at(&directory, Some(tiny)).unwrap();
+            assert_eq!(saved_model_at(&directory), Some(tiny));
+            finish(&directory).unwrap();
+            assert_eq!(saved_model_at(&directory), None);
+        }
+        // A model found on this computer replaces it, twice over at no harm.
+        record_model_at(&directory, Some(tiny)).unwrap();
+        record_model_at(&directory, None).unwrap();
+        record_model_at(&directory, None).unwrap();
+        assert_eq!(saved_model_at(&directory), None);
+        fs::write(directory.join(CHOSEN_MODEL), "not-a-model").unwrap();
+        assert_eq!(saved_model_at(&directory), None);
 
         fs::remove_dir_all(directory).unwrap();
     }

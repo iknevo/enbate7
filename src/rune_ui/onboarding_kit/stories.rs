@@ -340,6 +340,15 @@ impl Onboard {
         }
     }
 
+    /// Another model downloads instead, from nothing.
+    pub(super) fn restart_download(&mut self) {
+        if let Some(download) = self.download.as_mut() {
+            download.downloaded = 0;
+        }
+        self.closed = 0.0;
+        self.closed_from = None;
+    }
+
     /// Toggles the inline language capsule button (`English` ↔ `French`) on
     /// `"Setting up Enbate7"`.
     pub(crate) fn cycle_language(&mut self) {

@@ -349,7 +349,7 @@ pub(crate) fn choices_for_runtime(language: &str) -> Vec<ModelChoice> {
 /// no badge. TinyASR Arabic is the small download beside QwenCleo, but the
 /// catalog's figures don't make it "Fastest": Cohere Transcribe 2's, taken on a
 /// GPU, is higher.
-fn beside_recommended(language: &str) -> Option<TranscriptionModelId> {
+pub(crate) fn beside_recommended(language: &str) -> Option<TranscriptionModelId> {
     (language == "ar").then_some(TranscriptionModelId::TinyAsrArabic)
 }
 
@@ -655,6 +655,31 @@ pub fn remove_installed(model: &ModelDefinition) -> Result<()> {
         return super::found_models::forget_catalog(model);
     }
     remove_files_with(&model_files(model)?, crate::meeting::move_to_trash)
+}
+
+/// Deletes the unfinished downloads of `model`'s files, unless a download owns
+/// the folder. Finished files stay.
+pub fn discard_partial(model: &ModelDefinition) -> Result<()> {
+    let directory = models_dir()?;
+    let partials: Vec<_> = model
+        .runtime
+        .artifacts()
+        .into_iter()
+        .map(|artifact| partial_path(&directory.join(artifact.local_name())))
+        .filter(|partial| partial.is_file())
+        .collect();
+    if partials.is_empty() {
+        return Ok(());
+    }
+    let lock = File::create(directory.join(".download.lock"))?;
+    match lock.try_lock_exclusive() {
+        Err(error) if lock_contended(&error) => return Ok(()),
+        locked => locked?,
+    }
+    for partial in partials {
+        fs::remove_file(partial)?;
+    }
+    Ok(())
 }
 
 pub(crate) fn remove_installed_at(path: &Path) -> Result<()> {
@@ -2546,6 +2571,32 @@ mod tests {
         assert!(!recheck_installed(&model, "ar"));
         assert!(!is_ready(&model, "ar"));
         assert_eq!(fs::read(&pack).unwrap(), b"jello");
+        set_test_models_dir(None);
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn discarding_a_download_deletes_only_what_is_unfinished() {
+        let model = two_file_model();
+        let directory = two_file_folder("discard");
+        discard_partial(&model).unwrap();
+        let partial = directory.join("fixture-pack.gz.partial");
+        let others = [
+            directory.join("fixture-vad.gz"),
+            directory.join("another-model.gguf.partial"),
+        ];
+        for path in others.iter().chain([&partial]) {
+            fs::write(path, b"half").unwrap();
+        }
+        // While a download owns the folder nothing is deleted under it.
+        let lock = File::create(directory.join(".download.lock")).unwrap();
+        lock.lock_exclusive().unwrap();
+        discard_partial(&model).unwrap();
+        assert!(partial.exists());
+        drop(lock);
+        discard_partial(&model).unwrap();
+        assert!(!partial.exists());
+        assert!(others.iter().all(|path| path.exists()));
         set_test_models_dir(None);
         fs::remove_dir_all(directory).unwrap();
     }
