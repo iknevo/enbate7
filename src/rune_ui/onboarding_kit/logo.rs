@@ -24,7 +24,7 @@ const PIXELS: [&str; 16] = [
     "................",
 ];
 /// What each of the three steps draws.
-const STEPS: [u8; 3] = [b'#', b'b', b'e'];
+const STEPS: [u8; 3] = *b"#be";
 
 /// The pixels of `step` as one path in a 16-unit square, joined into runs so no
 /// seam shows between them.

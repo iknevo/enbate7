@@ -81,7 +81,7 @@ fn open_starts_with_visible_tiles_effects_off_and_audio_only_preview() {
     );
     let snapshot = controller.snapshot().unwrap();
     assert_eq!(snapshot.phase, HudPhase::Setup);
-    assert_eq!(snapshot.visibility.show_clicks, false);
+    assert!(!snapshot.visibility.show_clicks);
     assert!(snapshot.visibility.show_shortcuts);
     assert_eq!(snapshot.effects, HudEffects::default());
     assert_camera_default_off(snapshot);

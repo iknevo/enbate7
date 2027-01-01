@@ -326,9 +326,9 @@ impl HudFinish {
 #[cfg(test)]
 static TEST_EXPECTED: AtomicU8 = AtomicU8::new(0);
 #[cfg(test)]
-static TEST_FINALIZER: Mutex<
-    Option<Box<dyn FnOnce(u64, u64, bool) -> Option<EffectsData> + Send>>,
-> = Mutex::new(None);
+type TestFinalizer = Box<dyn FnOnce(u64, u64, bool) -> Option<EffectsData> + Send>;
+#[cfg(test)]
+static TEST_FINALIZER: Mutex<Option<TestFinalizer>> = Mutex::new(None);
 
 #[cfg(test)]
 pub(crate) fn set_test_effects_expected(expected: Option<bool>) {

@@ -14,13 +14,14 @@ mod input;
 mod tests;
 
 use std::cell::Cell;
-use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
+use std::sync::mpsc::SyncSender;
+#[cfg(target_os = "macos")]
+use std::sync::mpsc::{Receiver, sync_channel};
 use std::sync::{Arc, Mutex};
 
-use rune::{
-    Anim, Availability, Cx, El, Key, KeyEvent, OverlayHandle, OverlayInput, OverlayOptions,
-    OverlayPlacement, OverlaySpec, Tx, el,
-};
+use rune::{Anim, Cx, El, OverlayHandle, OverlayInput, OverlayOptions, OverlayPlacement, Tx, el};
+#[cfg(target_os = "macos")]
+use rune::{Availability, Key, KeyEvent, OverlaySpec};
 
 use super::contract::{HudAction, HudError, HudPhase, HudSnapshot, HudWindow};
 use super::live::{self, LiveHost, LiveState};
@@ -30,11 +31,15 @@ use super::selection;
 use super::setup::{self, SetupHost, SetupState};
 use super::{live_view, setup_view};
 use crate::rune_ui::controls::Paint;
-pub(crate) use bridge::{Body, Event, Overlay};
+#[cfg(target_os = "macos")]
+pub(crate) use bridge::Overlay;
+pub(crate) use bridge::{Body, Event};
 use bridge::{Inbox, Registration, Scene};
 pub(crate) use drawing::Stroke;
 
+#[cfg(target_os = "macos")]
 const QUEUE: usize = 32;
+#[cfg(target_os = "macos")]
 const LEVEL: isize = 201; // Same as the Screenshots picker, above help windows.
 
 struct Desktop {
@@ -82,6 +87,7 @@ pub(crate) struct Host {
 /// `register(Some(id))` acknowledges private exclusion synchronously;
 /// `register(None)` releases it. `wake` must only signal the controller:
 /// drain the bounded receiver off this callback, in order, without blocking.
+#[cfg(target_os = "macos")]
 pub(crate) fn install<S: 'static>(
     app: &mut rune::App<S>,
     register: impl Fn(Option<u32>) -> bool + Send + Sync + 'static,
@@ -100,7 +106,6 @@ pub(crate) fn install<S: 'static>(
         .on_availability(availability)
         .on_key(on_key)
         .poll(poll);
-    #[cfg(target_os = "macos")]
     let spec = spec.on_focus(input::focus);
     let handle = app.overlay(spec, Host::default());
     let desktop = Desktop {
@@ -110,10 +115,7 @@ pub(crate) fn install<S: 'static>(
         wake: Box::new(wake),
     };
     handle.update_if(move |host, _| {
-        #[cfg(target_os = "macos")]
-        {
-            host.input_state = Some(input::Input::new(crate::screenshots::hud::hud_input()));
-        }
+        host.input_state = Some(input::Input::new(crate::screenshots::hud::hud_input()));
         host.desktop = Some(desktop);
         false
     });
@@ -514,16 +516,19 @@ impl MenuHost for Host {
     }
 }
 
+#[cfg(target_os = "macos")]
 fn availability(host: &mut Host, status: Availability, tx: &mut Tx) {
     if host.shown && status == Availability::Unavailable {
         host.unavailable(tx);
     }
 }
 
+#[cfg(target_os = "macos")]
 fn poll(host: &mut Host, _now: f64, tx: &mut Tx) -> bool {
     host.tick(tx)
 }
 
+#[cfg(target_os = "macos")]
 fn on_key(host: &mut Host, event: &KeyEvent, tx: &mut Tx) -> bool {
     if !host.shown || !host.presented || host.failed || host.menu.is_some() {
         // Rune's modal handles Escape and restores the trigger.

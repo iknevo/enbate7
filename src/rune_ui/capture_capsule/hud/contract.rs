@@ -560,6 +560,8 @@ pub(crate) struct HudStartSpec {
     pub(crate) camera_frame: HudCameraFrame,
 }
 
+// Off macOS the tests build only `SetInput`, but `kind` names every command.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum HudCommandBody {
     Preview(HudPreviewConfig),
@@ -626,11 +628,12 @@ pub(crate) struct HudPending {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum HudAckBody {
+    #[cfg(target_os = "macos")]
     Preview,
+    #[cfg(target_os = "macos")]
     PreviewStopped,
-    Started {
-        start_host_ns: u64,
-    },
+    #[cfg(target_os = "macos")]
+    Started { start_host_ns: u64 },
     Input {
         channel: HudInputChannel,
         on: bool,
@@ -638,7 +641,9 @@ pub(crate) enum HudAckBody {
         /// available (for example a fallback microphone), for the UI notice.
         fallback: Option<String>,
     },
+    #[cfg(target_os = "macos")]
     Finished,
+    #[cfg(target_os = "macos")]
     Discarded,
 }
 

@@ -169,7 +169,7 @@ fn capture_rows(s: &Sources, now: u64, cache: &mut MarkedCache) -> FileRows {
 
 #[cfg(test)]
 fn capture_rows_from(s: &Sources, now: u64, indexed: Vec<saved::CaptureEntry>) -> FileRows {
-    capture_rows_cached(s, now, indexed, &mut MarkedCache::default())
+    capture_rows_cached(s, now, indexed, &mut Default::default())
 }
 
 fn capture_rows_cached(

@@ -705,7 +705,7 @@ mod tests {
     fn partial_rows_and_compact_label_bands_carry_expected_heights_and_keys() {
         let base = at("2026-11-18T12:00:00");
         let rows: Vec<Shot> = (0..5)
-            .map(|index| shot(index as u64 + 1, base - index * MINUTE_MS))
+            .map(|index| shot(index + 1, base - index * MINUTE_MS))
             .collect();
         let wide = plan(&rows, 1132.0);
         assert_eq!(wide.lines.len(), 3);

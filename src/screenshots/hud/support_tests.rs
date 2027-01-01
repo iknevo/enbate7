@@ -87,7 +87,7 @@ pub(crate) fn err(command: &HudCommand, error: HudError) -> HudAck {
     HudAck::failed(command, error)
 }
 
-pub(crate) fn command<'a>(out: &'a HudOutput, kind: HudCommandKind) -> &'a HudCommand {
+pub(crate) fn command(out: &HudOutput, kind: HudCommandKind) -> &HudCommand {
     out.commands
         .iter()
         .find(|command| command.kind() == kind)
