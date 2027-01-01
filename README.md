@@ -73,8 +73,8 @@ newer (Debian 12, Ubuntu 23.04, Fedora 37, or later):
 curl -fsSL https://iknevo.github.io/enbate7/install.sh | sh
 ```
 
-On **NixOS** the same command builds Enbate7 with Nix, which takes a while the
-first time; run it again to update. To use Nix on another Linux, put
+On **NixOS** the same command builds the latest release with Nix, which takes a
+while the first time; run it again to update. To use Nix on another Linux, put
 `ENBATE7_INSTALL=nix` before `sh`.
 
 **Windows** x64, in PowerShell:

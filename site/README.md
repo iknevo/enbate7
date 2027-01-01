@@ -21,7 +21,9 @@ Each has its licence beside it.
 `install.sh` (macOS and Linux) and `install.ps1` (Windows) are the install
 commands the page shows. They download the latest release, check it against its
 `SHA256SUMS`, and install it for one person. `ENBATE7_DOWNLOADS` points them at
-another folder or address for a test.
+another folder or address for a test. On NixOS, `install.sh` builds the latest
+release's tag with Nix instead, never `main`; `ENBATE7_FLAKE` is another flake to
+build.
 
 GitHub Pages serves the `gh-pages` branch at https://iknevo.github.io/enbate7/.
 `scripts/publish-release.sh` copies this folder there, so a change here is public

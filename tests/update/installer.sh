@@ -200,6 +200,24 @@ for way in download nix; do
   if [ "$(cat "$bin/enbate7" "$bin/oolha")" != $'mine\nmine' ]; then fail "they were changed"; fi
 done
 
+person "Nix builds the latest release, and nothing when there is none to find"
+mkdir "$work/latest"
+# Answers with the page in $PAGE, or fails as curl does when there is none.
+printf '#!/bin/sh\n[ -n "$PAGE" ] || exit 22\nprintf %%s "$PAGE"\n' > "$work/latest/curl"
+printf '#!/bin/sh\necho "nix $*" >&2\nexit 1\n' > "$work/latest/nix"
+chmod +x "$work/latest/curl" "$work/latest/nix"
+releases=https://github.com/iknevo/enbate7/releases
+asked() { install PATH="$work/latest:$PATH" ENBATE7_INSTALL=nix "$@"; }
+if asked PAGE="$releases/tag/v9.8.7"; then fail "it did not notice"; fi
+grep -q "^nix .* github:iknevo/enbate7/v9\.8\.7$" "$work/output" || fail "it did not build the latest release"
+for page in "" "$releases" "$releases/tag/v9.8.7?other"; do
+  if asked PAGE="$page"; then fail "it did not notice"; fi
+  grep -q "latest version could not be found" "$work/output" || fail "it did not say why"
+  if grep -q "^nix " "$work/output"; then fail "it built something else"; fi
+done
+if asked PAGE="" ENBATE7_FLAKE=github:someone/else; then fail "it did not notice"; fi
+grep -q "^nix .* github:someone/else$" "$work/output" || fail "it did not build the flake it was given"
+
 if [ -d /proc/self ]; then
   person "a failed build leaves the open app open"
   mkdir -p "$opt/enbate7"

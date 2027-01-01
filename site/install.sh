@@ -7,14 +7,15 @@
 # called Oolha. To remove it, add "-s -- --uninstall" after "sh". Settings,
 # history and models are never touched.
 #
-# On Linux, ENBATE7_INSTALL=nix builds the flake with Nix instead of downloading
-# the finished app, and running this again then updates that. NixOS does this
-# without being asked, as the finished app can't start there.
-# ENBATE7_INSTALL=download gets the finished app anywhere.
+# On Linux, ENBATE7_INSTALL=nix builds the latest release with Nix instead of
+# downloading the finished app, and running this again then updates that. NixOS
+# does this without being asked, as the finished app can't start there.
+# ENBATE7_INSTALL=download gets the finished app anywhere, and ENBATE7_FLAKE
+# builds another flake, such as github:iknevo/enbate7 for the newest changes.
 set -eu
 
 downloads=${ENBATE7_DOWNLOADS:-https://github.com/iknevo/enbate7/releases/latest/download}
-flake=${ENBATE7_FLAKE:-github:iknevo/enbate7}
+flake=${ENBATE7_FLAKE:-}
 id=io.github.iknevo.oolha
 # Only NixOS has this file. The tests point it elsewhere.
 nixos=${ENBATE7_NIXOS_FILE:-/etc/NIXOS}
@@ -145,6 +146,20 @@ nix_cmd() {
   nix --extra-experimental-features 'nix-command flakes' "$@"
 }
 
+# Puts the latest release's tag in $tag, from where its page leads. GitHub's API
+# would say it too, but only so many times an hour.
+latest_tag() {
+  page=$(curl -fsSLI --retry 3 -o /dev/null -w '%{url_effective}' \
+    https://github.com/iknevo/enbate7/releases/latest) || return 1
+  tag=${page##*/releases/tag/}
+  # Without a release, it leads to another page.
+  case "$tag" in
+    *[!0-9A-Za-z.-]*) return 1 ;;
+    v[0-9]*) ;;
+    *) return 1 ;;
+  esac
+}
+
 # A profile of Enbate7's own, so installing and removing it never changes the
 # person's normal Nix profile. src/linux/login_item.rs looks for it here too.
 nix_paths() {
@@ -223,6 +238,12 @@ install_linux_nix() {
   former="$HOME/.local/opt/oolha"
   bin="$HOME/.local/bin"
   menu="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+
+  # Only what was released: the default branch also holds unfinished changes.
+  if [ -z "$flake" ]; then
+    latest_tag || fail "the latest version could not be found on GitHub. Check your connection and try again."
+    flake="github:iknevo/enbate7/$tag"
+  fi
 
   # Built before anything is closed or replaced: it can take long, and when it
   # fails the Enbate7 already here goes on working.
