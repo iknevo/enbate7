@@ -87,7 +87,7 @@ fn executable() -> Option<PathBuf> {
     } else {
         "claude"
     };
-    [
+    let folders: Vec<PathBuf> = [
         home.join(".local/bin"),
         home.join(".claude/local"),
         "/opt/homebrew/bin".into(),
@@ -101,8 +101,45 @@ fn executable() -> Option<PathBuf> {
             .iter()
             .flat_map(std::env::split_paths),
     )
-    .map(|folder| folder.join(name))
-    .find(|path| path.is_file())
+    .collect();
+    let found = folders
+        .iter()
+        .map(|folder| folder.join(name))
+        .find(|path| path.is_file());
+    if found.is_some() || !cfg!(windows) {
+        return found;
+    }
+    // An app that was open before npm was installed has the old PATH.
+    let npm = std::env::var_os("APPDATA").map(|folder| PathBuf::from(folder).join("npm"));
+    npm.iter()
+        .chain(&folders)
+        .find_map(|folder| npm_program(folder))
+}
+
+/// Claude Code's program behind the `claude.cmd` that `npm install -g` leaves
+/// in `folder` on Windows. The program is run instead, because a batch file
+/// can't be given our instructions: they have line breaks and quotes.
+///
+/// The package is `bin/claude.exe` and one package with the program for each
+/// kind of computer. Its install script puts the program in `bin`; npm 12 and
+/// later don't run that script, and leave a text there that says so.
+fn npm_program(folder: &Path) -> Option<PathBuf> {
+    let packages = folder.join("node_modules").join("@anthropic-ai");
+    let package = packages.join("claude-code");
+    let inside = package.join("node_modules").join("@anthropic-ai");
+    std::iter::once(package.join("bin").join("claude.exe"))
+        .chain([inside, packages].into_iter().flat_map(|packages| {
+            ["claude-code-win32-x64", "claude-code-win32-arm64"]
+                .map(|name| packages.join(name).join("claude.exe"))
+        }))
+        .find(|path| is_windows_program(path))
+}
+
+/// Every Windows program starts with these two letters.
+fn is_windows_program(path: &Path) -> bool {
+    let mut start = [0; 2];
+    std::fs::File::open(path).is_ok_and(|mut file| file.read_exact(&mut start).is_ok())
+        && start == *b"MZ"
 }
 
 /// One rewrite of `prompt` by `model`, or why there is none.
@@ -346,6 +383,37 @@ mod tests {
             assert!(text.contains(wanted), "{text}");
             assert!(!text.contains(unwanted), "{text}");
         }
+    }
+
+    /// The layout of `@anthropic-ai/claude-code` 2.1.358, read from npm.
+    #[test]
+    fn an_npm_install_on_windows_is_run_without_its_batch_file() {
+        let npm = std::env::temp_dir().join(format!("enbate7-npm-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&npm);
+        let scope = npm.join("node_modules/@anthropic-ai");
+        let put = |path: &Path, holds: &str| {
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, holds).unwrap();
+        };
+        put(&npm.join("claude.cmd"), "@ECHO off");
+        assert_eq!(npm_program(&npm), None);
+
+        let placed = scope.join("claude-code/bin/claude.exe");
+        put(
+            &placed,
+            "echo \"Error: claude native binary not installed.\"",
+        );
+        assert_eq!(npm_program(&npm), None, "only a text that says it failed");
+        for own in [
+            "claude-code-win32-arm64/claude.exe",
+            "claude-code/node_modules/@anthropic-ai/claude-code-win32-x64/claude.exe",
+        ] {
+            put(&scope.join(own), "MZ program");
+            assert_eq!(npm_program(&npm), Some(scope.join(own)));
+        }
+        put(&placed, "MZ program");
+        assert_eq!(npm_program(&npm), Some(placed));
+        std::fs::remove_dir_all(&npm).unwrap();
     }
 
     #[test]
