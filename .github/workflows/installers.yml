@@ -93,6 +93,15 @@ jobs:
             Get-Content -Raw site/install.ps1 | Invoke-Expression
             if (Get-Process Enbate7 -ErrorAction SilentlyContinue) { throw 'The update left the old copy running' }
             if (-not (Test-Path $program)) { throw 'The update removed Enbate7' }
+            # One that can't finish, as another program holds a file, puts the old
+            # copy back. It is the same build, so its date tells it from the new one.
+            (Get-Item $program).LastWriteTime = [datetime]'2020-01-01'
+            $failed = $false
+            $held = [IO.File]::Open("$env:LOCALAPPDATA\Programs\Enbate7\LICENSE", 'Open', 'Read', 'Read')
+            try { Get-Content -Raw site/install.ps1 | Invoke-Expression } catch { $failed = $true } finally { $held.Close() }
+            if (-not $failed) { throw 'The update did not notice that a file was held' }
+            if ((Get-Item $program).LastWriteTime.Year -ne 2020) { throw 'The failed update did not put the old copy back' }
+            if (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Force -Filter '.Oolha-update-*') { throw 'The failed update left its files behind' }
             cmd /c (Get-ItemProperty $key).UninstallString
             if ((Test-Path $program) -or (Test-Path $shortcut) -or (Test-Path $key)) { throw 'Something was left behind' }
           } catch {

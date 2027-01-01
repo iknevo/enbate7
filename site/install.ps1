@@ -53,9 +53,40 @@ function Install-Enbate7 {
       }
     }
 
+    # Copied beside the old version first, then renamed into its place, so a full
+    # disk or a locked file never leaves half a copy. An update made in the app
+    # uses a folder with such a name too, and both remove what is left of them.
     New-Item -ItemType Directory -Force $folder | Out-Null
-    Copy-Item (Join-Path $new '*') $folder -Recurse -Force
-    # What an update made in the app may have left beside it.
+    $update = Join-Path (Split-Path $folder) ('.Oolha-update-' + [Guid]::NewGuid().ToString('N'))
+    $previous = Join-Path $update 'previous'
+    $placed = @()
+    $done = $false
+    try {
+      New-Item -ItemType Directory $previous | Out-Null
+      Copy-Item -LiteralPath $new -Destination (Join-Path $update 'new') -Recurse
+      foreach ($part in Get-ChildItem -LiteralPath (Join-Path $update 'new') -Force) {
+        $place = Join-Path $folder $part.Name
+        if (Test-Path -LiteralPath $place) { Move-Item -LiteralPath $place -Destination (Join-Path $previous $part.Name) }
+        Move-Item -LiteralPath $part.FullName -Destination $place
+        $placed += $place
+      }
+      $done = $true
+    } finally {
+      if (-not $done) {
+        # Moved, not removed: an antivirus reading a file still lets it be renamed.
+        foreach ($place in $placed) { Move-Item -LiteralPath $place -Destination (Join-Path $update 'new') -ErrorAction SilentlyContinue }
+        foreach ($part in Get-ChildItem -LiteralPath $previous -Force -ErrorAction SilentlyContinue) {
+          Move-Item -LiteralPath $part.FullName -Destination (Join-Path $folder $part.Name) -Force -ErrorAction SilentlyContinue
+        }
+        if (Get-ChildItem -LiteralPath $previous -Force -ErrorAction SilentlyContinue) {
+          Write-Host "Enbate7 could not be updated. Part of the old version is still in $previous."
+        } else {
+          Remove-Item -LiteralPath $update -Recurse -Force -ErrorAction SilentlyContinue
+          Write-Host 'Enbate7 could not be installed. What was here before was not changed.'
+        }
+      }
+    }
+    # The old version, and what an update made in the app may have left.
     Get-ChildItem (Split-Path $folder) -Directory -Force -Filter '.Oolha-update-*' | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 
     $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Enbate7.lnk'
@@ -80,13 +111,15 @@ if (Get-Process | Where-Object { $_.Path -eq $program }) {
 }
 Remove-Item (Join-Path ([Environment]::GetFolderPath('Programs')) 'Enbate7.lnk') -ErrorAction SilentlyContinue
 Remove-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' 'Enbate7' -ErrorAction SilentlyContinue
+# Whether Startup Apps allowed it.
+Remove-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run' 'Enbate7' -ErrorAction SilentlyContinue
 Remove-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Enbate7' -Recurse -ErrorAction SilentlyContinue
 foreach ($name in 'Enbate7.exe', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'uninstall.ps1') {
   Remove-Item (Join-Path $folder $name) -Force -ErrorAction SilentlyContinue
 }
 Get-ChildItem (Split-Path $folder) -Directory -Force -Filter '.Oolha-update-*' | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 Set-Location ([IO.Path]::GetTempPath())
-if (-not (Get-ChildItem $folder)) { Remove-Item $folder }
+if (-not (Get-ChildItem $folder -Force)) { Remove-Item $folder }
 '@ | Set-Content $remove -Encoding UTF8
 
     $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Enbate7'
