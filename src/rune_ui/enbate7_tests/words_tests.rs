@@ -4,6 +4,14 @@ use super::*;
 use crate::dictation::vocabulary::{self as saved, VocabularyEntry};
 use crate::rune_ui::vocabulary::Field;
 
+fn word(term: &str, heard: &[&str], note: &str) -> VocabularyEntry {
+    VocabularyEntry {
+        term: term.into(),
+        sounds_like: heard.iter().map(|&one| one.into()).collect(),
+        note: note.into(),
+    }
+}
+
 /// Saves `words` as the whole vocabulary, shown by every list of it.
 fn with_words(rt: &mut Runtime<Ui>, words: Vec<VocabularyEntry>) {
     rt.update(|ui, _| {
@@ -93,4 +101,86 @@ fn enbate7_a_word_stays_open_while_the_search_no_longer_finds_it() {
     settle(&mut rt);
     tap(&mut rt, "history-tab-all");
     assert_eq!(rt.state.settings.vocabulary[0].term, "Sigma");
+}
+
+/// With every word there is room for, Add word can't be pressed and says why,
+/// so no row shows a word that isn't saved.
+#[test]
+fn enbate7_a_full_list_of_words_takes_no_more() {
+    // Five hundred rows are slow to draw, so a few long frames pass.
+    fn wait(rt: &mut Runtime<Ui>) {
+        for _ in 0..5 {
+            rt.frame(0.2);
+        }
+    }
+    fn press(rt: &mut Runtime<Ui>, key: &str) {
+        let (x, y) = rt.find(key).unwrap_or_else(|| panic!("no element {key}"));
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        wait(rt);
+    }
+    let mut rt = runtime("history-saved-words");
+    let words = (0..saved::MAX_ENTRIES).map(|n| word(&format!("Word {n}"), &[], ""));
+    let words: Vec<_> = words.collect();
+    rt.update(|ui, _| {
+        ui.vocabulary.reload(&words);
+        ui.settings.vocabulary = words;
+    });
+    wait(&mut rt);
+    says(&rt, "Up to 500 words are saved");
+    press(&mut rt, "history-add-word");
+    typed(&mut rt, "One too many");
+    wait(&mut rt);
+    let listed = |rt: &Runtime<Ui>| -> Vec<String> {
+        let words = rt.state.vocabulary.saved_words();
+        words.map(|word| word.term.to_owned()).collect()
+    };
+    assert_eq!(listed(&rt).len(), saved::MAX_ENTRIES);
+    assert!(listed(&rt).iter().all(|term| term != "One too many"));
+
+    // With one gone there is room again.
+    rt.update(|ui, _| {
+        let last = ui.vocabulary.saved_words().last().unwrap().id;
+        crate::rune_ui::vocabulary::remove_row(ui, last);
+    });
+    wait(&mut rt);
+    assert!(!texts(&rt).iter().any(|t| t.contains("Up to 500")));
+    press(&mut rt, "history-add-word");
+    typed(&mut rt, "Just enough");
+    wait(&mut rt);
+    press(&mut rt, "history-tab-all");
+    let kept: Vec<_> = rt.state.settings.vocabulary.iter().collect();
+    assert_eq!(kept.len(), saved::MAX_ENTRIES);
+    assert_eq!(kept.last().unwrap().term, "Just enough");
+}
+
+/// What a word has no room for is said beside it, and the tab shows only what
+/// was saved once it is left.
+#[test]
+fn enbate7_a_word_past_its_limits_says_so() {
+    let limits = "Up to 16 spellings per term are saved";
+    let note_limit = "Up to 200 characters of a note are saved";
+    let mut rt = runtime("history-saved-words");
+    let id = rt.state.history.word.unwrap();
+    let set = |rt: &mut Runtime<Ui>, field: Field, value: String| {
+        rt.update(|ui, _| *ui.vocabulary.edit(id, field) = rune::TextEdit::new(value));
+        settle(rt);
+    };
+    let has = |rt: &Runtime<Ui>, copy: &str| texts(rt).iter().any(|t| t.starts_with(copy));
+    assert!(!has(&rt, limits) && !has(&rt, note_limit));
+    set(&mut rt, Field::Term, "x".repeat(65));
+    assert!(has(&rt, limits));
+    set(&mut rt, Field::Term, "OpenCode".into());
+    assert!(!has(&rt, limits));
+    set(&mut rt, Field::Note, "n".repeat(201));
+    assert!(has(&rt, note_limit) && !has(&rt, limits));
+    let spellings: Vec<_> = (0..17).map(|n| format!("open {n}")).collect();
+    set(&mut rt, Field::Heard, spellings.join(", "));
+    assert!(has(&rt, limits));
+
+    tap(&mut rt, "history-tab-all");
+    tap(&mut rt, "history-tab-words");
+    let first = rt.state.vocabulary.saved_words().next().unwrap();
+    assert_eq!(first.heard, spellings[..16].join(", "));
+    assert_eq!(first.note.len(), 200);
 }

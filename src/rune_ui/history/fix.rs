@@ -421,7 +421,7 @@ pub(super) fn hint(ui: &Ui, p: Paint, id: u64) -> El {
 pub(super) fn words_action(ui: &Ui, p: Paint) -> Option<El> {
     #[cfg(hex_capture)]
     if ui.history.unified.enabled {
-        return super::unified::shows_words(ui).then(|| super::words::add(p));
+        return super::unified::shows_words(ui).then(|| super::words::add(ui, p));
     }
     let _ = ui;
     Some(button(

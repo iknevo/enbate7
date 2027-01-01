@@ -46,6 +46,13 @@ struct TermRow {
     note: TextEdit,
 }
 
+impl TermRow {
+    /// Nothing was typed that could be saved, so leaving drops the row.
+    fn blank(&self) -> bool {
+        self.term.text.trim().is_empty() && self.sounds_like.text.trim().is_empty()
+    }
+}
+
 /// One of a row's three fields.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Field {
@@ -213,6 +220,36 @@ impl VocabularyEditor {
         self.with_projection(|entries, _| entries == saved)
     }
 
+    /// Whether the list has every word there is room for.
+    pub(super) fn full(&self) -> bool {
+        self.rows.iter().filter(|row| !row.blank()).count() >= vocabulary::MAX_ENTRIES
+    }
+
+    /// What row `id`'s `field` holds too much of, when saving cuts it or
+    /// leaves some out.
+    pub(super) fn past_limits(&self, id: u64, field: Field) -> Option<String> {
+        let row = self.rows.iter().find(|row| row.id == id)?;
+        let term = vocabulary::clean(&row.term.text);
+        let long = |text: &str| text.chars().count() > vocabulary::MAX_TERM_CHARS;
+        match field {
+            Field::Term => long(&term).then(|| limits().to_owned()),
+            Field::Heard => {
+                let spellings = vocabulary::parse_sounds_like(&row.sounds_like.text);
+                let mut kept = std::collections::HashSet::new();
+                kept.extend(spellings.iter().map(|spelling| spelling.to_lowercase()));
+                kept.remove(&term.to_lowercase());
+                (kept.len() > vocabulary::MAX_SOUNDS_LIKE
+                    || spellings.iter().any(|spelling| long(spelling)))
+                .then(|| limits().to_owned())
+            }
+            Field::Note => {
+                let limit = vocabulary::MAX_NOTE_CHARS;
+                (vocabulary::clean(&row.note.text).chars().count() > limit)
+                    .then(|| format!("Up to {limit} characters of a note are saved."))
+            }
+        }
+    }
+
     /// Whether saving cuts or leaves out text that doesn't fit the limits.
     fn clamped(&self) -> bool {
         self.with_projection(|_, clamped| clamped)
@@ -318,6 +355,11 @@ impl VocabularyEditor {
     }
 }
 
+/// What a word and its spellings have room for, said where there is too much.
+fn limits() -> &'static str {
+    tr("Up to 16 spellings per term are saved, and 64 characters per term or spelling.")
+}
+
 /// What General's Vocabulary row shows: how many terms are saved.
 pub(super) fn summary(ui: &Ui) -> String {
     match ui.settings.vocabulary.len() {
@@ -399,9 +441,15 @@ pub(super) fn on_close(ui: &mut Ui) {
 pub(super) fn settle(ui: &mut Ui) {
     blur(ui);
     ui.flush_drafts();
-    ui.vocabulary
-        .rows
-        .retain(|row| !row.term.text.trim().is_empty() || !row.sounds_like.text.trim().is_empty());
+    ui.vocabulary.rows.retain(|row| !row.blank());
+}
+
+/// Shows what was saved of text past the limits, once nobody is typing it and
+/// has been told.
+pub(super) fn show_saved(ui: &mut Ui) {
+    if ui.vocabulary.clamped() && ui.vocabulary.matches_saved(&ui.settings.vocabulary) {
+        ui.vocabulary.reload(&ui.settings.vocabulary);
+    }
 }
 
 pub(super) fn blur(ui: &mut Ui) {
@@ -932,11 +980,7 @@ pub(super) fn modal(ui: &Ui, p: Paint) -> [El; 2] {
     }
     let mut body = vec![heading, terms];
     if ui.vocabulary.clamped() {
-        body.push(note(
-            "limits",
-            tr("Up to 16 spellings per term are saved, and 64 characters per term or spelling."),
-            p.danger(),
-        ));
+        body.push(note("limits", limits(), p.danger()));
     }
     if on(ui)
         && let Some(status) = &ui.vocabulary.status
