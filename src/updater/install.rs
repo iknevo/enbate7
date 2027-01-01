@@ -375,6 +375,8 @@ fn opener(old: u32, program: &Path, previous: &Path, arguments: &[&str]) -> std:
             "-Command",
             // Asked through the handle: the exited process stays listed while
             // this holds one. Reading it early keeps the new one's exit code.
+            // Putting the old program back is tried for 30 seconds: a virus
+            // scan or a second copy can hold the file, and nothing tries later.
             "$old = Get-Process -Id $env:ENBATE7_OLD -ErrorAction SilentlyContinue; \
              if ($old -and -not $old.WaitForExit(300000)) { exit 1 }; \
              $new = Start-Process -FilePath $env:ENBATE7_PROGRAM -ArgumentList $env:ENBATE7_ARGUMENTS -PassThru; \
@@ -383,7 +385,15 @@ fn opener(old: u32, program: &Path, previous: &Path, arguments: &[&str]) -> std:
                if (-not $new.WaitForExit(60000) -or $new.ExitCode -eq 0) { exit } \
              }; \
              if (-not (Test-Path -LiteralPath $env:ENBATE7_PREVIOUS)) { exit }; \
-             Move-Item -LiteralPath $env:ENBATE7_PREVIOUS -Destination $env:ENBATE7_PROGRAM -Force -ErrorAction Stop; \
+             for ($tries = 1; $true; $tries++) { \
+               try { \
+                 Move-Item -LiteralPath $env:ENBATE7_PREVIOUS -Destination $env:ENBATE7_PROGRAM -Force -ErrorAction Stop; \
+                 break \
+               } catch { \
+                 if ($tries -ge 60) { exit 1 }; \
+                 Start-Sleep -Milliseconds 500 \
+               } \
+             }; \
              Start-Process -FilePath $env:ENBATE7_PROGRAM -ArgumentList $env:ENBATE7_ARGUMENTS",
         ])
         .env_remove("PSModulePath")
