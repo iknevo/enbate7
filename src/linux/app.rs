@@ -453,6 +453,9 @@ pub(crate) fn run(
     activation: Option<Activation>,
 ) -> Result<()> {
     let mut server = linux_service::Server::bind()?;
+    if crate::updater::apply_at_launch() {
+        return Ok(());
+    }
     if let Err(error) = crate::linux::icons::install() {
         tracing::warn!(%error, "could not install Enbate7's icon");
     }
@@ -467,9 +470,8 @@ pub(crate) fn run(
         .name("hex-background-portal".into())
         .spawn(crate::linux::login_item::announce_background);
     crate::labs::log_launch();
-    // Once, at startup: a Wayland session without wl-copy can record but
-    // never copy or paste, one where only a missing wtype could paste leaves
-    // Ctrl+V to the person, and Settings and `enbate7 status` repeat this warning.
+    // Once: a Wayland session without wl-copy can't copy or paste, and one without
+    // wtype may leave Ctrl+V to the person. Settings and `enbate7 status` say so too.
     crate::linux::paste::missing_wayland_helper().inspect(|warning| tracing::warn!("{warning}"));
     crate::audio::hex_microphone::host_service();
     let launch = AppSettings::load_for_launch();

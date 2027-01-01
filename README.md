@@ -84,8 +84,9 @@ irm https://iknevo.github.io/enbate7/install.ps1 | iex
 ```
 
 Enbate7 looks for a new version once a day, or when you choose **Check for Updates**
-in its menu, and downloads it; **Restart to Update** switches to it. If the new
-version can't start on Windows or Linux, the old one comes back. Versions up to
+in its menu, and downloads it; **Restart to Update** switches to it. Otherwise it is
+installed when you quit on a Mac, and the next time Enbate7 starts on Windows and
+Linux, where the old version comes back if the new one can't start. Versions up to
 3.9.2 on a Mac, and up to 3.9.4 on Windows and Linux, need the same command run
 again instead.
 

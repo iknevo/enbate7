@@ -17,6 +17,9 @@
 //! manifest's SHA-256, and (macOS, Windows) the code signature are the
 //! integrity checks.
 
+#[cfg(any(not(target_os = "macos"), test))]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+mod contents;
 mod enbate7;
 #[cfg(any(not(target_os = "macos"), test))]
 #[cfg_attr(target_os = "macos", allow(dead_code))]
@@ -33,6 +36,9 @@ pub mod protocol;
 mod signature;
 mod staging;
 mod transport;
+#[cfg(any(not(target_os = "macos"), test))]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+mod waiting;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -527,23 +533,7 @@ pub struct Updater {
 impl Updater {
     pub fn start() -> Self {
         let method = platform::method();
-        // A debug build is somebody working on Enbate7.
-        let checkout = crate::app_paths::is_enbate7() && cfg!(debug_assertions);
-        let disabled = if updates_off_by_env() {
-            Some(DesktopUpdateStatus::Unavailable)
-        } else if crate::app_paths::is_local_build() {
-            Some(DesktopUpdateStatus::SourceBuild)
-        } else if managed_by_policy() {
-            Some(DesktopUpdateStatus::Managed)
-        // An `HEX_X86_BASELINE=ivybridge` source build targets an older processor
-        // than every published artifact, so it never takes one: installing it
-        // would leave an Enbate7 that can't start. A source build never checks,
-        // downloads, or installs, and its footer says so.
-        } else if method == Method::Source || checkout || cfg!(hex_x86_ivybridge) {
-            Some(DesktopUpdateStatus::SourceBuild)
-        } else {
-            None
-        };
+        let disabled = disabled(&method);
         let checks = disabled.is_none();
         let blocked = (method == Method::Unknown)
             .then(platform::blocked)
@@ -723,14 +713,49 @@ impl Updater {
     }
 
     /// Quitting a Mac with an update ready installs it for the next launch. On
-    /// Windows and Linux only Restart to update does: the process it leaves
-    /// behind (`install.rs`) watches the new version start and puts the old one
-    /// back if it can't, and nothing would watch a launch that comes after a
-    /// quit. An update left waiting there is unpacked again at the next launch.
+    /// Windows and Linux the next launch does that itself ([`apply_at_launch`]):
+    /// the process it leaves behind (`install.rs`) watches the new version start
+    /// and puts the old one back if it can't, and nothing would watch a launch
+    /// that comes after a swap while quitting.
     #[cfg(target_os = "macos")]
     pub fn install_on_quit(&self) {
         lock(&self.shared.core).install_on_quit();
     }
+}
+
+/// Why this launch has no updater, if it has none.
+fn disabled(method: &Method) -> Option<DesktopUpdateStatus> {
+    // A debug build is somebody working on Enbate7.
+    let checkout = crate::app_paths::is_enbate7() && cfg!(debug_assertions);
+    if updates_off_by_env() {
+        Some(DesktopUpdateStatus::Unavailable)
+    } else if crate::app_paths::is_local_build() {
+        Some(DesktopUpdateStatus::SourceBuild)
+    } else if managed_by_policy() {
+        Some(DesktopUpdateStatus::Managed)
+    // An `HEX_X86_BASELINE=ivybridge` source build targets an older processor
+    // than every published artifact, so it never takes one: installing it
+    // would leave an Enbate7 that can't start. A source build never checks,
+    // downloads, or installs, and its footer says so.
+    } else if *method == Method::Source || checkout || cfg!(hex_x86_ivybridge) {
+        Some(DesktopUpdateStatus::SourceBuild)
+    } else {
+        None
+    }
+}
+
+/// Switches to an update that an earlier launch left ready, on Windows and Linux.
+/// Called by the one Enbate7 of its login session before it loads anything. True
+/// when the process must now quit, which opens the new version; any trouble
+/// means false, and this version starts as if there were no update.
+#[cfg(not(target_os = "macos"))]
+pub fn apply_at_launch() -> bool {
+    crate::app_paths::is_enbate7()
+        && std::panic::catch_unwind(|| {
+            let method = platform::method();
+            disabled(&method).is_none() && install::apply_at_launch(&method)
+        })
+        .unwrap_or(false)
 }
 
 /// `HEX_DISABLE_UPDATES=1` turns this launch's updater off, as a test build
@@ -813,8 +838,15 @@ fn run(shared: &Shared, method: &Method) {
         return;
     }
     #[cfg(not(target_os = "macos"))]
-    if crate::app_paths::is_enbate7() {
-        install::finish();
+    if crate::app_paths::is_enbate7()
+        && let Some(update) = install::finish()
+    {
+        adopt(
+            shared,
+            Staged(update.folder),
+            update.sha256,
+            &update.version,
+        );
     }
     loop {
         let start = lock(&shared.core).begin_check();
