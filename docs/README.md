@@ -16,6 +16,7 @@ explain parts of the code:
 - [`hex-annotation.md`](hex-annotation.md): the files Annotate saves.
 - [`local-model.md`](local-model.md): Gemma 4, the English written on this
   computer.
+- [`tinyasr.md`](tinyasr.md): TinyASR Arabic, the small speech model.
 - [`cleanup-v3-runtime.md`](cleanup-v3-runtime.md): "Clean up what I say".
 - [`perf.md`](perf.md): the benchmarks.
 
