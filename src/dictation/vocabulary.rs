@@ -11,7 +11,7 @@ use std::cell::{Cell, RefCell};
 use std::io::Read as _;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
-use std::sync::{OnceLock, RwLock};
+use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 use serde::{Deserialize, Serialize};
 
@@ -475,12 +475,41 @@ fn leave_noted_to_rewrite(entries: &mut [VocabularyEntry]) {
 /// A rewrite's text with the words that have no note put right, since those
 /// change wherever they are heard and a model may still miss one.
 pub(crate) fn correct_rewrite(text: &str, entries: &[VocabularyEntry]) -> String {
-    let mut entries = entries.to_vec();
-    leave_noted_to_rewrite(&mut entries);
-    corrections_for(&entries).map_or_else(
-        || text.to_owned(),
-        |corrections| corrections.phrases.replace(text),
-    )
+    static RULES: RewriteRules = RewriteRules(Mutex::new(None));
+    RULES
+        .of(entries)
+        .map_or_else(|| text.to_owned(), |rules| rules.replace(text))
+}
+
+/// What [`correct_rewrite`] replaces, kept for the words it was made from: a
+/// full list takes tens of milliseconds to compile, and seldom changes between
+/// two dictations.
+struct RewriteRules(Mutex<Option<CompiledWords>>);
+
+struct CompiledWords {
+    entries: Vec<VocabularyEntry>,
+    /// `None` when no word lists a spelling to replace.
+    rules: Option<Arc<ReplacementSet>>,
+}
+
+impl RewriteRules {
+    fn of(&self, entries: &[VocabularyEntry]) -> Option<Arc<ReplacementSet>> {
+        let mut kept = self.0.lock().unwrap_or_else(|error| error.into_inner());
+        if let Some(compiled) = &*kept
+            && compiled.entries == entries
+        {
+            return compiled.rules.clone();
+        }
+        let mut judged = entries.to_vec();
+        leave_noted_to_rewrite(&mut judged);
+        let rules = spelling_rules(&judged);
+        let rules = (!rules.is_empty()).then(|| Arc::new(compiled(&rules, &judged)));
+        *kept = Some(CompiledWords {
+            entries: entries.to_vec(),
+            rules: rules.clone(),
+        });
+        rules
+    }
 }
 
 /// `sounds_like_corrections` without the globals, with the boost check.
@@ -503,58 +532,60 @@ pub(crate) struct SoundsLikeCorrections {
     words: ReplacementSet,
 }
 
-/// Every usable spelling replaced by its term, for entries that list one.
-/// Each entry's term is a protection rule, so a spelling inside its own term
-/// cannot win the longest match: "next" never turns "Next.js" into
-/// "Next.js.js", and "open code" never turns "Open Code Hub" into
-/// "Open Code Hub Hub". A protection rule writes back the text it matched, so
-/// other occurrences of the term keep their own casing too. An Arabic spelling
-/// is also found behind the particles attached to it. The bias cap is
-/// Parakeet's and does not apply: these replace text after a run instead of
-/// steering its decode.
+/// The corrections `entries` list, or `None` when they list no spelling.
 fn corrections_for(entries: &[VocabularyEntry]) -> Option<SoundsLikeCorrections> {
-    let mut phrases = Vec::new();
-    let mut words = Vec::new();
-    // Every entry's term is protected, even one that lists no spellings, so
-    // a spelling from another entry cannot rewrite it or change its casing.
-    let protected = entries
+    let phrases = spelling_rules(entries);
+    let words: Vec<_> = phrases
         .iter()
-        .map(|entry| entry.term.trim())
-        .filter(|term| !term.is_empty())
-        .collect::<Vec<_>>();
+        .filter(|rule| !rule.matched_phrase.contains(char::is_whitespace))
+        .cloned()
+        .collect();
+    (!phrases.is_empty()).then(|| SoundsLikeCorrections {
+        phrases: compiled(&phrases, entries),
+        words: compiled(&words, entries),
+    })
+}
+
+/// Every usable spelling replaced by its term, for entries that list one. The
+/// bias cap is Parakeet's and does not apply: these replace text after a run
+/// instead of steering its decode.
+fn spelling_rules(entries: &[VocabularyEntry]) -> Vec<TextReplacement> {
+    let mut rules = Vec::new();
     for entry in entries {
         let term = entry.term.trim();
         // An empty term would compile as a deletion rule.
         if term.is_empty() {
             continue;
         }
-        let spellings = entry
-            .sounds_like
-            .iter()
-            .filter(|spelling| spelling_is_usable(spelling) && !same(spelling, term))
-            .collect::<Vec<_>>();
-        if spellings.is_empty() {
-            continue;
-        }
-        for spelling in spellings {
-            let replacement = TextReplacement {
-                matched_phrase: spelling.clone(),
-                output: term.to_string(),
-            };
-            if !spelling.contains(char::is_whitespace) {
-                words.push(replacement.clone());
-            }
-            phrases.push(replacement);
-        }
+        let spellings = entry.sounds_like.iter();
+        rules.extend(
+            spellings
+                .filter(|spelling| spelling_is_usable(spelling) && !same(spelling, term))
+                .map(|spelling| TextReplacement {
+                    matched_phrase: spelling.clone(),
+                    output: term.to_string(),
+                }),
+        );
     }
-    (!phrases.is_empty()).then(|| SoundsLikeCorrections {
-        phrases: ReplacementSet::new(&phrases)
-            .protecting(&protected)
-            .behind_particles(),
-        words: ReplacementSet::new(&words)
-            .protecting(&protected)
-            .behind_particles(),
-    })
+    rules
+}
+
+/// `rules` with each entry's term as a protection rule, so a spelling inside
+/// its own term cannot win the longest match: "next" never turns "Next.js" into
+/// "Next.js.js", and "open code" never turns "Open Code Hub" into
+/// "Open Code Hub Hub". A protection rule writes back the text it matched, so
+/// other occurrences of the term keep their own casing too. Even a term that
+/// lists no spellings is protected from another entry's. An Arabic spelling is
+/// also found behind the particles attached to it.
+fn compiled(rules: &[TextReplacement], entries: &[VocabularyEntry]) -> ReplacementSet {
+    let protected = entries
+        .iter()
+        .map(|entry| entry.term.trim())
+        .filter(|term| !term.is_empty())
+        .collect::<Vec<_>>();
+    ReplacementSet::new(rules)
+        .protecting(&protected)
+        .behind_particles()
 }
 
 /// Whether a spelling is long enough for the engine's exact-spelling pass: at
@@ -1118,6 +1149,27 @@ mod tests {
             "افتح Enbate7 دلوقتي"
         );
         assert_eq!(correct_rewrite("Nothing here", &[]), "Nothing here");
+    }
+
+    #[test]
+    fn a_rewrites_rules_are_compiled_again_only_when_a_word_changes() {
+        let rules = RewriteRules(Mutex::new(None));
+        let mut entries = vec![entry("Figma", &["excel"]), entry("Rune", &[])];
+        let first = rules.of(&entries).unwrap();
+        assert!(Arc::ptr_eq(&first, &rules.of(&entries.clone()).unwrap()));
+        assert_eq!(first.replace("Open excel"), "Open Figma");
+
+        entries[0].sounds_like.push("fig ma".into());
+        let changed = rules.of(&entries).unwrap();
+        assert_eq!(changed.replace("fig ma, excel"), "Figma, Figma");
+        // With a note the rewrite decides, so nothing is left to replace.
+        entries[0].note = "a design app".into();
+        assert!(rules.of(&entries).is_none());
+        assert!(rules.of(&[]).is_none());
+        // The process keeps one set too, and it follows the list.
+        assert_eq!(correct_rewrite("excel", &entries), "excel");
+        entries[0].note.clear();
+        assert_eq!(correct_rewrite("excel", &entries), "Figma");
     }
 
     #[test]
