@@ -604,6 +604,20 @@ pub fn verify_installed(model: &ModelDefinition, canceled: &AtomicBool) -> Resul
     Ok(path)
 }
 
+/// Checks `model`'s files again when they are here but a receipt no longer
+/// matches, as after a backup or a sync tool rounded their times. True once it
+/// is ready. It never downloads: a damaged or missing file stays as it is.
+pub fn recheck_installed(model: &ModelDefinition, language: &str) -> bool {
+    needs_check(model, language)
+        && match verify_installed(model, &AtomicBool::new(false)) {
+            Ok(_) => is_ready(model, language),
+            Err(error) => {
+                tracing::warn!(%error, model = model.id.as_str(), "an installed model failed its check");
+                false
+            }
+        }
+}
+
 fn verify_installed_at(path: &Path, model: &ModelDefinition, canceled: &AtomicBool) -> Result<()> {
     check_canceled(canceled)?;
     let files = files_at(path, model);
@@ -2503,6 +2517,35 @@ mod tests {
         assert!(!is_installed(&model, "ar"));
         assert!(verify_installed(&model, &canceled).is_err());
 
+        set_test_models_dir(None);
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn a_stale_receipt_is_checked_again_and_a_damaged_file_is_left_alone() {
+        let model = two_file_model();
+        let directory = two_file_folder("stale");
+        let pack = directory.join("fixture-pack.gz");
+        assert!(!recheck_installed(&model, "ar"), "nothing is here");
+        fs::write(&pack, b"hello").unwrap();
+        fs::write(directory.join("fixture-vad.gz"), b"world!").unwrap();
+        verify_installed(&model, &AtomicBool::new(false)).unwrap();
+        assert!(!recheck_installed(&model, "ar"), "nothing needs a check");
+
+        // A tool that keeps times as fractions moves one by a few nanoseconds.
+        let file = File::options().write(true).open(&pack).unwrap();
+        let written = file.metadata().unwrap().modified().unwrap();
+        file.set_modified(written + Duration::from_micros(1))
+            .unwrap();
+        assert!(is_installed(&model, "ar") && !is_ready(&model, "ar"));
+        assert!(recheck_installed(&model, "ar"));
+        assert!(is_ready(&model, "ar"));
+
+        fs::write(&pack, b"jello").unwrap();
+        file.set_modified(written + Duration::from_secs(1)).unwrap();
+        assert!(!recheck_installed(&model, "ar"));
+        assert!(!is_ready(&model, "ar"));
+        assert_eq!(fs::read(&pack).unwrap(), b"jello");
         set_test_models_dir(None);
         fs::remove_dir_all(directory).unwrap();
     }

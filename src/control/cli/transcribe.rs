@@ -149,8 +149,9 @@ fn minute_second(ms: u64) -> String {
 /// Each piece goes to the endpoint in turn with the model the request names.
 /// A piece of at most 30 s runs on the running Enbate7's dictation engine's
 /// loaded copy when it holds that model, so no second copy loads and
-/// dictation can run between pieces. A model that isn't downloaded is
-/// offered once at a terminal, then the same piece is sent again.
+/// dictation can run between pieces. A model that only needs its check is
+/// checked, and one that isn't downloaded is offered once at a terminal, then
+/// the same piece is sent again.
 fn run_pieces(
     endpoint: &Endpoint,
     file: &Path,
@@ -194,6 +195,15 @@ fn run_pieces(
                     if code == "model-not-ready"
                         && !prepared
                         && !model.starts_with("custom-")
+                        && rechecked(selection)
+                    {
+                        prepared = true;
+                        show_progress(&name, pieces);
+                        continue;
+                    }
+                    if code == "model-not-ready"
+                        && !prepared
+                        && !model.starts_with("custom-")
                         && prepare::consent(selection, json)
                     {
                         prepared = true;
@@ -222,6 +232,18 @@ fn run_pieces(
         }
     }
     joined(texts)
+}
+
+/// Whether the model was here all along, and only its check was out of date:
+/// that needs neither a download nor the person's consent to one.
+fn rechecked(selection: &TranscriptionSelection) -> bool {
+    use crate::transcription::models::{definition, needs_check, recheck_installed};
+    let model = definition(selection.model);
+    if !needs_check(&model, &selection.language) {
+        return false;
+    }
+    progress::show(&format!("Checking {}…", model.name));
+    recheck_installed(&model, &selection.language)
 }
 
 fn show_progress(name: &str, pieces: &Pieces) {

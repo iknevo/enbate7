@@ -241,7 +241,9 @@ on Enbate7's dictation engine when it already holds that model, so no second cop
 loads and dictation can run between pieces. With Enbate7 stopped, the command
 starts its own `hex service --embedded` (the TypeScript SDK's direct child),
 uses it for every piece, and ends it on every exit; it never publishes it or
-starts a second service beside a running Enbate7. A model that isn't downloaded
+starts a second service beside a running Enbate7. A model whose file is here
+but whose record of its check is out of date (a backup or a sync tool can round
+file times) is checked again, without a download. A model that isn't downloaded
 is offered once, `Download <model> (<size>)? [Y/n]`, only when stdin and
 stderr are terminals and `--json` is off; yes downloads, verifies, and loads
 it, then the piece is tried again. Otherwise the command answers
