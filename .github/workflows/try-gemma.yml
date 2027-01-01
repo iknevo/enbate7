@@ -25,6 +25,8 @@ jobs:
         with:
           key: linux-gemma-${{ hashFiles('packaging/linux/build.Dockerfile') }}
           cache-on-failure: true
+          # Only main keeps its build, which every branch then starts from.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: ./.github/actions/linux-build-image
       - name: Try it on Debian 12
         run: |
