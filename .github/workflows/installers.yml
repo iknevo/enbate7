@@ -3,7 +3,8 @@ name: Check the installers
 # Installs, updates and removes Enbate7 with site/install.ps1 and site/install.sh,
 # from builds that "Build Enbate7" already made. Given an old version too, which
 # that action makes with "update_test", the old one updates itself to the build
-# instead (tests/update).
+# instead (tests/update): at once, as after a click, and the next time it starts,
+# for a good release and for one that can't start.
 # With neither run given, it tries the site's own commands instead, and
 # site/install.sh with small stand-ins for the app (tests/update/installer.sh).
 on:
@@ -249,7 +250,7 @@ jobs:
     name: Update on Windows
     if: inputs.windows != '' && inputs.windows_old != ''
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -275,7 +276,7 @@ jobs:
     name: Update on Linux
     if: inputs.linux != '' && inputs.linux_old != ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
