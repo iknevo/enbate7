@@ -1,7 +1,7 @@
 # TinyASR Arabic
 
-General › Speech model offers TinyASR Arabic beside QwenCleo, which stays the
-default for Arabic. It is a 33 MB download that runs on the processor and needs
+The first run and General › Speech model offer TinyASR Arabic beside QwenCleo,
+which stays the default for Arabic. It is a 33 MB download that runs on the processor and needs
 no graphics card. `src/transcription/tiny_asr.rs` runs it, on whole clips: there
 is no live text. The library finds the sentences itself, so a silent clip gives
 no text.
@@ -23,6 +23,20 @@ no text.
 - **Vocabulary.** It leans toward the first 64 terms, which come out in the
   letters they are saved in, and then swaps "sounds like" spellings for their
   terms.
+
+## The first run
+
+The first run asks which of the two to download, with QwenCleo selected, and
+downloads nothing until Continue (`beside` in `src/rune_ui/found_choice.rs`).
+Models already on the computer are listed after them.
+
+- The choice is kept in `onboarding-model` in the data folder until the run is
+  finished, so a run quit during the download goes on with the same model.
+- Back changes it. What was downloaded of the other model is kept until the run is
+  finished, in case the person changes back, and then an unfinished file is
+  deleted. A finished one stays.
+- Whoever already has the selected model, or has finished the first run, is not
+  asked.
 
 ## Vocabulary
 
