@@ -1,0 +1,3 @@
+# `cargo fmt --all` reaches path dependencies. This source stays as upstream
+# wrote it, so a new version can be compared with it file by file.
+disable_all_formatting = true
