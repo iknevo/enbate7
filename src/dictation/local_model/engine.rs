@@ -29,6 +29,8 @@ const UNWANTED: Duration = Duration::from_secs(60);
 /// It took 14 seconds the first time on an M2, and 2 after that.
 pub(super) const LOAD: Duration = Duration::from_secs(40);
 const POLL: Duration = Duration::from_millis(15);
+/// How long it may take to end by itself before it is killed.
+const ENDING: Duration = Duration::from_secs(3);
 
 struct Running {
     child: Child,
@@ -290,6 +292,8 @@ kill $watcher 2>/dev/null
 exit $ended"#;
     let mut command = crate::desktop::background_process::command("/bin/sh");
     command.args(["-c", SCRIPT]).arg(program);
+    // For `kill`, which has to reach the program and not only the shell.
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
     command
 }
 
@@ -311,8 +315,30 @@ fn end(mut child: Child) {
     // Closing the pipe ends the engine, and then the shell around it.
     drop(child.stdin.take());
     #[cfg(not(unix))]
+    kill(&mut child);
+    let asked = Instant::now();
+    while matches!(child.try_wait(), Ok(None)) {
+        if asked.elapsed() >= ENDING {
+            tracing::warn!("the translation model didn't end by itself; killing it");
+            kill(&mut child);
+            let _ = child.wait();
+            return;
+        }
+        thread::sleep(POLL);
+    }
+}
+
+/// Kills the shell and the engine in it: `tied_to_us` gave them a group.
+#[cfg(unix)]
+fn kill(child: &mut Child) {
+    // SAFETY: only sends a signal, and `child` isn't waited for yet, so its
+    // number is still its own.
+    unsafe { libc::kill(-(child.id() as i32), libc::SIGKILL) };
+}
+
+#[cfg(not(unix))]
+fn kill(child: &mut Child) {
     let _ = child.kill();
-    let _ = child.wait();
 }
 
 fn stop_when_idle() {
@@ -472,18 +498,20 @@ mod tests {
         thread::sleep(Duration::from_secs(120));
     }
 
+    #[cfg(unix)]
+    fn lives(pid: &str) -> bool {
+        Command::new("/bin/kill")
+            .args(["-0", pid])
+            .stderr(Stdio::null())
+            .status()
+            .unwrap()
+            .success()
+    }
+
     /// The engine must never outlive Enbate7, holding gigabytes.
     #[cfg(unix)]
     #[test]
     fn the_engine_ends_when_its_pipe_closes_and_the_shell_when_it_does() {
-        let lives = |pid: &str| {
-            Command::new("/bin/kill")
-                .args(["-0", pid])
-                .stderr(Stdio::null())
-                .status()
-                .unwrap()
-                .success()
-        };
         let folder = std::env::temp_dir();
         let said = folder.join(format!("enbate7-engine-{}", std::process::id()));
         let mut child = tied_to_us(Path::new("/bin/sh"))
@@ -520,6 +548,36 @@ mod tests {
             thread::sleep(POLL);
         };
         assert!(gave_up(status), "{status}");
+    }
+
+    /// Something else may hold the pipe, or the engine may be stuck: deleting
+    /// the model must not wait for it forever, nor leave it running.
+    #[cfg(unix)]
+    #[test]
+    fn an_engine_that_outlives_its_pipe_is_killed() {
+        let said = std::env::temp_dir().join(format!("enbate7-stuck-{}", std::process::id()));
+        let mut child = tied_to_us(Path::new("/bin/sh"))
+            .args(["-c", r#"echo $$ > "$0"; exec sleep 40"#])
+            .arg(&said)
+            .stdin(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let started = Instant::now();
+        let pid = loop {
+            let pid = std::fs::read_to_string(&said).unwrap_or_default();
+            if pid.ends_with('\n') {
+                break pid.trim().to_owned();
+            }
+            assert!(started.elapsed() < Duration::from_secs(20));
+            thread::sleep(POLL);
+        };
+        std::fs::remove_file(&said).unwrap();
+        let held = child.stdin.take();
+        let started = Instant::now();
+        end(child);
+        assert!(started.elapsed() < Duration::from_secs(20));
+        assert!(!lives(&pid));
+        drop(held);
     }
 
     /// Linux short of memory kills the engine: that isn't the graphics card's

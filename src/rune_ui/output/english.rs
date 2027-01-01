@@ -118,6 +118,7 @@ pub(in crate::rune_ui) fn download_title(status: &Status) -> &'static str {
         Status::Checking => "Checking the download",
         Status::Failed(_) => "The download stopped",
         Status::Ready => "Gemma 4 is on this computer",
+        Status::Deleting => "Deleting Gemma 4",
     }
 }
 
@@ -179,6 +180,10 @@ fn download(ui: &Ui, p: Paint) -> El {
                 .child(stop()),
         ),
         Status::Checking => (("A few seconds".to_owned(), p.muted()), stop()),
+        Status::Deleting => (
+            ("A few seconds".to_owned(), p.muted()),
+            row().key("local-deleting"),
+        ),
         Status::Ready => (
             (
                 format!(

@@ -674,6 +674,8 @@ fn the_model_on_this_computer_shows_its_download() {
             "The download stopped",
             "local-download",
         ),
+        // Nothing to press until it is gone.
+        (Status::Deleting, "Deleting Gemma 4", ""),
         (Status::Ready, "Gemma 4 is on this computer", "local-delete"),
     ] {
         rt.state.models.local = status;
