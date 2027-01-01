@@ -694,6 +694,12 @@ impl HistoryStore {
         self.change(id, |entry| entry.fix(raw, text, now_ms))
     }
 
+    /// Takes back the fix that left entry `id` the transcript `raw`
+    /// ([`HistoryEntry::undo_fix`]). Returns whether it still had it.
+    pub fn undo_fix(&mut self, id: u64, raw: &str) -> io::Result<bool> {
+        self.change(id, |entry| entry.undo_fix(raw))
+    }
+
     /// Writes `text` as entry `id`'s inserted text, made from the transcript
     /// `raw`. Returns whether it still has that transcript. It follows a fix,
     /// which kept the text from before both, so this keeps no version.

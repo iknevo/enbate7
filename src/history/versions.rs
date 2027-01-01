@@ -103,6 +103,20 @@ impl HistoryEntry {
         true
     }
 
+    /// Takes the last [`fix`](Self::fix) back: the version it kept becomes the
+    /// text again. Unlike [`restore`](Self::restore) it keeps no version of the
+    /// text that goes, which was never wanted and would take the place of an
+    /// older one. `raw` is the transcript the fix left: false, and nothing
+    /// changes, when another has replaced it.
+    pub fn undo_fix(&mut self, raw: &str) -> bool {
+        if self.versions.is_empty() || self.raw_text != truncated(raw, MAX_TEXT_BYTES) {
+            return false;
+        }
+        let before = self.versions.remove(0);
+        self.adopt(before);
+        true
+    }
+
     /// Version `index` becomes the text again; the current one becomes the
     /// newest version. False when there is no such version.
     pub fn restore(&mut self, index: usize) -> bool {
@@ -120,6 +134,8 @@ impl HistoryEntry {
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
+    use std::sync::atomic::AtomicBool;
+
     use super::*;
     use crate::history::{History, HistoryDraft, HistoryKind, HistoryRetention, HistoryStore};
 
@@ -235,11 +251,14 @@ mod tests {
         let before = entry();
 
         // A fix, the sentence written again from it, then Try again.
+        let rewrite = |text: &str, cancelled: bool| {
+            let cancelled = AtomicBool::new(cancelled);
+            history.rewrite_text(id, "raw fixed", text, &cancelled)
+        };
         assert!(history.fix_text(id, "raw fixed", "first").unwrap());
-        history.rewrite_text(id, "raw fixed", "fixed").unwrap();
-        history
-            .rewrite_text(id, "raw fixed", "fixed again")
-            .unwrap();
+        assert!(rewrite("fixed", false).unwrap());
+        assert!(rewrite("fixed again", false).unwrap());
+        assert!(!rewrite("too late", true).unwrap());
         let after = entry();
         assert_eq!(after.final_text, "fixed again");
         assert_eq!(after.model, before.model, "the same model heard it");
@@ -265,6 +284,33 @@ mod tests {
             history.fix_text(id, "raw", &format!("fix {n}")).unwrap();
         }
         assert_eq!(entry().versions.len(), MAX_VERSIONS);
+    }
+
+    #[test]
+    fn an_undone_fix_leaves_no_version_of_itself() {
+        let (_, mut store) = store("undo");
+        let now = crate::history::now_ms();
+        let id = store.record(draft("first"), now).unwrap().unwrap();
+        let history = History::new(store);
+        let entry = || history.entry(id).unwrap();
+        assert!(
+            !history.undo_fix(id, "raw first").unwrap(),
+            "nothing to undo"
+        );
+
+        history.fix_text(id, "raw once", "once").unwrap();
+        let once = entry();
+        for _ in 0..MAX_VERSIONS + 1 {
+            history.fix_text(id, "raw twice", "twice").unwrap();
+            assert!(history.undo_fix(id, "raw twice").unwrap());
+            assert_eq!(entry(), once, "the first fix and its version stay");
+        }
+        // A text that has replaced the fixed one since stays.
+        assert!(!history.undo_fix(id, "raw twice").unwrap());
+        assert_eq!(entry(), once);
+        assert!(history.undo_fix(id, "raw once").unwrap());
+        assert_eq!(entry().final_text, "first");
+        assert_eq!((entry().text_ms, entry().versions.len()), (None, 0));
     }
 
     #[test]

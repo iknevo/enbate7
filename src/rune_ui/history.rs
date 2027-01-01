@@ -806,6 +806,7 @@ pub(super) fn poll(ui: &mut Ui) -> bool {
         stats_on,
         ui.settings.typing_wpm,
     );
+    changed |= fix::leave(ui);
     if ui.is_modal(Modal::HistoryStats) && (!visible || !stats_on || !ui.history.has_stats()) {
         ui.close_modal_if(Modal::HistoryStats);
         changed = true;

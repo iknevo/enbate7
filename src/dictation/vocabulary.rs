@@ -21,6 +21,7 @@ use crate::dictation::text_replacements::{ReplacementSet, TextReplacement};
 pub(crate) mod csv;
 #[cfg(test)]
 mod prefix_tests;
+pub(crate) mod unfix;
 
 /// Longest term or "sounds like" entry, in characters.
 pub(crate) const MAX_TERM_CHARS: usize = 64;

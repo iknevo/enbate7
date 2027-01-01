@@ -267,8 +267,24 @@ impl History {
         self.synced().fix_text(id, raw, text, now_ms())
     }
 
-    pub fn rewrite_text(&self, id: u64, raw: &str, text: &str) -> io::Result<bool> {
-        self.synced().rewrite_text(id, raw, text)
+    pub fn undo_fix(&self, id: u64, raw: &str) -> io::Result<bool> {
+        self.synced().undo_fix(id, raw)
+    }
+
+    /// Writes nothing once `cancelled`. That is read with the store in hand,
+    /// so what cancelled it and then changed the entry is never written over.
+    pub fn rewrite_text(
+        &self,
+        id: u64,
+        raw: &str,
+        text: &str,
+        cancelled: &AtomicBool,
+    ) -> io::Result<bool> {
+        let mut store = self.synced();
+        if cancelled.load(Ordering::Acquire) {
+            return Ok(false);
+        }
+        store.rewrite_text(id, raw, text)
     }
 
     pub fn restore_version(&self, id: u64, index: usize) -> io::Result<bool> {

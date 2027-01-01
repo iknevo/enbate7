@@ -4,12 +4,14 @@
 //! spellings to fill in, and puts the word right in this dictation too.
 
 use std::ops::Range;
+use std::sync::atomic::AtomicBool;
 
-use rune::{Direction, El, Link, LinkPaint, Span, TextEdit, Tx, col, el, text};
+use rune::{Direction, El, Link, LinkPaint, Span, TextEdit, Tx, col, el, row, text};
 use rune_kit::TextInput;
 
 use crate::desktop::i18n::tr;
 use crate::dictation::text_replacements::particles::Particles;
+use crate::dictation::vocabulary::unfix::WordFix;
 use crate::dictation::vocabulary::{self, VocabularyEntry};
 #[cfg(hex_capture)]
 use crate::rune_ui::captures::Listed;
@@ -18,7 +20,7 @@ use crate::rune_ui::controls::{
 };
 use crate::rune_ui::list_detail as ld;
 use crate::rune_ui::lists::section_label;
-use crate::rune_ui::{Modal, Ui};
+use crate::rune_ui::{Modal, Pane, Ui};
 
 use super::rewrite;
 
@@ -57,6 +59,21 @@ pub(in crate::rune_ui) struct Fixed {
     term: String,
     /// The text says `term` now, or said it before.
     here: bool,
+    /// What puts it back, while its dictation is open.
+    undo: Option<Undo>,
+}
+
+/// A dictation and the saved words from before a fix.
+struct Undo {
+    /// The transcript the fix left, as the entry has it until another fix.
+    raw: String,
+    /// The English from before, when the fix changed neither text: the entry
+    /// kept no version, and the sentence may still be written again.
+    written: Option<String>,
+    words: Option<WordFix>,
+    /// The sentence was already being written again, for an earlier fix, and
+    /// this one stopped that.
+    rewriting: bool,
 }
 
 /// Where each word is, without the punctuation around it.
@@ -159,7 +176,8 @@ pub(in crate::rune_ui) fn open(ui: &mut Ui, id: u64, side: Side, index: usize) {
         return;
     }
     ui.open_modal(Modal::FixWord);
-    ui.history.fixed = None;
+    // Closing the sheet without saving leaves the last fix its Undo.
+    ui.history.fixed.take_if(|fixed| fixed.id != id);
     ui.history.fix = Some(Fix {
         id,
         ..Fix::default()
@@ -227,6 +245,7 @@ fn save(ui: &mut Ui) {
         .map(|fix| fix.note.text.clone())
         .unwrap_or_default();
     let mut list: Vec<VocabularyEntry> = ui.drafted().vocabulary;
+    let before = list.clone();
     let saved = vocabulary::fix(&mut list, &spelling(&heard), &term, &note).and_then(|()| {
         ui.update(|settings| settings.vocabulary = list)
             .then_some(())
@@ -240,13 +259,85 @@ fn save(ui: &mut Ui) {
     }
     // The Saved words sheet edits its own copy, which would undo this.
     ui.vocabulary.reload(&ui.settings.vocabulary);
+    let words = WordFix::new(before, ui.settings.vocabulary.clone());
+    let rewriting = rewrite::pending(ui, id);
+    let was = ui.history.entry(id).map(|entry| entry.final_text.clone());
     let changed = apply(ui, id, side, &heard, &term);
+    let undo = was
+        .filter(|_| changed || words.is_some() || rewrite::pending(ui, id))
+        .zip(ui.history.entry(id))
+        .map(|(written, entry)| Undo {
+            raw: entry.raw_text.clone(),
+            written: (!changed).then_some(written),
+            words,
+            rewriting,
+        });
     ui.history.fixed = Some(Fixed {
         id,
         here: changed || heard == term,
         term,
+        undo,
     });
     close(ui);
+}
+
+/// Takes the latest fix back: the dictation says what it did before it, and
+/// the saved words lose what it added.
+fn undo(ui: &mut Ui) {
+    let Some(mut fixed) = ui.history.fixed.take() else {
+        return;
+    };
+    let id = fixed.id;
+    let Some(undo) = fixed.undo.take() else {
+        return;
+    };
+    if let Some(words) = &undo.words {
+        let mut list = ui.drafted().vocabulary;
+        words.take_back(&mut list);
+        if !ui.update(|settings| settings.vocabulary = list) {
+            ui.history.error = ui.error.clone();
+            fixed.undo = Some(undo);
+            ui.history.fixed = Some(fixed);
+            return;
+        }
+        ui.vocabulary.reload(&ui.settings.vocabulary);
+    }
+    // First, so that a sentence written for the fix can't land after this.
+    rewrite::stop(ui, id);
+    if let Some(store) = &ui.history.store {
+        let done = match &undo.written {
+            Some(written) => store.rewrite_text(id, &undo.raw, written, &AtomicBool::new(false)),
+            None => store.undo_fix(id, &undo.raw),
+        };
+        if let Err(error) = done {
+            ui.history.error = Some(error.to_string());
+        }
+    } else if let Some(entry) = ui.history.entries.iter_mut().find(|entry| entry.id == id) {
+        match undo.written {
+            Some(written) => entry.final_text = written,
+            None => {
+                entry.undo_fix(&undo.raw);
+            }
+        }
+    }
+    ui.history.copied = None;
+    if undo.rewriting {
+        rewrite::start(ui, id);
+    }
+    rewrite::keep_open(ui, id, undo.rewriting);
+}
+
+/// Undo goes once its dictation is left. Returns whether it just did.
+pub(super) fn leave(ui: &mut Ui) -> bool {
+    let open = ui
+        .history
+        .selected
+        .filter(|_| ui.pane == Pane::History && !ui.labs_open && ui.history.selection.len() < 2);
+    ui.history
+        .fixed
+        .as_mut()
+        .filter(|fixed| open != Some(fixed.id))
+        .is_some_and(|fixed| fixed.undo.take().is_some())
 }
 
 /// Puts the word right in the dictation or annotation it was picked from, on
@@ -335,7 +426,7 @@ pub(super) fn pressable(ui: &Ui, p: Paint, subject: &Subject, side: Side, in_she
         .and_then(|fix| fix.picked)
         .filter(|(from, ..)| *from == side)
         .and_then(|(_, first, last)| Some(words.get(first)?.start..words.get(last)?.end));
-    let look = LinkPaint::default().bg(p.k.c.pressed).underline(p.accent());
+    let look = link_look(p);
     let mut words_el = text(body.to_owned())
         .font(p.k.ty.body)
         .color(match side {
@@ -413,7 +504,38 @@ pub(super) fn hint(ui: &Ui, p: Paint, id: u64) -> El {
         return progress.key("fix-hint");
     }
     let line = said(ui, id);
-    ld::meta_text(p, &line).key("fix-hint")
+    beside_undo(ui, p, id, ld::meta_text(p, &line)).key("fix-hint")
+}
+
+/// `line` with Undo after it while the fix it speaks of can be taken back.
+pub(super) fn beside_undo(ui: &Ui, p: Paint, id: u64, line: El) -> El {
+    let fixed = ui.history.fixed.as_ref();
+    if !fixed.is_some_and(|fixed| fixed.id == id && fixed.undo.is_some()) {
+        return line;
+    }
+    let label = tr("Undo");
+    let link = text(label.to_owned())
+        .key("fix-undo")
+        .font(p.description())
+        .color(p.accent())
+        .link(
+            Link::new(0..label.len(), "undo")
+                .role("button")
+                .hover(link_look(p)),
+        )
+        .on_link(|ui: &mut Ui, _: &str, tx: &mut Tx| {
+            undo(ui);
+            // The link is gone, and a keyboard would start over at the top.
+            if tx.focus_visible() {
+                tx.focus("history-copy", true);
+            }
+        });
+    row().gap(8.0).center_y().child(line.shrink()).child(link)
+}
+
+/// A word or Undo under the pointer, or with the keyboard on it.
+fn link_look(p: Paint) -> LinkPaint {
+    LinkPaint::default().bg(p.k.c.pressed).underline(p.accent())
 }
 
 /// The header's word action: Add word in the Words tab. A build without the
