@@ -55,8 +55,8 @@ pub(super) struct HistoryPane {
     pub(super) rewriting: rewrite::Rewrites,
     /// The Words tab's chosen row in the vocabulary editor.
     pub(super) word: Option<u64>,
-    /// The entry a word was just fixed in, and the word.
-    pub(super) fixed: Option<(u64, String)>,
+    /// The word just fixed, and where.
+    pub(super) fixed: Option<fix::Fixed>,
     pub(super) entries: Vec<HistoryEntry>,
     pub(super) search: TextEdit,
     /// The query the entries were loaded for.

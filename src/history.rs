@@ -688,12 +688,10 @@ impl HistoryStore {
     }
 
     /// Writes entry `id`'s transcript and inserted text after a word in
-    /// either was fixed, keeping what they were as its newest version.
+    /// either was fixed, keeping what they were as its newest version. Returns
+    /// whether either changed.
     pub fn fix_text(&mut self, id: u64, raw: &str, text: &str, now_ms: u64) -> io::Result<bool> {
-        self.change(id, |entry| {
-            entry.fix(raw, text, now_ms);
-            true
-        })
+        self.change(id, |entry| entry.fix(raw, text, now_ms))
     }
 
     /// Writes `text` as entry `id`'s inserted text, made from the transcript

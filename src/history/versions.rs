@@ -87,18 +87,20 @@ impl HistoryEntry {
     }
 
     /// A word was fixed in `raw` or `text`; what they were becomes the newest
-    /// version. The same models made them, so their records stay.
-    pub fn fix(&mut self, raw: &str, text: &str, now_ms: u64) {
+    /// version. The same models made them, so their records stay. False when
+    /// neither changed.
+    pub fn fix(&mut self, raw: &str, text: &str, now_ms: u64) -> bool {
         let raw = truncated(raw, MAX_TEXT_BYTES);
         let text = truncated(text, MAX_TEXT_BYTES);
         if raw == self.raw_text && text == self.final_text {
-            return;
+            return false;
         }
         let previous = self.current();
         self.push(previous);
         self.raw_text = raw;
         self.final_text = text;
         self.text_ms = Some(now_ms);
+        true
     }
 
     /// Version `index` becomes the text again; the current one becomes the
@@ -233,7 +235,7 @@ mod tests {
         let before = entry();
 
         // A fix, the sentence written again from it, then Try again.
-        history.fix_text(id, "raw fixed", "first").unwrap();
+        assert!(history.fix_text(id, "raw fixed", "first").unwrap());
         history.rewrite_text(id, "raw fixed", "fixed").unwrap();
         history
             .rewrite_text(id, "raw fixed", "fixed again")
@@ -249,7 +251,7 @@ mod tests {
         assert_eq!(earlier, [("raw first", "first")]);
 
         // One that changes nothing leaves nothing to go back to.
-        history.fix_text(id, "raw fixed", "fixed again").unwrap();
+        assert!(!history.fix_text(id, "raw fixed", "fixed again").unwrap());
         assert_eq!(entry().versions.len(), 1);
 
         history.restore_version(id, 0).unwrap();
