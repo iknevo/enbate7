@@ -302,6 +302,10 @@ found file Enbate7 hasn't checked reports `null` for the first three and the
 architecture its header declares. All four are optional, so a reply from an
 older Enbate7 reads without them.
 
+`tinyasr_arabic` (TinyASR Arabic) is a small second choice for Arabic beside
+`qwencleo_asr_1_7b`, which stays the default: two files, 33 MB together, that
+always run on the CPU. It isn't a GGUF, so it has no `architecture`.
+
 `model use` switches only to a downloaded model and checks it on disk; it never
 downloads or repairs one (`model install` does). It changes only the local
 `transcription` selection: choosing a local model never turns

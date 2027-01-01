@@ -42,7 +42,8 @@ also started by hand.
   `src/dictation/claude_code.rs` writes the English with Claude Code, and
   `src/dictation/local_model` with Gemma 4 on this computer (not on Windows
   yet).
-- `src/transcription`: the speech models.
+- `src/transcription`: the speech models. `tiny_asr.rs` runs TinyASR Arabic on the
+  library in `vendor/tinyasr`, which is copied from upstream and not edited here.
 - `src/rune_ui`: the window. Its colours are in `theme.rs`, and
   [DESIGN.md](DESIGN.md) says how to use them. Enbate7's own parts are
   `output/english.rs`, `output/spoken.rs` and `history/words.rs`, with tests in

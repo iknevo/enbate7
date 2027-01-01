@@ -64,7 +64,9 @@ To write in English you need one of these two:
   installed and signed in.
 - **Gemma 4**, on Mac or Linux for now: a 4.2 GB download from the Output page.
 
-The first time, Enbate7 downloads its speech model, about 2.2 GB.
+The first time, Enbate7 downloads its speech model, about 2.2 GB. General also
+offers [TinyASR Arabic](https://huggingface.co/TelegramMessenger/TinyASR), a
+33 MB download that runs without a graphics card.
 
 **macOS** 15 or later, on Apple silicon, and **Linux** x64 with glibc 2.36 or
 newer (Debian 12, Ubuntu 23.04, Fedora 37, or later):
