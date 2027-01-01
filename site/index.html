@@ -266,7 +266,7 @@ const film = $('.film')[0], key = $('.hold')[0], hint = $('small', key)[0], said
 const typed = $('.typed')[0], told = $('.told')[0], words = typed.textContent;
 said.innerHTML = said.textContent.split(' ').map(word => `<span>${word}</span>`).join(' ');
 const spoken = $('span', said), rest = document.createElement('i');
-let timer, down = false;
+let timer, showing, down = false;
 const later = (ms, then) => { clearTimeout(timer); timer = setTimeout(then, ms); };
 const heard = n => spoken.forEach((word, i) => word.classList.toggle('unsaid', i >= n));
 // What isn't typed yet keeps its place unseen, so the lines never move.
@@ -279,6 +279,8 @@ const ask = matchMedia('(hover: hover)').matches ? 'Hold it on your keyboard' : 
 hint.textContent = ask;
 function idle() { clearTimeout(timer); film.dataset.state = 'idle'; heard(spoken.length); told.textContent = ''; }
 function press() {
+  // A hand on the key takes over from the one below that lets go by itself.
+  clearTimeout(showing);
   if (down) return;
   down = true; film.dataset.state = 'speaking'; key.classList.add('down'); hint.textContent = 'Let go'; type(0);
   if (still.matches) return heard(spoken.length);
@@ -299,6 +301,12 @@ for (const end of ['pointerup', 'pointercancel', 'blur']) key.addEventListener(e
 key.addEventListener('contextmenu', e => e.preventDefault());
 key.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); press(); } });
 key.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') release(); });
+// A screen reader only clicks it, so the click holds it for a moment. After a
+// hold by hand the film is still writing when the click comes, and that is that.
+key.addEventListener('click', () => {
+  if (down || film.dataset.state !== 'idle') return;
+  press(); showing = setTimeout(release, 1500);
+});
 
 // Option, or Alt, on the keyboard is the same key, while the film is in view.
 let held = false;
