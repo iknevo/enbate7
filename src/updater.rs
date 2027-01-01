@@ -62,9 +62,9 @@ const CHECK_INTERVAL: Duration = Duration::from_secs(60 * 60);
 const DEV_CHECK_INTERVAL: Duration = Duration::from_secs(10 * 60);
 /// Opening or focusing the window checks the Dev channel at most this often.
 const FOCUS_CHECK_GAP: Duration = Duration::from_secs(60);
-/// Failed checks back off, but never past hourly: the release service counts
-/// a running install from at least one check an hour.
-const MAX_BACKOFF: Duration = CHECK_INTERVAL;
+/// The longest wait after a first failed check, so a laptop that was offline
+/// soon catches up.
+const FIRST_RETRY: Duration = Duration::from_secs(60 * 60);
 /// The manifest fetch of an ordinary check.
 const MANIFEST_TIMEOUT: Duration = Duration::from_secs(60);
 /// The final check behind Restart to update: an unreachable service must
@@ -788,6 +788,18 @@ fn check_interval(channel: &str) -> Duration {
     }
 }
 
+/// How long to wait after the last `failures` checks all failed, on a channel
+/// checked every `interval`. The wait doubles each time but stops at an hour,
+/// since the release service counts a running install from at least one check
+/// an hour. Enbate7's own releases are checked daily, so there it goes on
+/// doubling to a day: a computer that can't take a release must not ask more
+/// often than one that can.
+fn retry_delay(interval: Duration, failures: u32) -> Duration {
+    let first = (interval * 2).min(FIRST_RETRY);
+    let doubled = first * 2u32.pow(failures.saturating_sub(1));
+    doubled.min(interval.max(FIRST_RETRY))
+}
+
 fn run(shared: &Shared, method: &Method) {
     let mut cache = transport::ManifestCache::default();
     let mut failures = 0;
@@ -810,10 +822,11 @@ fn run(shared: &Shared, method: &Method) {
         );
         let delay = {
             let mut core = lock(&shared.core);
-            let interval = core
+            let channel = core
                 .last_check
                 .as_ref()
-                .map_or(CHECK_INTERVAL, |(channel, _)| check_interval(channel));
+                .map_or("stable", |(channel, _)| channel);
+            let interval = check_interval(channel);
             let (next, delay) = match result {
                 Ok(next) => {
                     failures = 0;
@@ -827,7 +840,7 @@ fn run(shared: &Shared, method: &Method) {
                     } else {
                         Phase::Error
                     };
-                    (next, (interval * 2u32.pow(failures)).min(MAX_BACKOFF))
+                    (next, retry_delay(interval, failures))
                 }
             };
             if start.restarting {
@@ -1791,6 +1804,25 @@ mod tests {
         assert_eq!(check_interval("dev"), Duration::from_secs(600));
         assert_eq!(check_interval("stable"), Duration::from_secs(3600));
         assert_eq!(check_interval("beta"), Duration::from_secs(3600));
+    }
+
+    fn retry_minutes(interval: Duration) -> [u64; 8] {
+        [1, 2, 3, 4, 5, 6, 7, 8].map(|failures| retry_delay(interval, failures).as_secs() / 60)
+    }
+
+    #[test]
+    fn a_daily_check_that_fails_retries_in_an_hour_then_less_and_less_often() {
+        let hours = retry_minutes(enbate7::CHECK_INTERVAL).map(|minutes| minutes / 60);
+        assert_eq!(hours, [1, 2, 4, 8, 16, 24, 24, 24]);
+    }
+
+    #[test]
+    fn a_check_of_the_release_service_that_fails_never_waits_past_an_hour() {
+        assert_eq!(
+            retry_minutes(DEV_CHECK_INTERVAL),
+            [20, 40, 60, 60, 60, 60, 60, 60]
+        );
+        assert_eq!(retry_minutes(CHECK_INTERVAL), [60; 8]);
     }
 
     #[test]
