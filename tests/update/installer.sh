@@ -12,8 +12,17 @@ installer=$(realpath "${1:-$here/../../site/install.sh}")
 work=$(mktemp -d)
 work=$(realpath "$work")
 sleeper=
-trap '[ -z "$sleeper" ] || kill "$sleeper" 2>/dev/null || true; chmod -R u+w "$work"; rm -rf "$work"' EXIT
-path=$PATH
+locked=
+disk=
+clean() {
+  [ -z "$sleeper" ] || kill "$sleeper" 2>/dev/null || true
+  [ -z "$locked" ] || rm -rf "$locked"
+  [ -z "$disk" ] || { umount "$work/disk"; hdiutil detach -quiet "$disk"; } || true
+  chmod -R u+w "$work"
+  rm -rf "$work"
+}
+trap clean EXIT
+own_path=$PATH
 mkdir "$work/tools" "$work/downloads" "$work/flake"
 
 fail() {
@@ -64,7 +73,7 @@ fi
 NIX
   export STORE="$work/store"
 fi
-export PATH="$work/tools:$path"
+export PATH="$work/tools:$own_path"
 
 # The flake, laid out as flake.nix does.
 cat > "$work/flake/build.sh" <<'BUILD'
@@ -102,8 +111,12 @@ mkdir -p "$work/app/enbate7"
 printf '#!/bin/sh\necho "enbate7 download"\n' > "$work/app/enbate7/enbate7"
 chmod +x "$work/app/enbate7/enbate7"
 tar -czf "$work/downloads/enbate7-linux-x64.tar.gz" -C "$work/app" enbate7
-(cd "$work/downloads" && if command -v sha256sum >/dev/null; then sha256sum ./*.gz; else shasum -a 256 ./*.gz; fi |
-  sed 's|\./||' > SHA256SUMS)
+# Writes the checksums of the files in the folder $1, as a release has them.
+sums() {
+  (cd "$1" && if command -v sha256sum >/dev/null; then sha256sum ./*.*; else shasum -a 256 ./*.*; fi |
+    sed 's|\./||' > "$work/sums" && mv "$work/sums" SHA256SUMS)
+}
+sums "$work/downloads"
 
 export ENBATE7_DOWNLOADS="file://$work/downloads"
 unset XDG_DATA_HOME XDG_CONFIG_HOME XDG_STATE_HOME ENBATE7_INSTALL ENBATE7_FLAKE
@@ -217,6 +230,51 @@ for page in "" "$releases" "$releases/tag/v9.8.7?other"; do
 done
 if asked PAGE="" ENBATE7_FLAKE=github:someone/else; then fail "it did not notice"; fi
 grep -q "^nix .* github:someone/else$" "$work/output" || fail "it did not build the flake it was given"
+
+# Puts a folder where nothing can run (noexec) in $locked: one Linux has, or on a
+# Mac a disk of its own.
+find_locked() {
+  if [ "$(PATH=$own_path uname -s)" = Darwin ]; then
+    mkdir "$work/disk"
+    hdiutil create -quiet -size 20m -fs HFS+ -volname enbate7-test "$work/disk.dmg"
+    disk=$(hdiutil attach -nomount "$work/disk.dmg" 2>/dev/null | awk '/HFS/ { print $1 }')
+    mount -t hfs -o noexec,nobrowse "$disk" "$work/disk"
+  fi
+  for place in "$work/disk" /run/lock /dev/shm; do
+    locked=$(mktemp -d "$place/enbate7-test.XXXXXX" 2>/dev/null) || continue
+    cp "$work/app/enbate7/enbate7" "$locked/program"
+    if [ ! -x "$locked/program" ] && ! "$locked/program" 2>/dev/null; then return; fi
+    rm -rf "$locked"
+  done
+  locked=
+}
+find_locked
+if [ -n "$locked" ]; then
+  person "a temporary folder that programs can't run from"
+  install TMPDIR="$locked" || fail "it did not install"
+  runs download
+  # The same program, packed without being one.
+  mkdir "$work/broken"
+  cp -R "$work/app/enbate7" "$work/broken"
+  chmod -x "$work/broken/enbate7/enbate7"
+  tar -czf "$work/broken/enbate7-linux-x64.tar.gz" -C "$work/broken" enbate7
+  sums "$work/broken"
+  if install TMPDIR="$locked" ENBATE7_DOWNLOADS="file://$work/broken"; then fail "it did not notice"; fi
+  grep -q "not what was expected" "$work/output" || fail "it stopped for another reason"
+  runs download
+
+  person "a home that programs can't run from"
+  mkdir -p "$locked/home/.local/opt/enbate7"
+  echo old > "$locked/home/.local/opt/enbate7/enbate7"
+  if install HOME="$locked/home"; then fail "it did not notice"; fi
+  grep -q "doesn't let programs run" "$work/output" || fail "it did not say why"
+  [ "$(cat "$locked/home/.local/opt/enbate7/enbate7")" = old ] || fail "the old copy is gone"
+  [ ! -e "$locked/home/.local/opt/enbate7.new" ] || fail "the new copy was left behind"
+elif [ -n "${CI:-}" ]; then
+  fail "no folder here stops programs from running, so that was not checked"
+else
+  echo "Not checked: a folder that programs can't run from, as there is none here"
+fi
 
 if [ -d /proc/self ]; then
   person "a failed build leaves the open app open"

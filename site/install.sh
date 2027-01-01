@@ -325,7 +325,11 @@ install_linux_download() {
   fetch enbate7-linux-x64.tar.gz
   mkdir -p "$work/new"
   tar -xzf "$work/enbate7-linux-x64.tar.gz" -C "$work/new"
-  [ -x "$work/new/enbate7/enbate7" ] || fail "the downloaded file is not what was expected."
+  # Asks whether the program was packed as one, not whether it can run here: a
+  # careful Linux lets nothing run from its temporary folder (noexec), where
+  # "[ -x ]" is false for every file.
+  [ -n "$(find "$work/new/enbate7/enbate7" -type f -perm -100 2>/dev/null)" ] ||
+    fail "the downloaded file is not what was expected."
   quit_running "$folder/enbate7"
   quit_running "$former/oolha"
   [ ! -x "$nix_program" ] || quit_running "$nix_program"
@@ -333,6 +337,11 @@ install_linux_download() {
   # Copied beside the old one first, so a full disk never leaves half a copy.
   rm -rf "$folder.new"
   cp -R "$work/new/enbate7" "$folder.new"
+  # This is where it runs from, so here it has to be allowed to.
+  if [ ! -x "$folder.new/enbate7" ]; then
+    rm -rf "$folder.new"
+    fail "this computer doesn't let programs run from $HOME/.local/opt. Allow it there (its disk is probably mounted with noexec), then try again."
+  fi
   rm -rf "$folder"
   mv "$folder.new" "$folder"
   # What an update made in the app may have left beside it.
