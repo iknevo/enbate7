@@ -4,11 +4,14 @@
 //! spellings to fill in, and puts the word right in this dictation too.
 
 use std::ops::Range;
+use std::sync::atomic::AtomicBool;
 
-use rune::{Direction, El, Link, LinkPaint, Span, TextEdit, Tx, col, el, text};
+use rune::{Direction, El, Link, LinkPaint, Span, TextEdit, Tx, col, el, row, text};
 use rune_kit::TextInput;
 
 use crate::desktop::i18n::tr;
+use crate::dictation::text_replacements::particles::Particles;
+use crate::dictation::vocabulary::unfix::WordFix;
 use crate::dictation::vocabulary::{self, VocabularyEntry};
 #[cfg(hex_capture)]
 use crate::rune_ui::captures::Listed;
@@ -17,7 +20,7 @@ use crate::rune_ui::controls::{
 };
 use crate::rune_ui::list_detail as ld;
 use crate::rune_ui::lists::section_label;
-use crate::rune_ui::{Modal, Ui};
+use crate::rune_ui::{Modal, Pane, Ui};
 
 use super::rewrite;
 
@@ -50,6 +53,29 @@ pub(in crate::rune_ui) struct Fix {
     error: Option<String>,
 }
 
+/// The latest fix, for the line under what it was made in.
+pub(in crate::rune_ui) struct Fixed {
+    id: u64,
+    term: String,
+    /// The text says `term` now, or said it before.
+    here: bool,
+    /// What puts it back, while its dictation is open.
+    undo: Option<Undo>,
+}
+
+/// A dictation and the saved words from before a fix.
+struct Undo {
+    /// The transcript the fix left, as the entry has it until another fix.
+    raw: String,
+    /// The English from before, when the fix changed neither text: the entry
+    /// kept no version, and the sentence may still be written again.
+    written: Option<String>,
+    words: Option<WordFix>,
+    /// The sentence was already being written again, for an earlier fix, and
+    /// this one stopped that.
+    rewriting: bool,
+}
+
 /// Where each word is, without the punctuation around it.
 fn words(body: &str) -> Vec<Range<usize>> {
     const EDGE: &[char] = &[
@@ -73,16 +99,31 @@ fn phrase(body: &str, first: usize, last: usize) -> Option<String> {
     ))
 }
 
-/// `body` with every occurrence of `from` as whole words written as `to`.
+/// `heard` as the Words tab can keep it: a comma there parts two spellings,
+/// and would make each half of this one change on its own.
+fn spelling(heard: &str) -> String {
+    vocabulary::clean(&heard.replace(',', " "))
+}
+
+/// `body` with every occurrence of `from` as whole words written as `to`. An
+/// Arabic particle on the word stays, as it does in the next dictation. `from`
+/// is counted in the words of `body`, which leave out a mark standing alone.
 fn replaced(body: &str, from: &str, to: &str) -> String {
+    let count = words(from).len().max(1);
     let words = words(body);
-    let count = from.split_whitespace().count().max(1);
+    let particles = Particles::new([(0, from)]);
     let (mut out, mut at, mut index) = (String::new(), 0, 0);
     while index + count <= words.len() {
         let range = words[index].start..words[index + count - 1].end;
-        if vocabulary::same(&vocabulary::clean(&body[range.clone()]), from) {
+        let heard = vocabulary::clean(&body[range.clone()]);
+        let fixed = if vocabulary::same(&heard, from) {
+            Some(to.to_owned())
+        } else {
+            particles.corrected(&heard, to)
+        };
+        if let Some(fixed) = fixed {
             out.push_str(&body[at..range.start]);
-            out.push_str(to);
+            out.push_str(&fixed);
             at = range.end;
             index += count;
         } else {
@@ -135,7 +176,8 @@ pub(in crate::rune_ui) fn open(ui: &mut Ui, id: u64, side: Side, index: usize) {
         return;
     }
     ui.open_modal(Modal::FixWord);
-    ui.history.fixed = None;
+    // Closing the sheet without saving leaves the last fix its Undo.
+    ui.history.fixed.take_if(|fixed| fixed.id != id);
     ui.history.fix = Some(Fix {
         id,
         ..Fix::default()
@@ -203,7 +245,8 @@ fn save(ui: &mut Ui) {
         .map(|fix| fix.note.text.clone())
         .unwrap_or_default();
     let mut list: Vec<VocabularyEntry> = ui.drafted().vocabulary;
-    let saved = vocabulary::fix(&mut list, &heard, &term, &note).and_then(|()| {
+    let before = list.clone();
+    let saved = vocabulary::fix(&mut list, &spelling(&heard), &term, &note).and_then(|()| {
         ui.update(|settings| settings.vocabulary = list)
             .then_some(())
             .ok_or_else(|| ui.error.clone().unwrap_or_default())
@@ -216,23 +259,101 @@ fn save(ui: &mut Ui) {
     }
     // The Saved words sheet edits its own copy, which would undo this.
     ui.vocabulary.reload(&ui.settings.vocabulary);
-    apply(ui, id, side, &heard, &term);
-    ui.history.fixed = Some((id, term));
+    let words = WordFix::new(before, ui.settings.vocabulary.clone());
+    let rewriting = rewrite::pending(ui, id);
+    let was = ui.history.entry(id).map(|entry| entry.final_text.clone());
+    let changed = apply(ui, id, side, &heard, &term);
+    let undo = was
+        .filter(|_| changed || words.is_some() || rewrite::pending(ui, id))
+        .zip(ui.history.entry(id))
+        .map(|(written, entry)| Undo {
+            raw: entry.raw_text.clone(),
+            written: (!changed).then_some(written),
+            words,
+            rewriting,
+        });
+    ui.history.fixed = Some(Fixed {
+        id,
+        here: changed || heard == term,
+        term,
+        undo,
+    });
     close(ui);
+}
+
+/// Takes the latest fix back: the dictation says what it did before it, and
+/// the saved words lose what it added.
+fn undo(ui: &mut Ui) {
+    let Some(mut fixed) = ui.history.fixed.take() else {
+        return;
+    };
+    let id = fixed.id;
+    let Some(undo) = fixed.undo.take() else {
+        return;
+    };
+    if let Some(words) = &undo.words {
+        let mut list = ui.drafted().vocabulary;
+        words.take_back(&mut list);
+        if !ui.update(|settings| settings.vocabulary = list) {
+            ui.history.error = ui.error.clone();
+            fixed.undo = Some(undo);
+            ui.history.fixed = Some(fixed);
+            return;
+        }
+        ui.vocabulary.reload(&ui.settings.vocabulary);
+    }
+    // First, so that a sentence written for the fix can't land after this.
+    rewrite::stop(ui, id);
+    if let Some(store) = &ui.history.store {
+        let done = match &undo.written {
+            Some(written) => store.rewrite_text(id, &undo.raw, written, &AtomicBool::new(false)),
+            None => store.undo_fix(id, &undo.raw),
+        };
+        if let Err(error) = done {
+            ui.history.error = Some(error.to_string());
+        }
+    } else if let Some(entry) = ui.history.entries.iter_mut().find(|entry| entry.id == id) {
+        match undo.written {
+            Some(written) => entry.final_text = written,
+            None => {
+                entry.undo_fix(&undo.raw);
+            }
+        }
+    }
+    ui.history.copied = None;
+    if undo.rewriting {
+        rewrite::start(ui, id);
+    }
+    rewrite::keep_open(ui, id, undo.rewriting);
+}
+
+/// Undo goes once its dictation is left. Returns whether it just did.
+pub(super) fn leave(ui: &mut Ui) -> bool {
+    let open = ui
+        .history
+        .selected
+        .filter(|_| ui.pane == Pane::History && !ui.labs_open && ui.history.selection.len() < 2);
+    ui.history
+        .fixed
+        .as_mut()
+        .filter(|fixed| open != Some(fixed.id))
+        .is_some_and(|fixed| fixed.undo.take().is_some())
 }
 
 /// Puts the word right in the dictation or annotation it was picked from, on
 /// both sides where the word is there. A word that only what was heard has, as
-/// Arabic under English, has the sentence written again from it.
-fn apply(ui: &mut Ui, id: u64, side: Side, heard: &str, term: &str) {
+/// Arabic under English, has the sentence written again from it. Returns
+/// whether either text changed.
+fn apply(ui: &mut Ui, id: u64, side: Side, heard: &str, term: &str) -> bool {
     let fix = |body: &str| replaced(body, heard, term);
     let Some(subject) = Subject::find(ui, id) else {
-        return;
+        return false;
     };
     let same = !subject.rewritten();
     let written = same || side == Side::Written || fix(subject.written) != subject.written;
     let in_heard = same || side == Side::Heard;
     let again = !written || rewrite::pending(ui, id);
+    let changed;
     if let Some(entry) = ui.history.entry(id) {
         let raw = if in_heard {
             fix(&entry.raw_text)
@@ -245,17 +366,25 @@ fn apply(ui: &mut Ui, id: u64, side: Side, heard: &str, term: &str) {
             entry.final_text.clone()
         };
         if let Some(store) = &ui.history.store {
-            if let Err(error) = store.fix_text(id, &raw, &body) {
-                ui.history.error = Some(error.to_string());
-            }
-        } else if let Some(entry) = ui.history.entries.iter_mut().find(|entry| entry.id == id) {
-            entry.raw_text = raw;
-            entry.final_text = body;
+            changed = match store.fix_text(id, &raw, &body) {
+                Ok(changed) => changed,
+                Err(error) => {
+                    ui.history.error = Some(error.to_string());
+                    return false;
+                }
+            };
+        } else {
+            let mut entries = ui.history.entries.iter_mut();
+            changed = entries
+                .find(|entry| entry.id == id)
+                .is_some_and(|entry| entry.fix(&raw, &body, crate::history::now_ms()));
         }
         ui.history.copied = None;
     } else {
         #[cfg(hex_capture)]
         {
+            changed = (in_heard && fix(subject.heard) != subject.heard)
+                || (written && fix(subject.written) != subject.written);
             let mut done = Ok(());
             if in_heard && !same {
                 done = ui.captures.fix_heard(id, fix);
@@ -265,9 +394,13 @@ fn apply(ui: &mut Ui, id: u64, side: Side, heard: &str, term: &str) {
             }
             if let Err(error) = done {
                 ui.history.error = Some(format!("{error:#}"));
-                return;
+                return false;
             }
             super::unified::reread(ui);
+        }
+        #[cfg(not(hex_capture))]
+        {
+            changed = false;
         }
     }
     if again {
@@ -276,6 +409,7 @@ fn apply(ui: &mut Ui, id: u64, side: Side, heard: &str, term: &str) {
         rewrite::stop(ui, id);
     }
     rewrite::keep_open(ui, id, again);
+    changed
 }
 
 /// A dictation's or annotation's text with each word pressable. In the card
@@ -292,7 +426,7 @@ pub(super) fn pressable(ui: &Ui, p: Paint, subject: &Subject, side: Side, in_she
         .and_then(|fix| fix.picked)
         .filter(|(from, ..)| *from == side)
         .and_then(|(_, first, last)| Some(words.get(first)?.start..words.get(last)?.end));
-    let look = LinkPaint::default().bg(p.k.c.pressed).underline(p.accent());
+    let look = link_look(p);
     let mut words_el = text(body.to_owned())
         .font(p.k.ty.body)
         .color(match side {
@@ -348,18 +482,60 @@ pub(super) fn card(ui: &Ui, p: Paint, id: u64) -> Vec<El> {
     std::iter::once(written).chain(heard).collect()
 }
 
-/// The line under a dictation: how to fix a word, then that it was saved.
+/// How to fix a word, then that it was saved, and when that is all it did.
+fn said(ui: &Ui, id: u64) -> String {
+    match &ui.history.fixed {
+        Some(fixed) if fixed.id == id && fixed.here => {
+            format!("Saved “{}”. You can find it in Words.", fixed.term)
+        }
+        Some(fixed) if fixed.id == id => {
+            format!(
+                "Saved “{}” in Words, but this text didn't change.",
+                fixed.term
+            )
+        }
+        _ => "Wrong word? Press it to fix it.".to_owned(),
+    }
+}
+
+/// The line under a dictation: [`said`], or how writing it again goes.
 pub(super) fn hint(ui: &Ui, p: Paint, id: u64) -> El {
     if let Some(progress) = rewrite::hint(ui, p, id) {
         return progress.key("fix-hint");
     }
-    match &ui.history.fixed {
-        Some((fixed, term)) if *fixed == id => {
-            ld::meta_text(p, &format!("Saved “{term}”. You can find it in Words."))
-        }
-        _ => ld::meta_text(p, "Wrong word? Press it to fix it."),
+    let line = said(ui, id);
+    beside_undo(ui, p, id, ld::meta_text(p, &line)).key("fix-hint")
+}
+
+/// `line` with Undo after it while the fix it speaks of can be taken back.
+pub(super) fn beside_undo(ui: &Ui, p: Paint, id: u64, line: El) -> El {
+    let fixed = ui.history.fixed.as_ref();
+    if !fixed.is_some_and(|fixed| fixed.id == id && fixed.undo.is_some()) {
+        return line;
     }
-    .key("fix-hint")
+    let label = tr("Undo");
+    let link = text(label.to_owned())
+        .key("fix-undo")
+        .font(p.description())
+        .color(p.accent())
+        .link(
+            Link::new(0..label.len(), "undo")
+                .role("button")
+                .hover(link_look(p)),
+        )
+        .on_link(|ui: &mut Ui, _: &str, tx: &mut Tx| {
+            undo(ui);
+            // The link is gone, and a keyboard would start over at the top.
+            if tx.focus_visible() {
+                tx.focus("history-copy", true);
+            }
+        });
+    row().gap(8.0).center_y().child(line.shrink()).child(link)
+}
+
+/// A word or Undo under the pointer, or with the keyboard on it.
+fn link_look(p: Paint) -> LinkPaint {
+    LinkPaint::default().bg(p.k.c.pressed).underline(p.accent())
 }
 
 /// The header's word action: Add word in the Words tab. A build without the
@@ -367,7 +543,7 @@ pub(super) fn hint(ui: &Ui, p: Paint, id: u64) -> El {
 pub(super) fn words_action(ui: &Ui, p: Paint) -> Option<El> {
     #[cfg(hex_capture)]
     if ui.history.unified.enabled {
-        return super::unified::shows_words(ui).then(|| super::words::add(p));
+        return super::unified::shows_words(ui).then(|| super::words::add(ui, p));
     }
     let _ = ui;
     Some(button(
@@ -571,5 +747,58 @@ mod tests {
             "open Figma and star"
         );
         assert_eq!(replaced("nothing", "excel", "x"), "nothing");
+        // A mark standing alone is no word, in the text or in what was picked.
+        let body = "send Star - Cell and Star Cell";
+        assert_eq!(phrase(body, 1, 2).unwrap(), "Star - Cell");
+        assert_eq!(
+            replaced(body, "Star - Cell", "Figma"),
+            "send Figma and Star Cell"
+        );
+    }
+
+    #[test]
+    fn a_fix_changes_the_word_behind_a_particle_too() {
+        assert_eq!(
+            replaced("كلم كريم، وابعت لكريم وكريمة", "كريم", "Karim"),
+            "كلم Karim، وابعت لـ Karim وكريمة"
+        );
+        assert_eq!(
+            replaced("الأهلي وللأهلي فريق", "اهلي", "أهلى"),
+            "الأهلى وللأهلى فريق"
+        );
+        assert_eq!(
+            replaced("في (الكول سنتر) هنا", "كول سنتر", "call center"),
+            "في (الـ call center) هنا"
+        );
+    }
+
+    /// An annotation whose files are gone can't be changed. The word is saved
+    /// all the same, and that is all the line may say.
+    #[cfg(hex_capture)]
+    #[test]
+    fn a_fix_that_changed_no_text_does_not_say_it_did() {
+        let settings = crate::app_settings::AppSettings::default();
+        let mut ui = Ui::with(settings, crate::rune_ui::Service::Fixture(Vec::new()));
+        fixture(&mut ui);
+        let mut save_as = |files: bool, term: &str| {
+            ui.captures.fixture = !files;
+            open(&mut ui, 4, Side::Written, 9);
+            ui.history.fix.as_mut().unwrap().to = TextEdit::new(term);
+            save(&mut ui);
+            (
+                said(&ui, 4),
+                ui.captures.annotation(4).unwrap().words.clone(),
+            )
+        };
+        let before = "This button is too big, make it smaller in Excel.";
+        let (line, words) = save_as(true, "Figma");
+        assert_eq!(line, "Saved “Figma” in Words, but this text didn't change.");
+        assert_eq!(words, before);
+        // A note added to a word that is right has nothing to change.
+        let (line, _) = save_as(false, "Excel");
+        assert_eq!(line, "Saved “Excel”. You can find it in Words.");
+        let (line, words) = save_as(false, "Figma");
+        assert_eq!(line, "Saved “Figma”. You can find it in Words.");
+        assert_eq!(words, before.replace("Excel", "Figma"));
     }
 }

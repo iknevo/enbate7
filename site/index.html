@@ -7,6 +7,23 @@
 <meta name="description" content="Hold a key and talk in Egyptian Arabic mixed with English. Enbate7 types clean English wherever your cursor is. For macOS, Windows and Linux.">
 <meta name="theme-color" content="#0b0908">
 <link rel="icon" href="icon.svg">
+<link rel="canonical" href="https://iknevo.github.io/enbate7/">
+<!-- What a shared link shows. Some sites don't take WebP, so the picture is the PNG. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Enbate7">
+<meta property="og:url" content="https://iknevo.github.io/enbate7/">
+<meta property="og:title" content="Enbate7: speak Egyptian Arabic, type English">
+<meta property="og:description" content="Hold a key and talk in Egyptian Arabic mixed with English. Enbate7 types clean English wherever your cursor is. For macOS, Windows and Linux.">
+<meta property="og:image" content="https://iknevo.github.io/enbate7/output.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1960">
+<meta property="og:image:height" content="1030">
+<meta property="og:image:alt" content="Enbate7's Output page with its AI model list open: Claude's models, and Gemma 4 on this computer">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Enbate7: speak Egyptian Arabic, type English">
+<meta name="twitter:description" content="Hold a key and talk in Egyptian Arabic mixed with English. Enbate7 types clean English wherever your cursor is. For macOS, Windows and Linux.">
+<meta name="twitter:image" content="https://iknevo.github.io/enbate7/output.png">
+<meta name="twitter:image:alt" content="Enbate7's Output page with its AI model list open: Claude's models, and Gemma 4 on this computer">
 <link rel="preload" href="ruqaa.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="spoken.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="subtitles-700.woff2" as="font" type="font/woff2" crossorigin>
@@ -30,6 +47,8 @@ p{text-wrap:pretty}
 [lang=ar]{font-family:Ruqaa,"Geeza Pro",serif;font-weight:700;line-height:1.65}
 /* What he says. Spoken holds only Arabic, so his English words are in Subtitles. */
 .say,.heard,#talk [lang=ar]{font-family:Spoken,Subtitles,"Geeza Pro",sans-serif}
+/* Only for screen readers. */
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .wrap{width:min(1280px,100% - 2*var(--side));margin-inline:auto}
 .button{--c:var(--sub);display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;margin:4px;padding:0 24px;border:0;background:var(--c);box-shadow:0 -4px var(--c),0 4px var(--c),-4px 0 var(--c),4px 0 var(--c);color:var(--ink);font-weight:700;font-size:20px;text-decoration:none;white-space:nowrap}
 .button:hover{--c:#fff3a3}.button:active{--c:var(--amber)}
@@ -170,12 +189,13 @@ html:not(.js) .tabs,html:not(.js) .hold{display:none}
 <header><div class="wrap"><b>Enbate7 · <span lang="ar" dir="rtl">انبطح</span></b><nav aria-label="Page" style="display:contents"><a class="optional" href="#how">How it works</a><a class="optional" href="#privacy">Privacy</a><a href="#download">Download</a></nav></div></header>
 <div class="film" data-state="idle">
   <div class="stage">
-    <button class="hold" type="button" aria-label="Hold to see how Enbate7 works"><span class="key" aria-hidden="true">⌥ option</span><small>Hold it</small></button>
+    <!-- Its name is its own text, so it always holds the words shown, whatever the script makes them. -->
+    <button class="hold" type="button"><span class="key">⌥ option</span> <small>Hold it</small> <span class="unseen">Holding it shows how Enbate7 works</span></button>
     <div class="sleeper" role="img" aria-label="An orange cat in striped pyjamas sleeps on his front on a sofa at night"></div>
   </div>
   <p class="say" lang="ar" dir="rtl">ممكن نأجل الـ meeting لبكرة؟ لسه محتاج أخلص الـ design.</p>
   <div class="line"><h1 class="sub">Speak Egyptian Arabic.<br>Type English.</h1><p class="sub typed" aria-hidden="true">Can we move the meeting to tomorrow? I still need to finish the design.</p></div>
-  <p class="told" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
+  <p class="told unseen" aria-live="polite"></p>
 </div>
 <div class="strip"><div class="wrap"><p>Hold a key and talk the way you talk, Arabic and English mixed. Enbate7 types clean English wherever your cursor is.</p><a class="button" href="#download">Download</a></div></div>
 
@@ -187,7 +207,7 @@ html:not(.js) .tabs,html:not(.js) .hold{display:none}
     <li><p class="heard" lang="ar" dir="rtl" style="max-width:none;margin:0;color:var(--cream)">ممكن نأجل الـ meeting لبكرة؟ لسه محتاج أخلص الـ design.</p><div><h3>Your computer writes it down</h3><p>A speech model made for Egyptian Arabic mixed with English turns your voice into words, on your own machine.</p></div></li>
     <li><p class="sub" style="margin:0;color:var(--sub)">Can we move the meeting to tomorrow? I still need to finish the design.</p><div><h3>It arrives in English</h3><p>An AI model writes it as clean English, and Enbate7 pastes it. Use the Claude you already have, or Gemma 4 on your own Mac or Linux computer.</p></div></li>
   </ol>
-  <img class="shot" src="output.png" width="1960" height="1030" loading="lazy" alt="Enbate7's Output page with its AI model list open: Claude's models, and Gemma 4 on this computer">
+  <picture><source srcset="output.webp" type="image/webp"><img class="shot" src="output.png" width="1960" height="1030" loading="lazy" alt="Enbate7's Output page with its AI model list open: Claude's models, and Gemma 4 on this computer"></picture>
 </div></section>
 
 <section id="talk"><div class="wrap">
@@ -246,7 +266,7 @@ const film = $('.film')[0], key = $('.hold')[0], hint = $('small', key)[0], said
 const typed = $('.typed')[0], told = $('.told')[0], words = typed.textContent;
 said.innerHTML = said.textContent.split(' ').map(word => `<span>${word}</span>`).join(' ');
 const spoken = $('span', said), rest = document.createElement('i');
-let timer, down = false;
+let timer, showing, down = false;
 const later = (ms, then) => { clearTimeout(timer); timer = setTimeout(then, ms); };
 const heard = n => spoken.forEach((word, i) => word.classList.toggle('unsaid', i >= n));
 // What isn't typed yet keeps its place unseen, so the lines never move.
@@ -259,6 +279,8 @@ const ask = matchMedia('(hover: hover)').matches ? 'Hold it on your keyboard' : 
 hint.textContent = ask;
 function idle() { clearTimeout(timer); film.dataset.state = 'idle'; heard(spoken.length); told.textContent = ''; }
 function press() {
+  // A hand on the key takes over from the one below that lets go by itself.
+  clearTimeout(showing);
   if (down) return;
   down = true; film.dataset.state = 'speaking'; key.classList.add('down'); hint.textContent = 'Let go'; type(0);
   if (still.matches) return heard(spoken.length);
@@ -279,6 +301,12 @@ for (const end of ['pointerup', 'pointercancel', 'blur']) key.addEventListener(e
 key.addEventListener('contextmenu', e => e.preventDefault());
 key.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); press(); } });
 key.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') release(); });
+// A screen reader only clicks it, so the click holds it for a moment. After a
+// hold by hand the film is still writing when the click comes, and that is that.
+key.addEventListener('click', () => {
+  if (down || film.dataset.state !== 'idle') return;
+  press(); showing = setTimeout(release, 1500);
+});
 
 // Option, or Alt, on the keyboard is the same key, while the film is in view.
 let held = false;

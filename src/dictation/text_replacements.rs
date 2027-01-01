@@ -1,6 +1,11 @@
+use std::borrow::Cow;
 use std::sync::OnceLock;
 
 use regex::{Regex, RegexBuilder};
+
+pub(crate) mod particles;
+
+use particles::Particles;
 
 /// One configured phrase and the text that replaces it.
 #[derive(Clone, Debug, Default, serde::Deserialize, Eq, PartialEq, serde::Serialize)]
@@ -12,6 +17,7 @@ pub struct TextReplacement {
 
 #[derive(Clone)]
 struct CompiledRule {
+    phrase: String,
     matcher: Regex,
     output: String,
     /// A protection rule wins its match but writes back exactly the text it
@@ -23,11 +29,16 @@ struct Candidate {
     start: usize,
     end: usize,
     rule: usize,
+    /// Where the Arabic particle it keeps ends, which is `start` without one.
+    word: usize,
+    /// How far the match is from the phrase as it was saved.
+    distance: u8,
 }
 
 #[derive(Clone, Default)]
 pub(crate) struct ReplacementSet {
     rules: Vec<CompiledRule>,
+    particles: Particles,
 }
 
 impl ReplacementSet {
@@ -36,7 +47,10 @@ impl ReplacementSet {
             .iter()
             .filter_map(|rule| compile(&rule.matched_phrase, &rule.output, false))
             .collect();
-        Self { rules }
+        Self {
+            rules,
+            particles: Particles::default(),
+        }
     }
 
     /// Adds phrases that take part in the longest-match selection but write
@@ -54,6 +68,19 @@ impl ReplacementSet {
         self
     }
 
+    /// Finds Arabic phrases behind the particles attached to them too, and
+    /// keeps the particle ([`particles`]). Called last, once every rule is in.
+    pub(crate) fn behind_particles(mut self) -> Self {
+        self.particles = Particles::new(
+            self.rules
+                .iter()
+                .enumerate()
+                .filter(|(_, rule)| rule.protected || !rule.output.is_empty())
+                .map(|(index, rule)| (index, rule.phrase.as_str())),
+        );
+        self
+    }
+
     pub(crate) fn replace(&self, text: &str) -> String {
         let mut candidates = self
             .rules
@@ -64,12 +91,27 @@ impl ReplacementSet {
                     start,
                     end,
                     rule,
+                    word: start,
+                    distance: 0,
                 })
             })
             .collect::<Vec<_>>();
+        candidates.extend(
+            self.particles
+                .find(text)
+                .into_iter()
+                .map(|found| Candidate {
+                    start: found.start,
+                    end: found.end,
+                    rule: found.rule,
+                    word: found.word,
+                    distance: found.distance,
+                }),
+        );
         candidates.sort_by(|left, right| {
             (right.end - right.start)
                 .cmp(&(left.end - left.start))
+                .then_with(|| left.distance.cmp(&right.distance))
                 .then_with(|| left.start.cmp(&right.start))
                 .then_with(|| left.rule.cmp(&right.rule))
         });
@@ -106,9 +148,14 @@ impl ReplacementSet {
                 cursor = candidate.end;
                 continue;
             }
-            let replacement = &rule.output;
+            let replacement = if candidate.start == candidate.word {
+                Cow::Borrowed(rule.output.as_str())
+            } else {
+                let particle = &text[candidate.start..candidate.word];
+                Cow::Owned(particles::attach(particle, &rule.output))
+            };
             if !replacement.is_empty() {
-                push_segment(&mut output, replacement, &mut capitalize_next);
+                push_segment(&mut output, &replacement, &mut capitalize_next);
                 cursor = candidate.end;
                 continue;
             }
@@ -176,6 +223,7 @@ fn compile(phrase: &str, output: &str, protected: bool) -> Option<CompiledRule> 
         .build()
         .ok()
         .map(|matcher| CompiledRule {
+            phrase: phrase.to_string(),
             matcher,
             output: output.to_string(),
             protected,

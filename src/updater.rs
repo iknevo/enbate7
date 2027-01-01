@@ -17,6 +17,9 @@
 //! manifest's SHA-256, and (macOS, Windows) the code signature are the
 //! integrity checks.
 
+#[cfg(any(not(target_os = "macos"), test))]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+mod contents;
 mod enbate7;
 #[cfg(any(not(target_os = "macos"), test))]
 #[cfg_attr(target_os = "macos", allow(dead_code))]
@@ -33,6 +36,9 @@ pub mod protocol;
 mod signature;
 mod staging;
 mod transport;
+#[cfg(any(not(target_os = "macos"), test))]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+mod waiting;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -62,9 +68,9 @@ const CHECK_INTERVAL: Duration = Duration::from_secs(60 * 60);
 const DEV_CHECK_INTERVAL: Duration = Duration::from_secs(10 * 60);
 /// Opening or focusing the window checks the Dev channel at most this often.
 const FOCUS_CHECK_GAP: Duration = Duration::from_secs(60);
-/// Failed checks back off, but never past hourly: the release service counts
-/// a running install from at least one check an hour.
-const MAX_BACKOFF: Duration = CHECK_INTERVAL;
+/// The longest wait after a first failed check, so a laptop that was offline
+/// soon catches up.
+const FIRST_RETRY: Duration = Duration::from_secs(60 * 60);
 /// The manifest fetch of an ordinary check.
 const MANIFEST_TIMEOUT: Duration = Duration::from_secs(60);
 /// The final check behind Restart to update: an unreachable service must
@@ -398,8 +404,9 @@ impl Core {
     /// Switches to the newest staged update once Restart to update's final
     /// check has run, whatever its result. True when Enbate7 now quits. A meeting
     /// that started recording since the click keeps the update staged and the
-    /// restart waiting, and a quit that began during the check never swaps: the
-    /// drain installs the update itself.
+    /// restart waiting, and a quit that began during the check never swaps: on
+    /// a Mac the drain installs the update itself, and elsewhere it waits for
+    /// another Restart to update.
     fn finish_restart(&mut self, next: Phase, hold: Option<&'static str>, quitting: bool) -> bool {
         // Quitting installs the staged update itself (`install_on_quit`), and
         // it holds this lock while it does; a swap here would exchange the same
@@ -409,10 +416,12 @@ impl Core {
             return true;
         }
         if quitting {
-            // The drain installs what is staged; this check must not swap, nor
-            // hold the quit for an update that is already being installed.
+            // A Mac's drain installs what is staged; this check must not swap,
+            // nor hold the quit for an update that is already being installed.
             self.restart = Restart::Done(Ok(()));
-            tracing::info!("a quit started during Restart to update; the drain installs it");
+            tracing::info!(
+                "a quit started during Restart to update, which leaves the update to it"
+            );
             return true;
         }
         if let Some(hold) = hold {
@@ -524,23 +533,7 @@ pub struct Updater {
 impl Updater {
     pub fn start() -> Self {
         let method = platform::method();
-        // A debug build is somebody working on Enbate7.
-        let checkout = crate::app_paths::is_enbate7() && cfg!(debug_assertions);
-        let disabled = if updates_off_by_env() {
-            Some(DesktopUpdateStatus::Unavailable)
-        } else if crate::app_paths::is_local_build() {
-            Some(DesktopUpdateStatus::SourceBuild)
-        } else if managed_by_policy() {
-            Some(DesktopUpdateStatus::Managed)
-        // An `HEX_X86_BASELINE=ivybridge` source build targets an older processor
-        // than every published artifact, so it never takes one: installing it
-        // would leave an Enbate7 that can't start. A source build never checks,
-        // downloads, or installs, and its footer says so.
-        } else if method == Method::Source || checkout || cfg!(hex_x86_ivybridge) {
-            Some(DesktopUpdateStatus::SourceBuild)
-        } else {
-            None
-        };
+        let disabled = disabled(&method);
         let checks = disabled.is_none();
         let blocked = (method == Method::Unknown)
             .then(platform::blocked)
@@ -719,12 +712,50 @@ impl Updater {
         }
     }
 
-    /// Quitting with an update ready installs it for the next launch; the
-    /// other platforms activate it when it is staged.
+    /// Quitting a Mac with an update ready installs it for the next launch. On
+    /// Windows and Linux the next launch does that itself ([`apply_at_launch`]):
+    /// the process it leaves behind (`install.rs`) watches the new version start
+    /// and puts the old one back if it can't, and nothing would watch a launch
+    /// that comes after a swap while quitting.
     #[cfg(target_os = "macos")]
     pub fn install_on_quit(&self) {
         lock(&self.shared.core).install_on_quit();
     }
+}
+
+/// Why this launch has no updater, if it has none.
+fn disabled(method: &Method) -> Option<DesktopUpdateStatus> {
+    // A debug build is somebody working on Enbate7.
+    let checkout = crate::app_paths::is_enbate7() && cfg!(debug_assertions);
+    if updates_off_by_env() {
+        Some(DesktopUpdateStatus::Unavailable)
+    } else if crate::app_paths::is_local_build() {
+        Some(DesktopUpdateStatus::SourceBuild)
+    } else if managed_by_policy() {
+        Some(DesktopUpdateStatus::Managed)
+    // An `HEX_X86_BASELINE=ivybridge` source build targets an older processor
+    // than every published artifact, so it never takes one: installing it
+    // would leave an Enbate7 that can't start. A source build never checks,
+    // downloads, or installs, and its footer says so.
+    } else if *method == Method::Source || checkout || cfg!(hex_x86_ivybridge) {
+        Some(DesktopUpdateStatus::SourceBuild)
+    } else {
+        None
+    }
+}
+
+/// Switches to an update that an earlier launch left ready, on Windows and Linux.
+/// Called by the one Enbate7 of its login session before it loads anything. True
+/// when the process must now quit, which opens the new version; any trouble
+/// means false, and this version starts as if there were no update.
+#[cfg(not(target_os = "macos"))]
+pub fn apply_at_launch() -> bool {
+    crate::app_paths::is_enbate7()
+        && std::panic::catch_unwind(|| {
+            let method = platform::method();
+            disabled(&method).is_none() && install::apply_at_launch(&method)
+        })
+        .unwrap_or(false)
 }
 
 /// `HEX_DISABLE_UPDATES=1` turns this launch's updater off, as a test build
@@ -788,6 +819,18 @@ fn check_interval(channel: &str) -> Duration {
     }
 }
 
+/// How long to wait after the last `failures` checks all failed, on a channel
+/// checked every `interval`. The wait doubles each time but stops at an hour,
+/// since the release service counts a running install from at least one check
+/// an hour. Enbate7's own releases are checked daily, so there it goes on
+/// doubling to a day: a computer that can't take a release must not ask more
+/// often than one that can.
+fn retry_delay(interval: Duration, failures: u32) -> Duration {
+    let first = (interval * 2).min(FIRST_RETRY);
+    let doubled = first * 2u32.pow(failures.saturating_sub(1));
+    doubled.min(interval.max(FIRST_RETRY))
+}
+
 fn run(shared: &Shared, method: &Method) {
     let mut cache = transport::ManifestCache::default();
     let mut failures = 0;
@@ -795,8 +838,15 @@ fn run(shared: &Shared, method: &Method) {
         return;
     }
     #[cfg(not(target_os = "macos"))]
-    if crate::app_paths::is_enbate7() {
-        install::finish();
+    if crate::app_paths::is_enbate7()
+        && let Some(update) = install::finish()
+    {
+        adopt(
+            shared,
+            Staged(update.folder),
+            update.sha256,
+            &update.version,
+        );
     }
     loop {
         let start = lock(&shared.core).begin_check();
@@ -810,10 +860,11 @@ fn run(shared: &Shared, method: &Method) {
         );
         let delay = {
             let mut core = lock(&shared.core);
-            let interval = core
+            let channel = core
                 .last_check
                 .as_ref()
-                .map_or(CHECK_INTERVAL, |(channel, _)| check_interval(channel));
+                .map_or("stable", |(channel, _)| channel);
+            let interval = check_interval(channel);
             let (next, delay) = match result {
                 Ok(next) => {
                     failures = 0;
@@ -827,7 +878,7 @@ fn run(shared: &Shared, method: &Method) {
                     } else {
                         Phase::Error
                     };
-                    (next, (interval * 2u32.pow(failures)).min(MAX_BACKOFF))
+                    (next, retry_delay(interval, failures))
                 }
             };
             if start.restarting {
@@ -1791,6 +1842,25 @@ mod tests {
         assert_eq!(check_interval("dev"), Duration::from_secs(600));
         assert_eq!(check_interval("stable"), Duration::from_secs(3600));
         assert_eq!(check_interval("beta"), Duration::from_secs(3600));
+    }
+
+    fn retry_minutes(interval: Duration) -> [u64; 8] {
+        [1, 2, 3, 4, 5, 6, 7, 8].map(|failures| retry_delay(interval, failures).as_secs() / 60)
+    }
+
+    #[test]
+    fn a_daily_check_that_fails_retries_in_an_hour_then_less_and_less_often() {
+        let hours = retry_minutes(enbate7::CHECK_INTERVAL).map(|minutes| minutes / 60);
+        assert_eq!(hours, [1, 2, 4, 8, 16, 24, 24, 24]);
+    }
+
+    #[test]
+    fn a_check_of_the_release_service_that_fails_never_waits_past_an_hour() {
+        assert_eq!(
+            retry_minutes(DEV_CHECK_INTERVAL),
+            [20, 40, 60, 60, 60, 60, 60, 60]
+        );
+        assert_eq!(retry_minutes(CHECK_INTERVAL), [60; 8]);
     }
 
     #[test]

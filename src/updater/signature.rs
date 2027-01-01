@@ -7,7 +7,7 @@ use color_eyre::eyre::{Result, WrapErr, eyre};
 
 /// The public half of the key, unless this is a build for the update check in
 /// CI, which trusts the throwaway key its own releases are signed with.
-const KEY: &str = match super::enbate7::TEST {
+pub(super) const KEY: &str = match super::enbate7::TEST {
     Some((_, key)) => key,
     None => include_str!("../../app/enbate7-release-key.txt"),
 };
@@ -16,7 +16,14 @@ pub fn verify(version: &str, file: &str, sha256: &str, signature: &[u8]) -> Resu
     verify_with(KEY, version, file, sha256, signature)
 }
 
-fn verify_with(key: &str, version: &str, file: &str, sha256: &str, signature: &[u8]) -> Result<()> {
+/// [`verify`] with `key` as the public half, which the tests replace.
+pub(super) fn verify_with(
+    key: &str,
+    version: &str,
+    file: &str,
+    sha256: &str,
+    signature: &[u8],
+) -> Result<()> {
     use ed25519_dalek::{Signature, VerifyingKey};
     let key = bytes(key.trim()).ok_or_else(|| eyre!("the release key is malformed"))?;
     let signature = Signature::from_slice(signature).wrap_err("the signature is malformed")?;

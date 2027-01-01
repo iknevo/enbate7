@@ -21,7 +21,8 @@ type Answer = Result<String, String>;
 
 struct Rewrite {
     id: u64,
-    /// Set when a later fix replaces this one, so it saves nothing.
+    /// Set when a later fix replaces this one, or Undo takes its fix back, so
+    /// it saves nothing.
     cancelled: Arc<AtomicBool>,
     worker: Option<Receiver<Answer>>,
     error: Option<String>,
@@ -99,7 +100,7 @@ fn job(ui: &Ui, id: u64, cancelled: Arc<AtomicBool>) -> Option<Box<dyn FnOnce() 
         let store = ui.history.store.clone();
         // The entry in the list may be older than the fix just saved.
         let entry = match &store {
-            Some(store) => store.search("").into_iter().find(|entry| entry.id == id)?,
+            Some(store) => store.entry(id)?,
             None => entry.clone(),
         };
         #[cfg(test)]
@@ -173,11 +174,9 @@ fn keep(
     if text.trim().is_empty() {
         return Err("The AI model wrote nothing".into());
     }
-    if let Some(store) = store
-        && !cancelled.load(Ordering::Acquire)
-    {
+    if let Some(store) = store {
         store
-            .rewrite_text(id, raw, &text)
+            .rewrite_text(id, raw, &text, cancelled)
             .map_err(|error| error.to_string())?;
     }
     Ok(text)
@@ -235,6 +234,8 @@ pub(super) fn keep_open(ui: &mut Ui, id: u64, rewriting: bool) {
     let gone = !dictation || ui.history.entry(id).is_none();
     if (gone || rewriting) && !ui.history.search.text.is_empty() {
         ui.history.search = TextEdit::default();
+        // Reading the list keeps the open dictation in it, however old it is.
+        ui.history.selected = selected;
         ui.history.reload(ui.settings.labs.history_stats);
     }
     ui.history.selected = selected;
@@ -244,7 +245,8 @@ pub(super) fn keep_open(ui: &mut Ui, id: u64, rewriting: bool) {
 pub(super) fn hint(ui: &Ui, p: Paint, id: u64) -> Option<El> {
     let one = find(ui, id)?;
     let Some(error) = &one.error else {
-        return Some(ld::meta_text(p, "Updating the sentence…"));
+        let line = ld::meta_text(p, "Updating the sentence…");
+        return Some(super::fix::beside_undo(ui, p, id, line));
     };
     let reason = error.trim().trim_end_matches('.');
     Some(
@@ -259,11 +261,16 @@ pub(super) fn hint(ui: &Ui, p: Paint, id: u64) -> Option<El> {
                 .color(p.danger())
                 .wrap(),
             )
-            .child(row().key("again").child(small_button(
+            .child(super::fix::beside_undo(
+                ui,
                 p,
-                "rewrite-again",
-                "Try again",
-                move |ui: &mut Ui, _| start(ui, id),
-            ))),
+                id,
+                row().key("again").child(small_button(
+                    p,
+                    "rewrite-again",
+                    "Try again",
+                    move |ui: &mut Ui, _| start(ui, id),
+                )),
+            )),
     )
 }

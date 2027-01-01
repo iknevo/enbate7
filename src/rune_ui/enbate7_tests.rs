@@ -5,6 +5,8 @@ use super::*;
 use rune::text::TextSystem;
 use rune::{Env, Key, KeyEvent, Mods, Runtime};
 
+mod words_tests;
+
 const PANE_SIZE: (f32, f32) = (980.0, 760.0);
 
 fn runtime(scene: &str) -> Runtime<Ui> {
@@ -241,35 +243,48 @@ fn figma(heard: &str) -> Result<String, String> {
     Ok("I want to try Figma today.".into())
 }
 
+/// An empty History of its own, in a folder the test deletes.
+fn history_store(name: &str) -> (std::path::PathBuf, crate::history::History) {
+    use crate::history::{History, HistoryRetention, HistoryStore};
+    let dir = std::env::temp_dir().join(format!("enbate7-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let store = HistoryStore::open(
+        dir.join("history.json"),
+        HistoryRetention::Week,
+        crate::history::now_ms(),
+    );
+    (dir, History::new(store))
+}
+
+fn dictated(store: &crate::history::History, heard: &str, written: &str) -> u64 {
+    let draft = crate::history::HistoryDraft {
+        kind: crate::history::HistoryKind::Dictation,
+        raw_text: heard.into(),
+        final_text: written.into(),
+        ocr_prompt: None,
+        application: None,
+        processing: None,
+        audio_ms: 1_000,
+        inference_ms: 0,
+        total_ms: 0,
+        recording: None,
+        model: None,
+    };
+    store.record(draft).unwrap().unwrap()
+}
+
 /// A word fixed in what was heard corrects the transcript, and the sentence is
 /// written again from it, in History itself and where Copy reads it, even when
 /// a search for the wrong word had found the dictation.
 #[test]
 fn enbate7_a_word_fixed_in_what_was_heard_updates_the_sentence() {
-    use crate::history::{History, HistoryDraft, HistoryKind, HistoryRetention, HistoryStore};
-    let dir = std::env::temp_dir().join(format!("enbate7-rewrite-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    let store = History::new(HistoryStore::open(
-        dir.join("history.json"),
-        HistoryRetention::Week,
-        crate::history::now_ms(),
-    ));
-    store
-        .record(HistoryDraft {
-            kind: HistoryKind::Dictation,
-            raw_text: "عايز أجرب فيجما النهارده في Chrome".into(),
-            final_text: "I want to try Excel today in Chrome.".into(),
-            ocr_prompt: None,
-            application: None,
-            processing: None,
-            audio_ms: 1_000,
-            inference_ms: 0,
-            total_ms: 0,
-            recording: None,
-            model: None,
-        })
-        .unwrap();
+    let (dir, store) = history_store("rewrite");
+    dictated(
+        &store,
+        "عايز أجرب فيجما النهارده في Chrome",
+        "I want to try Excel today in Chrome.",
+    );
     let mut rt = runtime("history-words");
     let id = store.search("")[0].id;
     rt.update(|ui, _| {
@@ -330,6 +345,64 @@ fn enbate7_a_word_fixed_in_what_was_heard_updates_the_sentence() {
     rewritten(&mut rt, id);
     assert_eq!(entry(&rt).1, "I want to try Figma tomorrow.");
     assert!(rt.find("rewrite-again").is_none());
+    drop(rt);
+    drop(store);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// A dictation found by a search, older than the ones the list shows without
+/// one, is written again too, and stays open to say how that went.
+#[test]
+fn enbate7_an_old_dictation_is_written_again_after_a_fix() {
+    let (dir, store) = history_store("rewrite-old");
+    let id = dictated(
+        &store,
+        "عايز أجرب فيجما النهارده",
+        "I want to try Excel today.",
+    );
+    for n in 0..crate::history::MAX_SEARCH_RESULTS {
+        dictated(&store, "نص", &format!("Later dictation {n}"));
+    }
+    let mut rt = runtime("history-words");
+    rt.update(|ui, _| {
+        ui.settings
+            .dictation_processing
+            .default_mode
+            .post_processing
+            .enabled = true;
+        ui.history.store = Some(store.clone());
+        ui.history.search = rune::TextEdit::new("excel");
+        ui.history.reload(false);
+        ui.history.selected = Some(id);
+        ui.history.rewriting.writer = Some(|_| Err("No answer.".into()));
+    });
+    settle(&mut rt);
+    fix_heard(&mut rt, id, 2, "Figma");
+    rewritten(&mut rt, id);
+    assert_eq!(rt.state.history.selected, Some(id), "it is still open");
+    let shown = texts(&rt);
+    assert!(
+        shown.iter().any(|t| t.contains("wasn't updated")),
+        "{shown:?}"
+    );
+    rt.state.history.rewriting.writer = Some(figma);
+    tap(&mut rt, "rewrite-again");
+    rewritten(&mut rt, id);
+    let shown = texts(&rt);
+    assert!(
+        shown.iter().any(|t| t == "I want to try Figma today."),
+        "{shown:?}"
+    );
+    let saved = store.search("Figma today");
+    assert_eq!(saved.iter().map(|one| one.id).collect::<Vec<_>>(), [id]);
+
+    // Leaving it lets it go from the list, which has the newest again.
+    rt.update(|ui, _| {
+        ui.history.selected = ui.history.entries.first().map(|one| one.id);
+        ui.history.reload(false);
+    });
+    let listed = &rt.state.history.entries;
+    assert_eq!(listed.len(), crate::history::MAX_SEARCH_RESULTS);
     drop(rt);
     drop(store);
     let _ = std::fs::remove_dir_all(dir);
@@ -603,6 +676,8 @@ fn the_model_on_this_computer_shows_its_download() {
             "The download stopped",
             "local-download",
         ),
+        // Nothing to press until it is gone.
+        (Status::Deleting, "Deleting Gemma 4", ""),
         (Status::Ready, "Gemma 4 is on this computer", "local-delete"),
     ] {
         rt.state.models.local = status;

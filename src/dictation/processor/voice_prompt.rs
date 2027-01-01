@@ -67,7 +67,7 @@ pub(super) fn voice_prompt_processed(
             profile = profile.name,
             latency_ms = observation.latency_ms,
             model = %model,
-            %reason,
+            reason = crate::dictation::claude_code::for_log(reason),
             "voice prompt failed; pasting what the speaker dictated"
         ),
     }

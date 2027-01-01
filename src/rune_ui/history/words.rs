@@ -2,11 +2,12 @@
 //! and the chosen one's fields beside it, saved when typing pauses. The rows
 //! are the Saved words sheet's own, so both show the same edits.
 
-use rune::{El, TextEdit, Tx, col, edit_access, text};
+use rune::{El, TextEdit, Tx, col, edit_access, row, text};
 use rune_kit::TextInput;
 
+use crate::dictation::vocabulary::MAX_ENTRIES;
 use crate::rune_ui::Ui;
-use crate::rune_ui::controls::{ButtonKind, Paint, button};
+use crate::rune_ui::controls::{ButtonKind, Paint, button_enabled};
 use crate::rune_ui::list_detail::{self as ld, Item};
 use crate::rune_ui::lists::{section_label, select_at_once};
 use crate::rune_ui::vocabulary::{self, Field, SavedWord};
@@ -21,15 +22,19 @@ pub(in crate::rune_ui) fn leave(ui: &mut Ui) {
     if ui.history.word.take().is_some() {
         vocabulary::settle(ui);
     }
+    vocabulary::show_saved(ui);
 }
 
-/// History's Add word button, while the tab shows.
-pub(super) fn add(p: Paint) -> El {
-    button(
+/// History's Add word button, while the tab shows. A full list takes no other
+/// word, so it says so instead of showing one that is never saved.
+pub(super) fn add(ui: &Ui, p: Paint) -> El {
+    let full = ui.vocabulary.full();
+    let add = button_enabled(
         p,
         "history-add-word",
         "Add word",
         ButtonKind::Secondary,
+        !full,
         |ui: &mut Ui, tx: &mut Tx| {
             // The search would hide a word that has no letters yet.
             ui.history.search = TextEdit::default();
@@ -37,7 +42,17 @@ pub(super) fn add(p: Paint) -> El {
             ui.history.word = Some(vocabulary::add_row(ui));
             tx.scroll_to_bottom("history-scroll");
         },
-    )
+    );
+    if !full {
+        return add;
+    }
+    let why = format!("Up to {MAX_ENTRIES} words are saved. Remove one to add another.");
+    row()
+        .key("history-words-full")
+        .gap(12.0)
+        .center_y()
+        .child(ld::meta_text(p, &why).shrink())
+        .child(add)
 }
 
 fn meta(word: &SavedWord) -> String {
@@ -88,7 +103,12 @@ pub(super) fn view(ui: &Ui, p: Paint) -> (El, El) {
             .position_in_set(index + 1, count),
         );
     }
-    let chosen = words.iter().find(|word| ui.history.word == Some(word.id));
+    // Found among all the words: what is typed in the card, or in the search,
+    // may leave it out of the list while it is open.
+    let chosen = ui
+        .vocabulary
+        .saved_words()
+        .find(|word| ui.history.word == Some(word.id));
     let card = match chosen {
         Some(word) => detail(ui, p, word.id),
         None if count == 0 && !ui.history.search.text.trim().is_empty() => ld::empty_state(
@@ -133,6 +153,13 @@ fn detail(ui: &Ui, p: Paint, id: u64) -> El {
                     }))
                     .build(p.k)
                     .key(key)
+            }))
+            .children(ui.vocabulary.past_limits(id, field).map(|limit| {
+                text(limit)
+                    .key("limit")
+                    .font(p.description())
+                    .color(p.danger())
+                    .wrap()
             }))
     };
     let about = |key: &'static str, copy: &'static str| {

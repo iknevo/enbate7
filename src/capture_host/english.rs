@@ -7,10 +7,23 @@ use std::path::Path;
 
 use anyhow::{Context as _, Result};
 use scrawl_capture::bundle::{MANIFEST, load_bundle_in, manifest_name, publish, replace_private};
-use scrawl_capture::model::{ScrawlBundle, TranscriptData};
+use scrawl_capture::model::{ScrawlBundle, TranscriptData, TranscriptSegment, WordTiming};
+use serde::{Deserialize, Serialize};
 
 /// The transcript before the AI wrote it.
 const HEARD: &str = "heard.json";
+
+/// What [`HEARD`] holds.
+#[derive(Serialize, Deserialize)]
+struct Heard {
+    #[serde(flatten)]
+    transcript: TranscriptData,
+    /// What was heard over each picture. Worked out from the times instead, a
+    /// sentence could move to a picture nobody spoke over. Files written
+    /// by 4.3 and earlier don't have it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    said: Option<Vec<Option<String>>>,
+}
 
 /// Writes the annotation at `bundle` in English, when dictations are too.
 pub(super) fn write(bundle: &Path) {
@@ -30,7 +43,7 @@ pub(super) fn write(bundle: &Path) {
     };
     if let Err(error) = write_with(bundle, |parts| profiles.rewrite_parts(parts)) {
         tracing::warn!(
-            error = format!("{error:#}"),
+            error = crate::dictation::claude_code::for_log(&format!("{error:#}")),
             "the annotation keeps its words as they were heard"
         );
     }
@@ -79,19 +92,28 @@ fn write_loaded(
         written.iter().any(|part| !part.trim().is_empty()),
         "nothing was written"
     );
-    replace_private(&dir.join(HEARD), &serde_json::to_vec(&loaded.transcript)?)?;
+    keep_heard(dir, &loaded)?;
     set_parts(&mut loaded, written);
     save(dir, &loaded)
 }
 
-fn read_heard(bundle: &Path) -> Option<TranscriptData> {
+/// Writes the words of `bundle`, and which picture each is under, as heard.
+fn keep_heard(dir: &Path, bundle: &ScrawlBundle) -> Result<()> {
+    let heard = Heard {
+        transcript: bundle.transcript.clone(),
+        said: Some(bundle.keyframes.iter().map(|f| f.said.clone()).collect()),
+    };
+    replace_private(&dir.join(HEARD), &serde_json::to_vec(&heard)?)
+}
+
+fn read_heard(bundle: &Path) -> Option<Heard> {
     serde_json::from_slice(&std::fs::read(bundle.join(HEARD)).ok()?).ok()
 }
 
 /// What was heard, when the annotation says something else now.
 pub(crate) fn heard(bundle: &Path) -> Option<String> {
     let heard = read_heard(bundle)?;
-    let text = heard.text.trim();
+    let text = heard.transcript.text.trim();
     (!text.is_empty()).then(|| text.to_owned())
 }
 
@@ -103,9 +125,15 @@ fn as_heard(bundle: &Path) -> Result<(std::path::PathBuf, ScrawlBundle)> {
         "Older annotations can't be changed"
     );
     let (dir, mut loaded) = load_bundle_in(None, bundle)?;
-    loaded.transcript = read_heard(&dir).context("What was heard is gone")?;
-    let times: Vec<u64> = loaded.keyframes.iter().map(|frame| frame.t).collect();
-    let said = scrawl_capture::keyframes::said_per_keyframe(&times, &[], &loaded.transcript);
+    let heard = read_heard(&dir).context("What was heard is gone")?;
+    loaded.transcript = heard.transcript;
+    let said = heard
+        .said
+        .filter(|said| said.len() == loaded.keyframes.len())
+        .unwrap_or_else(|| {
+            let times: Vec<u64> = loaded.keyframes.iter().map(|frame| frame.t).collect();
+            scrawl_capture::keyframes::said_per_keyframe(&times, &[], &loaded.transcript)
+        });
     for (frame, said) in loaded.keyframes.iter_mut().zip(said) {
         frame.said = said;
     }
@@ -116,9 +144,8 @@ fn as_heard(bundle: &Path) -> Result<(std::path::PathBuf, ScrawlBundle)> {
 /// annotation again from it.
 pub(crate) fn fix_heard(bundle: &Path, replace: impl Fn(&str) -> String) -> Result<()> {
     let (dir, mut loaded) = as_heard(bundle)?;
-    let fixed = parts(&loaded).iter().map(|part| replace(part)).collect();
-    set_parts(&mut loaded, fixed);
-    replace_private(&dir.join(HEARD), &serde_json::to_vec(&loaded.transcript)?)?;
+    fix_parts(&mut loaded, replace);
+    keep_heard(&dir, &loaded)?;
     // The lists read an annotation again only once its manifest is newer.
     let (dir, written) = load_bundle_in(None, bundle)?;
     save(&dir, &written)
@@ -142,12 +169,9 @@ pub(crate) fn fix(bundle: &Path, replace: impl Fn(&str) -> String) -> Result<()>
         "Older annotations can't be changed"
     );
     let (dir, mut loaded) = load_bundle_in(None, bundle)?;
-    let parts = parts(&loaded);
-    let fixed: Vec<String> = parts.iter().map(|part| replace(part)).collect();
-    if fixed == parts {
+    if !fix_parts(&mut loaded, replace) {
         return Ok(());
     }
-    set_parts(&mut loaded, fixed);
     save(&dir, &loaded)
 }
 
@@ -181,6 +205,111 @@ fn parts(bundle: &ScrawlBundle) -> Vec<String> {
     } else {
         vec![text.to_owned()]
     }
+}
+
+/// Puts a word right in [`parts`], and says whether any had it. The words
+/// that stay keep the times they were said at.
+fn fix_parts(bundle: &mut ScrawlBundle, replace: impl Fn(&str) -> String) -> bool {
+    let before = parts(bundle);
+    let fixed: Vec<String> = before.iter().map(|part| replace(part)).collect();
+    if fixed == before {
+        return false;
+    }
+    let heard = bundle.transcript.clone();
+    let words = retimed(&heard.words, &before, &fixed);
+    set_parts(bundle, fixed);
+    if let Some(words) = words {
+        bundle.transcript.segments = resegmented(&heard.segments, &words);
+        bundle.transcript.words = words;
+        bundle.transcript.estimated = heard.estimated;
+    }
+    true
+}
+
+/// The times of the words of `fixed`, from those of `before`, or `None`
+/// when `words` aren't the words of `before`.
+fn retimed(
+    mut words: &[WordTiming],
+    before: &[String],
+    fixed: &[String],
+) -> Option<Vec<WordTiming>> {
+    let letters = |text: &str| text.split_whitespace().collect::<String>();
+    let mut timed = Vec::new();
+    for (before, fixed) in before.iter().zip(fixed) {
+        let whole = letters(before);
+        let (mut left, mut count) = (whole.as_str(), 0);
+        while !left.is_empty() {
+            left = left.strip_prefix(letters(&words.get(count)?.text).as_str())?;
+            count += 1;
+        }
+        let (own, rest) = words.split_at(count);
+        words = rest;
+        timed.extend(retimed_part(own, fixed));
+    }
+    words
+        .iter()
+        .all(|word| word.text.trim().is_empty())
+        .then_some(timed)
+}
+
+/// `retimed` for one part: new words take the time of those they replace.
+fn retimed_part(own: &[WordTiming], fixed: &str) -> Vec<WordTiming> {
+    let new: Vec<&str> = fixed.split_whitespace().collect();
+    let mut timed = Vec::new();
+    let (mut old_at, mut new_at) = (0, 0);
+    loop {
+        // The nearest word that is the same again.
+        let (old_left, new_left) = (own.len() - old_at, new.len() - new_at);
+        let same = (0..old_left + new_left).find_map(|away| {
+            (0..=away)
+                .map(|old| (old_at + old, new_at + away - old))
+                .find(|&(old, to)| {
+                    old < own.len() && to < new.len() && own[old].text.trim() == new[to]
+                })
+        });
+        let (old, to) = same.unwrap_or((own.len(), new.len()));
+        if new_at < to {
+            let (start, end) = match &own[old_at..old] {
+                [] => {
+                    // A word more, in the pause between its neighbours.
+                    let next = own.get(old).map(|word| word.t0);
+                    let last = own[..old].last().map(|word| word.t1);
+                    let start = last.or(next).unwrap_or(0);
+                    (start, next.unwrap_or(start))
+                }
+                replaced => (replaced[0].t0, replaced[replaced.len() - 1].t1),
+            };
+            let words = new[new_at..to].join(" ");
+            timed.extend(scrawl_capture::transcribe::spread_words(&words, start, end).1);
+        }
+        if same.is_none() {
+            return timed;
+        }
+        timed.push(own[old].clone());
+        (old_at, new_at) = (old + 1, to + 1);
+    }
+}
+
+/// `segments` where they were, each with the `words` said during it now.
+fn resegmented(segments: &[TranscriptSegment], words: &[WordTiming]) -> Vec<TranscriptSegment> {
+    segments
+        .iter()
+        .enumerate()
+        .filter_map(|(index, segment)| {
+            let from = if index == 0 { 0 } else { segment.t0 };
+            let to = segments.get(index + 1).map_or(u64::MAX, |next| next.t0);
+            let text = words
+                .iter()
+                .filter(|word| (from..to).contains(&word.t0))
+                .map(|word| word.text.trim())
+                .collect::<Vec<_>>()
+                .join(" ");
+            (!text.is_empty()).then(|| TranscriptSegment {
+                text,
+                ..segment.clone()
+            })
+        })
+        .collect()
 }
 
 /// Replaces [`parts`], each spread over the time its own words took.
@@ -313,6 +442,77 @@ mod tests {
         .unwrap();
         assert_eq!(words, "This button is wide. Shrink it.");
         assert_eq!(heard(&dir).as_deref(), Some("الزرار ده عريض صغره"));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// What each picture says in the manifest at `dir`.
+    fn said(dir: &Path) -> Vec<Option<String>> {
+        let (_, written) = load_bundle_in(None, dir).unwrap();
+        written.keyframes.into_iter().map(|f| f.said).collect()
+    }
+
+    /// The silent picture at 4 s is between two spoken ones: fixing what was
+    /// heard, however often, must not hand it the first one's sentence.
+    #[test]
+    fn a_word_fixed_twice_stays_under_its_own_picture() {
+        let dir = bundle("twice");
+        let english = |first: &str| Ok(vec![first.to_owned(), "Make it smaller.".into()]);
+        write_with(&dir, |_| english("This button is big.")).unwrap();
+        for (from, to) in [("كبير", "عريض"), ("عريض", "واسع جدا")] {
+            fix_heard(&dir, |part| part.replace(from, to)).unwrap();
+            rewrite_heard(&dir, |parts| {
+                assert_eq!(parts, [format!("الزرار ده {to}").as_str(), "صغره"]);
+                english(to)
+            })
+            .unwrap();
+            assert_eq!(
+                said(&dir),
+                [Some(to.to_owned()), None, Some("Make it smaller.".into())]
+            );
+        }
+        let summary = std::fs::read_to_string(dir.join("summary.md")).unwrap();
+        let first = summary.find("“واسع جدا”").unwrap();
+        assert!(first < summary.find("#2 (0:04)").unwrap(), "{summary}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn fixing_a_word_keeps_when_the_others_were_said() {
+        let dir = bundle("times");
+        let times = |dir: &Path| {
+            let (_, written) = load_bundle_in(None, dir).unwrap();
+            let words = written.transcript.words;
+            (
+                written.transcript.estimated,
+                words
+                    .into_iter()
+                    .map(|word| (word.t0, word.t1, word.text))
+                    .collect::<Vec<_>>(),
+            )
+        };
+        let word = |t0: u64, t1: u64, text: &str| (t0, t1, text.to_owned());
+        fix(&dir, |part| part.replace("ده", "دي")).unwrap();
+        let (estimated, words) = times(&dir);
+        assert!(!estimated);
+        assert_eq!(
+            words,
+            [
+                word(1000, 1500, "الزرار"),
+                word(2000, 2500, "دي"),
+                word(3000, 3500, "كبير"),
+                word(6000, 6500, "صغره"),
+            ]
+        );
+        // Two words where one was take the time it took, and a word that
+        // went takes its time with it.
+        fix(&dir, |part| {
+            part.replace("دي", "ده كان").replace("كبير", "")
+        })
+        .unwrap();
+        let (_, words) = times(&dir);
+        assert_eq!(words[0], word(1000, 1500, "الزرار"));
+        assert_eq!((words[1].0, words[2].1), (2000, 3500));
+        assert_eq!(words[3], word(6000, 6500, "صغره"));
         let _ = std::fs::remove_dir_all(dir);
     }
 

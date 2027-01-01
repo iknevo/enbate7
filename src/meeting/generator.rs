@@ -279,7 +279,10 @@ fn opencode_reporting<T: DeserializeOwned>(
         Some(model) => {
             crate::dictation::processor::generate_text_with(&request, &model, timeout, &cancelled)
                 .map_err(|error| {
-                GenerationError::Failed(format!("{}/{}: {error:#}", model.provider, model.id))
+                // Notes, titles and chapters all log this.
+                let error = format!("{error:#}");
+                let reason = crate::dictation::claude_code::for_log(&error);
+                GenerationError::Failed(format!("{}/{}: {reason}", model.provider, model.id))
             })?
         }
         None => crate::dictation::processor::generate_text(&request, timeout, &cancelled)
@@ -334,8 +337,13 @@ fn parse_json<T: DeserializeOwned>(text: &str) -> Result<T, GenerationError> {
             ));
         }
     };
+    // The error itself can quote the answer, and this is logged.
     serde_json::from_str(object).map_err(|error| {
-        GenerationError::Failed(format!("OpenCode answered invalid JSON: {error}"))
+        GenerationError::Failed(format!(
+            "OpenCode answered invalid JSON at line {} column {}",
+            error.line(),
+            error.column()
+        ))
     })
 }
 
@@ -354,6 +362,10 @@ mod tests {
         let lines: GeneratedChapterLines = parse_json("{\"lines\": [3, 4]}").unwrap();
         assert_eq!(lines.lines, [3, 4]);
         assert!(parse_json::<GeneratedNotes>("no json here").is_err());
+        let error = parse_json::<GeneratedChapterLines>("{\"lines\": \"Call Karim\"}")
+            .err()
+            .unwrap();
+        assert!(!error.to_string().contains("Karim"), "{error}");
     }
 
     #[test]

@@ -268,13 +268,91 @@ try """
 
 """.write(to: root.appendingPathComponent("resources/linux/tray-symbolic.svg"), atomically: true, encoding: .utf8)
 let bits = NSBitmapImageRep(cgImage: scene)
-let shapes = pixels(scene.width) { x, y in
-    var p = [0, 0, 0, 0]
-    bits.getPixel(&p, atX: x, y: y)
-    return String(format: "#%02x%02x%02x", p[0], p[1], p[2])
-}.map { "<path fill=\"\($0.colour)\" d=\"\($0.d)\"/>" }.joined()
+let colours = (0..<scene.height).map { y in
+    (0..<scene.width).map { x in
+        var p = [0, 0, 0, 0]
+        bits.getPixel(&p, atX: x, y: y)
+        return String(format: "#%02x%02x%02x", p[0], p[1], p[2])
+    }
+}
+var counts: [String: Int] = [:]
+for colour in colours.joined() { counts[colour, default: 0] += 1 }
+/// The colours, the most used first. Each is painted over the ones before it,
+/// so it may run on under the later ones: the dots between two shades are then
+/// one shape with the other shade's dots on top, not two sets of dots.
+let order = counts.sorted { ($1.value, $0.key) < ($0.value, $1.key) }.map(\.key)
+
+/// The icon's round corners, as on the macOS grid.
+let corner = 14.4
+/// Whether the edge of a round corner comes near this pixel. A browser softens
+/// that edge for each shape by itself, so two shapes there, one on the other,
+/// would be a little too solid. Near is 3 pixels, for an icon drawn smaller.
+func atCorner(_ x: Int, _ y: Int) -> Bool {
+    let far = [x, y].map { max(corner - Double($0), Double($0 + 1 - colours.count) + corner, 0) }
+    return far.min()! > 0 && hypot(far[0], far[1]) > corner - 3
+}
+
+/// The pixels to paint for the colour at `layer`: in every row, from its first
+/// to its last, as far as only later colours are between them.
+func painted(_ layer: Int) -> Set<[Int]> {
+    let later = Set(order[layer...])
+    var cells: Set<[Int]> = []
+    for (y, row) in colours.enumerated() {
+        var start: Int?
+        for (x, colour) in row.enumerated() {
+            if colour == order[layer] {
+                for x in (start ?? x)...x { cells.insert([x, y]) }
+                start = x
+            } else if !later.contains(colour) || atCorner(x, y) {
+                start = nil
+            }
+        }
+    }
+    return cells
+}
+
+/// The edge of `cells` as one path. An SVG of outlines is far smaller than one
+/// of single pixels.
+func outline(_ cells: Set<[Int]>) -> String {
+    // From each corner, where the edge goes next with the cells on its right.
+    var edges: [[Int]: [[Int]]] = [:]
+    for cell in cells {
+        let (x, y) = (cell[0], cell[1])
+        for (beside, from, to) in [
+            ([x, y - 1], [x, y], [x + 1, y]), ([x + 1, y], [x + 1, y], [x + 1, y + 1]),
+            ([x, y + 1], [x + 1, y + 1], [x, y + 1]), ([x - 1, y], [x, y + 1], [x, y]),
+        ] where !cells.contains(beside) {
+            edges[from, default: []].append(to)
+        }
+    }
+    var (path, pen) = ("", [0, 0])
+    for start in edges.keys.sorted(by: { ($0[1], $0[0]) < ($1[1], $1[0]) }) {
+        while edges[start]?.isEmpty == false {
+            // Two shapes that meet at a corner: which way doesn't matter, but
+            // the same way each time writes the same file.
+            var (corners, at, step) = ([start], start, [0, 0])
+            repeat {
+                let next = edges[at]!.sorted { ($0[1], $0[0]) < ($1[1], $1[0]) }[0]
+                edges[at]!.removeAll { $0 == next }
+                let turn = [next[0] - at[0], next[1] - at[1]]
+                if turn == step { corners.removeLast() }
+                corners.append(next)
+                (at, step) = (next, turn)
+            } while at != start
+            path += "m\(start[0] - pen[0]) \(start[1] - pen[1])"
+            // `z` draws the last side.
+            for (from, to) in zip(corners, corners.dropFirst().dropLast()) {
+                path += from[1] == to[1] ? "h\(to[0] - from[0])" : "v\(to[1] - from[1])"
+            }
+            path += "z"
+            pen = start
+        }
+    }
+    return path
+}
+let shapes = order.indices.map { "<path fill=\"\(order[$0])\" d=\"\(outline(painted($0)))\"/>" }.joined()
 try """
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><clipPath id="t"><rect width="64" height="64" rx="14.4"/></clipPath>\
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><clipPath id="t"><rect width="64" height="64" rx="\(corner)"/></clipPath>\
 <g clip-path="url(#t)" shape-rendering="crispEdges">\(shapes)</g></svg>
 
 """.write(to: root.appendingPathComponent("site/icon.svg"), atomically: true, encoding: .utf8)

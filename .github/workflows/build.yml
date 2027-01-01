@@ -1,7 +1,14 @@
 name: Build Enbate7
+# scripts/make-release.sh knows a release build by this name, as a run doesn't
+# tell what it was started with.
+run-name: Build Enbate7${{ inputs.release && ' for a release' || '' }}
 
 # Enbate7 for macOS, Windows, and Linux, started by hand only.
 # Unsigned, never published; each run's downloads are kept for a few days.
+#
+# Everyday builds start from what earlier ones left in the shared cache. A
+# release build uses none of it, and so takes about an hour: its programs are
+# signed for everyone, and anything that can write the cache could change them.
 on:
   workflow_dispatch:
     inputs:
@@ -14,17 +21,33 @@ on:
         description: Build version 0.0.1 for the update check of "Check the installers", never for people
         type: boolean
         default: false
+      release:
+        description: Build for a release, slowly and without any cache
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-${{ github.ref }}-${{ inputs.system }}-${{ inputs.update_test }}
+  group: build-${{ github.ref }}-${{ inputs.system }}-${{ inputs.update_test }}-${{ inputs.release }}
   cancel-in-progress: true
 
 jobs:
+  choices:
+    name: Check the choices
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Refuse an update test made for a release
+        if: inputs.release && inputs.update_test
+        run: |
+          echo "::error::release and update_test can't be used together: an update test trusts a throwaway key."
+          exit 1
+
   macos:
     name: macOS (Apple silicon)
+    needs: choices
     if: inputs.system == 'all' || inputs.system == 'macos'
     runs-on: macos-26
     timeout-minutes: 60
@@ -36,6 +59,7 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        if: ${{ !inputs.release }}
         with:
           key: mac-build
           cache-on-failure: true
@@ -60,8 +84,11 @@ jobs:
 
   windows:
     name: Windows (x64)
+    needs: choices
     if: inputs.system == 'all' || inputs.system == 'windows'
-    runs-on: windows-latest
+    # What windows-latest was when this was written, so a new Windows or Visual
+    # Studio comes only when this line changes.
+    runs-on: windows-2025-vs2026
     timeout-minutes: 120
     env:
       HEX_WINDOWS_ARCH: x86_64
@@ -77,6 +104,7 @@ jobs:
           toolchain: stable
           targets: x86_64-pc-windows-msvc
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        if: ${{ !inputs.release }}
         with:
           workspaces: source -> target
           key: windows-build
@@ -87,10 +115,16 @@ jobs:
         uses: humbletim/install-vulkan-sdk@30ba978f977e81b72d091fc8888feb1fb26f9aff # v1.2
         with:
           version: 1.4.309.0
-          cache: true
+          cache: ${{ !inputs.release }}
       - name: Install SPIRV-Headers for the Vulkan backend
         shell: pwsh
+        # The ports of one vcpkg commit, which name the version and checksum of
+        # what they download, instead of whichever the computer came with.
+        env:
+          VCPKG_COMMIT: d07e37a8b507a250a09696253b41e1a82df0240e # spirv-headers 1.4.363.0
         run: |
+          git -C $env:VCPKG_INSTALLATION_ROOT checkout --quiet $env:VCPKG_COMMIT -- ports/spirv-headers ports/vcpkg-cmake ports/vcpkg-cmake-config
+          if ($LASTEXITCODE -ne 0) { throw "vcpkg commit $env:VCPKG_COMMIT could not be checked out" }
           vcpkg install spirv-headers:x64-windows
           if ($LASTEXITCODE -ne 0) { throw "vcpkg install spirv-headers failed" }
           $prefix = "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows" -replace '\\','/'
@@ -140,6 +174,7 @@ jobs:
 
   linux:
     name: Linux (x64)
+    needs: choices
     if: inputs.system == 'all' || inputs.system == 'linux'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -151,12 +186,14 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        if: ${{ !inputs.release }}
         with:
           key: linux-build-${{ hashFiles('packaging/linux/build.Dockerfile') }}
           cache-on-failure: true
           # Only main keeps its build, which every branch then starts from.
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: ./.github/actions/linux-build-image
+        if: ${{ !inputs.release }}
       - name: Make it an old version that trusts a throwaway key
         if: inputs.update_test
         shell: bash

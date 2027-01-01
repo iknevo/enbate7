@@ -55,8 +55,8 @@ pub(super) struct HistoryPane {
     pub(super) rewriting: rewrite::Rewrites,
     /// The Words tab's chosen row in the vocabulary editor.
     pub(super) word: Option<u64>,
-    /// The entry a word was just fixed in, and the word.
-    pub(super) fixed: Option<(u64, String)>,
+    /// The word just fixed, and where.
+    pub(super) fixed: Option<fix::Fixed>,
     pub(super) entries: Vec<HistoryEntry>,
     pub(super) search: TextEdit,
     /// The query the entries were loaded for.
@@ -178,6 +178,14 @@ impl HistoryPane {
         let (revision, entries) = store.search_at(&self.searched);
         self.revision = Some(revision);
         self.entries = entries;
+        // The open dictation may be older than the newest ones: a search found
+        // it and was cleared. It stays, as the oldest, until it is left.
+        if let Some(id) = self.selected
+            && self.searched.trim().is_empty()
+            && !self.entries.iter().any(|entry| entry.id == id)
+        {
+            self.entries.extend(store.entry(id));
+        }
         if self
             .selected
             .is_some_and(|id| !self.entries.iter().any(|entry| entry.id == id))
@@ -798,6 +806,7 @@ pub(super) fn poll(ui: &mut Ui) -> bool {
         stats_on,
         ui.settings.typing_wpm,
     );
+    changed |= fix::leave(ui);
     if ui.is_modal(Modal::HistoryStats) && (!visible || !stats_on || !ui.history.has_stats()) {
         ui.close_modal_if(Modal::HistoryStats);
         changed = true;

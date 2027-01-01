@@ -13,6 +13,8 @@ $env:ENBATE7_RELEASE_KEY = "$old\key.pem"
 $programs = "$env:LOCALAPPDATA\Programs"
 $program = "$programs\Enbate7\Enbate7.exe"
 $logs = "$env:LOCALAPPDATA\oolha\logs"
+$key = 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/Enbate7'
+$shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Enbate7.lnk'
 
 # Waits up to $seconds for $check.
 function Within($seconds, $check) {
@@ -29,6 +31,42 @@ function Version { try { ((Ask $program '--version') -split '\s+')[-1] } catch {
 function Running { [bool](Get-Process Enbate7 -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $program }) }
 # Its log folder only appears once it has started.
 function Refused { try { [bool](Get-ChildItem $logs -Filter *.log | Select-String "can't be trusted" -Quiet) } catch { $false } }
+# Whether version $version is ready for the next start.
+function Waits($version) {
+  $update = "$programs\.Oolha-update-$version"
+  (Test-Path "$update\ready") -and (Test-Path "$update\new\Enbate7.exe") -and -not (Test-Path "$update\claimed")
+}
+# Starts it as at login. It doesn't restart into an update without being asked.
+function Start-Waiting {
+  $env:ENBATE7_TEST_WAIT = '1'
+  Start-Process $program 'app', '--hidden'
+  Remove-Item Env:\ENBATE7_TEST_WAIT
+}
+function Quit {
+  Ask $program 'quit' | Write-Host
+  if (-not (Within 40 { -not (Running) })) { throw 'It is still open' }
+}
+# Publishes a version that can't start and writes how it was opened to $opened.
+function Publish-Broken($version, $opened) {
+  $folder = (New-Item -ItemType Directory "$work\broken-$version").FullName
+  $class = 'Broken' + $version.Replace('.', '')
+  Add-Type -OutputType ConsoleApplication -OutputAssembly "$folder\Enbate7.exe" -TypeDefinition @"
+public static class $class {
+  public static int Main(string[] args) {
+    if (args.Length > 0 && args[0] == "--version") { System.Console.WriteLine("enbate7 $version"); return 0; }
+    System.IO.File.AppendAllText(@"$opened", string.Join(" ", args) + ";");
+    return 1;
+  }
+}
+"@
+  Compress-Archive "$folder\*" "$work\$file" -Force
+  Publish $version "$work\$file"
+}
+function Install-Old { Get-Content -Raw "$root\site\install.ps1" | Invoke-Expression }
+function Uninstall {
+  cmd /c (Get-ItemProperty $key).UninstallString
+  if ((Test-Path "$programs\Enbate7") -or (Test-Path $shortcut) -or (Test-Path $key) -or -not (Clean)) { throw 'Something was left behind' }
+}
 function Clean { -not (Get-ChildItem $programs -Directory -Force -Filter '.Oolha-update-*') }
 function Publish { & $bash "$root/tests/update/release.sh" publish @args; if ($LASTEXITCODE) { throw 'It could not be published' } }
 
@@ -42,7 +80,7 @@ try {
   Start-Sleep 3
   $env:ENBATE7_DOWNLOADS = 'http://127.0.0.1:8765'
   $env:ENBATE7_NO_OPEN = '1'
-  Get-Content -Raw "$root\site\install.ps1" | Invoke-Expression
+  Install-Old
   $first = Version
   Expand-Archive "$new\$file" "$work\unpacked"
   $latest = ((Ask "$work\unpacked\Enbate7.exe" '--version') -split '\s+')[-1]
@@ -60,20 +98,36 @@ try {
   if (-not (Running) -or (Version) -ne $first) { throw 'It is not the first version any more' }
   if (-not (Clean)) { throw 'Something of the refused release was unpacked' }
 
+  Write-Host "== a waiting release that can't start"
+  Quit
+  $opened = "$work\waiting-opened"
+  # Older than the release after it, which has to be newer than one that failed.
+  Publish-Broken '0.0.2' $opened
+  Start-Waiting
+  if (-not (Within 90 { Waits '0.0.2' })) { throw 'The update is not ready' }
+  if (-not (Running) -or (Version) -ne $first) { throw 'It did not wait for the next start' }
+  if (Test-Path $opened) { throw 'The update was opened too early' }
+  Quit
+  Start-Waiting
+  if (-not (Within 60 { Test-Path $opened })) { throw 'The next start did not switch to the update' }
+  # Not asked for its version while it gives way: that would hold the file.
+  Start-Sleep 5
+  if (-not (Within 30 { (Running) -and (Version) -eq $first })) { throw 'The first version did not come back' }
+  # It is offered again, and no start tries it again.
+  if (-not (Within 90 { Waits '0.0.2' })) { throw 'The update is not offered any more' }
+  Quit
+  Start-Waiting
+  Start-Sleep 15
+  if (-not (Running) -or (Version) -ne $first) { throw 'The first version did not start' }
+  $how = Get-Content $opened -Raw
+  if ($how -ne 'app --hidden;') { throw "It was opened as: $how" }
+  Quit
+
   Write-Host "== a release that can't start"
   $opened = "$work\broken-opened"
-  New-Item -ItemType Directory "$work\broken" | Out-Null
-  Add-Type -OutputType ConsoleApplication -OutputAssembly "$work\broken\Enbate7.exe" -TypeDefinition @"
-public static class Broken {
-  public static int Main(string[] args) {
-    if (args.Length > 0 && args[0] == "--version") { System.Console.WriteLine("enbate7 9.9.7"); return 0; }
-    System.IO.File.AppendAllText(@"$opened", "opened");
-    return 1;
-  }
-}
-"@
-  Compress-Archive "$work\broken\*" "$work\$file"
-  Publish 9.9.7 "$work\$file"
+  Start-Process $program
+  Start-Sleep 10
+  Publish-Broken '9.9.7' $opened
   Ask $program 'check-for-updates' | Write-Host
   if (-not (Within 90 { Test-Path $opened })) { throw 'The broken release was never opened' }
   # The first version checks again 10 seconds after it is back.
@@ -85,11 +139,28 @@ public static class Broken {
   if (-not (Within 60 { Clean })) { throw 'The old version was left behind' }
   if (-not (Running) -or (Version) -ne $latest) { throw 'The new version did not stay open' }
   if ((Get-FileHash "$work\unpacked\LICENSE").Hash -ne (Get-FileHash "$programs\Enbate7\LICENSE").Hash) { throw 'The licence is an old one' }
-  $key = 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/Enbate7'
-  $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Enbate7.lnk'
   if (-not (Test-Path $shortcut) -or -not (Test-Path $key)) { throw 'The shortcut or the uninstaller is gone' }
-  cmd /c (Get-ItemProperty $key).UninstallString
-  if ((Test-Path "$programs\Enbate7") -or (Test-Path $shortcut) -or (Test-Path $key) -or -not (Clean)) { throw 'Something was left behind' }
+  Uninstall
+
+  Write-Host '== the new version, at the next start'
+  # Someone else's computer: this one has switched to it before.
+  foreach ($data in $env:LOCALAPPDATA, $env:APPDATA) { Remove-Item "$data\oolha" -Recurse -Force -ErrorAction SilentlyContinue }
+  Install-Old
+  Start-Waiting
+  if (-not (Within 90 { Waits $latest })) { throw 'The update is not ready' }
+  if (-not (Running) -or (Version) -ne $first) { throw 'It did not wait for the next start' }
+  Quit
+  Start-Waiting
+  if (-not (Within 60 { (Running) -and (Version) -eq $latest })) { throw 'The next start did not switch to the new version' }
+  if (-not (Within 60 { Clean })) { throw 'The old version was left behind' }
+  if (-not (Running) -or (Version) -ne $latest) { throw 'The new version did not stay open' }
+  Quit
+  Start-Waiting
+  if (-not (Within 30 { (Running) -and (Version) -eq $latest })) { throw 'The new version does not start again' }
+  # It answers once it has loaded.
+  Start-Sleep 10
+  Quit
+  Uninstall
   Write-Host "Updated from $first to $latest"
 } catch {
   Get-ChildItem $programs, "$programs\Enbate7" -Force -ErrorAction SilentlyContinue | Format-Table FullName, Length | Out-String | Write-Host

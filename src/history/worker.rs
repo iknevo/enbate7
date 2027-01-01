@@ -264,11 +264,27 @@ impl History {
     }
 
     pub fn fix_text(&self, id: u64, raw: &str, text: &str) -> io::Result<bool> {
-        self.synced().fix_text(id, raw, text)
+        self.synced().fix_text(id, raw, text, now_ms())
     }
 
-    pub fn rewrite_text(&self, id: u64, raw: &str, text: &str) -> io::Result<bool> {
-        self.synced().rewrite_text(id, raw, text)
+    pub fn undo_fix(&self, id: u64, raw: &str) -> io::Result<bool> {
+        self.synced().undo_fix(id, raw)
+    }
+
+    /// Writes nothing once `cancelled`. That is read with the store in hand,
+    /// so what cancelled it and then changed the entry is never written over.
+    pub fn rewrite_text(
+        &self,
+        id: u64,
+        raw: &str,
+        text: &str,
+        cancelled: &AtomicBool,
+    ) -> io::Result<bool> {
+        let mut store = self.synced();
+        if cancelled.load(Ordering::Acquire) {
+            return Ok(false);
+        }
+        store.rewrite_text(id, raw, text)
     }
 
     pub fn restore_version(&self, id: u64, index: usize) -> io::Result<bool> {
@@ -279,10 +295,10 @@ impl History {
         self.synced_read().recording_path(id)
     }
 
-    /// The text entry `id` reads after a Replace or Use this version made
-    /// it differ from `kept`, the text Paste Last remembered; `None` when
-    /// it was never changed (History may have shortened a long `kept`), is
-    /// back to `kept`, or is gone or can't be pasted.
+    /// The text entry `id` reads after a Replace, Fix a word, or Use this
+    /// version made it differ from `kept`, the text Paste Last remembered;
+    /// `None` when it was never changed (History may have shortened a long
+    /// `kept`), is back to `kept`, or is gone or can't be pasted.
     #[cfg_attr(target_os = "macos", allow(dead_code))]
     pub(crate) fn changed_paste_text(&self, id: u64, kept: &str) -> Option<String> {
         let store = self.synced_read();
@@ -354,6 +370,18 @@ impl History {
     #[allow(dead_code)]
     pub fn search(&self, query: &str) -> Vec<HistoryEntry> {
         self.search_at(query).1
+    }
+
+    /// Entry `id`, if it is still within retention. [`History::search`] would
+    /// miss one older than its newest [`MAX_SEARCH_RESULTS`].
+    pub fn entry(&self, id: u64) -> Option<HistoryEntry> {
+        let store = self.synced_read();
+        let cutoff = store.retention.cutoff(now_ms());
+        store
+            .entries()
+            .find(|entry| entry.id == id)
+            .filter(|entry| cutoff.is_none_or(|cutoff| entry.timestamp_ms >= cutoff))
+            .cloned()
     }
 
     /// The store's revision ([`HistoryStore::revision`]), after picking up

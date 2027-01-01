@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::app_settings::DictationStyle;
 use crate::desktop::opencode_service::Service;
+use crate::dictation::claude_code;
 use crate::dictation::context::{ContextSelector, ContextSnapshot};
 use crate::dictation::numbers::numbers_only;
 use crate::dictation::text_replacements::ReplacementSet;
@@ -348,6 +349,12 @@ impl Profiles {
                     })
                     .map(|profile| instructions(&profile.prompt)),
             );
+            let Model { provider, id, .. } = writer(profiles.default.model.as_ref());
+            let claude = profiles.default.ai_enabled && provider == claude_code::PROVIDER;
+            claude_code::want(claude.then(|| claude_code::Wanted {
+                model: id,
+                instructions: instructions(&profiles.default.prompt),
+            }));
         }
         profiles
     }
@@ -493,7 +500,7 @@ impl Profiles {
             latency_ms = observation.latency_ms,
             model = %model_label(&observation),
             parts = heard.len(),
-            fallback = observation.fallback.as_deref(),
+            fallback = observation.fallback.as_deref().map(claude_code::for_log),
             "annotation rewrite finished"
         );
         let written = written.ok_or_else(|| observation.fallback.unwrap_or_default())?;
@@ -826,7 +833,7 @@ impl Profiles {
                 profile = profile.name,
                 latency_ms = observation.latency_ms,
                 model = %model,
-                %reason,
+                reason = claude_code::for_log(reason),
                 "dictation post-processing failed; pasting the corrected transcript"
             ),
         }
@@ -953,7 +960,11 @@ fn with_backup(
     if cancelled.load(Ordering::Acquire) {
         return first;
     }
-    tracing::warn!(model = %model_label(&first.1), %reason, "the rewrite failed; using the backup");
+    tracing::warn!(
+        model = %model_label(&first.1),
+        reason = claude_code::for_log(&reason),
+        "the rewrite failed; using the backup"
+    );
     let (text, mut observation) = run(Some(backup), deadline.saturating_sub(started.elapsed()));
     observation.fallback = observation
         .fallback
@@ -1204,6 +1215,18 @@ fn generate(prompt: &str, model: Option<&Model>, deadline: Duration) -> Result<S
         .map(|generated| generated.text)
 }
 
+/// The model Enbate7 writes with when `model` is chosen: a saved choice from
+/// when OpenCode was offered gets the default.
+fn writer(model: Option<&Model>) -> Model {
+    use crate::dictation::local_model;
+    model
+        .filter(|model| {
+            [claude_code::PROVIDER, local_model::PROVIDER].contains(&model.provider.as_str())
+        })
+        .cloned()
+        .unwrap_or_else(claude_code::default_model)
+}
+
 fn generate_cancellable(
     prompt: &str,
     model: Option<&Model>,
@@ -1211,14 +1234,8 @@ fn generate_cancellable(
     cancelled: &AtomicBool,
 ) -> Result<Generated> {
     if crate::app_paths::is_enbate7() {
-        use crate::dictation::{claude_code, local_model};
-        // A saved choice from when OpenCode was offered gets the default.
-        let chosen = model
-            .filter(|model| {
-                [claude_code::PROVIDER, local_model::PROVIDER].contains(&model.provider.as_str())
-            })
-            .cloned()
-            .unwrap_or_else(claude_code::default_model);
+        use crate::dictation::local_model;
+        let chosen = writer(model);
         let text = if chosen.provider == local_model::PROVIDER {
             local_model::generate(prompt, deadline, cancelled)?
         } else {
@@ -1582,6 +1599,34 @@ mod tests {
             seen.fallback.as_deref(),
             Some("opencode is down; the backup also failed: claude-code is down")
         );
+    }
+
+    #[test]
+    fn a_rewrite_that_failed_halfway_leaves_no_words_in_the_log() {
+        let first = Model {
+            provider: "local".into(),
+            id: "m".into(),
+            variant: None,
+        };
+        let mut reason = None;
+        let log = claude_code::logged(|| {
+            let (_, seen) = with_backup(
+                Some(&first),
+                Some(&claude_code::default_model()),
+                Duration::from_secs(20),
+                Instant::now(),
+                &AtomicBool::new(false),
+                |model, _| {
+                    let failed = Err(eyre!("Claude Code failed: Call Karim at six."));
+                    observed(failed, model, "Global", Duration::ZERO)
+                },
+            );
+            reason = seen.fallback;
+        });
+        assert!(log.contains("using the backup"), "{log}");
+        assert!(!log.contains("Karim"), "{log}");
+        // The notice and History still have it.
+        assert!(pasted_as_heard(&reason.unwrap()).contains("Call Karim at six."));
     }
 
     /// Runs the downloaded model, so only when asked for, like

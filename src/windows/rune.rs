@@ -203,6 +203,9 @@ pub fn open(event_path: PathBuf, shutdown: &'static AtomicBool, start_hidden: bo
     let Some(instance) = crate::windows::app::AppInstance::claim(start_hidden)? else {
         return Ok(());
     };
+    if crate::updater::apply_at_launch() {
+        return Ok(());
+    }
     name_ui_thread();
     crate::labs::log_launch();
     shutdown.store(false, Ordering::Relaxed);

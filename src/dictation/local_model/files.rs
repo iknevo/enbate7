@@ -88,9 +88,10 @@ pub(crate) enum Status {
     Checking,
     Failed(String),
     Ready,
+    Deleting,
 }
 
-/// A download under way, or why the last one stopped.
+/// A download or a deletion under way, or why the last download stopped.
 struct Work {
     status: Option<Status>,
     cancelled: Arc<AtomicBool>,
@@ -99,6 +100,30 @@ struct Work {
 fn work() -> MutexGuard<'static, Option<Work>> {
     static WORK: Mutex<Option<Work>> = Mutex::new(None);
     WORK.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Takes the model's files for `status`, unless something else has them.
+fn begin(status: Status) -> Option<Arc<AtomicBool>> {
+    let mut work = work();
+    let busy = work
+        .as_ref()
+        .and_then(|work| work.status.as_ref())
+        .is_some_and(|status| !matches!(status, Status::Failed(_)));
+    if busy {
+        return None;
+    }
+    let cancelled = Arc::new(AtomicBool::new(false));
+    *work = Some(Work {
+        status: Some(status),
+        cancelled: cancelled.clone(),
+    });
+    Some(cancelled)
+}
+
+fn deleting() -> bool {
+    work()
+        .as_ref()
+        .is_some_and(|work| work.status == Some(Status::Deleting))
 }
 
 /// Whether this computer can run it.
@@ -126,9 +151,13 @@ pub(crate) fn status() -> Status {
     }
 }
 
-/// The engine's program and the model's file, when both are here. They only
-/// get their names once checked.
+/// The engine's program and the model's file, when both are here to stay.
+/// They only get their names once checked.
 pub(super) fn installed() -> Option<(PathBuf, PathBuf)> {
+    // A dictation begun meanwhile must not start the engine again.
+    if deleting() {
+        return None;
+    }
     let folder = folder().ok()?;
     let server = server(engine()?, &folder);
     let model = folder.join(MODEL.name);
@@ -169,21 +198,9 @@ fn folder() -> Result<PathBuf> {
 
 /// Starts the download, or goes on with one that stopped.
 pub(crate) fn download() {
-    let cancelled = Arc::new(AtomicBool::new(false));
-    {
-        let mut work = work();
-        let busy = work
-            .as_ref()
-            .and_then(|work| work.status.as_ref())
-            .is_some_and(|status| !matches!(status, Status::Failed(_)));
-        if busy {
-            return;
-        }
-        *work = Some(Work {
-            status: Some(Status::Downloading(0.0)),
-            cancelled: cancelled.clone(),
-        });
-    }
+    let Some(cancelled) = begin(Status::Downloading(0.0)) else {
+        return;
+    };
     std::thread::spawn(move || {
         let result = install(&cancelled);
         let mut work = work();
@@ -222,12 +239,25 @@ pub(crate) fn cancel() {
     }
 }
 
-/// Removes the model and the engine.
+/// Removes the model and the engine, behind the window: stopping the engine
+/// can take seconds, and so can 4 GB.
 pub(crate) fn delete() {
-    super::engine::stop();
-    if let Err(error) = folder().and_then(|folder| Ok(fs::remove_dir_all(folder)?)) {
-        tracing::warn!(%error, "could not delete the translation model");
+    delete_with(|| {
+        super::engine::stop();
+        if let Err(error) = folder().and_then(|folder| Ok(fs::remove_dir_all(folder)?)) {
+            tracing::warn!(%error, "could not delete the translation model");
+        }
+    });
+}
+
+fn delete_with(remove: impl FnOnce() + Send + 'static) {
+    if begin(Status::Deleting).is_none() {
+        return;
     }
+    std::thread::spawn(move || {
+        remove();
+        *work() = None;
+    });
 }
 
 fn show(cancelled: &Arc<AtomicBool>, status: Status) {
@@ -418,6 +448,25 @@ mod tests {
         left.sort();
         fs::remove_dir_all(&folder).unwrap();
         assert_eq!(left, ["llama-new", "new.gguf"]);
+    }
+
+    #[test]
+    fn deleting_holds_neither_the_window_nor_a_second_press() {
+        let (finish, wait) = std::sync::mpsc::channel::<()>();
+        delete_with(move || wait.recv().unwrap());
+        assert_eq!(status(), Status::Deleting);
+        assert!(installed().is_none(), "no dictation starts it again");
+        delete_with(|| panic!("it is already being deleted"));
+        assert!(begin(Status::Downloading(0.0)).is_none());
+        assert_eq!(status(), Status::Deleting);
+        finish.send(()).unwrap();
+        let started = std::time::Instant::now();
+        while deleting() {
+            assert!(started.elapsed() < std::time::Duration::from_secs(10));
+            std::thread::yield_now();
+        }
+        assert!(begin(Status::Downloading(0.0)).is_some());
+        *work() = None;
     }
 
     #[test]

@@ -42,11 +42,11 @@ const SITE: &str = "https://iknevo.github.io/enbate7/#download";
 pub(super) const CHECK_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 
 #[cfg(target_os = "macos")]
-const FILE: &str = "Enbate7-macos-arm64.zip";
+pub(super) const FILE: &str = "Enbate7-macos-arm64.zip";
 #[cfg(target_os = "windows")]
-const FILE: &str = "Enbate7-windows-x64.zip";
+pub(super) const FILE: &str = "Enbate7-windows-x64.zip";
 #[cfg(target_os = "linux")]
-const FILE: &str = "enbate7-linux-x64.tar.gz";
+pub(super) const FILE: &str = "enbate7-linux-x64.tar.gz";
 
 #[derive(Debug, Eq, PartialEq)]
 struct Release {
@@ -102,7 +102,7 @@ fn parse(text: &str, file: &str) -> Result<Release> {
 }
 
 /// A plain `major.minor.patch`.
-fn numbers(version: &str) -> Option<[u64; 3]> {
+pub(super) fn numbers(version: &str) -> Option<[u64; 3]> {
     let parts = version
         .split('.')
         .map(|part| part.parse().ok())
@@ -110,7 +110,7 @@ fn numbers(version: &str) -> Option<[u64; 3]> {
     parts.try_into().ok()
 }
 
-fn newer(offered: &str, running: &str) -> bool {
+pub(super) fn newer(offered: &str, running: &str) -> bool {
     matches!((numbers(offered), numbers(running)), (Some(offered), Some(running)) if offered > running)
 }
 
@@ -141,7 +141,7 @@ pub(super) fn check(
         lock(&shared.core).begin_download();
         transport::prune(updates, Some(&file.sha256));
         #[cfg(not(target_os = "macos"))]
-        verify_signature(
+        let signature = verify_signature(
             shared,
             &release.version,
             &file,
@@ -160,12 +160,12 @@ pub(super) fn check(
         #[cfg(target_os = "macos")]
         let unpacked = super::platform::stage(&archive, &release.version);
         #[cfg(not(target_os = "macos"))]
-        let unpacked =
-            super::install::stage(&archive, &release.version).map(super::platform::Staged);
+        let unpacked = super::install::stage(&archive, &release.version, &signature)
+            .map(super::platform::Staged);
         let unpacked =
             unpacked.wrap_err_with(|| format!("could not stage Enbate7 {}", release.version))?;
         let next = super::adopt(shared, unpacked, file.sha256, &release.version);
-        if next.is_none() && TEST.is_some() {
+        if next.is_none() && restarts_by_itself() {
             lock(&shared.core).finish_check(Phase::Staged);
             lock(&shared.core).request_restart(None)?;
         }
@@ -174,8 +174,14 @@ pub(super) fn check(
     Ok(Phase::Available(Available::Download { url: SITE.into() }))
 }
 
+/// Whether this is the update check's build, which restarts into an update
+/// without a click unless the check has it wait for the next launch.
+fn restarts_by_itself() -> bool {
+    TEST.is_some() && std::env::var_os("ENBATE7_TEST_WAIT").is_none()
+}
+
 /// Refuses `file` before it is even downloaded, unless Enbate7's release key
-/// signed it as this version's.
+/// signed it as this version's. Returns the signature.
 #[cfg(not(target_os = "macos"))]
 fn verify_signature(
     shared: &Shared,
@@ -184,7 +190,7 @@ fn verify_signature(
     signature: Option<Target>,
     user_agent: &str,
     updates: &Path,
-) -> Result<()> {
+) -> Result<Vec<u8>> {
     let signature = signature
         .filter(|signature| signature.size == 64)
         .ok_or_else(|| eyre!("its {FILE} has no signature"))?;
@@ -195,7 +201,9 @@ fn verify_signature(
         updates,
         Some(&shared.canceled),
     )?;
-    super::signature::verify(version, FILE, &file.sha256, &std::fs::read(path)?)
+    let signature = std::fs::read(path)?;
+    super::signature::verify(version, FILE, &file.sha256, &signature)?;
+    Ok(signature)
 }
 
 #[cfg(test)]
