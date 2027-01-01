@@ -1175,8 +1175,6 @@ impl PortalProbe {
     }
 }
 
-const GNOME_SHORTCUTS: &str = "org.gnome.settings-daemon.global-shortcuts";
-
 /// Whether the session's desktop is GNOME.
 pub(crate) fn gnome() -> bool {
     desktop_is("GNOME")
