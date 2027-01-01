@@ -17,6 +17,10 @@ set -eu
 downloads=${ENBATE7_DOWNLOADS:-https://github.com/iknevo/enbate7/releases/latest/download}
 flake=${ENBATE7_FLAKE:-}
 id=io.github.iknevo.oolha
+# What the Mac app has to be signed with, which an installed Enbate7 asks of its
+# updates too. The same as app/enbate7-update-requirement.txt, which
+# tests/update/installer.sh checks, as this script is served on its own.
+requirement='identifier "io.github.iknevo.oolha" and certificate leaf = H"920c7d0c1d42f6b7c92cea66048bcd3ffedee202"'
 # Only NixOS has this file. The tests point it elsewhere.
 nixos=${ENBATE7_NIXOS_FILE:-/etc/NIXOS}
 
@@ -111,8 +115,9 @@ install_mac() {
   app="$folder/Enbate7.app"
   fetch Enbate7-macos-arm64.zip
   ditto -x -k "$work/Enbate7-macos-arm64.zip" "$work/new"
-  codesign --verify --deep --strict "$work/new/Enbate7.app" 2>/dev/null ||
-    fail "the downloaded app is damaged. Try again."
+  # That it is whole, and that it is Enbate7's own: anyone can sign an app.
+  codesign --verify --deep --strict "-R=$requirement" "$work/new/Enbate7.app" 2>/dev/null ||
+    fail "the downloaded app is damaged or isn't the one Enbate7's maker signed, so it was not installed. Try again, and if this comes back, report it at https://github.com/iknevo/enbate7/issues."
   quit_running "$app/Contents/MacOS/enbate7"
   former="$folder/Oolha.app"
   if former_mac "$former"; then quit_former_mac "$former"; else former=; fi

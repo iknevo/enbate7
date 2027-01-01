@@ -3,7 +3,8 @@
 # Nix flake, going from one to the other, and removing both.
 #
 # On Linux with Nix it uses that Nix. Anywhere else, such as on a Mac, it
-# pretends to be Linux and to have Nix.
+# pretends to be Linux and to have Nix. Only a Mac with Apple silicon also checks
+# installing the Mac app, in a folder of the test's own.
 #
 #   installer.sh [another install.sh to check]
 set -euo pipefail
@@ -33,6 +34,14 @@ fail() {
 }
 tool() { cat > "$work/tools/$1"; chmod +x "$work/tools/$1"; }
 
+echo "== the Mac app has to be signed as an update does"
+signed=$(sed -n "s/^requirement='\(.*\)'\$/\1/p" "$installer")
+if [ "$signed" != "$(cat "$here/../../app/enbate7-update-requirement.txt")" ]; then
+  echo "FAILED: install.sh asks for another signature than app/enbate7-update-requirement.txt: $signed"
+  exit 1
+fi
+
+computer="$(uname -s) $(uname -m)"
 if [ "$(uname -s)" != Linux ]; then
   tool uname <<< $'#!/bin/sh\nif [ "$1" = -m ]; then echo x86_64; else echo Linux; fi'
   tool getconf <<< $'#!/bin/sh\necho glibc 2.39'
@@ -234,7 +243,7 @@ grep -q "^nix .* github:someone/else$" "$work/output" || fail "it did not build 
 # Puts a folder where nothing can run (noexec) in $locked: one Linux has, or on a
 # Mac a disk of its own.
 find_locked() {
-  if [ "$(PATH=$own_path uname -s)" = Darwin ]; then
+  if [ "${computer% *}" = Darwin ]; then
     mkdir "$work/disk"
     hdiutil create -quiet -size 20m -fs HFS+ -volname enbate7-test "$work/disk.dmg"
     disk=$(hdiutil attach -nomount "$work/disk.dmg" 2>/dev/null | awk '/HFS/ { print $1 }')
@@ -274,6 +283,41 @@ elif [ -n "${CI:-}" ]; then
   fail "no folder here stops programs from running, so that was not checked"
 else
   echo "Not checked: a folder that programs can't run from, as there is none here"
+fi
+
+if [ "$computer" = "Darwin arm64" ]; then
+  # A small app with Enbate7's identifier, signed by nobody: what anyone can make.
+  forged="$work/mac/Enbate7.app/Contents"
+  mkdir -p "$forged/MacOS" "$work/mac-downloads"
+  cp /usr/bin/true "$forged/MacOS/enbate7"
+  plutil -create xml1 "$forged/Info.plist"
+  plutil -insert CFBundleIdentifier -string io.github.iknevo.oolha "$forged/Info.plist"
+  plutil -insert CFBundleExecutable -string enbate7 "$forged/Info.plist"
+  codesign --force --sign - "$work/mac/Enbate7.app" 2>/dev/null
+  codesign --verify --deep --strict "$work/mac/Enbate7.app" || fail "the stand-in is not a whole app"
+  ditto -c -k --keepParent "$work/mac/Enbate7.app" "$work/mac-downloads/Enbate7-macos-arm64.zip"
+  sums "$work/mac-downloads"
+  install_mac() {
+    env PATH="$own_path" ENBATE7_DOWNLOADS="file://$work/mac-downloads" ENBATE7_NO_OPEN=1 \
+      ENBATE7_FOLDER="$HOME/Applications" sh "$1" >"$work/output" 2>&1
+  }
+
+  person "a Mac app that someone else signed"
+  mkdir -p "$HOME/Applications/Enbate7.app"
+  echo old > "$HOME/Applications/Enbate7.app/old"
+  if install_mac "$installer"; then fail "it did not notice"; fi
+  grep -q "isn't the one Enbate7's maker signed" "$work/output" || fail "it stopped for another reason"
+  [ -e "$HOME/Applications/Enbate7.app/old" ] || fail "the old app is gone"
+
+  # Only Enbate7's certificate makes an app that install.sh takes, so this asks a
+  # copy of it for the identifier alone. install.sh itself has no way to ask less.
+  echo "== a Mac app with the signature it asks for"
+  sed "/^requirement=/s/ and certificate leaf = .*/'/" "$installer" > "$work/any-signer.sh"
+  install_mac "$work/any-signer.sh" || fail "it did not install"
+  [ ! -e "$HOME/Applications/Enbate7.app/old" ] || fail "the old app is still there"
+  cmp "$forged/MacOS/enbate7" "$HOME/Applications/Enbate7.app/Contents/MacOS/enbate7" || fail "it installed another app"
+else
+  echo "Not checked: installing the Mac app, which needs a Mac with Apple silicon"
 fi
 
 if [ -d /proc/self ]; then

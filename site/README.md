@@ -20,7 +20,10 @@ Each has its licence beside it.
 
 `install.sh` (macOS and Linux) and `install.ps1` (Windows) are the install
 commands the page shows. They download the latest release, check it against its
-`SHA256SUMS`, and install it for one person. `ENBATE7_DOWNLOADS` points them at
+`SHA256SUMS`, and install it for one person. The Mac app must also carry
+Enbate7's own signature: `install.sh` holds a copy of
+`app/enbate7-update-requirement.txt`, and `tests/update/installer.sh` fails when
+the two differ. `ENBATE7_DOWNLOADS` points them at
 another folder or address for a test. On NixOS, `install.sh` builds the latest
 release's tag with Nix instead, never `main`; `ENBATE7_FLAKE` is another flake to
 build.
