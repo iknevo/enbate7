@@ -1,0 +1,34 @@
+name: Linux build image
+description: >
+  Gives Docker the Debian 12 image the Linux app is built in
+  (scripts/linux-build-image.sh). It is built only when its Dockerfile has
+  changed; otherwise the copy kept from an earlier run is loaded, which takes
+  seconds instead of minutes.
+
+runs:
+  using: composite
+  steps:
+    - id: kept
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ${{ runner.temp }}/linux-build-image.tar.zst
+        key: linux-build-image-${{ hashFiles('packaging/linux/build.Dockerfile') }}
+    - name: Load the image
+      if: steps.kept.outputs.cache-hit == 'true'
+      shell: bash
+      run: zstd -dc "$RUNNER_TEMP/linux-build-image.tar.zst" | docker load
+    - name: Build the image
+      if: steps.kept.outputs.cache-hit != 'true'
+      shell: bash
+      run: scripts/linux-build-image.sh
+    # Kept at once, and only from main, which every branch then starts from.
+    - name: Pack the image to keep it
+      id: packed
+      if: steps.kept.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+      shell: bash
+      run: docker save "$(scripts/linux-build-image.sh)" | zstd -T0 -q -o "$RUNNER_TEMP/linux-build-image.tar.zst"
+    - if: steps.packed.outcome == 'success'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ${{ runner.temp }}/linux-build-image.tar.zst
+        key: ${{ steps.kept.outputs.cache-primary-key }}

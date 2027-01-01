@@ -49,6 +49,17 @@ slow-timeout = { period = "60s", terminate-after = 2 }
 retries = { backoff = "fixed", count = 2, delay = "2s" }
 failure-output = "immediate-final"
 
+# Left out on GitHub's Macs, which are virtual machines. The rate ceiling needs a
+# real hardware encoder: the virtual one answers as if it were, but makes smaller
+# movies. The volume ramp needs 16 ms sleeps, and macOS stretches them there to
+# about 66 ms, busy or not; Linux still runs that test.
+[[profile.ci.overrides]]
+platform = 'cfg(target_os = "macos")'
+default-filter = """
+not (test(=video_writer::tests::a_busy_picture_stays_under_the_rate_ceiling_on_the_hardware_encoders)
+  | test(=audio::output_ducking::tests::settled_guard_stops_polling_and_restore_steps_smoothly))
+"""
+
 # Full-catalog frame sweeps step thousands of debug frames on 2-core runners.
 [[profile.ci.overrides]]
 filter = "test(motion_gate::the_first_run_moves_cleanly) | test(rune_ui::tests::every_scene_stops_asking_for_frames) | test(rune_ui::find_popover::tests::every_settings_row_can_be_found_by_its_title_and_section)"

@@ -1,17 +1,25 @@
 //! The controller replaces one authoritative snapshot, with at most one
 //! outstanding wake for the Rune thread.
 
+use std::sync::Arc;
+#[cfg(target_os = "macos")]
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, Mutex};
 
+#[cfg(target_os = "macos")]
 use rune::OverlayHandle;
 
-use super::super::contract::{HudAction, HudPhase, HudSnapshot, HudWindow};
+#[cfg(target_os = "macos")]
+use super::super::contract::HudPhase;
+use super::super::contract::{HudAction, HudSnapshot, HudWindow};
+#[cfg(target_os = "macos")]
 use super::Host;
 
 /// Every UI event belongs to the snapshot that produced it. Reject stale
 /// sessions at the controller. Recheck `Overlay::excluded_window` against
 /// `window` immediately before creating the engine's Start command.
+// Only the controller, which is macOS code, reads what an event carries.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) struct Event {
     pub(crate) session_id: u64,
     pub(crate) generation: u64,
@@ -19,14 +27,18 @@ pub(crate) struct Event {
     pub(crate) body: Body,
 }
 
+// Off macOS nothing reads the two payloads below, as with `Event`.
 pub(crate) enum Body {
     /// One atomic user gesture; Restore defaults carries multiple actions.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     Actions(Vec<HudAction>),
     /// Escape in idle setup. The controller must still be in idle setup.
+    #[cfg(target_os = "macos")]
     CancelSetup,
     /// Presentation failure only. Never translate into Finish or Discard.
     Unavailable,
     /// Points in selection-local logical points, time on the engine clock.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     Stroke(super::Stroke),
 }
 
@@ -51,6 +63,7 @@ impl Scene {
         }
     }
 
+    #[cfg(target_os = "macos")]
     fn accepts(&self, session_id: u64, generation: u64) -> bool {
         self.hud.session_id == session_id && self.generation == generation
     }
@@ -59,7 +72,9 @@ impl Scene {
 #[derive(Default)]
 pub(super) struct Inbox {
     pub scene: Option<Scene>,
+    #[cfg(target_os = "macos")]
     queued: bool,
+    #[cfg(target_os = "macos")]
     escape: Option<(u64, u64)>,
 }
 
@@ -130,6 +145,7 @@ impl Drop for Registration {
 /// Thread-safe handle retained by the controller. Explicit `hide` only on
 /// setup cancellation / completed delivery handoff, never on Start or a
 /// discard that returns to setup.
+#[cfg(target_os = "macos")]
 #[derive(Clone)]
 pub(crate) struct Overlay {
     pub(super) handle: OverlayHandle<Host>,
@@ -137,6 +153,7 @@ pub(crate) struct Overlay {
     pub(super) registration: Arc<Registration>,
 }
 
+#[cfg(target_os = "macos")]
 impl Overlay {
     fn change(&self, update: impl FnOnce(&mut Inbox) -> bool) -> bool {
         let mut inbox = self.inbox.lock().unwrap_or_else(|e| e.into_inner());

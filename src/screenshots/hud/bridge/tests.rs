@@ -53,19 +53,21 @@ fn target(id: u32, frame: [f64; 4], app: &str, title: &str) -> TargetInfo {
 
 #[test]
 fn screenshot_settings_map_to_hud_settings_including_camera_preferences() {
-    let mut settings = ScreenshotSettings::default();
-    settings.show_clicks = false;
-    settings.show_shortcuts = true;
-    settings.record_kind = RecordKind::Window;
-    settings.scale_to_1x = true;
-    settings.max_resolution = MaxResolution::P1080;
-    settings.frame_rate = 30;
-    settings.record_codec = RecordingCodec::Hevc;
-    settings.quality = RecordingQuality::Low;
-    settings.record_microphone = "USB Mic".into();
-    settings.record_system_audio = true;
-    settings.record_camera = "camera-id".into();
-    settings.record_camera_frame = "portrait".into();
+    let settings = ScreenshotSettings {
+        show_clicks: false,
+        show_shortcuts: true,
+        record_kind: RecordKind::Window,
+        scale_to_1x: true,
+        max_resolution: MaxResolution::P1080,
+        frame_rate: 30,
+        record_codec: RecordingCodec::Hevc,
+        quality: RecordingQuality::Low,
+        record_microphone: "USB Mic".into(),
+        record_system_audio: true,
+        record_camera: "camera-id".into(),
+        record_camera_frame: "portrait".into(),
+        ..ScreenshotSettings::default()
+    };
 
     let hud = hud_settings_from_settings(&settings);
     assert!(!hud.show_clicks);

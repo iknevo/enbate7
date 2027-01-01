@@ -259,7 +259,7 @@ fn default_camera_io() -> (CameraFactory, Arc<dyn CameraOutput>) {
             ))
         });
         let output: Arc<dyn CameraOutput> = Arc::new(BridgeCameraOutput);
-        return (factory, output);
+        (factory, output)
     }
     #[cfg(not(test))]
     {

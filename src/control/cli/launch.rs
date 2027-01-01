@@ -39,11 +39,7 @@ pub(super) fn start(output: Output) -> u8 {
     if let Some(reply) = observed_start(crate::local_api::discover(), false) {
         return print(reply, output);
     }
-    let arguments = open_arguments(
-        installed_bundle().as_deref(),
-        crate::app_paths::is_enbate7(),
-        std::env::vars_os(),
-    );
+    let arguments = open_arguments(installed_bundle().as_deref(), std::env::vars_os());
     match std::process::Command::new("/usr/bin/open")
         .args(arguments)
         .status()
@@ -257,21 +253,12 @@ fn forwards_to_hex(status: std::process::ExitStatus) -> bool {
 #[cfg(target_os = "macos")]
 fn open_arguments(
     bundle: Option<&std::path::Path>,
-    test_build: bool,
     vars: impl IntoIterator<Item = (std::ffi::OsString, std::ffi::OsString)>,
 ) -> Vec<std::ffi::OsString> {
     let mut arguments = crate::desktop::onboarding::open_env_arguments(vars);
     match bundle {
         Some(bundle) => arguments.push(bundle.into()),
-        None => arguments.extend([
-            "-b".into(),
-            if test_build {
-                "io.github.iknevo.oolha"
-            } else {
-                "io.github.iknevo.oolha"
-            }
-            .into(),
-        ]),
+        None => arguments.extend(["-b".into(), "io.github.iknevo.oolha".into()]),
     }
     arguments
 }
@@ -315,15 +302,15 @@ mod tests {
         ];
         let bundle = std::path::Path::new("/Applications/Enbate7.app");
         assert_eq!(
-            strings(open_arguments(Some(bundle), false, vars())),
+            strings(open_arguments(Some(bundle), vars())),
             [&env[..], &["/Applications/Enbate7.app"]].concat()
         );
         assert_eq!(
-            strings(open_arguments(None, false, vars())),
+            strings(open_arguments(None, vars())),
             [&env[..], &["-b", "io.github.iknevo.oolha"]].concat()
         );
         assert_eq!(
-            strings(open_arguments(None, true, [])),
+            strings(open_arguments(None, [])),
             ["-b", "io.github.iknevo.oolha"]
         );
     }

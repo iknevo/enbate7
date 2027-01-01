@@ -46,9 +46,11 @@ jobs:
         with:
           persist-credentials: false
       - name: Get the finished build
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download ${{ inputs.windows }} -R ${{ github.repository }} -n Enbate7-windows-x64 -D dist
+          RUN: ${{ inputs.windows }}
+        run: gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n Enbate7-windows-x64 -D dist
       - name: Check that install.ps1 installs, updates and removes it
         # Windows PowerShell, which is what everyone has.
         shell: powershell
@@ -146,9 +148,11 @@ jobs:
         computer: [1, 2, 3]
     steps:
       - name: Get the finished build
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download ${{ inputs.windows }} -R ${{ github.repository }} -n Enbate7-windows-x64 -D dist
+          RUN: ${{ inputs.windows }}
+        run: gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n Enbate7-windows-x64 -D dist
       - name: Open it as if for the first time, again and again
         shell: powershell
         env:
@@ -202,7 +206,8 @@ jobs:
       - name: Get the finished build
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download ${{ inputs.linux }} -R ${{ github.repository }} -n Enbate7-linux-x64 -D dist
+          RUN: ${{ inputs.linux }}
+        run: gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n Enbate7-linux-x64 -D dist
       - name: Check that install.sh installs, updates and removes it
         run: |
           export HOME="$RUNNER_TEMP/person"

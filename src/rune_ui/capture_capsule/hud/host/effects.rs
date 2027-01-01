@@ -310,9 +310,11 @@ mod tests {
 
     #[test]
     fn ink_bounds_snap_and_enter_without_interpolation() {
-        let mut preview = Preview::default();
-        preview.feed = Some(feed(Vec::new()));
-        preview.now = 100;
+        let preview = Preview {
+            feed: Some(feed(Vec::new())),
+            now: 100,
+            ..Preview::default()
+        };
         let mut rt = Runtime::new(preview, view, (420.0, 320.0), Env::new(false, 1.0));
         rt.frame(0.0);
         assert!(
@@ -350,8 +352,10 @@ mod tests {
         let now = host_ns + 1_000;
         let pending = stroke(host_ns, Some(ttl_ms), &[[10.0, 10.0], [30.0, 10.0]]);
         assert_eq!(pending.identity(), (host_ns, ttl_ms));
-        let mut preview = Preview::default();
-        preview.feed = Some(feed(Vec::new()));
+        let mut preview = Preview {
+            feed: Some(feed(Vec::new())),
+            ..Preview::default()
+        };
         preview.stage(pending, now);
         assert_eq!(
             preview.pending.front().map(|p| p.expires_at),
@@ -369,9 +373,11 @@ mod tests {
 
     #[test]
     fn pending_stroke_bridges_feed_gap_once_and_clears() {
-        let mut preview = Preview::default();
-        preview.feed = Some(feed(Vec::new()));
-        preview.now = 1_000_000;
+        let mut preview = Preview {
+            feed: Some(feed(Vec::new())),
+            now: 1_000_000,
+            ..Preview::default()
+        };
         let now = preview.now;
         let first = stroke(100, None, &[[10.0, 10.0], [30.0, 10.0]]);
         preview.stage(first.clone(), now);

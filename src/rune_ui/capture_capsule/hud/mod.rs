@@ -89,7 +89,6 @@ mod tests {
     #[test]
     fn hud_is_never_enabled_off_a_macos_capture_build() {
         if !cfg!(all(target_os = "macos", hex_capture)) {
-            assert!(!PLATFORM_ELIGIBLE);
             assert!(!enabled());
         }
     }

@@ -335,7 +335,7 @@ mod tests {
         // channels would restore playback louder than the main volume shows.
         assert_eq!(
             selected(2, |selector, element| match (selector, element) {
-                (VOLUME, 0 | 1 | 2) | (VIRTUAL_MAIN_VOLUME, 0) => Settable,
+                (VOLUME, 0..=2) | (VIRTUAL_MAIN_VOLUME, 0) => Settable,
                 _ => Absent,
             }),
             Some((VOLUME, vec![0]))
