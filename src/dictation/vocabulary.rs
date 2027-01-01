@@ -19,6 +19,8 @@ use crate::dictation::context::ContextSnapshot;
 use crate::dictation::text_replacements::{ReplacementSet, TextReplacement};
 
 pub(crate) mod csv;
+#[cfg(test)]
+mod prefix_tests;
 
 /// Longest term or "sounds like" entry, in characters.
 pub(crate) const MAX_TERM_CHARS: usize = 64;
@@ -506,7 +508,8 @@ pub(crate) struct SoundsLikeCorrections {
 /// cannot win the longest match: "next" never turns "Next.js" into
 /// "Next.js.js", and "open code" never turns "Open Code Hub" into
 /// "Open Code Hub Hub". A protection rule writes back the text it matched, so
-/// other occurrences of the term keep their own casing too. The bias cap is
+/// other occurrences of the term keep their own casing too. An Arabic spelling
+/// is also found behind the particles attached to it. The bias cap is
 /// Parakeet's and does not apply: these replace text after a run instead of
 /// steering its decode.
 fn corrections_for(entries: &[VocabularyEntry]) -> Option<SoundsLikeCorrections> {
@@ -545,8 +548,12 @@ fn corrections_for(entries: &[VocabularyEntry]) -> Option<SoundsLikeCorrections>
         }
     }
     (!phrases.is_empty()).then(|| SoundsLikeCorrections {
-        phrases: ReplacementSet::new(&phrases).protecting(&protected),
-        words: ReplacementSet::new(&words).protecting(&protected),
+        phrases: ReplacementSet::new(&phrases)
+            .protecting(&protected)
+            .behind_particles(),
+        words: ReplacementSet::new(&words)
+            .protecting(&protected)
+            .behind_particles(),
     })
 }
 

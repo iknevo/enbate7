@@ -9,6 +9,7 @@ use rune::{Direction, El, Link, LinkPaint, Span, TextEdit, Tx, col, el, text};
 use rune_kit::TextInput;
 
 use crate::desktop::i18n::tr;
+use crate::dictation::text_replacements::particles::Particles;
 use crate::dictation::vocabulary::{self, VocabularyEntry};
 #[cfg(hex_capture)]
 use crate::rune_ui::captures::Listed;
@@ -73,16 +74,24 @@ fn phrase(body: &str, first: usize, last: usize) -> Option<String> {
     ))
 }
 
-/// `body` with every occurrence of `from` as whole words written as `to`.
+/// `body` with every occurrence of `from` as whole words written as `to`. An
+/// Arabic particle on the word stays, as it does in the next dictation.
 fn replaced(body: &str, from: &str, to: &str) -> String {
     let words = words(body);
     let count = from.split_whitespace().count().max(1);
+    let particles = Particles::new([(0, from)]);
     let (mut out, mut at, mut index) = (String::new(), 0, 0);
     while index + count <= words.len() {
         let range = words[index].start..words[index + count - 1].end;
-        if vocabulary::same(&vocabulary::clean(&body[range.clone()]), from) {
+        let heard = vocabulary::clean(&body[range.clone()]);
+        let fixed = if vocabulary::same(&heard, from) {
+            Some(to.to_owned())
+        } else {
+            particles.corrected(&heard, to)
+        };
+        if let Some(fixed) = fixed {
             out.push_str(&body[at..range.start]);
-            out.push_str(to);
+            out.push_str(&fixed);
             at = range.end;
             index += count;
         } else {
@@ -570,5 +579,21 @@ mod tests {
             "open Figma and star"
         );
         assert_eq!(replaced("nothing", "excel", "x"), "nothing");
+    }
+
+    #[test]
+    fn a_fix_changes_the_word_behind_a_particle_too() {
+        assert_eq!(
+            replaced("كلم كريم، وابعت لكريم وكريمة", "كريم", "Karim"),
+            "كلم Karim، وابعت لـ Karim وكريمة"
+        );
+        assert_eq!(
+            replaced("الأهلي وللأهلي فريق", "اهلي", "أهلى"),
+            "الأهلى وللأهلى فريق"
+        );
+        assert_eq!(
+            replaced("في (الكول سنتر) هنا", "كول سنتر", "call center"),
+            "في (الـ call center) هنا"
+        );
     }
 }
