@@ -206,7 +206,7 @@ fn decode_chunk_resamples_fractional_rates_and_honors_offsets_and_stereo() {
     let cd_chunk = decode_chunk(&mut cursor, info, 0, 0).unwrap();
     assert_close(cd_chunk.pcm[0], 0.0, 0.001);
     assert_close(cd_chunk.pcm[2], 0.5 * 0.91875, 0.01);
-    assert_close(cd_chunk.pcm[4], 0.5 + (-1.0) * 0.8375, 0.01);
+    assert_close(cd_chunk.pcm[4], 0.5 - 0.8375, 0.01);
     assert_close(cd_chunk.pcm[6], -0.5 * (1.0 - 0.75625), 0.01);
 
     // Signed offset: source sample 16 lands at movie frame 0 with -1 ms, and source sample 0
@@ -260,7 +260,7 @@ fn window_lookup_retention_fractional_sampling_and_temp_cleanup() {
     window.retain_range(CHUNK_FRAMES as i64, CHUNK_FRAMES as i64 + 1);
     assert_eq!(window.chunks.len(), 1);
     assert!(!window.has(0));
-    assert!(MAX_CHUNKS >= 2);
+    const { assert!(MAX_CHUNKS >= 2) };
 
     let temp = TempFile::create().unwrap();
     let dir = temp.file().parent().unwrap().to_path_buf();
