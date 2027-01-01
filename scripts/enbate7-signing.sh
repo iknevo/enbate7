@@ -1,9 +1,14 @@
 #!/bin/sh
-# Sourced by build-app.sh. macOS ties microphone and Accessibility permissions
-# to an app's signature, and an ad-hoc signature changes with every build. A
-# self-signed certificate, made once per Mac, keeps the permissions across
-# rebuilds. It lives in its own keychain, never in the login keychain, and is
-# only good for local builds: other Macs don't trust it.
+# Sourced by build-app.sh and signing-key.sh. macOS ties microphone and
+# Accessibility permissions to an app's signature, and an ad-hoc signature
+# changes with every build. A self-signed certificate, made once per Mac, keeps
+# the permissions across rebuilds. It lives in its own keychain, never in the
+# login keychain.
+#
+# The one on the Mac that makes releases also signs those, and an installed
+# Enbate7 only takes an update it signed (app/enbate7-update-requirement.txt).
+# It can't be made again: keep a backup off that Mac (signing-key.sh). One made
+# on any other Mac is only good for that Mac's own builds.
 enbate7_keychain="$HOME/Library/Keychains/oolha-signing.keychain-db"
 enbate7_keychain_password="$HOME/Library/Application Support/oolha-signing/password"
 

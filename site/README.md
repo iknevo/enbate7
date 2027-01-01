@@ -40,3 +40,9 @@ only once that runs: never edit the branch by hand. The latest release holds
    from, whatever was pushed since, and publishes the site after the release.
 
 `scripts/publish-release.sh --site` publishes a change to the site alone.
+
+An installed Enbate7 only takes updates signed with a key that Mac holds: the
+signing certificate for the Mac app, and the release key for Windows and Linux.
+Neither can be made again, so keep a backup of both off it:
+`scripts/signing-key.sh backup <new file>` and
+`scripts/release-key.sh backup <new file>`. `restore <file>` puts one on a new Mac.

@@ -8,12 +8,13 @@
 #
 #   scripts/make-release.sh <windows run id> <linux run id>
 #
-# The Mac app has to come from the Mac that holds the signing certificate:
-# with another signature, macOS would ask everyone for the microphone and
-# Accessibility again after each update.
+# The Mac app has to come from the Mac that holds the signing certificate: an
+# installed Enbate7 refuses an update signed with another one, and macOS would
+# ask everyone for the microphone and Accessibility again. Keep a backup of it
+# off this Mac (scripts/signing-key.sh), as of the release key.
 set -eu
 
-[ "$#" = 2 ] || { sed -n '2,13p' "$0" >&2; exit 1; }
+[ "$#" = 2 ] || { sed -n '2,14p' "$0" >&2; exit 1; }
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$root"
 [ -z "$(git status --porcelain)" ] || { echo "Commit your changes first." >&2; exit 1; }
