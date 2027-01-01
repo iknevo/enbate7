@@ -17,9 +17,7 @@ use super::models::{
     ModelRuntime, TranscriptionModelId, TranscriptionSelection, is_installed, model_files, validate,
 };
 use super::transcript::{Heard, TimestampLevel, Transcript, TranscriptSegment};
-
-/// The Arabic pack's code for Egyptian Arabic.
-const EGYPTIAN: &str = "ar-EG";
+use crate::app_settings::arabic_dialect;
 
 /// The most threads a run uses, so a machine with many cores keeps some for
 /// everything else.
@@ -28,8 +26,6 @@ const MAX_THREADS: usize = 8;
 pub struct TinyAsr {
     models: tinyasr::Models,
     selection: TranscriptionSelection,
-    /// The pack's code every run recognizes: the pack takes one dialect.
-    dialect: String,
 }
 
 impl TinyAsr {
@@ -47,7 +43,7 @@ impl TinyAsr {
             bail!("{} is not made of two files", definition.name);
         };
         let threads = performance_cores().min(MAX_THREADS);
-        let model = Self::open(pack, vad, selection, EGYPTIAN, threads)?;
+        let model = Self::open(pack, vad, selection, threads)?;
         tracing::info!(
             threads,
             load_ms = started.elapsed().as_millis(),
@@ -56,13 +52,11 @@ impl TinyAsr {
         Ok(model)
     }
 
-    /// Loads the two `.gz` files to recognize `dialect`, one of the codes the
-    /// pack names.
+    /// Loads the two `.gz` files.
     fn open(
         pack: &Path,
         vad: &Path,
         selection: &TranscriptionSelection,
-        dialect: &str,
         threads: usize,
     ) -> Result<Self> {
         let mut models = tinyasr::Models::load(tinyasr::Files {
@@ -71,13 +65,9 @@ impl TinyAsr {
         })
         .map_err(|error| eyre!("could not load {}: {error}", pack.display()))?;
         models.set_threads(threads);
-        if !models.langs().contains(&dialect) {
-            bail!("{} does not recognize {dialect}", pack.display());
-        }
         Ok(Self {
             models,
             selection: selection.clone(),
-            dialect: dialect.to_owned(),
         })
     }
 
@@ -105,10 +95,11 @@ impl TinyAsr {
             .map(|transcript| transcript.text.into())
     }
 
-    /// The text of 16 kHz audio with each sentence's and word's times.
+    /// The text of 16 kHz audio with each sentence's and word's times, in the
+    /// dialect chosen now, so a new choice needs no reload.
     /// Cancelling the engine's job stops it after the sentence it is on.
     pub(crate) fn transcribe(&self, samples: &[f32]) -> Result<Transcript> {
-        transcribe_as(&self.models, &self.dialect, samples)
+        transcribe_as(&self.models, arabic_dialect().code(), samples)
     }
 }
 

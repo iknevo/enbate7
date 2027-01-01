@@ -284,6 +284,26 @@ pub(super) const KEYS: &[Key] = &[
         "Put a space between Chinese characters and English words or numbers; on by default",
     ),
     key(
+        "arabic_dialect",
+        Kind::Choice(&[
+            "ar-EG",
+            "ar",
+            "ar-Levantine",
+            "ar-Gulf",
+            "ar-IQ",
+            "ar-MA",
+            "ar-DZ",
+            "ar-TN",
+            "ar-LY",
+            "ar-SD",
+            "ar-YE",
+            "ar-MR",
+        ]),
+        "The Arabic dialect TinyASR Arabic listens for: ar-EG (Egyptian, the default), \
+         ar (Standard), ar-Levantine, ar-Gulf, ar-IQ (Iraqi), ar-MA (Moroccan), ar-DZ (Algerian), \
+         ar-TN (Tunisian), ar-LY (Libyan), ar-SD (Sudanese), ar-YE (Yemeni), or ar-MR (Mauritanian)",
+    ),
+    key(
         "clean_up_what_i_say",
         Kind::Bool,
         "Clean up English dictations on this computer: removes ums, repeats, and spoken self-corrections and writes spoken numbers, emails, and links as text; on by default",

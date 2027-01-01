@@ -121,6 +121,12 @@ fn live_tiny_asr_transcribes_a_clip() {
     };
     let model = TinyAsr::load(&selection).unwrap();
     println!("loaded in {} ms", started.elapsed().as_millis());
+    for dialect in crate::app_settings::ArabicDialect::ALL {
+        assert!(
+            model.models.langs().contains(&dialect.code()),
+            "{dialect:?}"
+        );
+    }
     let started = Instant::now();
     let heard = model.transcribe(&samples).unwrap();
     println!(

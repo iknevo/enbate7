@@ -28,6 +28,7 @@ use crate::desktop::onboarding::PermissionKind;
 use crate::transcription::models as transcription_models;
 
 pub(in crate::rune_ui) mod chinese;
+pub(in crate::rune_ui) mod dialect;
 mod model_switch;
 pub(in crate::rune_ui) mod my_languages;
 mod page;
@@ -165,6 +166,7 @@ fn basics_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
     }
     rows.push(language_row(ui, p, layer).into());
     rows.extend(chinese::rows(ui, p, layer));
+    rows.extend(dialect::rows(ui, p, layer));
     rows.extend(my_languages::rows(ui, p, layer));
     let picker_button = value_button(
         p,

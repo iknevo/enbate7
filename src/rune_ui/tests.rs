@@ -953,6 +953,33 @@ fn chinese_output_controls_mount_only_for_chinese_and_persist_script_and_spacing
     assert_eq!(saved(&zh), 2);
 }
 
+/// TinyASR listens for one dialect at a time, so only it has the row, and the
+/// language stays Arabic.
+#[test]
+fn the_dialect_row_is_only_there_for_tinyasr_and_saves_the_choice() {
+    use crate::app_settings::ArabicDialect;
+    use crate::transcription::models::TranscriptionModelId;
+
+    let mut rt = runtime("arabic-dialect", true, GOLDEN_SIZE);
+    assert_eq!(
+        a11y_value(&rt, "arabic-dialect-control-trigger").as_deref(),
+        Some("Egyptian")
+    );
+    pick(&mut rt, "arabic-dialect", 3);
+    assert_eq!(rt.state.settings.arabic_dialect, ArabicDialect::Gulf);
+    assert_eq!(rt.state.settings.transcription.language, "ar");
+    assert_eq!(
+        a11y_value(&rt, "arabic-dialect-control-trigger").as_deref(),
+        Some("Gulf")
+    );
+    assert_eq!(saved(&rt), 1);
+
+    rt.state.settings.transcription.model = TranscriptionModelId::QwenCleoAsr17B;
+    rt.invalidate();
+    settle(&mut rt);
+    assert!(rt.find("arabic-dialect").is_none());
+}
+
 #[test]
 fn the_sidebar_always_shows_output() {
     for scene in ["portal", "mac-settings", "mac-production"] {

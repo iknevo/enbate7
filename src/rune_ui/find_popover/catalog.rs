@@ -274,6 +274,11 @@ fn general(ui: &Ui, c: &mut Catalog) {
             ))
             .keywords("mandarin simplified traditional characters hanzi");
     }
+    if general::dialect::shown(ui) {
+        c.add(g, "arabic-dialect", None, tr_both("Dialect"))
+            .about(tr("The Arabic dialect TinyASR Arabic listens for"))
+            .keywords("arabic egyptian levantine gulf accent tinyasr");
+    }
     if general::my_languages::shown(ui) {
         c.add(g, "auto-languages", None, tr_both("Your languages"))
             .about(tr("Auto only picks from these"))

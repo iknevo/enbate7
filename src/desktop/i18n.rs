@@ -13,6 +13,7 @@ use strings::TRANSLATIONS;
 
 mod airpods_direct;
 mod airpods_stereo;
+mod arabic_dialect;
 mod backup_microphone;
 mod bluetooth_warm;
 mod calls;
@@ -430,6 +431,7 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         capture_unification::TRANSLATIONS,
         unified_capture::TRANSLATIONS,
         routing::TRANSLATIONS,
+        arabic_dialect::TRANSLATIONS,
         chinese_output::TRANSLATIONS,
         cohere_v2::TRANSLATIONS,
         classic_indicator::TRANSLATIONS,

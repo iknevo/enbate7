@@ -83,6 +83,15 @@ pub(super) const SCENES: &[Scene] = &[
         };
         ui.picker.installed = Some(vec![TranscriptionModelId::Qwen3Asr06B]);
     }),
+    // TinyASR Arabic chosen: General has its Dialect row under Language.
+    ("arabic-dialect", |ui| {
+        *ui = portal_fixture();
+        ui.settings.transcription = crate::transcription::models::TranscriptionSelection {
+            model: TranscriptionModelId::TinyAsrArabic,
+            language: "ar".into(),
+        };
+        ui.picker.installed = Some(vec![TranscriptionModelId::TinyAsrArabic]);
+    }),
     // Labs › Only my languages: Whisper on Auto picks between English and
     // Spanish; the menu offers the rest of its languages.
     ("auto-languages", |ui| {

@@ -1164,6 +1164,10 @@ support this lab.
   transcript, notes, summary, and Markdown stay; a meeting whose final
   transcript is missing keeps its WAVs. `none` follows
   `meetings.retention`.
+- `arabic_dialect` is what TinyASR Arabic listens for, one dialect at a time:
+  `ar-EG` (Egyptian, the default), `ar` (Standard), `ar-Levantine`, `ar-Gulf`,
+  `ar-IQ`, `ar-MA`, `ar-DZ`, `ar-TN`, `ar-LY`, `ar-SD`, `ar-YE`, or `ar-MR`. Other
+  models ignore it, and `transcription.language` stays `ar`.
 - `transcription.model` and `transcription.language` are read-only here: use
   `enbate7 model use`. `transcription_recents` and `meetings.calendar.connected`
   are read-only (connecting a calendar asks macOS for access from Settings).
@@ -1176,7 +1180,7 @@ default 0.2), applied on the next intentional capture when ducking is selected.
 Writable keys: `release_microphone_while_idle`,
 `sound_effects`, `sound_effect_volume`, `sound_theme`, `microphone`,
 `avoid_bluetooth_microphone`, `recording_audio_behavior`, `recording_duck_volume`, `double_tap_lock`, `double_tap_only`,
-`shortcut_mode`, `dictation_hotkey`, `paste_last_hotkey`, `raw_dictation_hotkey`,
+`shortcut_mode`, `arabic_dialect`, `dictation_hotkey`, `paste_last_hotkey`, `raw_dictation_hotkey`,
 `second_dictation_hotkey`, `model_switch_hotkey`, `model_switch_other`,
 `labs.model_switch_shortcut`, `extra_dictation_hotkeys`, `labs.second_dictation_shortcut`,
 `labs.more_dictation_shortcuts`, `labs.standalone_special_keys`, `labs.app_model_switching`, `show_dock_icon`, `vocabulary_boost`,
