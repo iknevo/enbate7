@@ -1,7 +1,12 @@
+use std::path::Path;
 use std::process::Command;
 
 /// `screencapturekit` links Swift's runtime, which binaries (tests included) load from these
 /// paths.
+///
+/// Its Swift objects also ask for the static `swiftCompatibility` libraries, which only the
+/// toolchain holds and a linker started by Cargo doesn't look for there. Cargo hands the folder
+/// named here to every crate that depends on this one, so the app and its tests find it too.
 fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("macos") {
         return;
@@ -21,6 +26,15 @@ fn main() {
                 developer_dir.trim()
             );
             println!("cargo:rustc-link-arg=-Wl,-rpath,{swift_runtime}");
+        }
+        // The Command Line Tools are one toolchain; Xcode keeps its own inside.
+        for toolchain in ["usr", "Toolchains/XcodeDefault.xctoolchain/usr"] {
+            let libraries = Path::new(developer_dir.trim())
+                .join(toolchain)
+                .join("lib/swift/macosx");
+            if libraries.is_dir() {
+                println!("cargo:rustc-link-search=native={}", libraries.display());
+            }
         }
     }
 }
