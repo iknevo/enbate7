@@ -97,8 +97,8 @@ pub enum AutoLanguages {
 /// How a model's transcription takes the vocabulary.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum VocabularyUse {
-    /// Parakeet's transducer heads bias their decode toward the terms
-    /// (Labs › Vocabulary help).
+    /// Parakeet's transducer heads and TinyASR bias their decode toward the
+    /// terms (Labs › Vocabulary help).
     Bias,
     /// Whisper and Qwen3-ASR read the terms as their context prompt.
     Prompt,
@@ -357,7 +357,8 @@ impl ModelDefinition {
             ModelRuntime::Gguf(artifact) => {
                 super::readiness::vocabulary_use_for_architecture(artifact.architecture)
             }
-            ModelRuntime::TinyAsr(_) | ModelRuntime::AppleSpeech => VocabularyUse::None,
+            ModelRuntime::TinyAsr(_) => VocabularyUse::Bias,
+            ModelRuntime::AppleSpeech => VocabularyUse::None,
         }
     }
 
@@ -371,7 +372,10 @@ impl ModelDefinition {
             ModelRuntime::Gguf(artifact) => {
                 crate::dictation::vocabulary::terms_read(entries, artifact.architecture)
             }
-            _ => 0,
+            ModelRuntime::TinyAsr(files) => {
+                crate::dictation::vocabulary::terms_read(entries, files.pack.architecture)
+            }
+            ModelRuntime::AppleSpeech => 0,
         }
     }
 

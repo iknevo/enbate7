@@ -2113,6 +2113,7 @@ mod tests {
                 ParakeetV3,
                 Orukeet,
                 FluidSpeechPro,
+                TinyAsrArabic,
                 UnderdogBark3Pro,
                 UnderdogBark3Clean,
                 ParakeetUltra,
@@ -2606,7 +2607,7 @@ mod tests {
         assert!(!tiny.supports_language(AUTO_LANGUAGE));
         assert!(!tiny.streams);
         assert_eq!(tiny.word_error_rate, None);
-        assert_eq!(tiny.vocabulary_use(), VocabularyUse::None);
+        assert_eq!(tiny.vocabulary_use(), VocabularyUse::Bias);
         assert!(tiny.available());
         assert_eq!(tiny.download_bytes(), Some(31_288_180 + 1_936_861));
     }

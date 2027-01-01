@@ -34,6 +34,8 @@ pub(crate) const MAX_NOTE_CHARS: usize = 200;
 /// engine's own cap (`k_vocab_max_terms` in transcribe.cpp), which keeps the
 /// biasing a bounded cost per decode.
 const MAX_BIASED_TERMS: usize = 128;
+/// The same for TinyASR, whose library reads no more phrases than this.
+const MAX_CONTEXT_PHRASES: usize = 64;
 /// Read limit for settings.json when reading it without loading `AppSettings`.
 const SETTINGS_READ_LIMIT: u64 = 4 * 1024 * 1024;
 
@@ -127,6 +129,17 @@ impl VocabularyBoost {
             Self::Light => 1.0,
             Self::Normal => 1.5,
             Self::Strong => 4.0,
+        }
+    }
+
+    /// The same for TinyASR, per piece of a word; `None` is Off. Its library's
+    /// own 1.3 is the most: from about 1.6 up it wrote terms nobody said, and at
+    /// Parakeet's 4 nothing else (`docs/tinyasr.md`).
+    fn phrase_score(self) -> Option<f32> {
+        match self {
+            Self::Off => None,
+            Self::Light => Some(1.0),
+            Self::Normal | Self::Strong => Some(1.3),
         }
     }
 
@@ -333,9 +346,10 @@ pub fn entries() -> Vec<VocabularyEntry> {
 }
 
 /// Whether the selected dictation model would read vocabulary terms at all:
-/// Parakeet biases with a boost other than Off; Whisper and Qwen3-ASR read
-/// them as a prompt; Apple Speech and other models ignore them. Read as a capture becomes real, before reading
-/// the screen, and again before giving up its live stream.
+/// Parakeet and TinyASR bias with a boost other than Off; Whisper and Qwen3-ASR
+/// read them as a prompt; Apple Speech and other models ignore them. Read as a
+/// capture becomes real, before reading the screen, and again before giving up
+/// its live stream.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn uses_terms() -> bool {
     let (_, selection) = crate::app_settings::transcription_selection();
@@ -397,6 +411,27 @@ pub(crate) fn transcription_bias()
     } else {
         bias_for(&entries, boost)
     }
+}
+
+/// The terms a TinyASR run leans toward, and how hard, read at the start of
+/// each run as [`transcription_bias`] is. `None` while the list is empty or the
+/// boost is off.
+pub(crate) fn context_phrases() -> Option<(Vec<String>, f32)> {
+    let boost = VocabularyBoost::from_index(BOOST.load(Ordering::Relaxed));
+    context_phrases_for(transcription_entries(), boost)
+}
+
+fn context_phrases_for(
+    entries: Vec<VocabularyEntry>,
+    boost: VocabularyBoost,
+) -> Option<(Vec<String>, f32)> {
+    let score = boost.phrase_score()?;
+    let terms: Vec<_> = entries
+        .into_iter()
+        .take(MAX_CONTEXT_PHRASES)
+        .map(|entry| entry.term)
+        .collect();
+    (!terms.is_empty()).then_some((terms, score))
 }
 
 /// The bias these entries produce, without the Labs switch and globals
@@ -649,13 +684,19 @@ pub(crate) fn correct_sounds_like(transcript: &mut transcribe_cpp::Transcript) {
 pub(crate) fn correct_spellings_only(
     transcript: &mut crate::transcription::transcript::Transcript,
 ) {
-    if !corrects_spellings_only() {
-        return;
+    if corrects_spellings_only() {
+        correct_sounds_like_in(transcript);
     }
-    let Some(corrections) = sounds_like_corrections() else {
-        return;
-    };
-    correct_hex(transcript, &corrections);
+}
+
+/// [`correct_sounds_like`] for a TinyASR transcript: its library leans toward
+/// the terms but knows nothing of their "sounds like" spellings.
+pub(crate) fn correct_sounds_like_in(
+    transcript: &mut crate::transcription::transcript::Transcript,
+) {
+    if let Some(corrections) = sounds_like_corrections() {
+        correct_hex(transcript, &corrections);
+    }
 }
 
 /// Labs › Sound-alike vocabulary: the saved and mode terms (never screen
@@ -793,11 +834,12 @@ pub(crate) fn prompt_chars(architecture: &str) -> Option<usize> {
 }
 
 /// How many of `entries`, first in list order, a model of this
-/// architecture reads: Parakeet's bias cap, or the terms that fit the
-/// prompt slot for Whisper and Qwen3-ASR.
+/// architecture reads: Parakeet's or TinyASR's bias cap, or the terms that fit
+/// the prompt slot for Whisper and Qwen3-ASR.
 pub(crate) fn terms_read(entries: &[VocabularyEntry], architecture: &str) -> usize {
     match architecture {
         "parakeet" => entries.len().min(MAX_BIASED_TERMS),
+        "tinyasr" => entries.len().min(MAX_CONTEXT_PHRASES),
         _ => prompt_chars(architecture).map_or(0, |max_chars| prompt_terms(entries, max_chars)),
     }
 }
@@ -1724,6 +1766,28 @@ mod tests {
         assert_eq!(terms_read(&many, "parakeet"), MAX_BIASED_TERMS);
         assert_eq!(terms_read(&many, "qwen3_asr"), terms_read(&many, "whisper"));
         assert!(terms_read(&many, "whisper") < many.len());
+    }
+
+    #[test]
+    fn tinyasr_leans_toward_the_first_terms_and_never_harder_than_its_library() {
+        let entry = |index: usize| VocabularyEntry {
+            term: format!("Term{index}"),
+            ..VocabularyEntry::default()
+        };
+        let many: Vec<_> = (0..200).map(entry).collect();
+        let phrases = |boost| context_phrases_for(many.clone(), boost);
+        assert_eq!(phrases(VocabularyBoost::Off), None);
+        assert_eq!(
+            context_phrases_for(Vec::new(), VocabularyBoost::Normal),
+            None
+        );
+        let (terms, _) = phrases(VocabularyBoost::Normal).unwrap();
+        assert_eq!(terms.len(), MAX_CONTEXT_PHRASES);
+        assert_eq!(terms[0], "Term0");
+        assert_eq!(terms_read(&many, "tinyasr"), terms.len());
+        for boost in VocabularyBoost::ALL {
+            assert!(phrases(boost).is_none_or(|(_, score)| (1.0..=1.3).contains(&score)));
+        }
     }
 
     #[test]

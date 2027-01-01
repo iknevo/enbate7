@@ -18,6 +18,7 @@ use super::models::{
 };
 use super::transcript::{Heard, TimestampLevel, Transcript, TranscriptSegment};
 use crate::app_settings::arabic_dialect;
+use crate::dictation::vocabulary;
 
 /// The most threads a run uses, so a machine with many cores keeps some for
 /// everything else.
@@ -96,17 +97,32 @@ impl TinyAsr {
     }
 
     /// The text of 16 kHz audio with each sentence's and word's times, in the
-    /// dialect chosen now, so a new choice needs no reload.
+    /// dialect chosen now and with the vocabulary saved now, so a change to
+    /// either needs no reload.
     /// Cancelling the engine's job stops it after the sentence it is on.
     pub(crate) fn transcribe(&self, samples: &[f32]) -> Result<Transcript> {
-        transcribe_as(&self.models, arabic_dialect().code(), samples)
+        let phrases = vocabulary::context_phrases();
+        let mut transcript =
+            transcribe_as(&self.models, arabic_dialect().code(), phrases, samples)?;
+        vocabulary::correct_sounds_like_in(&mut transcript);
+        Ok(transcript)
     }
 }
 
-/// Recognizes `samples` in `dialect`, one of the codes the pack names.
-fn transcribe_as(models: &tinyasr::Models, dialect: &str, samples: &[f32]) -> Result<Transcript> {
+/// Recognizes `samples` in `dialect`, one of the codes the pack names, leaning
+/// toward `phrases` by their score.
+fn transcribe_as(
+    models: &tinyasr::Models,
+    dialect: &str,
+    phrases: Option<(Vec<String>, f32)>,
+    samples: &[f32],
+) -> Result<Transcript> {
     let mut run = tinyasr::Transcription::new(models, dialect, tinyasr::DEFAULT_BEAM)
         .map_err(|error| eyre!("transcription failed: {error}"))?;
+    if let Some((phrases, score)) = phrases {
+        let phrases: Vec<&str> = phrases.iter().map(String::as_str).collect();
+        run.set_context_phrases(&phrases, score);
+    }
     run.push(samples);
     run.finish();
     let cancel = job_cancel();

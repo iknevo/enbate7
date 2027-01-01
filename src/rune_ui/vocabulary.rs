@@ -370,8 +370,8 @@ pub(super) fn summary(ui: &Ui) -> String {
 }
 
 /// Why the list doesn't reach transcription, when the selected model takes
-/// none (Parakeet biases toward it; Whisper and Qwen3-ASR read it as a
-/// prompt), unless its "sounds like" spellings are corrected after each run
+/// none (Parakeet and TinyASR bias toward it; Whisper and Qwen3-ASR read it as
+/// a prompt), unless its "sounds like" spellings are corrected after each run
 /// anyway (Labs › Misheard as for every model).
 pub(super) fn unused_note(ui: &Ui) -> Option<String> {
     let model = crate::transcription::models::definition(ui.settings.transcription.model);
@@ -384,8 +384,8 @@ pub(super) fn unused_note(ui: &Ui) -> Option<String> {
 }
 
 /// How many terms the selected model reads, when that is fewer than the
-/// list holds: Parakeet's bias cap, or Whisper's and Qwen3-ASR's prompt
-/// budget, as transcription applies them.
+/// list holds: Parakeet's or TinyASR's bias cap, or Whisper's and Qwen3-ASR's
+/// prompt budget, as transcription applies them.
 fn budget_note(ui: &Ui) -> Option<String> {
     if spellings_corrected(ui) {
         // Every listed spelling is corrected; there is no term budget.
