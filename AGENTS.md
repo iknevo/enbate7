@@ -17,9 +17,8 @@ to build it; [docs/README.md](docs/README.md) lists the notes on the code.
   person chose, and never into logs, tests or commits.
 - Annotations are only copied, never sent to a coding agent.
 - Enbate7 was called Oolha up to 3.10. What an installed copy already uses keeps
-  that name: the app ID, the data folder, the signing keys and
-  `iknevo/oolha-downloads` (`scripts/release-former.sh`). Everything else says
-  Enbate7, which `code_shape_tests.rs` checks.
+  that name: the app ID, the data folder and the signing keys. Everything else
+  says Enbate7, which `code_shape_tests.rs` checks.
 - Keep `LICENSE` and `THIRD_PARTY_NOTICES.md`: the MIT licence requires them.
 
 ## Checking a change
