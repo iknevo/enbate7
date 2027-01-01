@@ -12,7 +12,6 @@ root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 dist=${HEX_RELEASE_DIST:-"$root/dist"}
 cargo_home=${CARGO_HOME:-"$HOME/.cargo"}
 rustup_home=${RUSTUP_HOME:-"$HOME/.rustup"}
-image=hex-linux-build
 
 for command in docker rustup; do
   command -v "$command" >/dev/null 2>&1 || {
@@ -24,7 +23,7 @@ mkdir -p "$dist" "$cargo_home" "$rustup_home"
 dist=$(realpath "$dist") cargo_home=$(realpath "$cargo_home") rustup_home=$(realpath "$rustup_home")
 # The toolchain's own directory, so the build needs no rustup proxy in PATH.
 toolchain=$(cd "$root" && dirname "$(rustup which cargo)")
-docker build --quiet --tag "$image" --file "$root/packaging/linux/build.Dockerfile" "$root/packaging/linux" >&2
+image=$("$root/scripts/linux-build-image.sh")
 home=$(mktemp -d)
 trap 'rm -rf "$home"' EXIT HUP INT TERM
 docker run --rm --user "$(id -u):$(id -g)" \

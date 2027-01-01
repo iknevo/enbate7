@@ -25,9 +25,10 @@ jobs:
         with:
           key: linux-gemma-${{ hashFiles('packaging/linux/build.Dockerfile') }}
           cache-on-failure: true
+      - uses: ./.github/actions/linux-build-image
       - name: Try it on Debian 12
         run: |
-          docker build --quiet --tag enbate7-build --file packaging/linux/build.Dockerfile packaging/linux
+          image=$(scripts/linux-build-image.sh)
           toolchain=$(dirname "$(rustup which cargo)")
           home=$(mktemp -d)
           docker run --rm --init --user "$(id -u):$(id -g)" \
@@ -37,7 +38,7 @@ jobs:
             --env PATH="$toolchain:$HOME/.cargo/bin:/usr/local/bin:/usr/bin:/bin" \
             --env GITHUB_ACTIONS --env OPENSSL_NO_VENDOR=1 --env CC=clang --env CXX=clang++ \
             --env TRANSCRIBE_CMAKE_ARGS="-DGGML_NATIVE=OFF -DTRANSCRIBE_USE_SYSTEM_BLAS=OFF" \
-            --workdir "$PWD" enbate7-build tests/linux/gemma.sh
+            --workdir "$PWD" "$image" tests/linux/gemma.sh
 
   nix:
     name: Nix package

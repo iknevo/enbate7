@@ -150,6 +150,7 @@ jobs:
         with:
           key: linux-build-${{ hashFiles('packaging/linux/build.Dockerfile') }}
           cache-on-failure: true
+      - uses: ./.github/actions/linux-build-image
       - name: Make it an old version that trusts a throwaway key
         if: inputs.update_test
         shell: bash
