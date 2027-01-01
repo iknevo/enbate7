@@ -35,8 +35,10 @@ only once that runs: never edit the branch by hand. The latest release holds
 `SHA256SUMS`. To publish a new version:
 
 1. Raise `version` in `Cargo.toml`, commit and push.
-2. Run the **Build Enbate7** action for Windows and for Linux, then **Check the
-   installers** with those two runs.
+2. Run the **Build Enbate7** action for Windows and for Linux, both with
+   `release` checked, then **Check the installers** with those two runs. They take
+   about an hour, as they use no shared cache: what it holds would be signed too.
+   The next step refuses any other run.
 3. `scripts/make-release.sh <windows run> <linux run>` on the Mac that holds the
    signing certificate.
 4. `scripts/publish-release.sh`, which tags the commit those files were built

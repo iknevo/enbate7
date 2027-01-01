@@ -6,6 +6,9 @@
 # were built from goes in dist/release-commit, for scripts/publish-release.sh to
 # tag. Publishes nothing.
 #
+# Start both runs with "release" checked: they use no shared cache, which could
+# hold something other than this commit's code. Any other run is refused.
+#
 #   scripts/make-release.sh <windows run id> <linux run id>
 #
 # The Mac app has to come from the Mac that holds the signing certificate: an
@@ -14,7 +17,7 @@
 # off this Mac (scripts/signing-key.sh), as of the release key.
 set -eu
 
-[ "$#" = 2 ] || { sed -n '2,14p' "$0" >&2; exit 1; }
+[ "$#" = 2 ] || { sed -n '2,17p' "$0" >&2; exit 1; }
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$root"
 [ -z "$(git status --porcelain)" ] || { echo "Commit your changes first." >&2; exit 1; }
@@ -22,6 +25,12 @@ commit=$(git rev-parse HEAD)
 for run in "$1" "$2"; do
   built=$(gh run view "$run" -R iknevo/enbate7 --json headSha,conclusion -q '.conclusion + " " + .headSha')
   [ "$built" = "success $commit" ] || { echo "Run $run is \"$built\", not a success of $commit." >&2; exit 1; }
+  # The name .github/workflows/build.yml gives a run started with "release".
+  title=$(gh run view "$run" -R iknevo/enbate7 --json workflowName,displayTitle -q '.workflowName + ": " + .displayTitle')
+  [ "$title" = "Build Enbate7: Build Enbate7 for a release" ] || {
+    echo "Run $run (\"$title\") was not built for a release. Run Build Enbate7 again with \"release\" checked." >&2
+    exit 1
+  }
 done
 
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
