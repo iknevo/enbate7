@@ -455,7 +455,7 @@ fn bias_for_with_screen(
 /// transcript needs, while the boost is not Off: each listed spelling
 /// replaced by its term. `None` when the boost is off or the list holds no
 /// usable spelling.
-pub(crate) fn sounds_like_corrections() -> Option<SoundsLikeCorrections> {
+pub(crate) fn sounds_like_corrections() -> Option<Arc<SoundsLikeCorrections>> {
     let boost = VocabularyBoost::from_index(BOOST.load(Ordering::Relaxed));
     let mut entries = transcription_entries();
     if NOTES_JUDGED.load(Ordering::Relaxed) {
@@ -475,35 +475,52 @@ fn leave_noted_to_rewrite(entries: &mut [VocabularyEntry]) {
 /// A rewrite's text with the words that have no note put right, since those
 /// change wherever they are heard and a model may still miss one.
 pub(crate) fn correct_rewrite(text: &str, entries: &[VocabularyEntry]) -> String {
-    static RULES: RewriteRules = RewriteRules(Mutex::new(None));
+    static RULES: KeptRules<ReplacementSet> = KeptRules::new();
     RULES
-        .of(entries)
+        .of(entries, rewrite_rules)
         .map_or_else(|| text.to_owned(), |rules| rules.replace(text))
 }
 
-/// What [`correct_rewrite`] replaces, kept for the words it was made from: a
-/// full list takes tens of milliseconds to compile, and seldom changes between
-/// two dictations.
-struct RewriteRules(Mutex<Option<CompiledWords>>);
-
-struct CompiledWords {
-    entries: Vec<VocabularyEntry>,
-    /// `None` when no word lists a spelling to replace.
-    rules: Option<Arc<ReplacementSet>>,
+/// What [`correct_rewrite`] replaces, or `None` when no word without a note
+/// lists a spelling.
+fn rewrite_rules(entries: &[VocabularyEntry]) -> Option<ReplacementSet> {
+    let mut judged = entries.to_vec();
+    leave_noted_to_rewrite(&mut judged);
+    let rules = spelling_rules(&judged);
+    (!rules.is_empty()).then(|| compiled(&rules, &judged))
 }
 
-impl RewriteRules {
-    fn of(&self, entries: &[VocabularyEntry]) -> Option<Arc<ReplacementSet>> {
+/// Compiled corrections, kept for the words they were made from: a full list
+/// takes tens of milliseconds to compile, and seldom changes between two
+/// dictations. Each user of them keeps its own, since a transcript and its
+/// rewrite may be corrected from different words.
+struct KeptRules<T>(Mutex<Option<CompiledWords<T>>>);
+
+struct CompiledWords<T> {
+    entries: Vec<VocabularyEntry>,
+    /// `None` when no word lists a spelling to replace.
+    rules: Option<Arc<T>>,
+}
+
+impl<T> KeptRules<T> {
+    const fn new() -> Self {
+        Self(Mutex::new(None))
+    }
+
+    /// The rules `compile` makes of `entries`, compiled only when the last
+    /// ones were for other words.
+    fn of(
+        &self,
+        entries: &[VocabularyEntry],
+        compile: impl FnOnce(&[VocabularyEntry]) -> Option<T>,
+    ) -> Option<Arc<T>> {
         let mut kept = self.0.lock().unwrap_or_else(|error| error.into_inner());
         if let Some(compiled) = &*kept
             && compiled.entries == entries
         {
             return compiled.rules.clone();
         }
-        let mut judged = entries.to_vec();
-        leave_noted_to_rewrite(&mut judged);
-        let rules = spelling_rules(&judged);
-        let rules = (!rules.is_empty()).then(|| Arc::new(compiled(&rules, &judged)));
+        let rules = compile(entries).map(Arc::new);
         *kept = Some(CompiledWords {
             entries: entries.to_vec(),
             rules: rules.clone(),
@@ -512,15 +529,18 @@ impl RewriteRules {
     }
 }
 
-/// `sounds_like_corrections` without the globals, with the boost check.
+/// `sounds_like_corrections` without the globals, with the boost check. A
+/// dictation asks once for each run of the model, so a long one that is heard
+/// in parts asks several times.
 fn corrections_for_boost(
     boost: VocabularyBoost,
     entries: &[VocabularyEntry],
-) -> Option<SoundsLikeCorrections> {
+) -> Option<Arc<SoundsLikeCorrections>> {
+    static RULES: KeptRules<SoundsLikeCorrections> = KeptRules::new();
     if boost == VocabularyBoost::Off {
         return None;
     }
-    corrections_for(entries)
+    RULES.of(entries, corrections_for)
 }
 
 /// The spelling corrections one run applies, split by where they can match.
@@ -1153,23 +1173,57 @@ mod tests {
 
     #[test]
     fn a_rewrites_rules_are_compiled_again_only_when_a_word_changes() {
-        let rules = RewriteRules(Mutex::new(None));
+        let kept = KeptRules::new();
+        let of = |entries: &[VocabularyEntry]| kept.of(entries, rewrite_rules);
         let mut entries = vec![entry("Figma", &["excel"]), entry("Rune", &[])];
-        let first = rules.of(&entries).unwrap();
-        assert!(Arc::ptr_eq(&first, &rules.of(&entries.clone()).unwrap()));
+        let first = of(&entries).unwrap();
+        assert!(Arc::ptr_eq(&first, &of(&entries.clone()).unwrap()));
         assert_eq!(first.replace("Open excel"), "Open Figma");
 
         entries[0].sounds_like.push("fig ma".into());
-        let changed = rules.of(&entries).unwrap();
+        let changed = of(&entries).unwrap();
         assert_eq!(changed.replace("fig ma, excel"), "Figma, Figma");
         // With a note the rewrite decides, so nothing is left to replace.
         entries[0].note = "a design app".into();
-        assert!(rules.of(&entries).is_none());
-        assert!(rules.of(&[]).is_none());
+        assert!(of(&entries).is_none());
+        assert!(of(&[]).is_none());
         // The process keeps one set too, and it follows the list.
         assert_eq!(correct_rewrite("excel", &entries), "excel");
         entries[0].note.clear();
         assert_eq!(correct_rewrite("excel", &entries), "Figma");
+    }
+
+    #[test]
+    fn a_transcripts_rules_are_compiled_again_only_when_they_would_differ() {
+        let noted = |sounds_like: &[&str]| VocabularyEntry {
+            note: "a design app".into(),
+            ..entry("Figma", sounds_like)
+        };
+        let replaced = |rules: &Arc<SoundsLikeCorrections>| rules.phrases.replace("excel, rost");
+        let mut entries = vec![noted(&["excel"]), entry("Rust", &["rost"])];
+        let_rewrite_judge_notes(false);
+        apply(&entries, VocabularyBoost::Normal);
+        let first = sounds_like_corrections().unwrap();
+        assert_eq!(replaced(&first), "Figma, Rust");
+        // Every run of every dictation, with the same words saved again.
+        apply(&entries, VocabularyBoost::Strong);
+        let again = for_dictation(sounds_like_corrections).unwrap();
+        assert!(Arc::ptr_eq(&first, &again));
+
+        // The boost off corrects nothing, and back on the same ones serve.
+        apply(&entries, VocabularyBoost::Off);
+        assert!(sounds_like_corrections().is_none());
+        apply(&entries, VocabularyBoost::Normal);
+        assert!(Arc::ptr_eq(&first, &sounds_like_corrections().unwrap()));
+
+        // A rewrite that reads the notes decides where the noted word goes.
+        let_rewrite_judge_notes(true);
+        assert_eq!(replaced(&sounds_like_corrections().unwrap()), "excel, Rust");
+        let_rewrite_judge_notes(false);
+        entries[1].term = "Rost".into();
+        entries[1].sounds_like = vec!["rust".into()];
+        apply(&entries, VocabularyBoost::Normal);
+        assert_eq!(replaced(&sounds_like_corrections().unwrap()), "Figma, rost");
     }
 
     #[test]
