@@ -30,7 +30,9 @@ cargo run -- app -- --snap /tmp/output.png --scene output-english --theme dark
 ```
 
 The last line draws a page without starting the app; scenes are in
-`src/rune_ui/scenes.rs`. Windows and Linux are compiled by the **Build Enbate7**
+`src/rune_ui/scenes.rs`. On GitHub, every pull request and every push to main
+runs **Check Enbate7**: `scripts/check` on macOS and Linux, and the lint on
+Windows. The apps for Windows and Linux are built by the **Build Enbate7**
 action, which is started by hand.
 
 ## Where things are
