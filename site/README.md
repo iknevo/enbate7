@@ -1,7 +1,9 @@
 # Enbate7's site
 
 One page with no build step: open `index.html` in a browser. `output.png` is the
-top of `docs/images/output.png`. The
+top of `docs/images/output.png`, for link previews and browsers without WebP;
+after changing it, make `output.webp` again with
+`cwebp -lossless -z 9 output.png -o output.webp`. The
 pixel art is `room.png`, `street.png`, `letter.png` and `sleeper.png`, to edit in
 any pixel editor. `sleeper.png` holds nine pictures of him, 64 by 34 pixels
 each: down, his leg back, up and out; across, asleep, talking and open-mouthed.
