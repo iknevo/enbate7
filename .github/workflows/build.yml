@@ -1,9 +1,7 @@
 name: Build Enbate7
 
-# Enbate7 for macOS, Windows, and Linux, started by hand only: this repository is
-# private, so every minute counts against a monthly allowance, Mac minutes ten
-# times over and Windows ones twice. Unsigned, never published; each run's
-# downloads are kept for a few days.
+# Enbate7 for macOS, Windows, and Linux, started by hand only.
+# Unsigned, never published; each run's downloads are kept for a few days.
 on:
   workflow_dispatch:
     inputs:

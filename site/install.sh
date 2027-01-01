@@ -14,7 +14,7 @@
 set -eu
 
 downloads=${ENBATE7_DOWNLOADS:-https://github.com/iknevo/enbate7/releases/latest/download}
-flake=${ENBATE7_FLAKE:-github:iknevo/enbate7-source}
+flake=${ENBATE7_FLAKE:-github:iknevo/enbate7}
 id=io.github.iknevo.oolha
 # Only NixOS has this file. The tests point it elsewhere.
 nixos=${ENBATE7_NIXOS_FILE:-/etc/NIXOS}

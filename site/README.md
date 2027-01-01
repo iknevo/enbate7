@@ -21,8 +21,9 @@ commands the page shows. They download the latest release, check it against its
 `SHA256SUMS`, and install it for one person. `ENBATE7_DOWNLOADS` points them at
 another folder or address for a test.
 
-The public repository `iknevo/enbate7` serves this folder with GitHub
-Pages at https://iknevo.github.io/enbate7/, and its latest release holds
+GitHub Pages serves the `gh-pages` branch at https://iknevo.github.io/enbate7/.
+`scripts/publish-release.sh` copies this folder there, so a change here is public
+only once that runs: never edit the branch by hand. The latest release holds
 `Enbate7-macos-arm64.zip`, `Enbate7-windows-x64.zip`, `enbate7-linux-x64.tar.gz` and
 `SHA256SUMS`. To publish a new version:
 

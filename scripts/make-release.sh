@@ -17,7 +17,7 @@ cd "$root"
 [ -z "$(git status --porcelain)" ] || { echo "Commit your changes first." >&2; exit 1; }
 commit=$(git rev-parse HEAD)
 for run in "$1" "$2"; do
-  built=$(gh run view "$run" -R iknevo/enbate7-source --json headSha,conclusion -q '.conclusion + " " + .headSha')
+  built=$(gh run view "$run" -R iknevo/enbate7 --json headSha,conclusion -q '.conclusion + " " + .headSha')
   [ "$built" = "success $commit" ] || { echo "Run $run is \"$built\", not a success of $commit." >&2; exit 1; }
 done
 
@@ -39,9 +39,9 @@ codesign --verify --deep --strict "-R=$(cat app/enbate7-update-requirement.txt)"
 scripts/smoke-macos-app.sh "$app" >&2
 ditto -c -k --keepParent "$app" "$out/Enbate7-macos-arm64.zip"
 
-gh run download "$1" -R iknevo/enbate7-source -n Enbate7-windows-x64 -D "$work/windows"
+gh run download "$1" -R iknevo/enbate7 -n Enbate7-windows-x64 -D "$work/windows"
 (cd "$work/windows" && zip -qr "$out/Enbate7-windows-x64.zip" .)
-gh run download "$2" -R iknevo/enbate7-source -n Enbate7-linux-x64 -D "$work/linux"
+gh run download "$2" -R iknevo/enbate7 -n Enbate7-linux-x64 -D "$work/linux"
 cp "$work/linux/enbate7-linux-x64.tar.gz" "$out/"
 for file in Enbate7-windows-x64.zip enbate7-linux-x64.tar.gz; do
   scripts/release-key.sh sign "$version" "$out/$file"

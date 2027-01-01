@@ -55,10 +55,8 @@ version you have.
 ## Install
 
 Everything is on [Enbate7's site](https://iknevo.github.io/enbate7/). The
-site and the finished apps live in the
-[`enbate7`](https://github.com/iknevo/enbate7) repository; this one,
-[`enbate7-source`](https://github.com/iknevo/enbate7-source), has the code. Both
-are public.
+finished apps are also under
+[Releases](https://github.com/iknevo/enbate7/releases/latest).
 
 To write in English you need one of these two:
 

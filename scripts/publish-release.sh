@@ -1,7 +1,8 @@
 #!/bin/sh
-# Publishes dist/release (scripts/make-release.sh) and site/ for everyone, in
-# the public repository iknevo/enbate7. A published version is never
-# replaced: raise the version in Cargo.toml for a new one.
+# Publishes dist/release (scripts/make-release.sh) as a release of
+# iknevo/enbate7, and site/ on its gh-pages branch, which GitHub Pages serves. A
+# published version is never replaced: raise the version in Cargo.toml for a new
+# one.
 #
 #   scripts/publish-release.sh          the apps and the site
 #   scripts/publish-release.sh --site   only the site, scripts and texts
@@ -32,20 +33,21 @@ esac
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
-gh repo clone "$repo" "$work/public" -- --quiet
+gh repo clone "$repo" "$work/public" -- --quiet --branch gh-pages --single-branch
 cp "$root/site/index.html" "$root/site/icon.svg" "$root"/site/*.png "$root"/site/*.woff2 \
   "$root"/site/*-license.txt \
   "$root/site/install.sh" "$root/site/install.ps1" "$root/LICENSE" \
-  "$root/THIRD_PARTY_NOTICES.md" "$root/packaging/downloads/README.md" "$work/public/"
+  "$root/THIRD_PARTY_NOTICES.md" "$work/public/"
 # GitHub Pages serves the files as they are.
 : > "$work/public/.nojekyll"
+echo "Written by scripts/publish-release.sh from site/ on main. Don't edit it here." > "$work/public/README.md"
 cd "$work/public"
 git add -A
 if ! git diff --cached --quiet; then
   # The account's private GitHub address, so no email becomes public.
   git -c user.name=iknevo -c "user.email=$(gh api user -q '"\(.id)+\(.login)@users.noreply.github.com"')" \
     commit --quiet --no-verify -m "$message"
-  git push --quiet origin HEAD:main
+  git push --quiet origin HEAD:gh-pages
 fi
 [ "${1:-}" != --site ] || exit 0
 gh release create "v$version" -R "$repo" --target main --title "Enbate7 $version" \
