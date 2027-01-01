@@ -36,6 +36,7 @@ only once that runs: never edit the branch by hand. The latest release holds
    installers** with those two runs.
 3. `scripts/make-release.sh <windows run> <linux run>` on the Mac that holds the
    signing certificate.
-4. `scripts/publish-release.sh`
+4. `scripts/publish-release.sh`, which tags the commit those files were built
+   from, whatever was pushed since, and publishes the site after the release.
 
 `scripts/publish-release.sh --site` publishes a change to the site alone.

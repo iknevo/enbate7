@@ -2,7 +2,9 @@
 # Puts the files a release needs in dist/release: the Mac app built and signed
 # on this Mac, the Windows and Linux apps from two "Build Enbate7" runs and their
 # signatures by Enbate7's release key (scripts/release-key.sh), which an installed
-# Enbate7 checks, and SHA256SUMS, which the installers check. Publishes nothing.
+# Enbate7 checks, and SHA256SUMS, which the installers check. The commit they
+# were built from goes in dist/release-commit, for scripts/publish-release.sh to
+# tag. Publishes nothing.
 #
 #   scripts/make-release.sh <windows run id> <linux run id>
 #
@@ -11,7 +13,7 @@
 # Accessibility again after each update.
 set -eu
 
-[ "$#" = 2 ] || { sed -n '2,11p' "$0" >&2; exit 1; }
+[ "$#" = 2 ] || { sed -n '2,13p' "$0" >&2; exit 1; }
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$root"
 [ -z "$(git status --porcelain)" ] || { echo "Commit your changes first." >&2; exit 1; }
@@ -27,7 +29,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 out="$root/dist/release"
 mkdir -p "$out"
-rm -f "$out/Enbate7-macos-arm64.zip" "$out/Enbate7-windows-x64.zip" "$out/enbate7-linux-x64.tar.gz" "$out/SHA256SUMS" "$out"/*.sig
+rm -f "$out/Enbate7-macos-arm64.zip" "$out/Enbate7-windows-x64.zip" "$out/enbate7-linux-x64.tar.gz" "$out/SHA256SUMS" "$out"/*.sig "$root/dist/release-commit"
 
 app=$(ENBATE7_LOCAL_SIGNING=1 scripts/build-app.sh)
 if grep -raqF "$HOME" "$app"; then
@@ -48,3 +50,5 @@ for file in Enbate7-windows-x64.zip enbate7-linux-x64.tar.gz; do
   scripts/release-key.sh check "$version" "$out/$file"
 done
 (cd "$out" && shasum -a 256 Enbate7-macos-arm64.zip Enbate7-windows-x64.zip enbate7-linux-x64.tar.gz > SHA256SUMS && cat SHA256SUMS)
+# Last, so it is only there beside a whole release.
+echo "$commit" > "$root/dist/release-commit"
