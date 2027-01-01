@@ -83,8 +83,17 @@ pub(crate) fn note(key: &str) -> Option<&'static str> {
     }
 }
 
+/// Where programs for everyone are on macOS and Linux. Windows has none: there
+/// these are folders of the current drive, which any user can make and fill.
+const SHARED_FOLDERS: &[&str] = if cfg!(windows) {
+    &[]
+} else {
+    &["/opt/homebrew/bin", "/usr/local/bin"]
+};
+
 /// Claude Code's executable. An app opened from Finder has no shell PATH, so
-/// the places its installers use are searched by name.
+/// the places its installers use are searched by name. An empty or relative
+/// folder in PATH is left out: it would be whatever the current folder holds.
 fn executable() -> Option<PathBuf> {
     let home = crate::app_paths::home_dir()?;
     let name = if cfg!(windows) {
@@ -92,21 +101,17 @@ fn executable() -> Option<PathBuf> {
     } else {
         "claude"
     };
-    let folders: Vec<PathBuf> = [
-        home.join(".local/bin"),
-        home.join(".claude/local"),
-        "/opt/homebrew/bin".into(),
-        "/usr/local/bin".into(),
-        home.join(".bun/bin"),
-        home.join(".npm-global/bin"),
-    ]
-    .into_iter()
-    .chain(
-        std::env::var_os("PATH")
-            .iter()
-            .flat_map(std::env::split_paths),
-    )
-    .collect();
+    let folders: Vec<PathBuf> = [home.join(".local/bin"), home.join(".claude/local")]
+        .into_iter()
+        .chain(SHARED_FOLDERS.iter().map(PathBuf::from))
+        .chain([home.join(".bun/bin"), home.join(".npm-global/bin")])
+        .chain(
+            std::env::var_os("PATH")
+                .iter()
+                .flat_map(std::env::split_paths),
+        )
+        .filter(|folder| folder.is_absolute())
+        .collect();
     let found = folders
         .iter()
         .map(|folder| folder.join(name))
@@ -328,8 +333,9 @@ fn search_path(executable: &Path) -> Option<std::ffi::OsString> {
             .parent()
             .map(Path::to_path_buf)
             .into_iter()
-            .chain(["/opt/homebrew/bin".into(), "/usr/local/bin".into()])
-            .chain(inherited.iter().flat_map(std::env::split_paths)),
+            .chain(SHARED_FOLDERS.iter().map(PathBuf::from))
+            .chain(inherited.iter().flat_map(std::env::split_paths))
+            .filter(|folder| folder.is_absolute()),
     )
     .ok()
 }
