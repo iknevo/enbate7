@@ -285,8 +285,14 @@ fn use_file_button(p: Paint, live: &Live) -> El {
 }
 
 fn model_row(p: Paint, index: usize, model: &ChoiceRow) -> El {
-    let radio = RadioItem::new(&model.name, model.selected)
-        .description(&model.line)
+    let radio = RadioItem::new(&model.name, model.selected);
+    let radio = match &model.cost {
+        None => radio.description(&model.line),
+        Some(cost) => radio
+            .description(format!("{}\n{cost}", model.line))
+            .content(offer(p, model, cost)),
+    };
+    let radio = radio
         .on_select_tx(move |ui: &mut super::super::Ui, tx: &mut rune::Tx| {
             tx.instant();
             live::pick_model(index)(ui);
@@ -316,6 +322,34 @@ fn model_row(p: Paint, index: usize, model: &ChoiceRow) -> El {
         })
         .child(radio)
         .children(tag)
+}
+
+/// A row's words where Enbate7 offers the model: its name, why to choose it,
+/// and what it costs. The radio draws its own description with no room between
+/// lines, which suits the one line every other row has; these are two or more.
+/// The taller lines stand a little closer to the name, so the first is where
+/// that one line would be.
+fn offer(p: Paint, model: &ChoiceRow, cost: &str) -> El {
+    let k = p.k;
+    let small = k.ty.small.lh(k.text_size(DESCRIPTION.line_height));
+    let line = |key: &str, words: &str| {
+        text(words)
+            .key(key)
+            .font(small)
+            .color(k.c.text_muted)
+            .wrap()
+    };
+    col()
+        .key("offer")
+        .gap(4.0)
+        .child(
+            text(&model.name)
+                .key("label")
+                .font(k.ty.ui.lh(k.text_size(20.0)))
+                .color(k.c.text_base),
+        )
+        .child(line("why", &model.line))
+        .child(line("cost", cost))
 }
 
 fn continue_model_button(p: Paint, retries: bool) -> El {

@@ -75,8 +75,10 @@ fn nothing_downloads_until_the_person_continues() {
         "Choose a speech model",
         "QwenCleo-ASR 1.7B",
         "TinyASR Arabic",
-        "Better at the English words you mix in\n2.2 GB download",
-        "Quicker to download and to run, but weaker on English words\n33 MB download",
+        "Better at the English words you mix in",
+        "2.2 GB download",
+        "Quicker to download and to run, but weaker on English words",
+        "33 MB download",
     ] {
         assert!(shows(&rt, text), "{text}: {:?}", texts(&rt));
     }
@@ -245,8 +247,9 @@ fn models_found_on_this_computer_follow_the_two() {
     let rows = found_choice::rows(&rt.state, ItemStatus::Todo);
     assert_eq!(rows.len(), 2 + found::fixture().len());
     assert_eq!(rows[1].name, "TinyASR Arabic");
-    assert!(rows[1].line.ends_with("\nOn this computer"));
+    assert_eq!(rows[1].cost.as_deref(), Some("On this computer"));
     assert_eq!(rows[2].line, "On this computer");
+    assert_eq!(rows[2].cost, None);
     tap(&mut rt, "model1");
     assert_eq!(asked_for(&rt), []);
     tap(&mut rt, "continue");
