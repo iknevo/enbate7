@@ -63,8 +63,6 @@ impl Feature {
             Self::NotchIndicator => "Notch indicator",
             Self::GnomeAnnotate => "Annotate on GNOME",
             Self::AnnotatePointerScreen => "Record the screen under the pointer",
-            Self::Capture => "Capture",
-            Self::AnnotateReplay => "Annotate last 15 seconds",
             Self::CapsLockDictation => "Caps Lock dictation",
             Self::ApiProcessing => "Process API transcripts",
             Self::ApiTimestamps => "Timestamps in API transcripts",
@@ -73,7 +71,6 @@ impl Feature {
             Self::PauseMenu => "Pause from menu bar",
             Self::VoicePrompt => "Rewrite by voice",
             Self::CursorContext => "Rewrite reads nearby text",
-            Self::CopyCaptureZip => "Copy a capture as one file",
             Self::YoloMode => "YOLO mode",
             Self::CopyDictationAudio => "Copy dictation audio",
             Self::StopPhrase => "Stop phrase",
@@ -92,7 +89,6 @@ impl Feature {
             Self::VoiceIsolation => "Voice isolation",
             Self::ClipboardPhrase => "Clipboard phrase",
             Self::MiddleMouseDictation => "Middle mouse dictation",
-            Self::RecordingShiftInk => "Draw with Shift alone",
             Self::DictationMenu => "Dictate from menu bar",
             Self::LiquidGlassHud => "Liquid Glass HUD",
             Self::VoiceRemote => "Voice remote",
@@ -278,12 +274,6 @@ impl Feature {
             Self::AnnotatePointerScreen => {
                 "On Wayland, a capture records the monitor you point at, and each monitor remembers its own screen"
             }
-            Self::Capture => {
-                "Use unified capture to take screenshots, record your screen or copy text"
-            }
-            Self::AnnotateReplay => {
-                "Save the last 15 seconds of your screen. macOS shows the screen-recording dot the whole time it's on"
-            }
             Self::CapsLockDictation => {
                 "Press Caps Lock to start dictating and again to finish. Enbate7 keeps Caps Lock off and uses its light while it records and writes the text"
             }
@@ -307,9 +297,6 @@ impl Feature {
             }
             Self::CursorContext => {
                 "Rewrite uses the text around the cursor to spell names and terms right and fit where it pastes."
-            }
-            Self::CopyCaptureZip => {
-                "A finished Annotate capture copies as one zip file, without the video or audio"
             }
             Self::YoloMode => {
                 "Press Return after a dictation is pasted, so the message sends itself"
@@ -367,9 +354,6 @@ impl Feature {
             }
             Self::MiddleMouseDictation => {
                 "Hold the middle mouse button for half a second to start dictating hands-free, and again to finish. Escape cancels"
-            }
-            Self::RecordingShiftInk => {
-                "While recording the screen, hold Shift and move the pointer to draw quick ink, without clicking"
             }
             Self::DictationMenu => {
                 "Add Start Dictation to the menu bar, for when the shortcut doesn't reach Enbate7"

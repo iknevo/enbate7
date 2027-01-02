@@ -27,8 +27,7 @@ pub(super) struct OpenRequest {
     pub(super) fallback: SelectedFallback,
     pub(super) keep: Option<String>,
     /// Whether System default passes over a Bluetooth default when the
-    /// setting asks. Dictation does; a Screenshots recording opens only the
-    /// microphone it names.
+    /// setting asks, as dictation does.
     pub(super) avoids_bluetooth: bool,
     /// Whether the open makes the device renegotiate its sample rate first: a
     /// silence recovery's device can stay on a stale clock (#1575).
@@ -71,9 +70,6 @@ pub(super) enum SelectedFallback {
     Immediate,
     /// Other opens retry briefly first.
     AfterRetries,
-    /// Never: only the named input opens (a Screenshots recording's own).
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-    Never,
 }
 
 /// Which input an open resolves to, before anything opens.
@@ -407,10 +403,6 @@ pub(super) fn open_configured_input(request: &OpenRequest) -> Result<Opened> {
         Ok(Opened::Input(Box::new(input)))
     };
     let plan = resolve(request.selected_device.as_deref())?;
-    if request.fallback == SelectedFallback::Never && !matches!(plan.target, InputTarget::Named(_))
-    {
-        return Err(eyre!("the microphone isn't connected"));
-    }
     let (Some(selected), InputTarget::Named(_), None) = (
         request.selected_device.as_deref(),
         plan.target,
@@ -569,54 +561,6 @@ pub(crate) fn bluetooth_idle_device(
     )
 }
 
-/// Opens `device` alone, or fails: never the system default or another
-/// input in its place, so nothing else is opened on the way.
-#[cfg(target_os = "macos")]
-pub fn open_named_input(device: &str) -> Result<AudioInput> {
-    let opened = open_configured_input(&OpenRequest {
-        stereo_hfp: false,
-        device_override: None,
-        selected_device: Some(device.to_owned()),
-        fallback: SelectedFallback::Never,
-        keep: None,
-        avoids_bluetooth: false,
-        renegotiate_rate: false,
-        voice_processing: false,
-        voice_processing_fallback: false,
-        allow_direct_airpods: false,
-    })?;
-    match opened {
-        Opened::Input(input) if input.device_name == device => Ok(*input),
-        Opened::Input(input) => Err(eyre!(
-            "{device} wouldn't open ({} stood in)",
-            input.device_name
-        )),
-        Opened::Unchanged { .. } => Err(eyre!("{device} resolved to no new input")),
-    }
-}
-
-/// Opens the input dictation would open now: the saved microphone, else the
-/// system default, passing over Hex Microphone and (as set) a Bluetooth
-/// default. For a level meter while dictation's own is closed.
-#[cfg(target_os = "macos")]
-pub fn open_dictation_input(selected_device: Option<&str>) -> Result<AudioInput> {
-    match open_configured_input(&OpenRequest {
-        stereo_hfp: false,
-        device_override: None,
-        selected_device: selected_device.map(str::to_owned),
-        fallback: SelectedFallback::Immediate,
-        keep: None,
-        avoids_bluetooth: true,
-        renegotiate_rate: false,
-        voice_processing: false,
-        voice_processing_fallback: false,
-        allow_direct_airpods: false,
-    })? {
-        Opened::Input(input) => Ok(*input),
-        Opened::Unchanged { .. } => Err(eyre!("nothing was open to keep")),
-    }
-}
-
 pub(super) fn open_selected<T>(
     device: &str,
     fallback: SelectedFallback,
@@ -642,9 +586,6 @@ pub(super) fn open_selected<T>(
             }
         }
     };
-    if fallback == SelectedFallback::Never {
-        return Err(error);
-    }
     let error = format!("{error:#}");
     tracing::debug!(%error, device, "the saved microphone would not open");
     open_default()

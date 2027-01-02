@@ -309,34 +309,15 @@ fn reveal(ui: &mut Ui, tx: &mut Tx, link: Link) -> bool {
                 Pane::Shortcuts => ui.shortcuts = Default::default(),
                 #[cfg(hex_capture)]
                 Pane::Annotate => capture::open_fold_for_key(ui, key),
-                #[cfg(hex_capture)]
-                Pane::Capture => {
-                    capture::dismiss_intro(ui);
-                    capture::open_fold_for_key(ui, key);
-                }
                 _ => {}
             }
             tx.scroll_into_view(key);
-            tx.focus(focus_key(key), true); // Focus the row’s control, never press it.
+            tx.focus(key, true); // Focus the row’s control, never press it.
             ui.find.landing = Some((key, Instant::now()));
             tx.wake_after(LANDING);
         }
     }
     true
-}
-
-/// Focuses a shortcut row's recorder rather than a preceding Clear button.
-fn focus_key(key: &'static str) -> &'static str {
-    match key {
-        "screenshot-area-shortcut" => "screenshot-area-hotkey",
-        "screenshot-window-shortcut" => "screenshot-window-hotkey",
-        "screenshot-screen-shortcut" => "screenshot-screen-hotkey",
-        "screenshot-history-shortcut" => "screenshot-history-hotkey",
-        "screenshot-text-shortcut" => "screenshot-text-hotkey",
-        "screenshot-record-shortcut" => "screenshot-record-hotkey",
-        "capture-replay-shortcut" => "capture-replay-hotkey",
-        _ => key,
-    }
 }
 
 /// Why a result didn't open, while typing elsewhere waits to be saved.

@@ -181,28 +181,7 @@ pub(super) const SCENES: &[Scene] = &[
         ui.history = history::HistoryPane::fixture_selection();
         ui.pane = Pane::History;
     }),
-    // Shared screen captures and annotations, with and without history.
-    #[cfg(hex_capture)]
-    ("captures", |ui| {
-        *ui = portal_fixture();
-        ui.settings.labs.capture = true;
-        ui.settings.screenshots.intro_seen = true;
-        ui.settings.capture.enabled = true;
-        ui.platform.scrawl = Some(platform::ScrawlView::preview());
-        ui.captures = captures::CapturesPane::fixture();
-        ui.pane = Pane::Capture;
-    }),
-    #[cfg(hex_capture)]
-    ("captures-empty", |ui| {
-        *ui = portal_fixture();
-        ui.settings.labs.capture = true;
-        ui.settings.screenshots.intro_seen = true;
-        ui.settings.capture.enabled = true;
-        ui.platform.scrawl = Some(platform::ScrawlView::preview());
-        ui.captures = captures::CapturesPane::fixture_empty();
-        ui.pane = Pane::Capture;
-    }),
-    // Annotate's settings with capture history fixtures loaded.
+    // Annotate's settings with an annotation in History.
     #[cfg(hex_capture)]
     ("mac-annotate", |ui| {
         *ui = mac_fixture();
@@ -216,7 +195,7 @@ pub(super) const SCENES: &[Scene] = &[
         ui.history = history::HistoryPane::fixture_empty();
         ui.pane = Pane::History;
     }),
-    // Dictations, annotations, screenshots and recordings in one History.
+    // Dictations and annotations in one History.
     #[cfg(hex_capture)]
     ("mac-history", |ui| {
         unified_history(ui);
@@ -567,8 +546,8 @@ pub(super) const SCENES: &[Scene] = &[
         ui.settings.cancel_hotkey = HotkeyBinding::paste_last_default();
         ui.settings.paste_last_hotkey = None;
     }),
-    // Local Knobs preview: `mac-settings-rows` with fixture Capture
-    // (Screenshots and Annotate) available in the sidebar.
+    // Local Knobs preview: `mac-settings-rows` with Annotate available
+    // in the sidebar.
     #[cfg(hex_live_knobs)]
     ("mac-settings-rows-knobs", knobs_preview::scene),
     ("mac-settings-rows-no-icons", |ui| {
@@ -832,7 +811,6 @@ pub(super) const SCENES: &[Scene] = &[
     ("mac-scrawl-open", |ui| {
         scrawl_fixture(ui, true, |_| {});
         ui.capture_folds.how_it_works = true;
-        ui.settings.labs.annotate_replay = true;
     }),
     #[cfg(hex_capture)]
     ("mac-scrawl-running", |ui| {
@@ -926,30 +904,6 @@ pub(super) const SCENES: &[Scene] = &[
         ui.settings.labs.unload_idle = true;
         ui.lab_store.group = Some(crate::labs::Feature::UnloadIdle.group());
     }),
-    #[cfg(all(target_os = "macos", hex_capture))]
-    ("mac-screenshots", labs::screenshots::scene),
-    #[cfg(all(target_os = "macos", hex_capture))]
-    ("mac-capture-annotate", labs::screenshots::annotate_scene),
-    // Unified Capture settings with every fold resting closed, then open.
-    #[cfg(all(target_os = "macos", hex_capture))]
-    ("mac-capture", |ui| capture_fixture(ui, false)),
-    #[cfg(all(target_os = "macos", hex_capture))]
-    ("mac-capture-expanded", |ui| capture_fixture(ui, true)),
-    #[cfg(all(target_os = "macos", hex_capture))]
-    ("mac-capture-intro", |ui| capture::intro::scene(ui, false)),
-    #[cfg(all(target_os = "macos", hex_capture))]
-    ("mac-capture-intro-v2", |ui| capture::intro::scene(ui, true)),
-    #[cfg(hex_capture)]
-    ("linux-capture-intro", |ui| {
-        capture::intro::scene_portable(ui, platform::Os::Linux)
-    }),
-    // Labs › Screenshots' card while on (macOS only: elsewhere the lab has
-    // no row).
-    ("mac-labs-screenshots", |ui| {
-        labs_with_some_on(ui);
-        ui.settings.labs.capture = true;
-        ui.lab_store.group = Some(crate::labs::Group::Annotate);
-    }),
     ("mac-translate-missing", |ui| {
         *ui = mac_fixture();
         ui.translation_preview = Some(crate::translate::ResultView {
@@ -1027,14 +981,6 @@ pub(super) const SCENES: &[Scene] = &[
     }),
     // Labs on Windows and Linux: only their OS's labs, groups holding a
     // lab that's on open.
-    #[cfg(hex_capture)]
-    ("windows-labs-recording", |ui| {
-        recording_fixture(ui, platform::Capabilities::WINDOWS)
-    }),
-    #[cfg(hex_capture)]
-    ("linux-labs-recording", |ui| {
-        recording_fixture(ui, platform::Capabilities::LINUX)
-    }),
     ("windows-labs", |ui| {
         *ui = fixture(DesktopShortcuts::Registered);
         ui.platform = platform::PlatformState::preview(platform::Capabilities::WINDOWS);
@@ -1128,22 +1074,6 @@ pub(super) const SCENES: &[Scene] = &[
     }),
 ];
 
-/// Unified Capture settings with every fold resting closed, or all open.
-#[cfg(all(target_os = "macos", hex_capture))]
-fn capture_fixture(ui: &mut Ui, expanded: bool) {
-    *ui = mac_fixture();
-    ui.platform.scrawl = Some(platform::ScrawlView::preview());
-    ui.settings.labs.capture = true;
-    ui.settings.screenshots.intro_seen = true;
-    ui.settings.capture.enabled = true;
-    ui.pane = Pane::Capture;
-    if expanded {
-        ui.capture_folds.direct_shortcuts = true;
-        ui.capture_folds.picker_window = true;
-        ui.capture_folds.how_it_works = true;
-    }
-}
-
 /// The Annotate pane with captures `enabled`, a 3-day video retention, and
 /// `adjust` applied to what the host shows.
 #[cfg(hex_capture)]
@@ -1157,11 +1087,10 @@ fn scrawl_fixture(ui: &mut Ui, enabled: bool, adjust: fn(&mut platform::ScrawlVi
     ui.pane = Pane::Annotate;
 }
 
-/// The mixed History over fixture dictations and captures, as the pane draws it.
+/// The mixed History over fixture dictations and an annotation, as the pane draws it.
 #[cfg(hex_capture)]
 fn unified_history(ui: &mut Ui) {
     *ui = mac_fixture();
-    ui.settings.labs.capture = true;
     ui.settings.capture.enabled = true;
     ui.history = history::HistoryPane::fixture();
     ui.history.unified.enabled = true;
@@ -1196,26 +1125,4 @@ fn listening(message: Option<&'static str>, held: HotkeyModifiers) -> Capture {
         message,
         held,
     }
-}
-
-/// Filter to one independent Lab; a replay can press Start and Stop without
-/// touching the real listener, microphone, display, or output folder.
-#[cfg(hex_capture)]
-fn recording_fixture(ui: &mut Ui, caps: platform::Capabilities) {
-    *ui = fixture(DesktopShortcuts::Registered);
-    ui.platform = platform::PlatformState::preview(caps);
-    ui.host = platform::PlatformHost::Fixture(Vec::new());
-    ui.settings.labs.capture = true;
-    ui.settings.capture.enabled = false;
-    ui.settings.screenshots.record_hotkey = None;
-    ui.settings.screenshots.folder = Some(
-        if caps.os == platform::Os::Windows {
-            r"C:\Videos\Enbate7"
-        } else {
-            "/home/demo/Videos/Enbate7"
-        }
-        .into(),
-    );
-    ui.labs_open = true;
-    ui.lab_store.search = rune::TextEdit::new("screen recording".to_owned());
 }

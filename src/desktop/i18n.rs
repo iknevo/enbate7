@@ -16,8 +16,6 @@ mod airpods_stereo;
 mod arabic_dialect;
 mod backup_microphone;
 mod bluetooth_warm;
-mod capture_intro;
-mod capture_unification;
 mod chinese_output;
 mod classic_indicator;
 mod cleanup;
@@ -46,33 +44,25 @@ mod model_switch;
 mod navigation;
 pub(crate) mod numbers;
 mod onboarding;
+mod one_language;
 mod only_my_languages;
 mod paste_dictation_audio;
 mod paste_inspector;
 mod portuguese;
-mod recording_editor;
-mod recording_hud;
-mod recording_shift_ink;
 mod rise_and_fall;
 mod routing;
 mod russian;
-mod screenshot_arrows;
-mod screenshot_copy_closes;
-mod screenshot_workflow;
-mod screenshots;
 mod settings;
 mod settings_rows;
 mod settings_search;
 mod shared;
 mod shortcut_paste;
 mod shortcut_picks_mode;
-mod shortcut_screens;
 mod shortcuts;
 mod signature;
 mod sound_alike_vocabulary;
 mod sound_server;
 mod start_in_menu_bar;
-mod stills;
 mod strings;
 mod style;
 mod text_language;
@@ -80,7 +70,6 @@ mod toggle_stop_immediately;
 mod traditional_chinese;
 mod translate_lab;
 mod turkish;
-mod unified_capture;
 mod vocabulary_spellings;
 mod voice_isolation;
 mod voice_remote;
@@ -368,8 +357,8 @@ fn tables() -> &'static [HashMap<&'static str, &'static str>; 6] {
 }
 
 /// Every translated string: the main, shared, Labs, microphone mute,
-/// Dictation style, failure, first-run, menu bar, History, Screenshots, and
-/// Annotate Agents rows.
+/// Dictation style, failure, first-run, menu bar, and History
+/// rows.
 pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str, [&'static str; 6])>
 {
     // One flat list of tables: a `.chain` per table nests an iterator type
@@ -391,13 +380,6 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         onboarding::TRANSLATIONS,
         menu::TRANSLATIONS,
         history::TRANSLATIONS,
-        screenshot_workflow::TRANSLATIONS,
-        recording_editor::TRANSLATIONS,
-        screenshots::TRANSLATIONS,
-        stills::TRANSLATIONS,
-        capture_intro::TRANSLATIONS,
-        capture_unification::TRANSLATIONS,
-        unified_capture::TRANSLATIONS,
         routing::TRANSLATIONS,
         arabic_dialect::TRANSLATIONS,
         chinese_output::TRANSLATIONS,
@@ -418,11 +400,7 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         only_my_languages::TRANSLATIONS,
         settings_rows::TRANSLATIONS,
         shortcut_picks_mode::TRANSLATIONS,
-        shortcut_screens::TRANSLATIONS,
         navigation::TRANSLATIONS,
-        screenshot_arrows::TRANSLATIONS,
-        screenshot_copy_closes::TRANSLATIONS,
-        recording_shift_ink::TRANSLATIONS,
         shortcuts::TRANSLATIONS,
         compositor_shortcuts::TRANSLATIONS,
         history_actions::TRANSLATIONS,
@@ -434,7 +412,6 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         toggle_stop_immediately::TRANSLATIONS,
         translate_lab::TRANSLATIONS,
         local_ocr::TRANSLATIONS,
-        recording_hud::TRANSLATIONS,
     ];
     TABLES.iter().flat_map(|table| table.iter())
 }
@@ -782,11 +759,6 @@ mod tests {
         include_str!("../rune_ui/labs/clipboard_phrase.rs"),
         include_str!("../rune_ui/labs/hud_height.rs"),
         include_str!("../rune_ui/labs/live_text.rs"),
-        include_str!("../rune_ui/labs/screenshots.rs"),
-        include_str!("../rune_ui/labs/recording.rs"),
-        include_str!("../rune_ui/labs/screenshots/actions.rs"),
-        include_str!("../rune_ui/labs/screenshots/history.rs"),
-        include_str!("../rune_ui/labs/screenshots/stills.rs"),
         include_str!("../rune_ui/labs/signature.rs"),
         include_str!("../rune_ui/labs/store.rs"),
         include_str!("../rune_ui/labs/stop_phrase.rs"),
@@ -820,46 +792,8 @@ mod tests {
         include_str!("../rune_ui/onboarding_kit/versus.rs"),
         include_str!("../rune_ui/output.rs"),
         include_str!("../rune_ui/output/cleanup.rs"),
-        include_str!("../rune_ui/screenshot_history.rs"),
-        include_str!("../rune_ui/screenshot_history/actions.rs"),
-        include_str!("../rune_ui/screenshot_history/view.rs"),
-        include_str!("../rune_ui/screenshot_pin.rs"),
-        include_str!("../rune_ui/screenshot_thumbnail.rs"),
-        include_str!("../rune_ui/screenshot_thumbnail/files.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/screenshot_thumbnail/stack_delete.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/screenshot_thumbnail/card.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/screenshot_thumbnail/card/actions.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/screenshot_thumbnail/card/menu.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/screenshot_thumbnail/card/metadata.rs"),
         #[cfg(hex_capture)]
         include_str!("../rune_ui/captures.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/screenshot_thumbnail/editor.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/screenshot_thumbnail/editor/layers.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/screenshot_thumbnail/editor/view.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/screenshot_thumbnail/editor/recording/shell.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/screenshot_thumbnail/editor/recording/shell/transport.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/screenshot_thumbnail/editor/recording/timeline.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/screenshot_thumbnail/editor/recording/panels.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/screenshot_thumbnail/editor/recording/render.rs"),
-        include_str!("../screenshots.rs"),
-        include_str!("../screenshots/ocr.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../screenshots/toolbar.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../screenshots/unified.rs"),
         include_str!("../rune_ui/picker.rs"),
         include_str!("../rune_ui/picker/compare.rs"),
         include_str!("../rune_ui/picker/facts.rs"),
@@ -871,16 +805,8 @@ mod tests {
         include_str!("../rune_ui/capture/mod.rs"),
         #[cfg(hex_capture)]
         include_str!("../rune_ui/capture/shortcuts.rs"),
-        #[cfg(all(target_os = "macos", hex_capture))]
-        include_str!("../rune_ui/capture/screenshots.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture/recording.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture/after_capture.rs"),
         #[cfg(hex_capture)]
         include_str!("../rune_ui/capture/annotate.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture/intro.rs"),
         #[cfg(hex_capture)]
         include_str!("../rune_ui/capture_capsule/mod.rs"),
         #[cfg(hex_capture)]
@@ -900,51 +826,7 @@ mod tests {
         #[cfg(hex_capture)]
         include_str!("../rune_ui/capture_capsule/picker.rs"),
         #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/picker/unified.rs"),
-        #[cfg(hex_capture)]
         include_str!("../rune_ui/capture_capsule/picker/badge_layout.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/picker/unified_bar.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/picker/unified_options.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/toolbar.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/hud/contract.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/hud/host.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/hud/host/bridge.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/hud/host/drawing.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/hud/host/effects.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/hud/icons.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/hud/live.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/hud/live_view.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/hud/menus.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/hud/mod.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/hud/options.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/hud/selection.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/hud/selection/indicators.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/hud/selection/readout.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/hud/setup.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/hud/setup/metrics.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/hud/setup_view.rs"),
-        #[cfg(hex_capture)]
-        include_str!("../rune_ui/capture_capsule/hud/tooltip.rs"),
         include_str!("../rune_ui/settings.rs"),
         include_str!("../rune_ui/settings/grants.rs"),
         include_str!("../rune_ui/sidebar.rs"),
@@ -1038,28 +920,6 @@ mod tests {
             }
         }
         assert!(checked > 300, "only {checked} translated strings found");
-    }
-
-    /// The screenshot editor's arrow style picker strings live outside
-    /// `SOURCES` and include enum-backed names, so check them directly.
-    #[test]
-    fn every_arrow_style_string_has_every_language() {
-        let table: std::collections::HashMap<_, _> = all_translations().copied().collect();
-        for english in [
-            "Arrow style",
-            "Style",
-            "Straight",
-            "Curved",
-            "Elbow",
-            "Start cap",
-            "End cap",
-            "None",
-            "Chevron",
-            "Triangle",
-            "Dot",
-        ] {
-            assert_every_language(&table, english);
-        }
     }
 
     /// The refused-paste notice is looked up through a constant, not a `tr`
@@ -1163,137 +1023,6 @@ mod tests {
             .into_iter()
             .flat_map(|style| [style.name(), style.hint()])
         {
-            assert_every_language(&table, english);
-        }
-    }
-
-    /// The Screenshots panes translate each capture choice's name and codec
-    /// hint, which are not literals at the call. Format and codec names such
-    /// as PNG and H.264 stay as they are.
-    #[test]
-    fn every_screenshot_choice_has_every_language() {
-        use crate::app_settings::{
-            ExportSize, MaxResolution, RecordKind, RecordingCodec, RecordingQuality,
-            ScreenshotCorner, ScreenshotDestination, ScreenshotToolbar,
-        };
-        let table: std::collections::HashMap<_, _> = all_translations().copied().collect();
-        let strings = ScreenshotToolbar::ALL
-            .into_iter()
-            .map(ScreenshotToolbar::name)
-            .chain(
-                ScreenshotCorner::ALL
-                    .into_iter()
-                    .map(ScreenshotCorner::name),
-            )
-            .chain(
-                ScreenshotDestination::ALL
-                    .into_iter()
-                    .map(ScreenshotDestination::name),
-            )
-            .chain(RecordKind::ALL.into_iter().map(RecordKind::name))
-            .chain(MaxResolution::ALL.into_iter().map(MaxResolution::name))
-            .chain(
-                RecordingQuality::ALL
-                    .into_iter()
-                    .map(RecordingQuality::name),
-            )
-            .chain(ExportSize::ALL.into_iter().map(ExportSize::name))
-            .chain(RecordingCodec::ALL.into_iter().map(RecordingCodec::hint));
-        for english in strings {
-            assert_every_language(&table, english);
-        }
-    }
-
-    /// Screenshot OCR looks up each result message through Message::render,
-    /// which is not a literal at the call.
-    #[test]
-    fn every_ocr_message_has_every_language() {
-        let table: std::collections::HashMap<_, _> = all_translations().copied().collect();
-        for english in [
-            "Preparing text recognition…",
-            "Reading text…",
-            "Text copied",
-            "No text found",
-            "Couldn't read text. Try again.",
-            "Text not copied. Press {} to copy it.",
-            "Text not copied. Use {} in the menu bar.",
-            "Copy text (OCR)",
-        ] {
-            assert_every_language(&table, english);
-        }
-    }
-
-    /// HUD status and error notices are looked up through `HudError::message_key`
-    /// constants in `screenshots/hud/state.rs`, `screenshots/hud_audio/model.rs`,
-    /// and the HUD host, which are not literals at a `tr` call.
-    #[test]
-    fn every_hud_error_has_every_language() {
-        let table: std::collections::HashMap<_, _> = all_translations().copied().collect();
-        for english in [
-            "No microphone is selected",
-            "The microphone couldn't start",
-            "The microphone disconnected",
-            "The microphone format changed",
-            "Computer audio couldn't start",
-            "Computer audio stopped",
-            "The audio format changed",
-            "The audio couldn't be saved",
-            "The recording input is busy",
-            "The recording input did not respond",
-            "The recording input stopped",
-            "That input is not audio",
-            "Choose a valid area to record",
-            "Choose a valid window to record",
-            "The display is not available to record",
-            "The previous selection is no longer available",
-            "The camera is not available",
-            "The camera disconnected",
-            "Camera access denied",
-            "System audio is not available",
-            "The recording did not respond",
-            "Using another microphone",
-            "Using another camera",
-            "Using another audio source",
-            "Could not update recording controls",
-        ] {
-            assert_every_language(&table, english);
-        }
-    }
-
-    /// The recording HUD's camera controls, frame names, and notices,
-    /// including names returned through `HudCameraFrame::name` and copy
-    /// constants rather than direct `tr` literals.
-    #[test]
-    fn every_camera_hud_string_has_every_language() {
-        let table: std::collections::HashMap<_, _> = all_translations().copied().collect();
-        for english in [
-            "Camera",
-            "Choose camera",
-            "Camera frame",
-            "Circle",
-            "Square",
-            "Portrait",
-            "Default camera",
-            "Turn camera on",
-            "Turn camera off",
-            "Camera unavailable",
-            "Camera off",
-            "Camera access denied",
-            "The camera disconnected",
-            "The camera is not available",
-            "Camera: {}",
-            "Applies to the camera overlay. Its size adapts to the selected area.",
-        ] {
-            assert_every_language(&table, english);
-        }
-    }
-
-    /// The recording editor's layer switches translate each layer's title
-    /// through `Layer::title`, which is not a literal at the call.
-    #[test]
-    fn every_recording_layer_has_every_language() {
-        let table: std::collections::HashMap<_, _> = all_translations().copied().collect();
-        for english in ["Camera", "Drawing", "Clicks", "Shortcuts"] {
             assert_every_language(&table, english);
         }
     }

@@ -1,7 +1,7 @@
 use std::sync::mpsc::Sender;
 
 use super::*;
-use crate::plan::{AudioPlan, CursorDrawing, Exclusions, MANIFEST_NAME, Plan};
+use crate::plan::{CursorDrawing, Exclusions, MANIFEST_NAME, Plan};
 
 /// What the fake stream saw, in order.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -9,7 +9,6 @@ enum Call {
     Detach,
     RemoveHandlers,
     OutputFinished,
-    JoinOutput,
     Stop,
     Exclude(Vec<u32>),
 }
@@ -68,10 +67,6 @@ impl SourceStream for FakeStream {
         });
         thread::sleep(self.detach_blocks);
         Ok(())
-    }
-
-    fn join_output(&mut self, _deadline: Instant) {
-        self.log(Call::JoinOutput);
     }
 
     fn remove_handlers(&mut self) -> Result<(), String> {
@@ -220,20 +215,9 @@ fn the_stream_keeps_running_until_the_detached_output_finishes() {
             Call::Detach,
             Call::RemoveHandlers,
             Call::OutputFinished,
-            Call::JoinOutput,
             Call::Stop
         ]
     );
-}
-
-#[test]
-fn join_output_still_runs_when_detach_fails() {
-    let fixture = fixture(|stream| stream.detach_fails = true);
-    let calls_log = Arc::clone(&fixture.calls);
-    let finished = recording(fixture.active).stop().wait().unwrap();
-    assert_eq!(finished.error(), Some("recording failed: detach refused"));
-    assert!(calls(&calls_log).contains(&Call::JoinOutput));
-    assert!(calls(&calls_log).contains(&Call::Stop));
 }
 
 #[test]
@@ -305,7 +289,6 @@ fn exclusions_reach_every_live_stream_without_stopping_it() {
             Call::Detach,
             Call::RemoveHandlers,
             Call::OutputFinished,
-            Call::JoinOutput,
             Call::Stop
         ]
     );
@@ -506,7 +489,6 @@ fn plan(dir: &Path) -> Plan {
     Plan {
         sources: vec![Source::Display(1).into()],
         cursor: CursorDrawing::Hidden,
-        audio: AudioPlan::default(),
         exclude: Exclusions::default(),
         fps: 60,
         dir: dir.to_path_buf(),
@@ -514,23 +496,6 @@ fn plan(dir: &Path) -> Plan {
             videos: vec!["recording.mp4".into()],
             ..Names::default()
         },
-    }
-}
-
-#[test]
-fn a_movie_hex_encodes_refuses_a_microphone_device() {
-    for encoder in [crate::Encoder::H264, crate::Encoder::Hevc] {
-        let dir = crate::test_dir::tempdir().unwrap();
-        let mut plan = plan(dir.path());
-        plan.sources[0].encoder = encoder;
-        plan.audio.mic = crate::Mic::Device {
-            id: "any".into(),
-            warmup: Duration::ZERO,
-        };
-        assert!(matches!(
-            crate::Recorder::start(plan),
-            Err(crate::Error::ConfigureRecording(_))
-        ));
     }
 }
 

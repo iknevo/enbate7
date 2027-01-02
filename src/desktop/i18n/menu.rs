@@ -7,7 +7,6 @@
 pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
     ("Pause Enbate7", ["Wstrzymaj Enbate7", "暂停 Enbate7", "Enbate7 を一時停止", "Enbate7 pausieren", "Pausar Enbate7", "Призупинити Enbate7"]),
     ("Resume Enbate7", ["Wznów Enbate7", "恢复 Enbate7", "Enbate7 を再開", "Enbate7 fortsetzen", "Reanudar Enbate7", "Відновити Enbate7"]),
-    ("Restore last capture", ["Przywróć ostatnie przechwycenie", "恢复上次捕获", "前回のキャプチャを復元", "Letzte Aufnahme wiederherstellen", "Restaurar la última captura", "Відновити останнє захоплення"]),
     ("Quit {}", ["Zakończ {}", "退出 {}", "{} を終了", "{} beenden", "Salir de {}", "Вийти з {}"]),
     ("No downloaded models", ["Brak pobranych modeli", "没有已下载的模型", "ダウンロード済みのモデルはありません", "Keine geladenen Modelle", "No hay modelos descargados", "Немає завантажених моделей"]),
     ("Preparing {}…", ["Przygotowywanie {}…", "正在准备 {}…", "{} を準備中…", "{} wird vorbereitet…", "Preparando {}…", "Підготовка {}…"]),
@@ -15,13 +14,4 @@ pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
     ("Model switch failed — open Settings…", ["Nie udało się zmienić modelu — otwórz Ustawienia…", "切换模型失败 — 打开设置…", "モデルを切り替えられませんでした — 設定を開く…", "Modellwechsel fehlgeschlagen — Einstellungen öffnen…", "No se pudo cambiar de modelo — abrir Ajustes…", "Не вдалося змінити модель — відкрити Налаштування…"]),
     ("Manage models", ["Zarządzaj modelami", "管理模型", "モデルを管理", "Modelle verwalten", "Gestionar modelos", "Керувати моделями"]),
     ("Updates managed by your organization", ["Aktualizacje zarządzane przez Twoją organizację", "更新由你的组织管理", "アップデートは組織によって管理されています", "Updates werden von deiner Organisation verwaltet", "Actualizaciones gestionadas por tu organización", "Оновленнями керує ваша організація"]),
-    ("Take screenshot", ["Zrób zrzut ekranu", "截屏", "スクリーンショットを撮る", "Bildschirmfoto aufnehmen", "Hacer captura de pantalla", "Зробити знімок екрана"]),
-    ("Copy text (OCR)", ["Kopiuj tekst (OCR)", "复制文本（OCR）", "テキストをコピー（OCR）", "Text kopieren (OCR)", "Copiar texto (OCR)", "Копіювати текст (OCR)"]),
-    ("Stop screen recording", ["Zatrzymaj nagrywanie ekranu", "停止屏幕录制", "画面収録を停止", "Bildschirmaufnahme stoppen", "Detener la grabación de pantalla", "Зупинити запис екрана"]),
-    ("Recording screen · {}", ["Nagrywanie ekranu · {}", "正在录制屏幕 · {}", "画面を収録中 · {}", "Bildschirmaufnahme · {}", "Grabando pantalla · {}", "Запис екрана · {}"]),
-    ("Recording screen…", ["Nagrywanie ekranu…", "正在录制屏幕…", "画面を収録中…", "Bildschirmaufnahme…", "Grabando pantalla…", "Запис екрана…"]),
-    ("More capture", ["Więcej opcji przechwytywania", "更多捕获选项", "その他のキャプチャ", "Weitere Aufnahmeoptionen", "Más opciones de captura", "Більше варіантів захоплення"]),
-    ("Open screenshots folder", ["Otwórz folder zrzutów ekranu", "打开截图文件夹", "スクリーンショットフォルダーを開く", "Bildschirmfoto-Ordner öffnen", "Abrir la carpeta de capturas de pantalla", "Відкрити теку знімків екрана"]),
-    ("Open recordings folder", ["Otwórz folder nagrań", "打开屏幕录制文件夹", "画面収録フォルダーを開く", "Aufnahmeordner öffnen", "Abrir la carpeta de grabaciones", "Відкрити теку записів"]),
-    ("View history", ["Zobacz historię", "查看历史记录", "履歴を表示", "Verlauf anzeigen", "Ver historial", "Переглянути історію"]),
 ];

@@ -5,13 +5,11 @@ use crate::app_settings::HotkeySlot;
 
 mod capture;
 mod compat;
-mod screenshots;
 
 pub(super) use capture::CAPTURE_KEYS;
 #[cfg(test)]
 pub(super) use compat::NEEDS;
 pub(super) use compat::{RETIRED, needs};
-pub(super) use screenshots::SCREENSHOT_KEYS;
 
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Kind {
@@ -780,21 +778,6 @@ pub(super) const KEYS: &[Key] = &[
         "Labs: dictation's microphone opens through Apple's voice processing, so Control Center's Mic Mode can offer Voice Isolation and background noise is reduced; captures and the level meter stay on normal capture (macOS)",
     ),
     key(
-        "labs.annotate_replay",
-        Kind::Bool,
-        "Labs: keep a rolling 15-second screen buffer so enbate7 capture replay or capture.replay_hotkey saves what just happened; macOS shows the screen-recording dot the whole time it's on (macOS 27+)",
-    ),
-    key(
-        "labs.copy_capture_zip",
-        Kind::Bool,
-        "Labs: a finished Annotate capture copies to the clipboard as one light zip file you can attach anywhere, without its video and audio (macOS, Linux, Windows)",
-    ),
-    key(
-        "labs.recording_shift_ink",
-        Kind::Bool,
-        "Labs: holding Shift alone during a screen recording draws short-lived ink as the pointer moves over the recorded area, without clicking; the ink ends when Shift is released, and off, Shift ink needs a click and drag (macOS)",
-    ),
-    key(
         "labs.annotate_shortcut_pastes",
         Kind::Bool,
         "Labs: pressing the Annotate shortcut while a finished capture's capsule shows Paste, with no list open, pastes it into the app in front as clicking Paste does; the next press records, and a capsule with a suggestion still opens the search (macOS and Windows)",
@@ -818,11 +801,6 @@ pub(super) const KEYS: &[Key] = &[
         "labs.annotate_pointer_screen",
         Kind::Bool,
         "Labs: on Wayland, a screen capture records the monitor under the pointer, and each monitor keeps its own screen-cast choice (Linux)",
-    ),
-    key(
-        "labs.capture",
-        Kind::Bool,
-        "Labs: turn on Capture (screenshots, text copy, and screen recording on macOS; screen recording on Windows and Linux), off by default",
     ),
     key(
         "labs.output_fixes",

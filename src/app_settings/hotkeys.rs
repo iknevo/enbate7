@@ -783,127 +783,6 @@ impl HotkeyBinding {
         binding
     }
 
-    /// Control-Option-Command plus an ANSI digit: the macOS capture shortcut
-    /// fresh settings start with. The "1".."7" key codes are their ANSI
-    /// positions, as macOS binds them on every layout.
-    fn screenshot_mac_default(code: u16, label: &str) -> Self {
-        Self {
-            modifiers: HotkeyModifiers {
-                control: Some(ModifierSide::Either),
-                option: Some(ModifierSide::Either),
-                command: Some(ModifierSide::Either),
-                ..Default::default()
-            },
-            key: Some(HotkeyKey {
-                code,
-                label: label.into(),
-            }),
-        }
-    }
-
-    /// The Mac Command-Shift legacy default, or Control-Shift off macOS.
-    fn screenshot_stable_chord(_code: u16, label: &str) -> Self {
-        #[cfg(target_os = "macos")]
-        let binding = Self {
-            modifiers: HotkeyModifiers {
-                command: Some(ModifierSide::Either),
-                shift: Some(ModifierSide::Either),
-                ..Default::default()
-            },
-            key: Some(HotkeyKey {
-                code: _code,
-                label: label.into(),
-            }),
-        };
-        #[cfg(not(target_os = "macos"))]
-        let binding = Self::chord(
-            HotkeyModifiers {
-                control: Some(ModifierSide::Either),
-                shift: Some(ModifierSide::Either),
-                ..Default::default()
-            },
-            &label.to_ascii_lowercase(),
-        );
-        binding
-    }
-
-    /// A macOS default for an optional capture shortcut; None off macOS.
-    fn screenshot_optional_default(code: u16, label: &str) -> Option<Self> {
-        if cfg!(target_os = "macos") {
-            Some(Self::screenshot_mac_default(code, label))
-        } else {
-            None
-        }
-    }
-
-    /// Open capture toolbar: Control-Option-Command-1 on macOS
-    /// (Control-Shift-4 elsewhere).
-    pub fn screenshot_default() -> Self {
-        if cfg!(target_os = "macos") {
-            Self::screenshot_mac_default(18, "1")
-        } else {
-            Self::screenshot_stable_chord(21, "4")
-        }
-    }
-
-    /// The Mac Command-Shift toolbar default, used by the unified capture
-    /// bar's annotate chord and the portable defaults.
-    pub(crate) fn screenshot_stable_default() -> Self {
-        Self::screenshot_stable_chord(21, "4")
-    }
-
-    /// Screen recording: Control-Option-Command-7 on macOS
-    /// (Control-Shift-5 elsewhere).
-    pub fn screenshot_record_default() -> Self {
-        if cfg!(target_os = "macos") {
-            Self::screenshot_mac_default(26, "7")
-        } else {
-            Self::screenshot_stable_chord(23, "5")
-        }
-    }
-
-    /// The Mac Command-Shift recording default, kept for the portable
-    /// defaults.
-    pub(crate) fn screenshot_record_stable_default() -> Self {
-        Self::screenshot_stable_chord(23, "5")
-    }
-
-    /// Copy text: Control-Option-Command-3 on macOS (Control-Shift-2
-    /// elsewhere).
-    pub fn screenshot_text_default() -> Self {
-        if cfg!(target_os = "macos") {
-            Self::screenshot_mac_default(20, "3")
-        } else {
-            Self::screenshot_stable_chord(19, "2")
-        }
-    }
-
-    /// The Mac Command-Shift copy-text default, kept for the portable
-    /// defaults.
-    pub(crate) fn screenshot_text_stable_default() -> Self {
-        Self::screenshot_stable_chord(19, "2")
-    }
-
-    /// Capture area: Control-Option-Command-2 on macOS.
-    pub fn screenshot_area_default() -> Option<Self> {
-        Self::screenshot_optional_default(19, "2")
-    }
-
-    /// Capture window: Control-Option-Command-4 on macOS.
-    pub fn screenshot_window_default() -> Option<Self> {
-        Self::screenshot_optional_default(21, "4")
-    }
-
-    /// Capture full screen: Control-Option-Command-5 on macOS.
-    pub fn screenshot_screen_default() -> Option<Self> {
-        Self::screenshot_optional_default(23, "5")
-    }
-
-    /// Screenshot history: Control-Option-Command-6 on macOS.
-    pub fn screenshot_history_default() -> Option<Self> {
-        Self::screenshot_optional_default(22, "6")
-    }
-
     /// Escape, with no modifier.
     pub fn cancel_default() -> Self {
         #[cfg(target_os = "macos")]
@@ -1325,8 +1204,6 @@ pub struct RuntimeHotkeys {
     pub paste_last: Option<RuntimeHotkey>,
     /// The capture shortcut, while captures are on (`cfg(hex_capture)`).
     pub capture: Option<RuntimeHotkey>,
-    /// Labs › Annotate last 15 seconds shortcut (macOS 27+), while on and bound.
-    pub capture_replay: Option<RuntimeHotkey>,
     /// Dictate without processing, while it is bound.
     pub raw_dictation: Option<RuntimeHotkey>,
     /// Labs › Transform typed text (Linux), while it is on and bound.
@@ -1356,7 +1233,7 @@ pub struct RuntimeHotkeys {
 
 impl RuntimeHotkeys {
     /// The shortcuts [`Self::all`] lists by name, before the extra rows.
-    const NAMED: usize = 9;
+    const NAMED: usize = 8;
 
     /// Every shortcut Enbate7 matches, for suppression and chord evidence.
     pub fn all(self) -> [Option<RuntimeHotkey>; Self::NAMED + MAX_EXTRA_DICTATION_SHORTCUTS] {
@@ -1364,7 +1241,6 @@ impl RuntimeHotkeys {
             Some(self.dictation),
             self.paste_last,
             self.capture,
-            self.capture_replay,
             self.raw_dictation,
             self.typed_text,
             self.second_dictation,
@@ -1393,7 +1269,6 @@ impl Default for RuntimeHotkeys {
             dictation: HotkeyBinding::default().runtime(),
             paste_last: Some(HotkeyBinding::paste_last_default().runtime()),
             capture: None,
-            capture_replay: None,
             raw_dictation: None,
             typed_text: None,
             second_dictation: None,

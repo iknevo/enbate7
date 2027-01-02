@@ -4433,7 +4433,6 @@ fn goldens() {
         for scene in [
             "history",
             "history-stats-strip",
-            "captures",
             "mac-labs",
             "mac-labs-link",
             "mac-labs-yolo-mode",

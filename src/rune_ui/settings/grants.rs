@@ -56,8 +56,6 @@ pub(in crate::rune_ui) fn portal_grant(
         // The portal lists Annotate's shortcut under that name.
         #[cfg(hex_capture)]
         ShortcutTarget::Capture => "Annotate",
-        #[cfg(all(hex_capture, target_os = "macos"))]
-        ShortcutTarget::CaptureReplay => return None,
         // Only Linux lists this one under its own name; macOS and Windows
         // have no shortcuts portal.
         #[cfg(target_os = "linux")]
@@ -69,19 +67,8 @@ pub(in crate::rune_ui) fn portal_grant(
         ShortcutTarget::ModelSwitch => "Model switch shortcut",
         #[cfg(not(target_os = "linux"))]
         ShortcutTarget::ModelSwitch => return None,
-        #[cfg(all(hex_capture, target_os = "linux"))]
-        ShortcutTarget::ScreenshotRecord => "Screen recording",
-        #[cfg(any(target_os = "macos", all(hex_capture, target_os = "windows")))]
-        ShortcutTarget::ScreenshotRecord => return None,
         #[cfg(target_os = "macos")]
-        ShortcutTarget::Screenshot
-        | ShortcutTarget::ScreenshotArea
-        | ShortcutTarget::ScreenshotWindow
-        | ShortcutTarget::ScreenshotScreen
-        | ShortcutTarget::ScreenshotHistory
-        | ShortcutTarget::ScreenshotText
-        | ShortcutTarget::Translate
-        | ShortcutTarget::ExtraDictation(_) => return None,
+        ShortcutTarget::Translate | ShortcutTarget::ExtraDictation(_) => return None,
     };
     granted.iter().find(|shortcut| shortcut.name == name)
 }

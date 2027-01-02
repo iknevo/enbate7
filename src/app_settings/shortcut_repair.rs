@@ -570,10 +570,6 @@ mod tests {
             dictation_hotkey: microphone.clone(),
             raw_dictation_hotkey: Some(with_control.clone()),
             cancel_hotkey: microphone.clone(),
-            screenshots: crate::app_settings::ScreenshotSettings {
-                hotkey: with_control.clone(),
-                ..Default::default()
-            },
             ..Default::default()
         };
         let mut on = settings.clone();
@@ -582,22 +578,16 @@ mod tests {
         assert_eq!(on.dictation_hotkey, microphone);
         assert_eq!(on.raw_dictation_hotkey, Some(with_control.clone()));
         assert_eq!(on.cancel_hotkey, microphone);
-        assert_eq!(on.screenshots.hotkey, with_control.clone());
         settings.repair_microphone_key();
         if cfg!(target_os = "macos") {
             assert!(on.microphone_key_allowed());
             assert_eq!(settings.dictation_hotkey, HotkeyBinding::default());
             assert_eq!(settings.raw_dictation_hotkey, None);
             assert_eq!(settings.cancel_hotkey, HotkeyBinding::cancel_default());
-            assert_eq!(
-                settings.screenshots.hotkey,
-                HotkeyBinding::screenshot_default()
-            );
         } else {
             assert!(!on.microphone_key_allowed());
             assert_eq!(settings.dictation_hotkey, microphone);
             assert_eq!(settings.cancel_hotkey, microphone);
-            assert_eq!(settings.screenshots.hotkey, with_control);
             assert_eq!(settings.raw_dictation_hotkey, Some(with_control));
         }
     }

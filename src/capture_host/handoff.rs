@@ -65,19 +65,10 @@ pub(super) fn spawn_hand_off(
     Ok(true)
 }
 
-/// Copies a written capture to the clipboard as the writer does (ZIP when
-/// Labs › Copy a capture as one file is on, else the summary).
-pub(super) fn copy_bundle(bundle: &Path) -> anyhow::Result<()> {
-    if crate::capture_zip::copy_as_zip(bundle) {
-        return Ok(());
-    }
-    copy_to_clipboard(bundle)
-}
-
 #[cfg(target_os = "macos")]
 fn run_hand_off(how: HandOff, bundle: &Path) -> anyhow::Result<()> {
     objc2::rc::autoreleasepool(|_| match how {
-        HandOff::Copy => copy_bundle(bundle),
+        HandOff::Copy => copy_to_clipboard(bundle),
         HandOff::Paste => {
             crate::paste::ensure_keystroke_access()
                 .map_err(|error| anyhow::anyhow!("{error:#}"))?;
@@ -93,7 +84,7 @@ fn run_hand_off(how: HandOff, bundle: &Path) -> anyhow::Result<()> {
 #[cfg(target_os = "linux")]
 fn run_hand_off(how: HandOff, bundle: &Path) -> anyhow::Result<()> {
     match how {
-        HandOff::Copy => copy_bundle(bundle),
+        HandOff::Copy => copy_to_clipboard(bundle),
         HandOff::Paste => {
             let (dir, loaded) = scrawl_capture::handoff::load_bundle(bundle)?;
             let summary = scrawl_capture::sketch::summary_markdown(&loaded, &dir);
@@ -122,7 +113,7 @@ fn run_hand_off(how: HandOff, bundle: &Path) -> anyhow::Result<()> {
 #[cfg(target_os = "windows")]
 fn run_hand_off(how: HandOff, bundle: &Path) -> anyhow::Result<()> {
     match how {
-        HandOff::Copy => copy_bundle(bundle),
+        HandOff::Copy => copy_to_clipboard(bundle),
         HandOff::Paste => {
             // Labs › Shortcut pastes a capture pastes on the Annotate
             // shortcut's key-down: its Shift, Alt, or Win, still held, would
@@ -148,7 +139,7 @@ fn summary(bundle: &Path) -> anyhow::Result<String> {
 }
 
 #[cfg(target_os = "linux")]
-pub(crate) fn with_linux_paster(
+fn with_linux_paster(
     use_it: impl FnOnce(&mut crate::linux::paste::LinuxPaster) -> Result<()>,
 ) -> anyhow::Result<()> {
     crate::linux::paste::with_paster(use_it).map_err(|error| anyhow::anyhow!("{error:#}"))

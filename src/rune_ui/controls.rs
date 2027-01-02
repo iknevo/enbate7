@@ -156,8 +156,7 @@ pub(super) const MODAL: Modal = Modal {
     margin: 24.0,
 };
 
-/// Unified capsule geometry shared across overlay surfaces (Annotate and
-/// Screenshots). Every nested shape obeys `R_inner = CAPSULE.radius - inset`
+/// Unified capsule geometry of Annotate's overlay surfaces. Every nested shape obeys `R_inner = CAPSULE.radius - inset`
 /// and lands on a kit radius token (`xl`, `lg`, `md`).
 #[derive(Clone, Copy)]
 #[allow(dead_code)]
@@ -1126,21 +1125,6 @@ pub(super) fn quiet_button(
         .key(key)
 }
 
-/// A hover-revealed Ghost trash button placed to the left of a shortcut's
-/// keycaps. The enclosing row must call `.hover_group()` so hovering or
-/// focusing the row reveals it.
-#[cfg(hex_capture)]
-pub(super) fn clear_shortcut_button(p: Paint, key: &str, press: impl Fn(&mut Ui) + 'static) -> El {
-    rune_kit::IconButton::new(&rune_theme_opencode::icons::TRASH)
-        .variant(rune_kit::IconButtonVariant::Ghost)
-        .control_size(ControlSize::Large)
-        .label(crate::desktop::i18n::tr("Clear shortcut"))
-        .on_press(press)
-        .build(p.k)
-        .group_opacity(0.0, 1.0)
-        .key(key)
-}
-
 /// The type of a row's value: a borderless select's, a [`value_button`]'s.
 pub(super) fn value_font(p: Paint) -> TextStyle {
     p.label()
@@ -1267,10 +1251,4 @@ pub(super) static PLAY: rune::Icon = rune::Icon {
     name: "hex-play",
     view: 20.0,
     body: r#"<path d="M6.5 5.1v9.8c0 .5.5.8.9.5l7.6-4.9c.4-.2.4-.8 0-1L7.4 4.6c-.4-.3-.9 0-.9.5Z" fill="currentColor"/>"#,
-};
-
-pub(super) static PAUSE: rune::Icon = rune::Icon {
-    name: "hex-pause",
-    view: 20.0,
-    body: r#"<rect x="5.5" y="4.5" width="3" height="11" rx="1" fill="currentColor"/><rect x="11.5" y="4.5" width="3" height="11" rx="1" fill="currentColor"/>"#,
 };

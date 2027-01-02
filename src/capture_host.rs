@@ -12,9 +12,8 @@
 //! `SealedCapture::finish` ([`AudioIn::External`]), and its words come from
 //! the dictation engine's loaded model as foreground work. The engine runs
 //! with [`SharedResources::none`]: no ingest server, delivery retries, or
-//! global shortcuts. [`CaptureHost::start`] runs while either Annotate
-//! (`capture.enabled`) or screen recording (`screen_recording_on`) is on,
-//! and each feature authorizes only its own commands and services.
+//! global shortcuts. [`CaptureHost::start`] runs while Annotate
+//! (`capture.enabled`) is on.
 //!
 //! Step 4 adds the capture shortcut (`recognition`), and the pointer, Shift,
 //! and key input the session tap reports while a capture records
@@ -55,8 +54,8 @@ use crate::transcription::models::{ModelRuntime, TranscriptionModelId};
 use color_eyre::eyre::{Result, WrapErr, eyre};
 use scrawl_capture::audio::RecordedAudio;
 use scrawl_capture::capture::{
-    AudioIn, ConfigSource, Event, Host, InputSink, MovieQuality, OwnWindows,
-    SharedCaptureTelemetry, SharedResources, Stage, Start, Target,
+    AudioIn, ConfigSource, Event, Host, InputSink, OwnWindows, SharedCaptureTelemetry,
+    SharedResources, Stage, Start, Target,
 };
 use scrawl_capture::handoff::EngineConfig;
 use scrawl_capture::hosted_input::{HostInput, HostedInput, Modifiers};
@@ -67,38 +66,23 @@ mod capsule_keys;
 mod collector;
 use collector::collect;
 mod delivery;
-#[cfg(target_os = "macos")]
-pub use delivery::on_clip_written;
-#[cfg(target_os = "macos")]
-pub(crate) use delivery::{ClipHandoff, ClipPresented};
 pub(crate) mod drawing;
 pub(crate) mod english;
-mod features;
-use features::Features;
 mod handoff;
-mod hud;
 // `enbate7 annotate`'s folder commands; Windows has no control transport for
 // them yet.
 #[cfg_attr(target_os = "windows", allow(dead_code))]
 mod library;
 #[cfg(test)]
 mod log_privacy_tests;
-mod microphone;
 mod outcomes;
 mod own_windows;
-#[cfg(test)]
-mod recording_tests;
-pub(crate) use microphone::recording_level;
 #[cfg(hex_capture)]
 pub(crate) mod paste_source;
 mod permissions;
-#[cfg_attr(target_os = "macos", allow(dead_code))]
-mod portable_delivery;
-mod replay;
 #[cfg(target_os = "macos")]
 mod screen_access;
 mod sink;
-pub(crate) mod staging;
 mod timeline;
 mod wav_file;
 mod words;
@@ -116,6 +100,7 @@ pub use drawing::{
 };
 #[cfg(test)]
 use outcomes::Feed;
+#[cfg(target_os = "macos")]
 pub use outcomes::snapshot;
 use outcomes::{CaptureEnd, LIVE_OUTCOMES, Outcomes, SharedOutcomes, lock};
 pub use outcomes::{CaptureSnapshot, SettledCapture, watch};
@@ -123,47 +108,23 @@ pub use outcomes::{CaptureSnapshot, SettledCapture, watch};
 pub use outcomes::{FinishingCapture, RecordingCapture};
 
 pub(crate) use handoff::copy_to_clipboard;
-#[cfg(target_os = "linux")]
-pub(crate) use handoff::with_linux_paster;
-use handoff::{HandOff, copy_bundle, spawn_hand_off};
-#[cfg(target_os = "macos")]
-pub use own_windows::DIM_WINDOWS;
-#[cfg(all(target_os = "macos", hex_capture))]
-pub(crate) use own_windows::is_hud_window;
+use handoff::{HandOff, spawn_hand_off};
 use own_windows::{CapsulePill, OWN_WINDOWS, own_windows_of};
 pub use own_windows::{
     DisplaySpace, OwnWindow, display_space_at, exclude_window, own_windows_recorded,
     pixels_per_point, record_own_windows, set_capsule_pill,
-};
-#[cfg(all(target_os = "macos", hex_capture))]
-pub use own_windows::{
-    HudWindowRegistration, history_window, register_hud_window, set_history_window,
-    sync_screenshot_pin_windows,
 };
 #[cfg(target_os = "linux")]
 pub use own_windows::{capsule_margin, capsule_pill, set_capsule_margin};
 #[cfg(test)]
 use own_windows::{on_pill, panel_origin};
 
-/// Explicitly allows (or clears) one Enbate7 overlay window in recordings even
-/// when `capture.show_overlays_in_recordings` is off. Private HUD windows
-/// stay excluded regardless.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn allow_own_window_in_capture(window: Option<u32>) {
-    #[cfg(all(target_os = "macos", hex_capture))]
-    let window = window.filter(|&id| !is_hud_window(id));
-    own_windows::allow_own_window_in_capture(window);
-}
-
 pub use library::{list as list_captures, show as show_capture};
 #[cfg_attr(not(target_os = "macos"), allow(unused_imports))]
 pub use permissions::{
-    AskedBy, CaptureNeed, NeedState, allow as allow_permission, on_missing,
+    CaptureNeed, NeedState, allow as allow_permission, on_missing,
     restart as restart_for_permission, state_of as permission_state,
 };
-#[cfg(target_os = "macos")]
-pub use permissions::{report_screenshots as report_screenshot_permission, report_text_permission};
-pub use replay::available as replay_available;
 #[cfg(target_os = "macos")]
 pub use screen_access::*;
 #[cfg(target_os = "macos")]
@@ -346,12 +307,6 @@ pub enum TargetKind {
 pub enum CaptureCommand {
     /// Starts a capture on the picker's pick; nothing while one records.
     Start(CaptureTarget),
-    /// Starts an Annotate capture triggered by holding Shift in Labs › Unified capture.
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-    StartShift(CaptureTarget),
-    /// A screen recording: delivered to the screenshots card on macOS or
-    /// `portable_delivery::written` elsewhere, never copied.
-    Clip(CaptureTarget),
     /// Looks for a cabled iPhone off the listener's thread ([`CaptureSnapshot::phone`]).
     FindPhone,
     /// Drops the recording capture and removes its bundle without settling.
@@ -367,11 +322,6 @@ pub enum CaptureCommand {
     /// window, and opening the bundle could launch Scrawl.app, which takes
     /// captures over.
     Inspect,
-    /// A v15 Screenshots recording HUD command; every command receives a
-    /// terminal [`crate::rune_ui::capture_capsule::hud::contract::HudAck`]
-    /// through the HUD bridge.
-    #[cfg(all(target_os = "macos", hex_capture))]
-    Hud(crate::rune_ui::capture_capsule::hud::contract::HudCommand),
 }
 
 /// A started capture.
@@ -399,9 +349,8 @@ trait Sealed: Send {
     /// Removes the bundle.
     fn cancel(self: Box<Self>);
     /// Blocking: transcribes `audio`, picks keyframes, and writes the
-    /// bundle. `None` (a recording with no microphone) keeps no audio and
-    /// transcribes nothing.
-    fn finish(self: Box<Self>, audio: Option<RecordedAudio>) -> anyhow::Result<Written>;
+    /// bundle.
+    fn finish(self: Box<Self>, audio: RecordedAudio) -> anyhow::Result<Written>;
 }
 
 /// What a written capture reports.
@@ -413,10 +362,6 @@ struct Written {
     audio_stopped_at_ms: Option<u64>,
     /// Why it has no transcript, if it has none.
     missing_transcript: Option<String>,
-    /// The clip's transcript is still being transcribed in the background.
-    transcript_pending: bool,
-    /// The clip's transcription still running after its manifest was published.
-    deferred_transcript: Option<scrawl_capture::pipeline::DeferredTranscript>,
 }
 
 impl CaptureEngine for scrawl_capture::capture::Engine {
@@ -454,8 +399,8 @@ impl Sealed for scrawl_capture::capture::SealedCapture {
         scrawl_capture::capture::SealedCapture::cancel(*self);
     }
 
-    fn finish(self: Box<Self>, audio: Option<RecordedAudio>) -> anyhow::Result<Written> {
-        let finished = scrawl_capture::capture::SealedCapture::finish(*self, audio)?;
+    fn finish(self: Box<Self>, audio: RecordedAudio) -> anyhow::Result<Written> {
+        let finished = scrawl_capture::capture::SealedCapture::finish(*self, Some(audio))?;
         tracing::info!(
             bundle = %finished.dir.display(),
             duration_ms = finished.duration_ms,
@@ -468,8 +413,6 @@ impl Sealed for scrawl_capture::capture::SealedCapture {
             gaps: finished.gaps,
             audio_stopped_at_ms: finished.bundle.audio_stopped_at_ms,
             missing_transcript: finished.missing_transcript,
-            transcript_pending: finished.transcript_pending,
-            deferred_transcript: finished.deferred_transcript,
         })
     }
 }
@@ -486,33 +429,9 @@ fn scrawl_engine(
         .with_transcriber(transcriber)
 }
 
-/// How a capture's movie is made: a Screenshots recording is for people, so
-/// it's HEVC at the size, frame rate, and quality Labs › Screenshots asks
-/// for; an Annotate capture's stays sized for agents.
-/// Whether a Screenshots recording holds "While dictating": not while it
-/// records the computer's sound, which that would silence, nor with no
-/// microphone, when there's no voice to clear the way for.
-fn wants_quiet(system_audio: bool, microphone: &microphone::Choice) -> bool {
-    !system_audio && !matches!(microphone, microphone::Choice::Silent)
-}
-
-fn movie_for(clip: bool, screenshots: &crate::app_settings::ScreenshotSettings) -> MovieQuality {
-    if clip {
-        MovieQuality::Full(screenshots.movie_size())
-    } else {
-        MovieQuality::Compact
-    }
-}
-
 /// What the capture asks for: `target`, on the clock the dictation timeline
-/// shares, with Enbate7's audio and Enbate7's folder, its movie made as `movie` says.
-fn start_request(
-    t0: CaptureInstant,
-    bundle: PathBuf,
-    target: Target,
-    movie: MovieQuality,
-    clip: bool,
-) -> Start {
+/// shares, with Enbate7's audio and Enbate7's folder.
+fn start_request(t0: CaptureInstant, bundle: PathBuf, target: Target) -> Start {
     // Only a screen goes through the portal's remembered output; a window is
     // picked each time and an iPhone never asks.
     let screen = match &target {
@@ -530,11 +449,9 @@ fn start_request(
         target,
         bundle_dir: Some(bundle),
         audio: AudioIn::External,
-        window_log: !clip,
+        window_log: true,
         note: None,
-        movie,
         portal_token,
-        clip,
     }
 }
 
@@ -855,10 +772,6 @@ fn remove_bundle(dir: &Path) {
 pub trait AudioTimeline {
     fn open_sink(&self, sink: SyncSender<CaptureAudio>, since: CaptureInstant) -> Result<()>;
     fn close_sink(&self, through: CaptureInstant) -> Result<Option<CaptureSinkClosed>>;
-    /// The microphone the timeline records from, when it has one open.
-    fn device_name(&self) -> Option<String> {
-        None
-    }
 }
 
 #[cfg(target_os = "macos")]
@@ -869,14 +782,6 @@ impl AudioTimeline for DictationAudio {
 
     fn close_sink(&self, through: CaptureInstant) -> Result<Option<CaptureSinkClosed>> {
         self.close_capture_sink(through)
-    }
-
-    /// Only while its stream is open: a closed one's last name may not be
-    /// the input it opens next.
-    fn device_name(&self) -> Option<String> {
-        self.is_open()
-            .then(|| DictationAudio::device_name(self))
-            .filter(|name| !name.is_empty())
     }
 }
 
@@ -896,19 +801,8 @@ enum Seal {
     Finish {
         through: CaptureInstant,
         closed: Option<CaptureSinkClosed>,
-        hud: Option<hud::HudPendingEnd>,
     },
-    Cancel {
-        hud: Option<hud::HudPendingEnd>,
-    },
-}
-
-impl Seal {
-    fn into_hud(self) -> Option<hud::HudPendingEnd> {
-        match self {
-            Self::Finish { hud, .. } | Self::Cancel { hud } => hud,
-        }
-    }
+    Cancel,
 }
 
 struct Active {
@@ -920,19 +814,13 @@ struct Active {
     words_cancel: transcribe_cpp::CancelToken,
     /// "While dictating", held until the capture stops.
     quiet: Option<Quiet>,
-    /// A Screenshots recording ([`CaptureCommand::Clip`]).
-    clip: bool,
-    /// Where its microphone audio comes from.
-    microphone: microphone::Microphone,
 }
 
 /// A stopped capture and its audio, waiting for the finisher.
 struct FinishJob {
     bundle: PathBuf,
     capture: Box<dyn Sealed>,
-    audio: Option<RecordedAudio>,
-    /// HUD effects data to validate into `effects.json` before delivery.
-    hud_finish: Option<hud::HudFinish>,
+    audio: RecordedAudio,
 }
 
 /// The `enbate7 capture` controller, owned by the listener beside its
@@ -952,60 +840,43 @@ pub struct CaptureHost {
     retention: Option<(SyncSender<()>, JoinHandle<()>)>,
     outcomes: SharedOutcomes,
     finisher: Option<(SyncSender<FinishJob>, JoinHandle<()>)>,
-    /// Which features may start or steer a capture.
-    features: Features,
     /// Collectors of ended captures, until they exit.
     ended: Vec<JoinHandle<()>>,
     /// A `capture-phone` thread is looking for an iPhone.
     looking: Arc<AtomicBool>,
-    /// Mutes or pauses other audio while a capture records; `None` (a
-    /// replay) leaves it alone.
+    /// Mutes or pauses other audio while a capture records.
     environment: Option<Environment>,
-    replay: replay::Controller,
-    /// v15 Screenshots recording HUD take, preview, and worker handles.
-    #[cfg(all(target_os = "macos", hex_capture))]
-    hud: hud::Engine,
     /// Tests pin the policy; captures otherwise follow "While dictating".
     #[cfg(test)]
     audio_behavior: Option<crate::app_settings::RecordingAudioBehavior>,
 }
 
 impl CaptureHost {
-    /// The host when either Annotate (`capture.enabled`) or screen
-    /// recording (`screen_recording_on`) is on; otherwise `None`, and no
-    /// engine, thread, sink, or folder is created.
+    /// The host when Annotate (`capture.enabled`) is on; otherwise `None`,
+    /// and no engine, thread, sink, or folder is created.
     pub fn start(
         engine: Option<Arc<TranscriptionEngine>>,
         environment: &Environment,
     ) -> Option<Self> {
-        #[cfg(not(target_os = "macos"))]
-        staging::startup();
-        let features = Features::current();
-        if !features.any() {
+        if !crate::app_settings::capture_on() {
             return None;
         }
         #[cfg(target_os = "macos")]
         let _ = screen_access();
-        if features.annotate {
-            tracing::info!("Annotate is on: `enbate7 annotate` is available");
-        }
-        if features.recording {
-            tracing::info!("screen recording is on");
-        }
+        tracing::info!("Annotate is on: `enbate7 annotate` is available");
         let host = shared_engine(engine.as_ref()).and_then(|engine| {
             let outcomes = Arc::new(Mutex::new(Outcomes::owned_by_host(&outcomes::FEED)));
-            let mut host = Self::with_outcomes(engine, None, outcomes, features)?;
+            let mut host = Self::with_outcomes(engine, None, outcomes)?;
             host.environment = Some(environment.clone());
-            host.sync_annotate_services()?;
+            host.start_retention()?;
             Ok(host)
         });
         host.inspect_err(|error| tracing::warn!(%error, "could not start the capture host"))
             .ok()
     }
 
-    /// Starts or stops the host as Annotate and screen recording are turned
-    /// on and off, and updates which feature may steer an active capture.
-    /// Turning both off cancels the active capture and stops every thread.
+    /// Starts or stops the host as Annotate is turned on and off. Turning it
+    /// off cancels the active capture and stops every thread.
     pub fn reconcile(
         host: &mut Option<Self>,
         engine: Option<&Arc<TranscriptionEngine>>,
@@ -1014,10 +885,7 @@ impl CaptureHost {
     ) {
         static RETRY_AT: Mutex<Option<Instant>> = Mutex::new(None);
         watch_scrawl();
-        let features = Features::current();
-        // A v15 HUD recording keeps its host and clip alive until the person
-        // finishes or discards it, even when settings or labs turn off.
-        let wanted = features.any() || host.as_ref().is_some_and(CaptureHost::hud_recording_active);
+        let wanted = crate::app_settings::capture_on();
         match (host.is_some(), wanted) {
             (false, true) => {
                 let mut retry_at = RETRY_AT.lock().unwrap_or_else(|error| error.into_inner());
@@ -1025,9 +893,6 @@ impl CaptureHost {
                     return;
                 }
                 *host = Self::start(engine.cloned(), environment);
-                if let Some(started) = host {
-                    started.replay.reconcile(audio, &started.outcomes);
-                }
                 *retry_at = host.is_none().then(|| Instant::now() + START_RETRY);
             }
             (false, false) => {
@@ -1041,40 +906,21 @@ impl CaptureHost {
             }
             (true, true) => {
                 if let Some(host) = host {
-                    if host.features != features {
-                        host.set_features(features, audio);
-                        if let Err(error) = host.sync_annotate_services() {
-                            tracing::warn!(%error, "could not update capture services");
-                        }
-                    }
                     host.reap(CaptureInstant::now(), audio);
-                    host.replay.reconcile(audio, &host.outcomes);
                 }
             }
         }
     }
 
-    #[cfg_attr(
-        not(any(test, all(debug_assertions, target_os = "macos"))),
-        allow(dead_code)
-    )]
+    #[cfg(test)]
     fn with(engine: Arc<dyn CaptureEngine>, captures_dir: Option<PathBuf>) -> Result<Self> {
-        Self::with_outcomes(
-            engine,
-            captures_dir,
-            SharedOutcomes::default(),
-            Features {
-                annotate: true,
-                recording: true,
-            },
-        )
+        Self::with_outcomes(engine, captures_dir, SharedOutcomes::default())
     }
 
     fn with_outcomes(
         engine: Arc<dyn CaptureEngine>,
         captures_dir: Option<PathBuf>,
         outcomes: SharedOutcomes,
-        features: Features,
     ) -> Result<Self> {
         scrawl_capture::capture::set_clock(|| CaptureInstant::now().as_nanos());
         *LIVE_OUTCOMES
@@ -1095,33 +941,16 @@ impl CaptureHost {
             retention: None,
             outcomes,
             finisher: Some((jobs, finisher)),
-            features,
             ended: Vec::new(),
             looking: Arc::default(),
             environment: None,
-            replay: replay::Controller::default(),
-            #[cfg(all(target_os = "macos", hex_capture))]
-            hud: hud::Engine::default(),
             #[cfg(test)]
             audio_behavior: None,
         })
     }
 
-    /// The one active recording (a normal capture or a macOS replay
-    /// narration), as a single authority for start/stop/status checks.
-    fn live_recording(&self) -> Option<(PathBuf, CaptureInstant)> {
-        self.active
-            .as_ref()
-            .map(|active| (active.bundle.clone(), active.t0))
-            .or_else(|| {
-                self.replay
-                    .narrating_bundle()
-                    .zip(self.replay.narrating_since())
-            })
-    }
-
     fn is_recording(&self) -> bool {
-        self.active.is_some() || self.replay.is_narrating()
+        self.active.is_some()
     }
 
     /// Whether a capture is recording, and since when. A capture whose
@@ -1129,7 +958,7 @@ impl CaptureHost {
     /// shortcut press into a stop.
     pub fn recording_since(&mut self, audio: &impl AudioTimeline) -> Option<CaptureInstant> {
         self.reap(CaptureInstant::now(), audio);
-        self.live_recording().map(|(_, since)| since)
+        self.active.as_ref().map(|active| active.t0)
     }
 
     /// What the host is doing for the capture shortcut pressed at `at`.
@@ -1151,72 +980,12 @@ impl CaptureHost {
 
     /// Carries out a capture shortcut action ([`CaptureShortcut`]), with the
     /// error tone when it does nothing.
-    #[cfg_attr(all(target_os = "macos", not(test)), allow(dead_code))]
     pub fn shortcut(&mut self, action: ShortcutAction, audio: &impl AudioTimeline) -> ControlReply {
-        self.shortcut_at(action, CaptureInstant::now(), audio)
-    }
-
-    pub fn shortcut_at(
-        &mut self,
-        action: ShortcutAction,
-        at: CaptureInstant,
-        audio: &impl AudioTimeline,
-    ) -> ControlReply {
-        #[cfg(not(target_os = "macos"))]
-        let _ = at;
-        // Every capture-shortcut action is Annotate's (record, finish, pick,
-        // replay). Recording uses Stop/Cancel or its own shortcut; when only
-        // recording is on, an Annotate chord starts or stops nothing.
-        if !self.features.annotate
-            && !matches!(action, ShortcutAction::None | ShortcutAction::Cancel)
-        {
-            return Self::feature_off("Annotate");
-        }
         let action = match action {
             ShortcutAction::Record => ScrawlCaptureAction::Start,
             ShortcutAction::Finish => ScrawlCaptureAction::Stop,
             ShortcutAction::Pick => {
                 capsule_key(CapsuleKey::Shortcut);
-                return self.report(false, None);
-            }
-            #[cfg(target_os = "macos")]
-            ShortcutAction::ReplayBegin => {
-                let busy = self.active.is_some();
-                let refusal = self.refuse_start();
-                let environment = self.environment.clone();
-                #[cfg(test)]
-                let audio_behavior = self.audio_behavior;
-                let captures_dir = self.captures_dir.clone();
-                let outcomes = self.outcomes.clone();
-                self.replay.begin_shortcut(
-                    at,
-                    busy,
-                    refusal,
-                    captures_dir.as_deref(),
-                    audio,
-                    || {
-                        let env = environment.as_ref()?;
-                        #[cfg(test)]
-                        if let Some(behavior) = audio_behavior {
-                            return Some(env.begin_capture(behavior));
-                        }
-                        Some(env.begin_capture(crate::app_settings::recording_audio_behavior()))
-                    },
-                    &outcomes,
-                );
-                return self.report(self.replay.is_narrating(), None);
-            }
-            #[cfg(target_os = "macos")]
-            ShortcutAction::ReplayFinish => {
-                let ended = self.replay.narrating_bundle();
-                let finisher = self.finisher.as_ref().map(|(jobs, _)| jobs);
-                self.replay
-                    .finish_shortcut(at, audio, finisher, &self.outcomes);
-                return self.report(ended.is_some(), ended);
-            }
-            #[cfg(target_os = "macos")]
-            ShortcutAction::ReplayCancel => {
-                self.replay.cancel_narration(at, audio, &self.outcomes);
                 return self.report(false, None);
             }
             ShortcutAction::None | ShortcutAction::Cancel => return self.report(false, None),
@@ -1239,9 +1008,6 @@ impl CaptureHost {
     /// attaches.
     #[cfg(target_os = "linux")]
     pub fn draw_shortcut(&mut self, audio: &impl AudioTimeline) {
-        if !self.features.annotate {
-            return;
-        }
         if self.recording_since(audio).is_some() {
             toggle_pen();
             return;
@@ -1260,9 +1026,6 @@ impl CaptureHost {
     /// hold ([`Self::annotate_up`]).
     #[cfg(not(target_os = "macos"))]
     pub fn annotate_down(&mut self, audio: &impl AudioTimeline) {
-        if !self.features.annotate {
-            return;
-        }
         match self.shortcut_activity(CaptureInstant::now(), audio) {
             ShortcutActivity::Recording { elapsed } if elapsed < SHORTCUT_DEBOUNCE => {}
             ShortcutActivity::Recording { .. } => annotate_key_down(),
@@ -1277,7 +1040,7 @@ impl CaptureHost {
     #[cfg(not(target_os = "macos"))]
     pub fn annotate_up(&mut self, audio: &impl AudioTimeline) {
         let tap = annotate_key_up() == KeyUp::Tap;
-        if tap && self.features.annotate {
+        if tap {
             self.shortcut(ShortcutAction::Finish, audio);
         }
     }
@@ -1341,119 +1104,33 @@ impl CaptureHost {
         let now = CaptureInstant::now();
         self.reap(now, audio);
         let result = match action {
-            ScrawlCaptureAction::Start => {
-                if let Err(reply) = self.require_annotate() {
-                    return reply;
-                }
-                self.begin(now, audio, CaptureTarget::Pointer, None, false, false)
-            }
+            ScrawlCaptureAction::Start => self.begin(now, audio, CaptureTarget::Pointer, None),
             ScrawlCaptureAction::Stop => self.end(now, audio, End::Finish),
             ScrawlCaptureAction::Cancel => self.end(now, audio, End::Cancel),
             ScrawlCaptureAction::Toggle if self.recording_since(audio).is_some() => {
                 self.end(now, audio, End::Finish)
             }
-            ScrawlCaptureAction::Toggle => {
-                if let Err(reply) = self.require_annotate() {
-                    return reply;
-                }
-                self.begin(now, audio, CaptureTarget::Pointer, None, false, false)
-            }
+            ScrawlCaptureAction::Toggle => self.begin(now, audio, CaptureTarget::Pointer, None),
             ScrawlCaptureAction::Status => Ok(self.report(false, None)),
-            ScrawlCaptureAction::Replay => {
-                if let Err(reply) = self.require_annotate() {
-                    return reply;
-                }
-                let busy = self.active.is_some();
-                let refusal = self.refuse_start();
-                let finisher = self.finisher.as_ref().map(|(jobs, _)| jobs);
-                return match self.replay.export_cli(
-                    now,
-                    busy,
-                    refusal,
-                    self.captures_dir.as_deref(),
-                    finisher,
-                    &self.outcomes,
-                ) {
-                    Ok(bundle) => self.report(true, Some(bundle)),
-                    Err(reply) => reply,
-                };
-            }
         };
         result.unwrap_or_else(|error| ControlReply::error("failed", format!("{error:#}")))
     }
 
-    /// Carries out the capture capsule's [`CaptureCommand`]. Annotate and
-    /// recording commands are authorized separately; Stop, Cancel and
-    /// Discard remain available so an active recording can always end.
+    /// Carries out the capture capsule's [`CaptureCommand`].
     pub fn command(&mut self, command: CaptureCommand, audio: &impl AudioTimeline) -> ControlReply {
         let now = CaptureInstant::now();
         self.reap(now, audio);
         let result = match command {
-            CaptureCommand::Start(target) => {
-                if let Err(reply) = self.require_annotate() {
-                    return reply;
-                }
-                self.begin(now, audio, target, None, false, false)
-            }
-            CaptureCommand::StartShift(target) => {
-                if let Err(reply) = self.require_annotate() {
-                    return reply;
-                }
-                self.begin(now, audio, target, None, false, true)
-            }
-            CaptureCommand::Clip(target) => {
-                if let Err(reply) = self.require_recording() {
-                    return reply;
-                }
-                #[cfg(not(target_os = "macos"))]
-                if !crate::app_settings::screenshot_settings().record_save_file {
-                    return ControlReply::error(
-                        "disabled",
-                        "Enable Save file to record the screen",
-                    );
-                }
-                self.begin(now, audio, target, None, true, false)
-            }
+            CaptureCommand::Start(target) => self.begin(now, audio, target, None),
             CaptureCommand::FindPhone => {
-                if let Err(reply) = self.require_annotate() {
-                    return reply;
-                }
                 self.find_phone();
                 Ok(self.report(false, None))
             }
             CaptureCommand::Discard => self.end(now, audio, End::Discard),
-            CaptureCommand::Switch(target) => {
-                let switching_clip = self.active.as_ref().is_some_and(|active| active.clip);
-                let allowed = if switching_clip {
-                    self.require_recording()
-                } else {
-                    self.require_annotate()
-                };
-                if let Err(reply) = allowed {
-                    return reply;
-                }
-                self.switch(now, audio, target)
-            }
-            CaptureCommand::Copy(bundle) => {
-                if let Err(reply) = self.require_annotate() {
-                    return reply;
-                }
-                self.hand_off(HandOff::Copy, Some(bundle))
-            }
-            CaptureCommand::Paste(bundle) => {
-                if let Err(reply) = self.require_annotate() {
-                    return reply;
-                }
-                self.hand_off(HandOff::Paste, Some(bundle))
-            }
-            CaptureCommand::Inspect => {
-                if let Err(reply) = self.require_annotate() {
-                    return reply;
-                }
-                self.hand_off(HandOff::Inspect, None)
-            }
-            #[cfg(all(target_os = "macos", hex_capture))]
-            CaptureCommand::Hud(command) => self.hud_command(command, now, audio),
+            CaptureCommand::Switch(target) => self.switch(now, audio, target),
+            CaptureCommand::Copy(bundle) => self.hand_off(HandOff::Copy, Some(bundle)),
+            CaptureCommand::Paste(bundle) => self.hand_off(HandOff::Paste, Some(bundle)),
+            CaptureCommand::Inspect => self.hand_off(HandOff::Inspect, None),
         };
         result.unwrap_or_else(|error| ControlReply::error("failed", format!("{error:#}")))
     }
@@ -1490,22 +1167,9 @@ impl CaptureHost {
         if self.active.is_some() {
             let _ = self.end(now, audio, End::Cancel);
         }
-        #[cfg(target_os = "macos")]
-        self.replay.cancel_narration(now, audio, &self.outcomes);
     }
 
     fn join_workers(&mut self, deadline: Instant) {
-        struct DummyAudio;
-        impl AudioTimeline for DummyAudio {
-            fn open_sink(&self, _: SyncSender<CaptureAudio>, _: CaptureInstant) -> Result<()> {
-                Ok(())
-            }
-            fn close_sink(&self, _: CaptureInstant) -> Result<Option<CaptureSinkClosed>> {
-                Ok(None)
-            }
-        }
-        self.replay
-            .shutdown(CaptureInstant::now(), deadline, &DummyAudio, &self.outcomes);
         for collector in std::mem::take(&mut self.ended) {
             join_by(collector, deadline, "capture-audio");
         }
@@ -1521,7 +1185,6 @@ impl CaptureHost {
             let grace = deadline.max(Instant::now() + RETENTION_GRACE);
             join_by(retention, grace, "capture-retention");
         }
-        self.hud_shutdown();
         lock(&self.outcomes).retire();
     }
 
@@ -1558,7 +1221,6 @@ impl CaptureHost {
     /// access): what it recorded is written, or why it recorded nothing
     /// fails it.
     fn reap(&mut self, now: CaptureInstant, audio: &impl AudioTimeline) {
-        self.hud_tick(now, audio);
         if std::mem::take(&mut lock(&self.outcomes).phone_ended)
             && self
                 .active
@@ -1574,9 +1236,7 @@ impl CaptureHost {
         }) && let Some(active) = self.active.take()
         {
             self.input.recording(None);
-            microphone::hide_level();
-            let _ = active.microphone.close(audio, now);
-            self.hud_after_reaped(&active.bundle, now, audio);
+            let _ = audio.close_sink(now);
             self.ended.push(active.collector);
         }
     }
@@ -1597,10 +1257,9 @@ impl CaptureHost {
         let discarded = self.active.as_ref().map(|active| active.bundle.clone());
         // Output stays muted or media paused from one capture to the next.
         let quiet = self.active.as_mut().and_then(|active| active.quiet.take());
-        let clip = self.active.as_ref().is_some_and(|active| active.clip);
         let switched = self
             .end(now, audio, End::Discard)
-            .and_then(|_| self.begin(now, audio, target, quiet, clip, false));
+            .and_then(|_| self.begin(now, audio, target, quiet));
         let mut outcomes = lock(&self.outcomes);
         if let (Some(bundle), true) = (discarded, self.active.is_none()) {
             let error = match &switched {
@@ -1642,92 +1301,49 @@ impl CaptureHost {
     }
 
     /// Starts a capture, holding "While dictating" with `quiet` when a
-    /// switch carries the previous capture's session over; `clip` makes it
-    /// a Screenshots recording.
+    /// switch carries the previous capture's session over.
     fn begin(
         &mut self,
         now: CaptureInstant,
         audio: &impl AudioTimeline,
         target: CaptureTarget,
         quiet: Option<Quiet>,
-        clip: bool,
-        shift_start: bool,
     ) -> Result<ControlReply> {
         if self.is_recording() {
             return Ok(self.report(false, None));
         }
         if let Some(refused) = self.refuse_start() {
-            if clip && !cfg!(test) {
-                tracing::warn!(?refused, "clip start refused");
-                crate::feedback::play(crate::feedback::Tone::Error);
-            }
             return Ok(refused);
         }
-        // A Screenshots recording keeps the microphone it asks for; every
-        // other capture copies the dictation timeline.
-        let screenshots = clip.then(crate::app_settings::screenshot_settings);
-        let choice = match &screenshots {
-            Some(settings) => {
-                microphone::Choice::of(&settings.record_microphone, audio.device_name().as_deref())
-            }
-            None => microphone::Choice::Timeline,
-        };
-        let silent = choice == microphone::Choice::Silent;
         // Never in tests: their engine records no screen.
         if !cfg!(test)
-            && let Some((need, _)) =
-                permissions::missing_for(target != CaptureTarget::Phone, !silent, !clip)
+            && let Some((need, _)) = permissions::missing_for(target != CaptureTarget::Phone)
         {
-            // A Screenshots recording (`clip`) goes back to its picker once
-            // the grant is made; any other capture records the screen.
-            permissions::report_capture(need, clip);
+            permissions::report_capture(need);
             return Ok(ControlReply::error(
                 "permission",
                 format!("{} is off for Enbate7", need.name()),
             ));
         }
         let Some((jobs, _)) = &self.finisher else {
-            if clip && !cfg!(test) {
-                crate::feedback::play(crate::feedback::Tone::Error);
-            }
             return Ok(ControlReply::error("busy", "Enbate7 is stopping"));
         };
         self.ended.retain(|collector| !collector.is_finished());
-        // Recordings stage independently of Annotate's capture folder; only
-        // Annotate captures write into the annotations root.
-        let bundle_parent = if clip {
-            self.clip_staging_dir()?
-        } else {
-            self.captures_dir
-                .clone()
-                .unwrap_or_else(|| crate::app_settings::capture_settings().captures_dir())
-        };
+        let bundle_parent = self
+            .captures_dir
+            .clone()
+            .unwrap_or_else(|| crate::app_settings::capture_settings().captures_dir());
         let bundle = new_bundle_dir(&bundle_parent)?;
         let (sink, chunks) = mpsc::sync_channel(SINK_CAPACITY);
-        // "While dictating" quiets the computer for a voice over it; a
-        // recording of the computer's own sound, or with no voice, keeps it.
-        let quiet = if screenshots
-            .as_ref()
-            .is_some_and(|settings| !wants_quiet(settings.record_system_audio, &choice))
-        {
-            drop(quiet);
-            None
-        } else {
-            quiet.or_else(|| self.quiet())
-        };
-        let mut microphone = match microphone::Microphone::open(choice, audio, sink, now) {
-            Ok(microphone) => Some(microphone),
-            Err(error) => {
-                remove_bundle(&bundle);
-                return Err(error);
-            }
-        };
+        let quiet = quiet.or_else(|| self.quiet());
+        if let Err(error) = audio.open_sink(sink, now) {
+            remove_bundle(&bundle);
+            return Err(error);
+        }
         // Unfinished from here until its collector or the finisher settles
         // it, whatever stop or cancel does meanwhile.
-        lock(&self.outcomes).start(bundle.clone(), now, target.kind(), clip);
-        if !clip {
-            self.input.recording(Some(&bundle));
-        }
+        lock(&self.outcomes).start(bundle.clone(), now, target.kind());
+        self.input.recording(Some(&bundle));
         let (seal, sealed) = mpsc::sync_channel(1);
         let words_cancel = transcribe_cpp::CancelToken::new();
         let collector = {
@@ -1740,10 +1356,9 @@ impl CaptureHost {
             thread::Builder::new()
                 .name("capture-audio".into())
                 .spawn(move || {
-                    let movie = movie_for(clip, &crate::app_settings::screenshot_settings());
                     let start = engine
                         .target(target)
-                        .map(|target| start_request(now, recording.clone(), target, movie, clip));
+                        .map(|target| start_request(now, recording.clone(), target));
                     collect(
                         &*engine,
                         start,
@@ -1753,26 +1368,17 @@ impl CaptureHost {
                         &jobs,
                         &outcomes,
                         &input,
-                        silent,
-                        clip,
-                        shift_start,
                         words_cancel,
-                        None,
                     );
                 })
                 .inspect_err(|error| {
-                    if let Some(microphone) = microphone.take() {
-                        let _ = microphone.close(audio, now);
-                    }
+                    let _ = audio.close_sink(now);
                     remove_bundle(&bundle);
                     lock(&self.outcomes)
                         .settle(bundle.clone(), CaptureEnd::Failed(format!("{error:#}")));
                 })?
         };
         tracing::info!(bundle = %bundle.display(), ?target, "capture started");
-        if let Some(microphone) = &microphone {
-            microphone.show_level(clip);
-        }
         self.active = Some(Active {
             bundle,
             t0: now,
@@ -1781,12 +1387,8 @@ impl CaptureHost {
             collector,
             words_cancel,
             quiet,
-            clip,
-            microphone: microphone.unwrap_or(microphone::Microphone::Timeline),
         });
-        if !clip && self.features.annotate {
-            self.find_phone();
-        }
+        self.find_phone();
         Ok(self.report(true, None))
     }
 
@@ -1796,36 +1398,7 @@ impl CaptureHost {
         audio: &impl AudioTimeline,
         end: End,
     ) -> Result<ControlReply> {
-        self.end_with_hud_reply(now, audio, end, None)
-    }
-
-    fn end_with_hud_reply(
-        &mut self,
-        now: CaptureInstant,
-        audio: &impl AudioTimeline,
-        end: End,
-        reply: Option<hud::HudReply>,
-    ) -> Result<ControlReply> {
         let Some(mut active) = self.active.take() else {
-            #[cfg(target_os = "macos")]
-            if self.replay.is_narrating() {
-                let ended = self.replay.narrating_bundle();
-                match end {
-                    End::Finish => {
-                        let finisher = self.finisher.as_ref().map(|(jobs, _)| jobs);
-                        self.replay
-                            .finish_shortcut(now, audio, finisher, &self.outcomes);
-                        return Ok(self.report(true, ended));
-                    }
-                    End::Cancel | End::Discard => {
-                        self.replay
-                            .cancel_narration_with(now, end, audio, &self.outcomes);
-                        return Ok(
-                            self.report(true, (end != End::Discard).then_some(ended).flatten())
-                        );
-                    }
-                }
-            }
             return Ok(self.report(false, None));
         };
         if end != End::Finish {
@@ -1833,27 +1406,21 @@ impl CaptureHost {
         }
         // Input after the stop belongs to no capture.
         self.input.recording(None);
-        microphone::hide_level();
         drop(active.quiet.take());
-        let closed = active.microphone.close(audio, now).unwrap_or_else(|error| {
+        let closed = audio.close_sink(now).unwrap_or_else(|error| {
             tracing::warn!(%error, "could not close the capture sink");
             None
         });
-        let hud = self.hud_prepare_end(&active.bundle, end, now, audio, reply);
         let seal = match end {
             End::Finish => Seal::Finish {
                 through: now,
                 closed,
-                hud,
             },
-            End::Cancel | End::Discard => Seal::Cancel { hud },
+            End::Cancel | End::Discard => Seal::Cancel,
         };
         lock(&self.outcomes).stopped(&active.bundle, end);
-        if let Err(error) = active.seal.send(seal)
-            && let Some(pending) = error.0.into_hud()
-        {
+        if active.seal.send(seal).is_err() {
             tracing::warn!("the capture collector exited before its stop seal");
-            hud::spawn_abandon(pending);
         }
         self.ended.push(active.collector);
         tracing::info!(bundle = %active.bundle.display(), ?end, "capture ended");
@@ -1879,9 +1446,8 @@ impl CaptureHost {
 
     fn report(&self, changed: bool, ended: Option<PathBuf>) -> ControlReply {
         let outcomes = lock(&self.outcomes);
-        let live_bundle = self.live_recording();
-        let (state, bundle, elapsed_ms) = match &live_bundle {
-            Some((bundle, t0)) => (
+        let (state, bundle, elapsed_ms) = match &self.active {
+            Some(Active { bundle, t0, .. }) => (
                 ScrawlCaptureState::Recording,
                 Some(bundle.clone()),
                 Some(CaptureInstant::now().duration_since(*t0).as_millis() as u64),
@@ -1894,7 +1460,7 @@ impl CaptureHost {
             bundle,
             elapsed_ms,
             finishing: outcomes
-                .finishing_bundles(live_bundle.as_ref().map(|(bundle, _)| bundle.as_path())),
+                .finishing_bundles(self.active.as_ref().map(|active| active.bundle.as_path())),
             last: outcomes.last.as_ref().map(SettledCapture::outcome),
         }))
     }
@@ -2331,39 +1897,6 @@ pub fn listen_for_controls() -> Receiver<CaptureControl> {
     receive
 }
 
-pub(crate) use hud::owns_bundle as hud_owns_bundle;
-#[cfg(test)]
-pub(crate) use hud::recording_toggle_control;
-pub(crate) use hud::session_for_bundle;
-
-/// Updates the settled capture outcome when a clip's deferred transcript lands.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub(crate) fn update_clip_transcript(bundle: &Path, words: usize, missing: Option<String>) {
-    let outcomes = LIVE_OUTCOMES
-        .lock()
-        .unwrap_or_else(|error| error.into_inner())
-        .upgrade();
-    if let Some(outcomes) = outcomes {
-        lock(&outcomes).update_transcript_words(bundle, words, missing);
-    }
-}
-
-/// Toggles independent screen recording from any thread: stops an active
-/// recording clip, or starts one on the display under the pointer. An
-/// Annotate capture or replay is refused rather than stopped, and the
-/// recording feature must be on. Returns whether the command reached the
-/// listener; the capture snapshot reports what happened next.
-pub fn toggle_screen_recording() -> bool {
-    hud::toggle_first(
-        crate::app_settings::screen_recording_on,
-        hud::toggle_screen_recording,
-        || {
-            hud::recording_toggle_control(&snapshot())
-                .is_some_and(|control| send_to_listener(control).is_ok())
-        },
-    )
-}
-
 impl ShortcutActivity {
     /// What a press asks for on Linux and Windows while nothing records: it
     /// records at once. A press while recording is a tap or a hold, decided
@@ -2393,12 +1926,6 @@ pub enum ShortcutAction {
     /// The capsule takes the press ([`CapsuleKey::Shortcut`]): the picker
     /// records what it is on.
     Pick,
-    #[cfg(target_os = "macos")]
-    ReplayBegin,
-    #[cfg(target_os = "macos")]
-    ReplayFinish,
-    #[cfg(target_os = "macos")]
-    ReplayCancel,
 }
 
 /// The capture shortcut in the listener's input, as Scrawl has it: a fresh
@@ -2416,7 +1943,6 @@ pub struct CaptureShortcut {
     armed: Option<crate::app_settings::RuntimeHotkey>,
     /// Pressed while recording, waiting to come up.
     pressed: Option<crate::app_settings::RuntimeHotkey>,
-    replay: replay::ReplayShortcut,
 }
 
 #[cfg(target_os = "macos")]
@@ -2428,15 +1954,6 @@ impl CaptureShortcut {
         activity: ShortcutActivity,
     ) -> ShortcutAction {
         use crate::suppression::InputEvent;
-        let replay_free = matches!(activity, ShortcutActivity::Free)
-            && self.armed.is_none()
-            && self.pressed.is_none();
-        match self.replay.input(event, hotkeys, replay_free) {
-            replay::ReplayShortcutAction::Begin => return ShortcutAction::ReplayBegin,
-            replay::ReplayShortcutAction::Finish => return ShortcutAction::ReplayFinish,
-            replay::ReplayShortcutAction::Cancel => return ShortcutAction::ReplayCancel,
-            replay::ReplayShortcutAction::None => {}
-        }
         // Escape before anything records takes the press back; once a
         // capture records (started some other way), it only disarms: Escape
         // never ends a recording.
@@ -2523,7 +2040,10 @@ impl CaptureShortcut {
                 }
                 _ => ShortcutAction::None,
             },
-            InputEvent::TapDisabled => self.reset(),
+            InputEvent::TapDisabled => {
+                self.reset();
+                ShortcutAction::None
+            }
             _ => ShortcutAction::None,
         }
     }
@@ -2551,23 +2071,17 @@ impl CaptureShortcut {
     /// this press before it records, and for the capsule's picker. A
     /// recording capture never takes it.
     pub fn takes_escape(&self) -> bool {
-        self.armed() || picking() || drawing() || self.replay.takes_escape()
+        self.armed() || picking() || drawing()
     }
 
     /// Forgets a held key whose release the listener will not see, as while
     /// shortcuts are suspended, so the next press counts; an armed press
-    /// records nothing, and an interrupted replay hold cancels narration.
-    pub fn reset(&mut self) -> ShortcutAction {
+    /// records nothing.
+    pub fn reset(&mut self) {
         self.held = None;
         self.armed = None;
-        let replay_cancelled = self.replay.reset();
         if self.pressed.take().is_some() {
             annotate_key_up();
-        }
-        if replay_cancelled {
-            ShortcutAction::ReplayCancel
-        } else {
-            ShortcutAction::None
         }
     }
 }
@@ -2615,128 +2129,6 @@ fn log_events(events: Receiver<Event>) {
                 lock(&outcomes).progress(&bundle, stage);
             }
         }
-    }
-}
-
-/// `enbate7 dev capture-replay`: runs a capture through [`CaptureHost`] on a
-/// fresh transcription engine with the selected model, feeding `wavs` in
-/// place of the dictation timeline, and returns the finished bundle. Scrawl's
-/// engine records the screen meanwhile, which needs Screen Recording.
-#[cfg(all(debug_assertions, target_os = "macos"))]
-pub fn replay(wavs: &[PathBuf]) -> Result<PathBuf> {
-    let mut samples = Vec::new();
-    let mut sample_rate = None;
-    for wav in wavs {
-        let (audio, rate) = crate::audio::voice_filter::read_wav_mono_f32(wav)
-            .map_err(|error| eyre!("{}: {error}", wav.display()))?;
-        if *sample_rate.get_or_insert(rate) != rate {
-            return Err(eyre!(
-                "{} is not {} Hz",
-                wav.display(),
-                sample_rate.unwrap_or(rate)
-            ));
-        }
-        if !samples.is_empty() {
-            samples.extend(std::iter::repeat_n(0.0, rate as usize * 3 / 10));
-        }
-        samples.extend(audio);
-    }
-    let sample_rate = sample_rate.ok_or_else(|| eyre!("no WAV files"))?;
-    let engine = Arc::new(TranscriptionEngine::start(Default::default())?);
-    let mut host = CaptureHost::with(shared_engine(Some(&engine))?, None)?;
-    let timeline = WavTimeline {
-        samples: Arc::new(samples),
-        sample_rate,
-        feeder: Mutex::new(None),
-    };
-    let ControlReply::ScrawlCapture(started) = host.control(ScrawlCaptureAction::Start, &timeline)
-    else {
-        return Err(eyre!("the capture did not start"));
-    };
-    let bundle = started
-        .bundle
-        .ok_or_else(|| eyre!("the capture has no bundle"))?;
-    let ends = CaptureInstant::from_nanos(started_at(&host)?)
-        + crate::audio::duration_for_frames(timeline.samples.len(), sample_rate);
-    while CaptureInstant::now() < ends + Duration::from_millis(20) {
-        thread::sleep(Duration::from_millis(20));
-    }
-    host.control(ScrawlCaptureAction::Stop, &timeline);
-    for _ in 0..60_000 {
-        let ControlReply::ScrawlCapture(status) =
-            host.control(ScrawlCaptureAction::Status, &timeline)
-        else {
-            break;
-        };
-        if let Some(last) = status.last.filter(|last| last.bundle == bundle) {
-            if last.stage != "done" {
-                return Err(eyre!("the capture {}", last.stage));
-            }
-            return Ok(bundle);
-        }
-        thread::sleep(Duration::from_millis(10));
-    }
-    Err(eyre!("the capture never finished"))
-}
-
-#[cfg(all(debug_assertions, target_os = "macos"))]
-fn started_at(host: &CaptureHost) -> Result<u64> {
-    host.active
-        .as_ref()
-        .map(|active| active.t0.as_nanos())
-        .ok_or_else(|| eyre!("no capture is recording"))
-}
-
-/// Recorded audio standing in for the dictation timeline: the whole file is
-/// delivered at once, stamped as if captured from the capture's start.
-#[cfg(all(debug_assertions, target_os = "macos"))]
-struct WavTimeline {
-    samples: Arc<Vec<f32>>,
-    sample_rate: u32,
-    feeder: Mutex<Option<(thread::JoinHandle<()>, CaptureInstant)>>,
-}
-
-#[cfg(all(debug_assertions, target_os = "macos"))]
-impl AudioTimeline for WavTimeline {
-    fn open_sink(&self, sink: SyncSender<CaptureAudio>, since: CaptureInstant) -> Result<()> {
-        let samples = self.samples.clone();
-        let sample_rate = self.sample_rate;
-        let chunk = (sample_rate as usize / 100).max(1);
-        let feeder = thread::spawn(move || {
-            for (index, part) in samples.chunks(chunk).enumerate() {
-                let through = since
-                    + crate::audio::duration_for_frames(index * chunk + part.len(), sample_rate);
-                let audio = CaptureAudio::Samples {
-                    samples: part.to_vec(),
-                    sample_rate,
-                    captured_through: through,
-                };
-                if sink.send(audio).is_err() {
-                    return;
-                }
-            }
-        });
-        let ends = since + crate::audio::duration_for_frames(self.samples.len(), sample_rate);
-        *self
-            .feeder
-            .lock()
-            .unwrap_or_else(|error| error.into_inner()) = Some((feeder, ends));
-        Ok(())
-    }
-
-    fn close_sink(&self, _through: CaptureInstant) -> Result<Option<CaptureSinkClosed>> {
-        let feeder = self
-            .feeder
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .take();
-        Ok(feeder.map(|(feeder, ends)| {
-            let _ = feeder.join();
-            CaptureSinkClosed {
-                pending_gap: None,
-                accounted_through: ends,
-            }
-        }))
     }
 }
 
@@ -2842,28 +2234,23 @@ mod tests {
             layer,
             alpha: 1.0,
         };
-        let (ink, capsule, app, dim) = (11, 12, 13, 14);
+        let (ink, capsule, app) = (11, 12, 13);
         let windows = [
             window(ink, own, [0.0, 0.0, 1728.0, 1117.0], 26),
             window(capsule, own, [544.0, 0.0, 640.0, 424.0], 27),
-            window(dim, own, [0.0, 0.0, 1728.0, 1117.0], 26),
             window(app, own + 1, [0.0, 0.0, 1728.0, 1117.0], 0),
         ];
-        let mut dims = [None; own_windows::DIM_WINDOWS];
-        dims[0] = Some(dim);
         let roles = own_windows::OwnWindowIds {
             capsule: Some(capsule),
             ink: Some(ink),
             picker: None,
-            history: None,
-            dims,
         };
         let OwnWindows {
             excluded,
             passthrough,
             ..
         } = own_windows_of(&roles);
-        assert_eq!(excluded, [capsule, ink, dim]);
+        assert_eq!(excluded, [capsule, ink]);
         let engine_says_hex = |x, y| {
             scrawl_capture::capture::on_own_window(
                 &windows,
@@ -2897,10 +2284,7 @@ mod tests {
         assert!(hex_takes(864.0, 36.0), "the pill");
         assert!(!hex_takes(600.0, 300.0), "the panel's empty part");
         assert!(!hex_takes(864.0, 100.0), "just under the pill");
-        assert!(
-            !hex_takes(1500.0, 900.0),
-            "under the ink overlay and a recording's dim only"
-        );
+        assert!(!hex_takes(1500.0, 900.0), "under the ink overlay only");
         assert_eq!(panel_origin(&windows, 99), None, "a panel not on screen");
     }
 
@@ -2970,55 +2354,6 @@ mod tests {
 
     fn remove_wav(path: &Path) {
         let _ = fs::remove_dir_all(path.parent().unwrap());
-    }
-
-    #[test]
-    fn a_screenshots_recording_follows_its_settings_and_a_capture_stays_compact() {
-        use crate::app_settings::RecordingCodec;
-        use crate::app_settings::{MaxResolution, RecordingQuality, ScreenshotSettings};
-        use scrawl_capture::capture::{MovieCodec, MovieSize};
-        let defaults = ScreenshotSettings::default();
-        // Retina pixels at 60 fps in H.264, which plays wherever it is dropped.
-        assert_eq!(
-            movie_for(true, &defaults),
-            MovieQuality::Full(MovieSize {
-                one_x: false,
-                long_edge: None,
-                fps: 60,
-                quality: 70,
-                codec: MovieCodec::H264,
-                system_audio: false,
-            })
-        );
-        let full = ScreenshotSettings {
-            scale_to_1x: true,
-            max_resolution: MaxResolution::P1080,
-            frame_rate: 30,
-            quality: RecordingQuality::Low,
-            record_codec: RecordingCodec::Hevc,
-            ..defaults.clone()
-        };
-        assert_eq!(
-            movie_for(true, &full),
-            MovieQuality::Full(MovieSize {
-                one_x: true,
-                long_edge: Some(1920),
-                fps: 30,
-                quality: 30,
-                codec: MovieCodec::Hevc,
-                system_audio: false,
-            })
-        );
-        assert_eq!(movie_for(false, &full), MovieQuality::Compact);
-        let t0 = CaptureInstant::now();
-        let start = start_request(
-            t0,
-            PathBuf::new(),
-            Target::ActiveDisplay,
-            MovieQuality::Compact,
-            false,
-        );
-        assert_eq!(start.movie, MovieQuality::Compact);
     }
 
     #[test]
@@ -3314,10 +2649,8 @@ mod tests {
             fs::remove_dir_all(&self.dir).unwrap();
         }
 
-        fn finish(self: Box<Self>, audio: Option<RecordedAudio>) -> anyhow::Result<Written> {
+        fn finish(self: Box<Self>, audio: RecordedAudio) -> anyhow::Result<Written> {
             use scrawl_capture::model::{CaptureMode, TargetFrame, TargetInfo};
-            let audio =
-                audio.unwrap_or_else(|| RecordedAudio::new(Vec::new(), SAMPLE_RATE, 0, Vec::new()));
             self.steps
                 .lock()
                 .unwrap()
@@ -3362,8 +2695,6 @@ mod tests {
                 gaps,
                 audio_stopped_at_ms: None,
                 missing_transcript: bundle.transcript.missing.map(|missing| missing.reason),
-                transcript_pending: false,
-                deferred_transcript: None,
             })
         }
     }
@@ -3465,7 +2796,6 @@ mod tests {
         // Enbate7's audio, on Enbate7's clock, into Enbate7's folder; nothing else.
         let start = engine.starts.lock().unwrap()[0].clone();
         assert_eq!(start.audio, AudioIn::External);
-        assert_eq!(start.movie, MovieQuality::Compact);
         assert!(matches!(start.target, Target::ActiveDisplay));
         assert_eq!(start.bundle_dir.as_ref(), Some(&bundle));
         assert_eq!(start.t0_boot_ns, t0.as_nanos());
@@ -3643,7 +2973,7 @@ mod tests {
                 let _ = fs::remove_dir_all(&self.dir);
             }
 
-            fn finish(self: Box<Self>, _audio: Option<RecordedAudio>) -> anyhow::Result<Written> {
+            fn finish(self: Box<Self>, _audio: RecordedAudio) -> anyhow::Result<Written> {
                 anyhow::bail!("disk full while writing bundle")
             }
         }
@@ -4033,10 +3363,9 @@ mod tests {
 
     #[cfg(target_os = "macos")]
     #[test]
-    fn the_host_is_absent_while_annotate_and_capture_are_off() {
-        // While Annotate and Labs › Capture are off, no host, engine, thread,
-        // or sink exists.
-        if !crate::app_settings::capture_on() && !crate::labs::capture() {
+    fn the_host_is_absent_while_annotate_is_off() {
+        // While Annotate is off, no host, engine, thread, or sink exists.
+        if !crate::app_settings::capture_on() {
             assert!(CaptureHost::start(None, &Environment::for_test()).is_none());
         }
     }
@@ -4331,49 +3660,6 @@ mod tests {
         fs::remove_dir_all(dir).ok();
     }
 
-    /// A Screenshots recording of the computer's sound must not mute it,
-    /// and one with no microphone has no voice to quiet anything for.
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn a_screenshots_recording_quiets_only_for_a_voice_over_silence() {
-        use crate::audio::recording_environment::Effect::Mute;
-        use crate::audio::recording_environment::observed::{
-            self,
-            Event::{Held, Restored},
-        };
-        assert!(wants_quiet(false, &microphone::Choice::Timeline));
-        assert!(!wants_quiet(false, &microphone::Choice::Silent));
-        assert!(!wants_quiet(true, &microphone::Choice::Timeline));
-
-        let dir = temp_dir("clip-quiet");
-        let audio = FakeTimeline::default();
-        let mut host = CaptureHost::with(
-            FakeEngine::new(Arc::new(FakeTranscriber)),
-            Some(dir.clone()),
-        )
-        .unwrap();
-        let (environment, events) = observed::controller();
-        host.environment = Some(environment.clone());
-        host.audio_behavior = Some(crate::app_settings::RecordingAudioBehavior::Mute);
-        let settled = || observed::settled(&environment, &events);
-        let clip = || CaptureCommand::Clip(CaptureTarget::Pointer);
-
-        let bundle = report(host.command(clip(), &audio)).bundle.unwrap();
-        assert_eq!(settled(), [Held(Mute)]);
-        report(host.control(ScrawlCaptureAction::Cancel, &audio));
-        assert_eq!(settled(), [Restored(Mute)]);
-        wait_for_last(&mut host, &audio, &bundle, true);
-
-        crate::app_settings::queue_screenshot_choice(Arc::new(|settings| {
-            settings.record_system_audio = true;
-        }));
-        report(host.command(clip(), &audio)).bundle.unwrap();
-        assert_eq!(settled(), []);
-        host.shutdown(&audio);
-        assert_eq!(settled(), []);
-        fs::remove_dir_all(dir).ok();
-    }
-
     fn wait_until_idle_but_one(host: &CaptureHost) {
         for _ in 0..1_000 {
             if lock(&host.outcomes).unfinished.len() == 1 {
@@ -4397,7 +3683,7 @@ mod tests {
         let mut outcomes = lock(&host.outcomes);
         for index in 0..MAX_FINISHING {
             let bundle = dir.join(format!("gone-{index}"));
-            outcomes.start(bundle.clone(), t(0), TargetKind::Pointer, false);
+            outcomes.start(bundle.clone(), t(0), TargetKind::Pointer);
             outcomes.stopped(&bundle, End::Discard);
         }
         assert_eq!(outcomes.finishing_count(), 0);
@@ -4425,7 +3711,7 @@ mod tests {
             let mut outcomes = lock(&host.outcomes);
             for index in 0..MAX_FINISHING {
                 let bundle = dir.join(format!("writing-{index}"));
-                outcomes.start(bundle.clone(), t(0), TargetKind::Pointer, false);
+                outcomes.start(bundle.clone(), t(0), TargetKind::Pointer);
                 outcomes.stopped(&bundle, End::Finish);
             }
         }
@@ -4503,7 +3789,7 @@ mod tests {
         let live = LiveInput(Arc::default());
         let outcomes = SharedOutcomes::default();
         let bundle = PathBuf::from("/work.scrawl");
-        lock(&outcomes).start(bundle.clone(), t(0), TargetKind::Pointer, false);
+        lock(&outcomes).start(bundle.clone(), t(0), TargetKind::Pointer);
         live.recording(Some(&bundle));
         live.attach(&bundle, InputSink::default(), t(0), false, &outcomes);
         let (sender, received) = mpsc::sync_channel(4);
@@ -4775,7 +4061,7 @@ mod tests {
         let mut outcomes = Outcomes::on(feed);
         let (one, two) = (PathBuf::from("/c/one"), PathBuf::from("/c/two"));
         let since = CaptureInstant::from_nanos(5);
-        outcomes.start(one.clone(), since, TargetKind::Pointer, false);
+        outcomes.start(one.clone(), since, TargetKind::Pointer);
         let recording = watch.changed().unwrap();
         assert_eq!(
             recording.recording,
@@ -4785,7 +4071,6 @@ mod tests {
                 screen: false,
                 target: TargetKind::Pointer,
                 worked: false,
-                clip: false,
             })
         );
         outcomes.progress(&one, Stage::Recording);
@@ -4805,7 +4090,7 @@ mod tests {
         );
 
         // A second capture records while the first is written.
-        outcomes.start(two.clone(), since, TargetKind::Window, false);
+        outcomes.start(two.clone(), since, TargetKind::Window);
         outcomes.stopped(&two, End::Cancel);
         // A cancelled capture's stage stays put.
         outcomes.progress(&two, Stage::Writing);
@@ -4817,8 +4102,6 @@ mod tests {
                     gaps: 0,
                     audio_stopped_at_ms: None,
                     missing_transcript: None,
-                    transcript_pending: false,
-                    deferred_transcript: None,
                 },
                 copy_error: None,
             },
@@ -4853,7 +4136,7 @@ mod tests {
 
         // Settling a discarded capture as Failed never replaces `last`.
         let three = PathBuf::from("/c/three");
-        outcomes.start(three.clone(), since, TargetKind::Pointer, false);
+        outcomes.start(three.clone(), since, TargetKind::Pointer);
         outcomes.stopped(&three, End::Discard);
         let before = watch.changed().unwrap();
         assert_eq!(before.last.as_ref().unwrap().bundle, two);
@@ -4864,7 +4147,7 @@ mod tests {
 
         // Late progress after a Failed settle changes nothing.
         let four = PathBuf::from("/c/four");
-        outcomes.start(four.clone(), since, TargetKind::Pointer, false);
+        outcomes.start(four.clone(), since, TargetKind::Pointer);
         outcomes.stopped(&four, End::Finish);
         outcomes.settle(four.clone(), CaptureEnd::Failed("encoder exited".into()));
         let failed = watch.changed().unwrap();
@@ -4877,7 +4160,7 @@ mod tests {
 
         // A dropped watcher stops being woken.
         drop(watch);
-        outcomes.start(one, since, TargetKind::Pointer, false);
+        outcomes.start(one, since, TargetKind::Pointer);
         assert!(feed.watchers.lock().unwrap().is_empty());
     }
 

@@ -421,35 +421,21 @@ fn is_navigation_key(code: u16) -> bool {
 }
 
 /// macOS accepts every binding the capture can produce, except that Paste
-/// Last and the screenshot shortcut fire only on a key press
-/// (`suppression::paste_action`), and the capture shortcut, pressed once to start and again to finish, and the
-/// send-to list's need a key.
+/// Last fires only on a key press (`suppression::paste_action`), and the
+/// capture shortcut, pressed once to start and again to finish, needs a key.
 pub(super) fn validate_hotkey(
     target: ShortcutTarget,
     binding: &HotkeyBinding,
 ) -> Result<(), &'static str> {
     if matches!(
         target,
-        ShortcutTarget::PasteLast
-            | ShortcutTarget::ModelSwitch
-            | ShortcutTarget::Cancel
-            | ShortcutTarget::Screenshot
-            | ShortcutTarget::ScreenshotArea
-            | ShortcutTarget::ScreenshotWindow
-            | ShortcutTarget::ScreenshotScreen
-            | ShortcutTarget::ScreenshotHistory
-            | ShortcutTarget::ScreenshotRecord
-            | ShortcutTarget::ScreenshotText
+        ShortcutTarget::PasteLast | ShortcutTarget::ModelSwitch | ShortcutTarget::Cancel
     ) && binding.key.is_none()
     {
         return Err(tr("Add a key"));
     }
     #[cfg(hex_capture)]
-    if matches!(
-        target,
-        ShortcutTarget::Capture | ShortcutTarget::CaptureReplay
-    ) && binding.key.is_none()
-    {
+    if target == ShortcutTarget::Capture && binding.key.is_none() {
         return Err(tr("Add a key"));
     }
     Ok(())
@@ -1025,34 +1011,6 @@ mod tests {
         );
         let chord = HotkeyBinding::paste_last_default();
         assert_eq!(validate_hotkey(ShortcutTarget::PasteLast, &chord), Ok(()));
-    }
-
-    #[test]
-    fn screenshot_shortcuts_need_a_key() {
-        let modifiers_only = HotkeyBinding {
-            modifiers: crate::app_settings::HotkeyModifiers::option_command(),
-            key: None,
-        };
-        for target in [
-            ShortcutTarget::Screenshot,
-            ShortcutTarget::ScreenshotArea,
-            ShortcutTarget::ScreenshotWindow,
-            ShortcutTarget::ScreenshotScreen,
-            ShortcutTarget::ScreenshotHistory,
-            ShortcutTarget::ScreenshotRecord,
-            ShortcutTarget::ScreenshotText,
-        ] {
-            assert_eq!(
-                validate_hotkey(target, &modifiers_only),
-                Err(tr("Add a key")),
-                "{target:?}"
-            );
-            assert_eq!(
-                validate_hotkey(target, &HotkeyBinding::screenshot_default()),
-                Ok(()),
-                "{target:?}"
-            );
-        }
     }
 
     const LEFT_OPTION: u64 = 0x0008_0020;

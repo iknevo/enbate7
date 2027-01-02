@@ -67,7 +67,7 @@ pub struct SourceEntry {
     pub scale: Option<f64>,
     /// The captured area in global top-left points when the recording started.
     pub frame: Rect,
-    /// Which of the microphone ([`Mic::Device`](crate::Mic::Device)) and system audio this video
+    /// Which of the microphone and system audio this video
     /// contains. `ScreenCaptureKit` mixes both into the video's single AAC track.
     pub audio_tracks: Vec<TrackKind>,
     /// Why this source's video is missing or incomplete.

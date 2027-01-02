@@ -153,13 +153,11 @@ impl<T> ContextPart<T> {
 
 #[cfg(all(target_os = "macos", hex_capture))]
 fn capture_window() -> ContextPart<ImageAttachment> {
-    match crate::screenshots::quiet::capture_frontmost(SCREENSHOT_LONG_EDGE) {
+    match super::window_capture::capture_frontmost(SCREENSHOT_LONG_EDGE) {
         Ok(image) => ContextPart::Captured(image),
-        Err(crate::screenshots::quiet::CaptureError::Empty) => ContextPart::Empty,
-        Err(crate::screenshots::quiet::CaptureError::PermissionDenied) => {
-            ContextPart::PermissionDenied
-        }
-        Err(crate::screenshots::quiet::CaptureError::Failed) => ContextPart::Failed,
+        Err(super::window_capture::CaptureError::Empty) => ContextPart::Empty,
+        Err(super::window_capture::CaptureError::PermissionDenied) => ContextPart::PermissionDenied,
+        Err(super::window_capture::CaptureError::Failed) => ContextPart::Failed,
     }
 }
 

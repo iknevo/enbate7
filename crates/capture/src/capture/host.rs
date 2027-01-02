@@ -1,7 +1,7 @@
 //! Host callbacks and Enbate7's own-window policy for screen capture.
 
+use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, Mutex};
 
 use super::Event;
 
@@ -9,9 +9,6 @@ use super::Event;
 pub struct OwnWindows {
     /// Window IDs excluded from ScreenCaptureKit / Windows.Graphics.Capture recordings.
     pub excluded: Vec<u32>,
-    /// Window IDs excluded even while `recorded` shows the host's own windows
-    /// (pinned screenshots). Shared so changes apply to active recordings.
-    pub always_excluded: Arc<Mutex<Vec<u32>>>,
     /// Click-through window IDs (such as the ink overlay) ignored when checking whether a click
     /// landed on the host's own UI.
     pub passthrough: Vec<u32>,

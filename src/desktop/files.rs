@@ -19,6 +19,7 @@ pub(crate) fn reveal(path: &Path) {
 }
 
 /// Opens the folder `path` itself, rather than selecting it in its parent.
+#[cfg(target_os = "macos")]
 pub(crate) fn open_folder(path: &Path) {
     if let Err(error) = rune::open_path(path) {
         tracing::error!(%error, "could not open the folder");

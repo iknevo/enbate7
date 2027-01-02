@@ -3,9 +3,6 @@
 use super::{El, METRICS, Paint, Ui, sidebar, sidebar_v2};
 use rune_knobs::{Group, Knob, Knobs, Style};
 
-#[cfg(all(target_os = "macos", hex_capture))]
-pub(super) mod recording;
-
 const fn points(name: &'static str, default: f32, min: f32, max: f32) -> Knob {
     Knob::new(name, min, max, default).step(1.0)
 }
@@ -45,15 +42,14 @@ macro_rules! catalog {
             }
         }
 
-        fn groups(_ui: &Ui, new_layout: bool) -> &'static [Group] {
+        fn groups(new_layout: bool) -> &'static [Group] {
             const CLASSIC: &[Group] = {
                 #[allow(non_upper_case_globals)] const $v2: bool = false;
                 &[$({
                     const KNOBS: &[Knob] = &[$($def),+];
                     Group::new($group, $region, KNOBS)
                 },)+
-                #[cfg(all(target_os = "macos", hex_capture))]
-                recording::GROUP]
+                ]
             };
             const NEW: &[Group] = {
                 #[allow(non_upper_case_globals)] const $v2: bool = true;
@@ -61,16 +57,9 @@ macro_rules! catalog {
                     const KNOBS: &[Knob] = &[$($def),+];
                     Group::new($group, $region, KNOBS)
                 },)+
-                #[cfg(all(target_os = "macos", hex_capture))]
-                recording::GROUP]
+                ]
             };
-            let groups = if new_layout { NEW } else { CLASSIC };
-            // Keep existing picker indices stable. The overlay group is panel-only.
-            #[cfg(all(target_os = "macos", hex_capture))]
-            if !recording::enabled(_ui) {
-                return &groups[..groups.len() - 1];
-            }
-            groups
+            if new_layout { NEW } else { CLASSIC }
         }
     };
 }
@@ -334,9 +323,6 @@ impl Paint {
 }
 
 pub(super) fn paint(mut p: Paint, ui: &Ui) -> Paint {
-    // Publish even when resetting the last knob emptied the map.
-    #[cfg(all(target_os = "macos", hex_capture))]
-    recording::publish(ui);
     if !ui.knobs.values.is_empty() && crate::dev_build::is_local_build() {
         p.tuning = Some(Values::read(&ui.knobs, p.rows_v2));
     }
@@ -601,7 +587,7 @@ fn picker(ui: &Ui, p: Paint, width: f32) -> El {
             if let Some(t) = ui.knob_target.take() {
                 tx.instant();
                 ui.knobs.pick(t.name);
-                if let Some(i) = groups(ui, p.rows_v2).iter().position(|g| g.name == t.name) {
+                if let Some(i) = groups(p.rows_v2).iter().position(|g| g.name == t.name) {
                     tx.scroll_into_view(format!("knobs-sec-{i}"));
                 }
             }
@@ -641,7 +627,7 @@ pub(super) fn root(ui: &Ui, p: Paint, width: f32, window: El, layers: Vec<El>) -
     if !k.open || !crate::dev_build::is_local_build() {
         return rune_kit::root(window, layers);
     }
-    let groups = groups(ui, p.rows_v2);
+    let groups = groups(p.rows_v2);
     // A settings sheet traps input in Enbate7, leaving the inspector interactive.
     let page = rune_kit::root(window, layers).key("knobs-content");
     // Dock only when Enbate7 still fits at its minimum width. Keep the threshold
@@ -662,6 +648,6 @@ pub(super) fn root(ui: &Ui, p: Paint, width: f32, window: El, layers: Vec<El>) -
 
 pub(super) fn key(ui: &mut Ui, event: &rune::KeyEvent, tx: &mut rune::Tx) -> bool {
     let v2 = crate::labs::Feature::NewSettingsWindow.on(&ui.settings);
-    let groups = groups(ui, v2);
+    let groups = groups(v2);
     crate::dev_build::is_local_build() && rune_knobs::key_groups(&mut ui.knobs, groups, event, tx)
 }

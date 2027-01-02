@@ -66,10 +66,6 @@ pub use devices::{InputDevices, input_devices};
 pub(crate) use interruption::capture_idle;
 #[cfg(target_os = "macos")]
 pub(crate) use open::bluetooth_idle_device;
-#[cfg(target_os = "macos")]
-pub use open::open_dictation_input;
-#[cfg(target_os = "macos")]
-pub use open::open_named_input;
 pub(crate) use open::{LID_CLOSED_ERROR, NO_MICROPHONE_ERROR};
 pub use recovering::{RecoveringAudioInput, RecoveringAudioInputEvent};
 #[cfg_attr(not(target_os = "linux"), allow(unused_imports))]
@@ -89,7 +85,7 @@ pub use routes::{
 pub(crate) fn watching_endpoints() -> bool {
     default_endpoint::watching()
 }
-#[cfg_attr(target_os = "linux", allow(unused_imports))]
+#[cfg(target_os = "windows")]
 pub use stream::AudioInputEvent;
 pub(crate) use stream::STREAM_STALL_TIMEOUT;
 #[cfg(target_os = "linux")]

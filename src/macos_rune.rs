@@ -87,8 +87,7 @@ const RUNTIME_TICK: Duration = Duration::from_millis(250);
 /// Seconds a window opened at launch has to draw its first frame before the
 /// status item, HUD, and menu are set up anyway.
 const LAUNCH_SETUP_DEADLINE: f64 = 1.0;
-/// How often an open menu, or a running clip's timer beside the icon, is
-/// refreshed.
+/// How often an open menu is refreshed.
 const MENU_REFRESH: Duration = Duration::from_millis(500);
 /// 'aevt' / 'rapp': the Apple event LaunchServices sends when the app is
 /// opened again while it runs (Dock, Finder, `open`).
@@ -484,9 +483,6 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
     #[cfg(hex_capture)]
     let capture_overlays =
         Some(crate::rune_ui::capture_capsule::feed::CaptureOverlays::install(&mut app));
-    // Labs › Screenshots: its own picker and the thumbnail.
-    #[cfg(hex_capture)]
-    crate::screenshots::install(&mut app);
     // `enbate7 dictation` and `enbate7 paste-last` go straight to the listener; the
     // rest reach the main thread's pump.
     let (pump_calls, pump_call_receiver) = mpsc::sync_channel(8);
@@ -516,9 +512,7 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
         status_actions: None,
         developer_calls: developer_receiver,
         control_calls: pump_call_receiver,
-        capture_menu_at: Instant::now(),
         open_menu_at: Instant::now(),
-        last_clip_recording: false,
         last_hide_icon: crate::labs::hide_menu_bar_icon(),
         last_published: None,
         show_dock_icon: settings.show_dock_icon,
@@ -528,8 +522,6 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
     // will-terminate notification finishes there instead.
     DRAIN.set(move || {
         shutdown.store(true, Ordering::Relaxed);
-        #[cfg(hex_capture)]
-        crate::screenshots::shutdown();
         // The staged bundle swap is atomic, so it goes first: it must never
         // wait on a slow worker.
         if let Some(updater) = UPDATER.get() {
@@ -634,9 +626,7 @@ struct Pump {
     status_actions: Option<Receiver<StatusItemAction>>,
     developer_calls: Receiver<crate::control::developer_control::DeveloperCall>,
     control_calls: Receiver<crate::control::ControlCall>,
-    capture_menu_at: Instant,
     open_menu_at: Instant,
-    last_clip_recording: bool,
     last_hide_icon: bool,
     last_published: Option<Arc<Published>>,
     show_dock_icon: bool,
@@ -760,7 +750,6 @@ impl Pump {
         } else if window_visible()
             || crate::macos_rune::status_item::is_menu_open()
             || RESTART_REQUESTED.load(Ordering::Acquire)
-            || crate::macos_rune::status_item::clip_recording()
         {
             PumpPace::Active
         } else {
@@ -837,7 +826,6 @@ impl Pump {
             crate::macos_rune::status_item::update_paste_last(&published.settings);
             crate::macos_rune::status_item::update_software(&published.update_status);
             crate::macos_rune::status_item::update_pause();
-            crate::macos_rune::status_item::update_capture_menu(&published.settings);
             if menu_open {
                 crate::macos_rune::status_item::update_annotate(&published.settings);
             }
@@ -845,24 +833,15 @@ impl Pump {
         }
         let now = Instant::now();
         let hide_icon = crate::labs::hide_menu_bar_icon();
-        let clip_recording = crate::macos_rune::status_item::clip_recording();
-        if hide_icon != self.last_hide_icon
-            || clip_recording != self.last_clip_recording
-            || (clip_recording && now >= self.capture_menu_at)
-        {
-            if let Some(published) = &self.last_published {
-                crate::macos_rune::status_item::update_capture_menu(&published.settings);
-            }
+        if hide_icon != self.last_hide_icon {
+            crate::macos_rune::status_item::refresh_status_button();
             self.last_hide_icon = hide_icon;
-            self.last_clip_recording = clip_recording;
-            self.capture_menu_at = now + MENU_REFRESH;
         }
         if menu_open && now >= self.open_menu_at {
             crate::macos_rune::status_item::update_software(&update_status());
             crate::macos_rune::status_item::update_pause();
             if let Some(published) = &self.last_published {
                 crate::macos_rune::status_item::update_annotate(&published.settings);
-                crate::macos_rune::status_item::update_capture_menu(&published.settings);
             }
             self.open_menu_at = now + MENU_REFRESH;
         }
@@ -974,19 +953,6 @@ impl Pump {
                 }
                 if let Err(error) = update_action(&action) {
                     tracing::warn!(error = %format!("{error:#}"), "the update menu item failed");
-                }
-            }
-            StatusItemAction::ViewCaptureHistory => {
-                #[cfg(hex_capture)]
-                let open_overlay = crate::labs::capture()
-                    && crate::app_settings::screenshot_settings().history_enabled;
-                #[cfg(not(hex_capture))]
-                let open_overlay = false;
-                if open_overlay {
-                    #[cfg(hex_capture)]
-                    crate::screenshots::toggle_history();
-                } else {
-                    show(&self.window, Destination::History);
                 }
             }
             // Labs › Pause from menu bar: only keyboard shortcuts stop; the
@@ -1103,19 +1069,11 @@ objc2::define_class!(
 
         #[unsafe(method(closeWindow:))]
         fn close_window(&self, _sender: Option<&AnyObject>) {
-            #[cfg(hex_capture)]
-            if crate::rune_ui::screenshot_history::close_if_key_window() {
-                return;
-            }
             with_window(|window| window.close());
         }
 
         #[unsafe(method(minimizeWindow:))]
         fn minimize_window(&self, _sender: Option<&AnyObject>) {
-            #[cfg(hex_capture)]
-            if crate::rune_ui::screenshot_history::minimize_if_key_window() {
-                return;
-            }
             with_window(|window| window.minimize());
         }
 
@@ -1142,10 +1100,6 @@ objc2::define_class!(
         #[unsafe(method(applicationDidBecomeActive:))]
         fn application_did_become_active(&self, _notification: Option<&AnyObject>) {
             let app = NSApplication::sharedApplication(self.mtm());
-            #[cfg(hex_capture)]
-            let has_key =
-                app.keyWindow().is_some() || crate::rune_ui::screenshot_history::is_open();
-            #[cfg(not(hex_capture))]
             let has_key = app.keyWindow().is_some();
             if !take_ignored_launch_activation() && reopen_on_activation(
                 app.activationPolicy() == NSApplicationActivationPolicy::Regular,

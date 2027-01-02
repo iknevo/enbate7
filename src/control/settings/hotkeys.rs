@@ -53,11 +53,10 @@ fn cli_refusal_message(refusal: ShortcutRefusal) -> String {
         ShortcutRefusal::NeedsMicrophoneKeyLab => {
             "the mic key needs Labs › Microphone key alone: enbate7 labs on microphone-key".into()
         }
-        ShortcutRefusal::MicrophoneKeyOnScreenshot => {
-            "the mic key can't be the screenshot capture toolbar shortcut: macOS takes it before Enbate7 sees it".into()
-        }
         ShortcutRefusal::NeedsNavigationKeyLab { key_name } => {
-            format!("{key_name} alone needs Labs › Special keys alone: enbate7 labs on special-keys")
+            format!(
+                "{key_name} alone needs Labs › Special keys alone: enbate7 labs on special-keys"
+            )
         }
         ShortcutRefusal::NeedsSpecialKeysLab { key_name, .. } => {
             format!("{key_name} needs Labs › Special keys alone: enbate7 labs on special-keys")

@@ -3,8 +3,6 @@
 
 use rune::El;
 
-#[cfg(target_os = "macos")]
-use super::super::Pane;
 use super::super::Ui;
 use super::super::controls::{
     self, CardRow, Paint, folding, icon_toggle_row, managed_row, note, page,
@@ -69,9 +67,7 @@ pub(super) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
         #[cfg(target_os = "macos")]
         {
             rows.push(scrawl::transcriber_row(ui, p).into());
-            if !Pane::Capture.shown(ui) {
-                rows.push(scrawl::recordings_row(ui, p).into());
-            }
+            rows.push(scrawl::recordings_row(ui, p).into());
         }
         let open = ui.capture_folds.how_it_works;
         rows.push(

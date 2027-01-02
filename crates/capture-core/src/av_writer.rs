@@ -1,6 +1,5 @@
-//! A small `AVAssetWriter` wrapper: AAC audio files from PCM sample buffers, H.264 and HEVC
-//! movies from screen frames, and (in tests) H.264 MP4 fixtures from BGRA pixel buffers. Every
-//! file is written with its header first, so it streams as it is.
+//! A small `AVAssetWriter` wrapper that writes the tests' H.264 MP4 fixtures, with AAC audio,
+//! from BGRA pixel buffers and PCM. Every file is written with its header first.
 
 use std::path::Path;
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
@@ -12,81 +11,20 @@ use objc2::runtime::AnyObject;
 use objc2_av_foundation::{
     AVAssetWriter, AVAssetWriterInput, AVAssetWriterStatus, AVFileType, AVFileTypeMPEG4,
     AVMediaTypeAudio, AVMediaTypeVideo, AVVideoAllowFrameReorderingKey, AVVideoCodecKey,
-    AVVideoCodecTypeH264, AVVideoCodecTypeHEVC, AVVideoColorPrimaries_ITU_R_709_2,
-    AVVideoColorPrimariesKey, AVVideoColorPropertiesKey, AVVideoCompressionPropertiesKey,
-    AVVideoEncoderSpecificationKey, AVVideoExpectedSourceFrameRateKey, AVVideoHeightKey,
-    AVVideoMaxKeyFrameIntervalDurationKey, AVVideoProfileLevelH264HighAutoLevel,
-    AVVideoProfileLevelKey, AVVideoQualityKey, AVVideoTransferFunction_ITU_R_709_2,
-    AVVideoTransferFunctionKey, AVVideoWidthKey, AVVideoYCbCrMatrix_ITU_R_709_2,
-    AVVideoYCbCrMatrixKey,
+    AVVideoCompressionPropertiesKey, AVVideoHeightKey, AVVideoProfileLevelKey, AVVideoWidthKey,
 };
 use objc2_avf_audio::{AVEncoderBitRateKey, AVFormatIDKey, AVNumberOfChannelsKey, AVSampleRateKey};
 use objc2_core_audio_types::kAudioFormatMPEG4AAC;
 use objc2_core_media::{CMSampleBuffer, CMTime};
-use objc2_foundation::{NSArray, NSDictionary, NSNumber, NSString, NSURL};
+use objc2_foundation::{NSDictionary, NSNumber, NSString, NSURL};
 
 pub(crate) const AUDIO_SAMPLE_RATE: u32 = 48_000;
 pub(crate) const AUDIO_CHANNELS: u32 = 2;
 const AAC_BIT_RATE: u32 = 192_000;
-/// A trim without re-encoding starts at the keyframe before its cut, so they come often enough
-/// to cut close; on a busy screen 2 s costs about 5% over 5 s, and a still one only gets them
-/// when it changes.
-const KEYFRAME_SECONDS: f64 = 2.0;
-/// Every frame time at up to 120 fps, to a sixtieth of a millisecond.
-const VIDEO_TIMESCALE: i32 = 60_000;
-/// The rate ceiling of a one-megapixel screen movie at [`crate::HEVC_QUALITY`], in bits a
-/// second. It grows with the square root of the pixels: 16 Mbit/s at 2560×1440 and 24 Mbit/s at
-/// 3840×2160.
-const PEAK_BITS_PER_ROOT_MEGAPIXEL: f64 = 8_330_000.0;
-/// No picture's ceiling is under or over these, whatever its size and quality.
-const PEAK_BITS: (f64, f64) = (1_500_000.0, 40_000_000.0);
-
-/// The codec a screen movie is encoded with.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum ScreenCodec {
-    /// `hvc1`, Main profile.
-    Hevc,
-    /// `avc1`, High profile.
-    H264,
-}
-
-/// The most bits a second a `width`×`height` screen movie spends at `quality` (0 to 1).
-///
-/// Constant quality alone has no ceiling: a terminal scrolling at 2452×1326 took 27 Mbit/s, 45
-/// times a still screen's rate. VideoToolbox's hardware encoders take a ceiling
-/// (`DataRateLimits`) in place of constant quality, not beside it: measured on an M5 Max at
-/// 1920×1080 with a 12 Mbit/s ceiling, H.264 wrote the same bytes at quality 0.3, 0.5 and 0.7.
-/// So the ceiling is what `quality` sets. Under it, dense H.264 text at rest and scrolling
-/// four pixels a frame kept constant quality's luma PSNR (39.1 dB and 38.3 dB against 39.0 dB
-/// and 39.1 dB; HEVC 37.3 dB and 35.9 dB against 39.2 dB and 38.6 dB) in fewer bytes. A page a
-/// second of scrolling is what the ceiling holds back: 8 Mbit/s where constant quality took 28,
-/// soft while it moves (17 dB) and sharp again a second and a half after it rests.
-pub(crate) fn peak_bit_rate(width: u32, height: u32, quality: f64) -> u32 {
-    let megapixels = f64::from(width) * f64::from(height) / 1_000_000.0;
-    let share = (quality / crate::HEVC_QUALITY).powi(2).clamp(0.2, 1.0);
-    let bits = PEAK_BITS_PER_ROOT_MEGAPIXEL * megapixels.sqrt() * share;
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-    {
-        bits.clamp(PEAK_BITS.0, PEAK_BITS.1).round() as u32
-    }
-}
-
-/// How [`AvWriter::screen_with`] differs from a recording's writer, for the tests that measure
-/// what the ceiling does on the hardware encoder.
-#[derive(Clone, Copy)]
-pub(crate) struct Encoding {
-    /// The rate ceiling in bits a second; none encodes at constant quality alone.
-    pub(crate) peak_bits: Option<u32>,
-    /// Refuses the software encoders instead of falling back to them.
-    pub(crate) hardware_only: bool,
-}
 
 pub(crate) struct AvWriter {
     writer: Retained<AVAssetWriter>,
     audio: Option<Retained<AVAssetWriterInput>>,
-    /// Screen frames, for [`Self::screen`].
-    screen: Option<Retained<AVAssetWriterInput>>,
-    #[cfg(test)]
     video: Option<(
         Retained<AVAssetWriterInput>,
         Retained<objc2_av_foundation::AVAssetWriterInputPixelBufferAdaptor>,
@@ -98,99 +36,6 @@ pub(crate) struct AvWriter {
 unsafe impl Send for AvWriter {}
 
 impl AvWriter {
-    // Callers include long-lived Rust workers without an AppKit pool. Drain
-    // AVFoundation temporaries at each operation; retained writer/input
-    // fields alone do not release autoreleased owners of encoder surfaces.
-    /// A writer with one AAC input at 48 kHz stereo. `realtime` marks the input as fed live.
-    pub(crate) fn audio(
-        path: &Path,
-        file_type: &AVFileType,
-        realtime: bool,
-    ) -> Result<Self, String> {
-        objc2::rc::autoreleasepool(|_| {
-            let writer = create(path, file_type)?;
-            let audio = add_aac_input(&writer, realtime)?;
-            Ok(Self {
-                writer,
-                audio: Some(audio),
-                screen: None,
-                #[cfg(test)]
-                video: None,
-            })
-        })
-    }
-
-    /// A writer with one hardware `codec` input for `width`×`height` screen frames arriving at
-    /// up to `fps`, at `quality` (0 to 1; [`crate::HEVC_QUALITY`] is sized for crisp Retina
-    /// text) under [`peak_bit_rate`]'s ceiling, with Rec. 709 tags, no frame reordering, and a
-    /// keyframe at least every 2 s.
-    pub(crate) fn screen(
-        path: &Path,
-        codec: ScreenCodec,
-        (width, height): (u32, u32),
-        fps: u32,
-        quality: f64,
-    ) -> Result<Self, String> {
-        let encoding = Encoding {
-            peak_bits: Some(peak_bit_rate(width, height, quality)),
-            hardware_only: false,
-        };
-        Self::screen_with(path, codec, (width, height), fps, quality, encoding)
-    }
-
-    pub(crate) fn screen_with(
-        path: &Path,
-        codec: ScreenCodec,
-        size: (u32, u32),
-        fps: u32,
-        quality: f64,
-        encoding: Encoding,
-    ) -> Result<Self, String> {
-        objc2::rc::autoreleasepool(|_| {
-            // SAFETY: An immutable framework constant.
-            let file_type = unsafe { AVFileTypeMPEG4 }.ok_or("AVFileTypeMPEG4 is unavailable")?;
-            let writer = create(path, file_type)?;
-            let input = add_screen_input(&writer, codec, size, fps, quality, encoding)?;
-            Ok(Self {
-                writer,
-                audio: None,
-                screen: Some(input),
-                #[cfg(test)]
-                video: None,
-            })
-        })
-    }
-
-    /// Appends one screen frame. Returns `Ok(false)` when the encoder was not ready and the
-    /// frame was dropped.
-    pub(crate) fn append_video(&self, sample: &CMSampleBuffer) -> Result<bool, String> {
-        objc2::rc::autoreleasepool(|_| {
-            let input = self.screen.as_ref().ok_or("no video input")?;
-            if !self.is_writing() {
-                return Err(self.message("append video"));
-            }
-            // SAFETY: The input belongs to this writer and calls are serialized by the owner.
-            if !unsafe { input.isReadyForMoreMediaData() } {
-                return Ok(false);
-            }
-            // SAFETY: As above; the sample buffer is a live, retained screen frame.
-            if unsafe { input.appendSampleBuffer(sample) } {
-                Ok(true)
-            } else {
-                Err(self.message("append video"))
-            }
-        })
-    }
-
-    /// Whether the video input is currently ready to accept a sample buffer.
-    pub(crate) fn is_video_ready(&self) -> bool {
-        let Some(input) = self.screen.as_ref() else {
-            return false;
-        };
-        // SAFETY: The input belongs to this writer and calls are serialized by the owner.
-        self.is_writing() && unsafe { input.isReadyForMoreMediaData() }
-    }
-
     /// Starts the underlying `AVAssetWriter` without opening a session yet.
     pub(crate) fn start_writing(&self) -> Result<(), String> {
         objc2::rc::autoreleasepool(|_| {
@@ -255,10 +100,6 @@ impl AvWriter {
                 if let Some(audio) = &self.audio {
                     audio.markAsFinished();
                 }
-                if let Some(screen) = &self.screen {
-                    screen.markAsFinished();
-                }
-                #[cfg(test)]
                 if let Some((video, _)) = &self.video {
                     video.markAsFinished();
                 }
@@ -293,15 +134,6 @@ impl AvWriter {
                     Err("timed out finishing the file".into())
                 }
                 _ => Err(self.message("finish writing")),
-            }
-        })
-    }
-
-    pub(crate) fn cancel(&self) {
-        objc2::rc::autoreleasepool(|_| {
-            if self.is_writing() {
-                // SAFETY: Calls are serialized by the owner.
-                unsafe { self.writer.cancelWriting() };
             }
         })
     }
@@ -382,170 +214,6 @@ fn add_aac_input(
     Ok(input)
 }
 
-/// Hardware H.264 or HEVC for screen frames. The quality is the knee measured on Retina text:
-/// 0.6 loses 4 dB of luma PSNR, 0.8 gains 2 dB for twice the bytes. A live input turns
-/// VideoToolbox's real-time mode on, which spends more bytes for less detail on screen content
-/// (38.8 dB at 98 MB/min against 43.4 dB at 56 MB/min), so it is turned back off. Without
-/// reordering, the final-frame hold never needs a skipped picture. Both codecs carry the same
-/// Rec. 709 tags, so a P3 or XDR display's colors read the same from either.
-fn add_screen_input(
-    writer: &AVAssetWriter,
-    codec: ScreenCodec,
-    (width, height): (u32, u32),
-    fps: u32,
-    quality: f64,
-    encoding: Encoding,
-) -> Result<Retained<AVAssetWriterInput>, String> {
-    // VideoToolbox's name by value: AVFoundation has no constant for it.
-    let hevc_main = NSString::from_str("HEVC_Main_AutoLevel");
-    // SAFETY: Framework constants are immutable process-lifetime objects.
-    let (codec_type, profile): (_, &NSString) = unsafe {
-        match codec {
-            ScreenCodec::Hevc => (
-                AVVideoCodecTypeHEVC.ok_or("AVVideoCodecTypeHEVC is unavailable")?,
-                &hevc_main,
-            ),
-            ScreenCodec::H264 => (
-                AVVideoCodecTypeH264.ok_or("AVVideoCodecTypeH264 is unavailable")?,
-                AVVideoProfileLevelH264HighAutoLevel
-                    .ok_or("the H.264 High profile is unavailable")?,
-            ),
-        }
-    };
-    // SAFETY: As above.
-    let (media_type, codec_key, width_key, height_key) = unsafe {
-        (
-            AVMediaTypeVideo.ok_or("AVMediaTypeVideo is unavailable")?,
-            AVVideoCodecKey.ok_or("AVVideoCodecKey is unavailable")?,
-            AVVideoWidthKey.ok_or("AVVideoWidthKey is unavailable")?,
-            AVVideoHeightKey.ok_or("AVVideoHeightKey is unavailable")?,
-        )
-    };
-    // SAFETY: As above.
-    let (color_key, compression_key, specification_key) = unsafe {
-        (
-            AVVideoColorPropertiesKey.ok_or("AVVideoColorPropertiesKey is unavailable")?,
-            AVVideoCompressionPropertiesKey
-                .ok_or("AVVideoCompressionPropertiesKey is unavailable")?,
-            AVVideoEncoderSpecificationKey
-                .ok_or("AVVideoEncoderSpecificationKey is unavailable")?,
-        )
-    };
-    // SAFETY: As above.
-    let color = unsafe {
-        NSDictionary::from_slices(
-            &[
-                AVVideoColorPrimariesKey.ok_or("AVVideoColorPrimariesKey is unavailable")?,
-                AVVideoTransferFunctionKey.ok_or("AVVideoTransferFunctionKey is unavailable")?,
-                AVVideoYCbCrMatrixKey.ok_or("AVVideoYCbCrMatrixKey is unavailable")?,
-            ],
-            &[
-                AVVideoColorPrimaries_ITU_R_709_2.ok_or("Rec. 709 primaries are unavailable")?
-                    as &AnyObject,
-                AVVideoTransferFunction_ITU_R_709_2.ok_or("Rec. 709 transfer is unavailable")?
-                    as &AnyObject,
-                AVVideoYCbCrMatrix_ITU_R_709_2.ok_or("the Rec. 709 matrix is unavailable")?
-                    as &AnyObject,
-            ],
-        )
-    };
-    // VideoToolbox's keys by value: `objc2-video-toolbox` is not a dependency.
-    let realtime_key = NSString::from_str("RealTime");
-    let limits_key = NSString::from_str("DataRateLimits");
-    let quality = NSNumber::new_f64(quality.clamp(0.0, 1.0));
-    let rate = NSNumber::new_u32(fps);
-    let keyframe = NSNumber::new_f64(KEYFRAME_SECONDS);
-    let off = NSNumber::new_bool(false);
-    // The ceiling as VideoToolbox takes it: bytes, and the seconds they are counted over.
-    let limits = encoding.peak_bits.map(|bits| {
-        NSArray::from_retained_slice(&[NSNumber::new_u32(bits / 8), NSNumber::new_f64(1.0)])
-    });
-    // SAFETY: As above.
-    let mut keys = unsafe {
-        vec![
-            AVVideoQualityKey.ok_or("AVVideoQualityKey is unavailable")?,
-            AVVideoExpectedSourceFrameRateKey
-                .ok_or("AVVideoExpectedSourceFrameRateKey is unavailable")?,
-            AVVideoMaxKeyFrameIntervalDurationKey
-                .ok_or("AVVideoMaxKeyFrameIntervalDurationKey is unavailable")?,
-            AVVideoAllowFrameReorderingKey
-                .ok_or("AVVideoAllowFrameReorderingKey is unavailable")?,
-            AVVideoProfileLevelKey.ok_or("AVVideoProfileLevelKey is unavailable")?,
-            &*realtime_key,
-        ]
-    };
-    let mut values = vec![
-        &*quality as &AnyObject,
-        &*rate as &AnyObject,
-        &*keyframe as &AnyObject,
-        &*off as &AnyObject,
-        profile as &AnyObject,
-        &*off as &AnyObject,
-    ];
-    if let Some(limits) = &limits {
-        keys.push(&*limits_key);
-        values.push(&**limits as &AnyObject);
-    }
-    let compression = NSDictionary::from_slices(&keys, &values);
-    // Prefer VideoToolbox's hardware encoder, while allowing software fallback if hardware
-    // encoder sessions are unavailable (e.g., virtualized or resource-constrained environments).
-    let hardware = NSDictionary::from_slices(
-        &[&*NSString::from_str(if encoding.hardware_only {
-            "RequireHardwareAcceleratedVideoEncoder"
-        } else {
-            "EnableHardwareAcceleratedVideoEncoder"
-        })],
-        &[&*NSNumber::new_bool(true) as &AnyObject],
-    );
-    let width = NSNumber::new_u32(width);
-    let height = NSNumber::new_u32(height);
-    let settings = NSDictionary::from_slices(
-        &[
-            codec_key,
-            width_key,
-            height_key,
-            color_key,
-            compression_key,
-            specification_key,
-        ],
-        &[
-            codec_type as &AnyObject,
-            &*width as &AnyObject,
-            &*height as &AnyObject,
-            &*color as &AnyObject,
-            &*compression as &AnyObject,
-            &*hardware as &AnyObject,
-        ],
-    );
-    // An input made from settings the writer cannot apply raises instead of failing, so a frame
-    // no encoder takes (H.264 past 4096 pixels a side) is refused here.
-    // SAFETY: The settings are a complete dictionary and writing has not started.
-    if !unsafe { writer.canApplyOutputSettings_forMediaType(Some(&settings), media_type) } {
-        return Err(format!(
-            "no {codec:?} encoder takes {width:?}×{height:?} screen frames"
-        ));
-    }
-    // SAFETY: The settings fully specify the video output, and the writer can apply them.
-    let input = unsafe {
-        AVAssetWriterInput::assetWriterInputWithMediaType_outputSettings(
-            media_type,
-            Some(&settings),
-        )
-    };
-    // SAFETY: The input is unattached and writing has not started.
-    if !unsafe { writer.canAddInput(&input) } {
-        return Err(format!("the writer cannot take a {codec:?} input"));
-    }
-    // SAFETY: `canAddInput` succeeded and writing has not started.
-    unsafe {
-        input.setExpectsMediaDataInRealTime(true);
-        input.setMediaTimeScale(VIDEO_TIMESCALE);
-        writer.addInput(&input);
-    }
-    Ok(input)
-}
-
-#[cfg(test)]
 pub(crate) mod fixtures {
     //! Media fixtures written in-test, so no test needs screen capture or a microphone.
 
@@ -682,7 +350,6 @@ pub(crate) mod fixtures {
             let writer = Self {
                 writer,
                 audio,
-                screen: None,
                 video: Some((input, adaptor)),
             };
             writer.start(cm_time(MediaTime::ZERO)).expect("start");

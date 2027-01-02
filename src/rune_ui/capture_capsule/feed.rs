@@ -11,9 +11,7 @@ use super::CaptureCapsule;
 use super::flow::{Action, Failure, Grant, Input, Mode};
 use super::ink::InkOverlay;
 use super::picker::PickerOverlay;
-use crate::capture_host::{
-    AskedBy, CaptureCommand, CaptureNeed, CaptureSnapshot, CaptureTarget, NeedState,
-};
+use crate::capture_host::{CaptureCommand, CaptureNeed, CaptureSnapshot, CaptureTarget, NeedState};
 
 /// The capture the capsule shows, the stage it last showed, and whether its
 /// recording got to work.
@@ -31,13 +29,6 @@ pub(crate) struct Follow {
     /// failure among them is a background capture's, never a start's.
     under_way: Vec<PathBuf>,
     phone: bool,
-    /// The shown capture is a Screenshots recording: once it stops, the
-    /// screenshot card takes it and the capsule folds.
-    clip: bool,
-    /// The active or most recent v15 recording HUD take's bundle: the HUD
-    /// owns its setup, live controls, and failure notices, so the legacy
-    /// capture capsule stays out of that take.
-    hud_bundle: Option<PathBuf>,
     /// The shown capture's initial clipboard copy failed.
     uncopied: bool,
 }
@@ -79,7 +70,6 @@ impl Follow {
             && !under_way.contains(&failed.bundle)
             && previous.as_ref() != Some(&failed.bundle)
             && failed.stage == Stage::Failed
-            && !crate::capture_host::hud_owns_bundle(&failed.bundle)
             && self
                 .shown
                 .as_ref()
@@ -90,20 +80,6 @@ impl Follow {
             self.began = false;
         }
         if let Some(recording) = &snapshot.recording {
-            if hud_recording_active(snapshot)
-                || self.hud_bundle.as_deref() == Some(recording.bundle.as_path())
-            {
-                let fresh = self.hud_bundle.as_deref() != Some(recording.bundle.as_path());
-                self.hud_bundle = Some(recording.bundle.clone());
-                if fresh && self.shown.take().is_some() {
-                    self.clip = false;
-                    self.worked = false;
-                    self.began = false;
-                    self.uncopied = false;
-                    inputs.push(Input::Dismiss);
-                }
-                return inputs;
-            }
             let fresh = self
                 .shown
                 .as_ref()
@@ -112,12 +88,7 @@ impl Follow {
                 self.shown = Some((recording.bundle.clone(), Stage::Recording));
                 self.worked = recording.worked;
                 self.began = recording.screen;
-                let prev_clip = self.clip;
-                self.clip = recording.clip;
                 self.uncopied = false;
-                if self.clip != prev_clip {
-                    inputs.push(Input::Clip(self.clip));
-                }
                 // No target chips: Annotate records the screen, and the
                 // capsule's toolbar (the pen) takes their place.
                 inputs.push(Input::Stage(Stage::Recording));
@@ -129,18 +100,6 @@ impl Follow {
             return inputs;
         }
         let stage = self.stage(snapshot);
-        // A Screenshots recording shows "Processing…" while finishing so
-        // post-stop failures still surface; once written, its card takes over
-        // and the capsule folds cleanly.
-        if self.clip && matches!(stage, Some(Input::Written(_))) {
-            self.clip = false;
-            self.shown = None;
-            inputs.push(Input::Gone);
-            return inputs;
-        }
-        if self.clip && matches!(stage, Some(Input::Stage(Stage::Cancelled) | Input::Gone)) {
-            self.clip = false;
-        }
         if matches!(stage, Some(Input::Written(_))) {
             if heard_nothing(snapshot, self.shown.as_ref()) {
                 inputs.push(Input::NothingHeard);
@@ -155,36 +114,6 @@ impl Follow {
         }
         inputs.extend(stage);
         inputs
-    }
-
-    /// Release a Screenshots recording's `clip` flag only once it settles.
-    /// In-flight finishing stages keep it so the clean write folds the capsule
-    /// and a post-stop failure still reopens the recording picker.
-    fn settle_clip(&mut self) {
-        if !self.clip {
-            return;
-        }
-        match self.shown.as_ref().map(|(_, stage)| *stage) {
-            Some(
-                Stage::Recording
-                | Stage::Stopping
-                | Stage::Transcribing
-                | Stage::Rendering
-                | Stage::Writing,
-            ) => {}
-            _ => self.clip = false,
-        }
-    }
-
-    /// What a helper this capture opens should return to: a Screenshots
-    /// recording (`clip`) reopens its picker, any other capture records the
-    /// screen.
-    fn asked_by(&self) -> AskedBy {
-        if self.clip {
-            AskedBy::Screenshots { record: true }
-        } else {
-            AskedBy::Capture
-        }
     }
 
     fn stage(&mut self, snapshot: &CaptureSnapshot) -> Option<Input> {
@@ -248,19 +177,6 @@ impl Follow {
     }
 }
 
-/// Whether this snapshot's active clip is owned by the v15 recording HUD.
-#[cfg(all(target_os = "macos", hex_capture))]
-fn hud_recording_active(snapshot: &CaptureSnapshot) -> bool {
-    snapshot.recording.as_ref().is_some_and(|recording| {
-        recording.clip && crate::capture_host::hud_owns_bundle(&recording.bundle)
-    })
-}
-
-#[cfg(not(all(target_os = "macos", hex_capture)))]
-fn hud_recording_active(_snapshot: &CaptureSnapshot) -> bool {
-    false
-}
-
 /// Whether the shown capture's summary didn't reach the clipboard.
 fn copy_failed(snapshot: &CaptureSnapshot, shown: Option<&(PathBuf, Stage)>) -> bool {
     snapshot.last.as_ref().is_some_and(|last| {
@@ -306,7 +222,7 @@ impl CaptureOverlays {
         super::ink::on_drawing(move |on| lit.input(Input::Drawing(on)));
         follow(capsule.clone(), ink.clone());
         let helper = capsule.clone();
-        crate::capture_host::on_missing(move |need, asked_by| show_helper(&helper, need, asked_by));
+        crate::capture_host::on_missing(move |need| show_helper(&helper, need));
         Self {
             capsule,
             picker,
@@ -331,9 +247,6 @@ impl CaptureOverlays {
         {
             crate::rune_ui::paste_picker::show_in_recordings(shown);
             crate::rune_ui::translate::show_in_recordings(shown);
-            crate::rune_ui::screenshot_thumbnail::show_in_recordings(shown);
-            crate::rune_ui::capture_capsule::toolbar::show_in_recordings(shown);
-            crate::screenshots::show_in_recordings(shown);
         }
     }
 }
@@ -371,7 +284,7 @@ pub(crate) fn follow(capsule: CaptureCapsule, ink: InkOverlay) {
                     if let Input::Failed(Failure::Start | Failure::Save, _) = &input
                         && screen_off()
                     {
-                        show_helper(&capsule, CaptureNeed::ScreenRecording, follow.asked_by());
+                        show_helper(&capsule, CaptureNeed::ScreenRecording);
                         continue;
                     }
                     capsule.input(input);
@@ -385,12 +298,8 @@ pub(crate) fn follow(capsule: CaptureCapsule, ink: InkOverlay) {
                 // Sent with only the voice and marks: the helper follows
                 // once its capsule folds.
                 if screenless && screen_off() {
-                    show_helper(&capsule, CaptureNeed::ScreenRecording, follow.asked_by());
+                    show_helper(&capsule, CaptureNeed::ScreenRecording);
                 }
-                // The clip flag stays set through finishing so the settled
-                // write folds the capsule; a terminal failure releases it
-                // after its helper has asked for the picker.
-                follow.settle_clip();
             }
         });
     if let Err(error) = spawned {
@@ -464,13 +373,6 @@ fn first_frame(images: &rune::ImageCache, bundle: &std::path::Path) -> Option<ru
 /// recording, the picker starts what it picked, and Record (or the
 /// shortcut) without a pick records the display under the pointer. Runs on the
 /// main thread, so it only queues the commands.
-/// Starts a live Enbate7 Annotate capture on an explicit target (e.g. from the
-/// screenshot editor's Annotate button).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub(crate) fn start_target(target: CaptureTarget) {
-    act(Action::Start(target));
-}
-
 pub(crate) fn act(action: Action) {
     use crate::capture_host::CaptureControl;
     use crate::control::ScrawlCaptureAction;
@@ -487,20 +389,6 @@ pub(crate) fn act(action: Action) {
             command(CaptureCommand::FindPhone),
         ],
         Action::Start(target) => vec![command(CaptureCommand::Start(target))],
-        #[cfg(target_os = "macos")]
-        Action::OpenScreenshotText => {
-            crate::screenshots::open_text();
-            return;
-        }
-        // The Screenshots picker's permission was granted: open it again,
-        // in the mode its shortcut asked for.
-        Action::OpenScreenshots { record } => {
-            #[cfg(target_os = "macos")]
-            crate::screenshots::open(record);
-            #[cfg(not(target_os = "macos"))]
-            let _ = record;
-            return;
-        }
         // What the picker would record, when it has nothing to record yet
         // (its windows still load): the pointer's display.
         // Wayland lists no windows: the portal's own picker chooses one.
@@ -545,8 +433,8 @@ fn screen_off() -> bool {
 }
 
 /// Opens the permission helper for `need` and follows its grant.
-fn show_helper(capsule: &CaptureCapsule, need: CaptureNeed, asked_by: AskedBy) {
-    capsule.input(Input::NeedsPermission(need, asked_by));
+fn show_helper(capsule: &CaptureCapsule, need: CaptureNeed) {
+    capsule.input(Input::NeedsPermission(need));
     watch_grant(capsule.clone(), need);
 }
 
@@ -609,7 +497,6 @@ mod tests {
                 screen: true,
                 target: crate::capture_host::TargetKind::Display,
                 worked: false,
-                clip: false,
             }),
             finishing: Vec::new(),
             last: None,
@@ -701,92 +588,6 @@ mod tests {
         );
         assert_eq!(follow.next(&settled("a", Stage::Done)), [written("a")]);
         assert_eq!(follow.next(&settled("a", Stage::Done)), []);
-    }
-
-    #[test]
-    fn a_stopped_screenshot_recording_shows_processing_then_folds_when_done() {
-        let mut follow = Follow::default();
-        let mut clip = recording("a");
-        clip.recording.as_mut().unwrap().clip = true;
-        assert_eq!(
-            follow.next(&clip),
-            [Input::Clip(true), Input::Stage(Stage::Recording)]
-        );
-        assert_eq!(
-            follow.next(&finishing("a", Stage::Stopping, false)),
-            [Input::Stage(Stage::Stopping)]
-        );
-        assert_eq!(
-            follow.next(&finishing("a", Stage::Writing, false)),
-            [Input::Stage(Stage::Writing)]
-        );
-        assert_eq!(follow.next(&settled("a", Stage::Done)), [Input::Gone]);
-    }
-
-    #[test]
-    fn a_clip_keeps_its_flag_through_finishing_until_written_folds_it() {
-        let mut follow = Follow::default();
-        let mut clip = recording("a");
-        clip.recording.as_mut().unwrap().clip = true;
-        assert_eq!(
-            follow.next(&clip),
-            [Input::Clip(true), Input::Stage(Stage::Recording)]
-        );
-        follow.settle_clip();
-        for stage in [
-            Stage::Stopping,
-            Stage::Transcribing,
-            Stage::Rendering,
-            Stage::Writing,
-        ] {
-            let inputs = follow.next(&finishing("a", stage, false));
-            follow.settle_clip();
-            assert_eq!(inputs, [Input::Stage(stage)]);
-            assert!(follow.clip, "clip stays set through {stage:?}");
-        }
-        let inputs = follow.next(&settled("a", Stage::Done));
-        follow.settle_clip();
-        assert_eq!(inputs, [Input::Gone], "the clip folds, never writes");
-        assert!(!follow.clip);
-    }
-
-    /// A Screenshots recording that fails (whether immediately or after
-    /// finishing begins) keeps its picker origin until the helper is shown;
-    /// one that finishes cleanly folds and leaves nothing behind.
-    #[test]
-    fn a_failed_screenshots_recording_asks_for_its_picker() {
-        let mut follow = Follow::default();
-        let mut clip = recording("a");
-        clip.recording.as_mut().unwrap().clip = true;
-        follow.next(&clip);
-        assert_eq!(follow.asked_by(), AskedBy::Screenshots { record: true });
-        follow.next(&finishing("a", Stage::Stopping, false));
-        let mut failed = settled("a", Stage::Failed);
-        failed.last.as_mut().unwrap().error = Some("screen recording stopped".into());
-        assert_eq!(
-            follow.next(&failed),
-            [Input::Failed(
-                Failure::Save,
-                Some("screen recording stopped".into())
-            )]
-        );
-        assert_eq!(
-            follow.asked_by(),
-            AskedBy::Screenshots { record: true },
-            "kept until the follow thread shows its helper"
-        );
-
-        let mut follow = Follow::default();
-        let mut clip = recording("a");
-        clip.recording.as_mut().unwrap().clip = true;
-        follow.next(&clip);
-        follow.next(&finishing("a", Stage::Stopping, false));
-        follow.next(&settled("a", Stage::Done));
-        assert_eq!(
-            follow.asked_by(),
-            AskedBy::Capture,
-            "a folded clip leaves nothing behind"
-        );
     }
 
     #[test]

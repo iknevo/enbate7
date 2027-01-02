@@ -194,60 +194,6 @@ define_features! {
     NotchIndicator => labs(notch_indicator), "notch-indicator", Dictation, Everyone, MACOS, 20261103;
     GnomeAnnotate => labs(gnome_annotate), "gnome-annotate", Annotate, Everyone, LINUX, 20261108;
     AnnotatePointerScreen => labs(annotate_pointer_screen), "annotate-pointer-screen", Annotate, Everyone, LINUX, 20261120;
-    Capture => labs(capture), "capture", Annotate, Everyone, EVERY, 20261215, extra: [
-        "screenshots.hotkey",
-        "screenshots.area_hotkey",
-        "screenshots.window_hotkey",
-        "screenshots.screen_hotkey",
-        "screenshots.history_hotkey",
-        "screenshots.text_hotkey",
-        "screenshots.folder",
-        "screenshots.format",
-        "screenshots.jpeg_quality",
-        "screenshots.freeze_screen",
-        "screenshots.timer_seconds",
-        "screenshots.window_wallpaper",
-        "screenshots.window_padding",
-        "screenshots.window_shadow",
-        "screenshots.copy_only",
-        "screenshots.image_1x",
-        "screenshots.history_enabled",
-        "screenshots.history_days",
-        "screenshots.cursor_info",
-        "screenshots.hide_desktop_icons",
-        "screenshots.toolbar_position",
-        "screenshots.stack_corner",
-        "screenshots.stack_order",
-        "screenshots.save_file",
-        "screenshots.copy_file",
-        "screenshots.quick_access",
-        "screenshots.auto_close",
-        "screenshots.copy_closes",
-        "screenshots.confirm_delete",
-        "screenshots.dismiss_hint_shown",
-        "screenshots.intro_seen",
-        "screenshots.destination",
-        "screenshots.show_clicks",
-        "screenshots.show_shortcuts",
-        "screenshots.record_camera",
-        "screenshots.record_camera_frame",
-        "screenshots.record_hotkey",
-        "screenshots.scale_to_1x",
-        "screenshots.max_resolution",
-        "screenshots.frame_rate",
-        "screenshots.quality",
-        "screenshots.record_codec",
-        "screenshots.export_size",
-        "screenshots.export_folder",
-        "screenshots.record_kind",
-        "screenshots.record_microphone",
-        "screenshots.record_system_audio",
-        "screenshots.record_save_file",
-        "screenshots.record_quick_access",
-        "screenshots.record_copy_file",
-        "screenshots.record_open_editor"
-    ];
-    AnnotateReplay => labs(annotate_replay), "annotate-replay", Annotate, Everyone, MACOS, 20261104, extra: ["capture.replay_hotkey"];
     CapsLockDictation => labs(caps_lock_dictation), "caps-lock-dictation", Shortcuts, Everyone, MACOS, 20261107, extra: ["labs.caps_lock_light"];
     ApiProcessing => labs(api_processing), "api-processing", Output, Everyone, EVERY, 20261109;
     ApiTimestamps => labs(api_timestamps), "api-timestamps", Output, Everyone, EVERY, 20261110;
@@ -255,7 +201,6 @@ define_features! {
     MoreDictationShortcuts => labs(more_dictation_shortcuts), "more-dictation-shortcuts", Shortcuts, Everyone, MACOS, 20261109;
     PauseMenu => labs(pause_menu), "pause-menu", Shortcuts, Everyone, MACOS, 20261110;
     VoicePrompt => labs(voice_prompt), "voice-prompt", Output, Everyone, EVERY, 20261112, extra: ["labs.voice_prompt_phrase"];
-    CopyCaptureZip => labs(copy_capture_zip), "copy-capture-zip", Annotate, Everyone, EVERY, 20261112;
     YoloMode => labs(yolo_mode), "yolo-mode", Output, Everyone, EVERY, 20261113, extra: ["labs.yolo_mode_apps"];
     CursorContext => labs(cursor_context), "cursor-context", Output, Everyone, MACOS, 20261113;
     CopyDictationAudio => labs(copy_dictation_audio), "copy-dictation-audio", History, Everyone, EVERY, 20261115;
@@ -275,7 +220,6 @@ define_features! {
     VoiceIsolation => labs(voice_isolation), "voice-isolation", Dictation, Everyone, MACOS, 20261122;
     ClipboardPhrase => labs(clipboard_phrase), "clipboard-phrase", Output, Everyone, EVERY, 20261124, extra: ["labs.clipboard_phrase_text"];
     MiddleMouseDictation => labs(middle_mouse_dictation), "middle-mouse-dictation", Shortcuts, Everyone, MACOS, 20261125;
-    RecordingShiftInk => labs(recording_shift_ink), "recording-shift-ink", Annotate, Everyone, MACOS, 20261223;
     DictationMenu => labs(dictation_menu), "dictation-menu", Shortcuts, Everyone, MACOS, 20261130;
     LiquidGlassHud => labs(liquid_glass_hud), "liquid-glass-hud", Dictation, Everyone, MACOS, 20261130;
     VoiceRemote => labs(voice_remote), "voice-remote", Dictation, Dev, MACOS, 20261201;
@@ -360,17 +304,6 @@ impl Feature {
         match self {
             Self::KeyboardModelSwitching => crate::keyboard_input_sources::available(),
             Self::Translate => crate::translate::available() && Os::CURRENT == Os::Macos,
-            Self::Capture => cfg!(hex_capture),
-            Self::AnnotateReplay => {
-                #[cfg(hex_capture)]
-                {
-                    crate::capture_host::replay_available()
-                }
-                #[cfg(not(hex_capture))]
-                {
-                    false
-                }
-            }
             _ => self.oses().contains(&Os::CURRENT),
         }
     }
@@ -400,13 +333,6 @@ impl Feature {
                 // Off, a modifier-only shortcut can't be double-tap-only, so
                 // it falls back as a fresh load would.
                 settings.normalize_double_tap_settings();
-            }
-            Self::Capture =>
-            {
-                #[cfg(hex_capture)]
-                if self.on(settings) {
-                    settings.clear_record_shortcut_sharing_capture();
-                }
             }
             // Off, no shortcut keeps a key only the feature allows.
             Self::StandaloneSpecialKeys => settings.repair_special_keys(),

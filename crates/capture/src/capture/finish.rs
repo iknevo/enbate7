@@ -93,8 +93,6 @@ impl SealedCapture {
                         duration_ms,
                         gaps: 0,
                         missing_transcript,
-                        transcript_pending: false,
-                        deferred_transcript: None,
                     }
                 })
             }
@@ -112,62 +110,32 @@ impl SealedCapture {
                     bundle: bundle_dir.clone(),
                     stage: Stage::Transcribing,
                 });
-                let finalized = if self.clip {
-                    crate::pipeline::finalize_clip_bundle(
-                        &bundle_dir,
-                        self.target,
-                        recording,
-                        recorded_audio,
-                        self.note,
-                        self.transcriber.clone(),
-                    )
-                } else {
-                    crate::pipeline::finalize_capture_bundle_for_config(
-                        &bundle_dir,
-                        self.target,
-                        recording,
-                        strokes,
-                        events,
-                        flags,
-                        recorded_audio,
-                        self.note,
-                        activity,
-                        self.transcriber.as_deref(),
-                        Some(&self.engine_cfg),
-                    )
-                    .map(|(dir, bundle, summary)| {
-                        crate::pipeline::ClipFinalize {
-                            dir,
-                            bundle,
-                            summary,
-                            deferred_transcript: None,
-                        }
-                    })
-                };
-                finalized.map(|finalized| {
-                    let crate::pipeline::ClipFinalize {
-                        dir,
-                        bundle,
-                        summary,
-                        deferred_transcript,
-                    } = finalized;
-                    let transcript_pending = deferred_transcript.is_some();
+                let finalized = crate::pipeline::finalize_capture_bundle_for_config(
+                    &bundle_dir,
+                    self.target,
+                    recording,
+                    strokes,
+                    events,
+                    flags,
+                    recorded_audio,
+                    self.note,
+                    activity,
+                    self.transcriber.as_deref(),
+                    Some(&self.engine_cfg),
+                );
+                finalized.map(|(dir, bundle, summary)| {
                     let words = crate::transcribe::word_count(&bundle.transcript);
-                    let missing_transcript = if transcript_pending {
-                        None
-                    } else {
-                        bundle
-                            .transcript
-                            .missing
-                            .as_ref()
-                            .map(|m| m.reason.clone())
-                            .or_else(|| {
-                                (bundle.transcript.text.trim().is_empty()
-                                    && bundle.audio.is_none()
-                                    && !had_audio_samples)
-                                    .then(|| "no_audio".to_owned())
-                            })
-                    };
+                    let missing_transcript = bundle
+                        .transcript
+                        .missing
+                        .as_ref()
+                        .map(|m| m.reason.clone())
+                        .or_else(|| {
+                            (bundle.transcript.text.trim().is_empty()
+                                && bundle.audio.is_none()
+                                && !had_audio_samples)
+                                .then(|| "no_audio".to_owned())
+                        });
                     Finished {
                         dir,
                         bundle,
@@ -176,8 +144,6 @@ impl SealedCapture {
                         duration_ms,
                         gaps,
                         missing_transcript,
-                        transcript_pending,
-                        deferred_transcript,
                     }
                 })
             }

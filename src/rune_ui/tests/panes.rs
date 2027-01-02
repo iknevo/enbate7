@@ -1788,11 +1788,6 @@ fn labs_lists_every_toggle_off_by_default() {
         assert!(rt.find(row).is_some(), "Labs lacks {row}");
         assert!(!on, "{row} is on");
     }
-    #[cfg(hex_capture)]
-    {
-        assert!(rt.find("lab-capture").is_some(), "Labs lacks lab-capture");
-        assert!(!rt.state.settings.labs.capture, "lab-capture is on");
-    }
     assert!(rt.find("lab-terminal-paste").is_none(), "Windows only");
 
     tap_lab(&mut rt, "lab-live-text");
@@ -2574,161 +2569,6 @@ fn labs_groups_fold_and_remember_it() {
     assert_eq!(rt.state.settings.labs.groups.get("models"), Some(&true));
 }
 
-/// Labs › Screenshots' saves folder: the row's label is the folder, a picked
-/// one is saved and shown, a cancel changes nothing, a chooser that
-/// couldn't open says why, and the last failed save names the folder it
-/// failed into (not the one chosen since) until another pick clears it. The
-/// dialog itself never opens here: a test would wait on a real panel.
-#[cfg(all(target_os = "macos", hex_capture))]
-#[test]
-fn a_chosen_screenshots_folder_is_saved_and_says_why_a_chooser_failed() {
-    use crate::rune_ui::labs::screenshots::apply_chosen_folder;
-
-    // The last-save error is one process-wide static: only this test writes
-    // it, and it starts and ends clean so a test running beside it never
-    // inherits a note.
-    crate::screenshots::clear_save_error();
-
-    // Stable keeps the folder controls on the Capture pane.
-    let _stable = crate::dev_build::pretend_stable();
-    let mut rt = runtime("mac-capture", true, (980.0, 4000.0));
-    assert_eq!(rt.state.settings.screenshots.folder, None);
-    let shown = element(&rt, "choose-screenshot-folder")
-        .label
-        .unwrap_or_default();
-    assert_eq!(
-        shown, "~/Pictures/Enbate7",
-        "the default folder is ~/Pictures/Enbate7, never Desktop"
-    );
-    let open_node = crate::rune_ui::accessibility_tests::node(&rt, "open-screenshot-folder");
-    assert_eq!(open_node["role"], "button");
-    assert_eq!(open_node["name"], "Open folder");
-    let card = element(&rt, "after-capture/card").rect;
-    let chooser_rect = element(&rt, "choose-screenshot-folder").rect;
-    let open_rect = element(&rt, "open-screenshot-folder").rect;
-    assert_eq!(
-        chooser_rect[1], open_rect[1],
-        "Open folder sits beside the folder picker on one line"
-    );
-    assert!(chooser_rect[0] + chooser_rect[2] <= open_rect[0]);
-    assert!(open_rect[0] + open_rect[2] <= card[0] + card[2]);
-
-    let home = crate::app_paths::home_dir().expect("a home folder");
-    let picked = home.join("Pictures/Enbate7 Shots");
-    rt.update(|ui, _| {
-        assert!(apply_chosen_folder(ui, Ok(Some(picked.clone()))));
-    });
-    settle(&mut rt);
-    assert_eq!(rt.state.settings.screenshots.folder, Some(picked.clone()));
-    assert_eq!(
-        element(&rt, "choose-screenshot-folder").label.as_deref(),
-        Some("~/Pictures/Enbate7 Shots"),
-        "the card shows the folder it saves to, home-shortened"
-    );
-    assert!(rt.find("screenshot-folder-error").is_none());
-
-    rt.update(|ui, _| {
-        assert!(
-            !apply_chosen_folder(ui, Ok(None)),
-            "a cancel changes nothing"
-        );
-    });
-    settle(&mut rt);
-    assert_eq!(rt.state.settings.screenshots.folder, Some(picked.clone()));
-
-    // A save that failed into an older folder names that folder, not the
-    // setting that has moved on since. `settle` runs the window's poll, so
-    // the note has to come from the poll reporting the change.
-    let stale = home.join("Old Shots");
-    crate::screenshots::record_save_error(&stale, &anyhow::anyhow!("Permission denied"));
-    settle(&mut rt);
-    let shown = texts(&rt).join("\n");
-    assert!(rt.find("screenshot-save-error").is_some(), "{shown}");
-    assert!(shown.contains("~/Old Shots"), "{shown}");
-    assert!(
-        !shown.contains("~/Pictures/Enbate7 Shots: "),
-        "the note names the folder that failed: {shown}"
-    );
-
-    // A pick that saves clears the note, and its own poll reports that.
-    let other = home.join("Pictures/Enbate7 Shots 2");
-    rt.update(|ui, _| {
-        assert!(apply_chosen_folder(ui, Ok(Some(other.clone()))));
-    });
-    settle(&mut rt);
-    assert_eq!(rt.state.settings.screenshots.folder, Some(other.clone()));
-    assert!(
-        rt.find("screenshot-save-error").is_none(),
-        "a pick clears it"
-    );
-
-    rt.update(|ui, _| {
-        assert!(apply_chosen_folder(
-            ui,
-            Err("no file chooser portal".into())
-        ));
-    });
-    settle(&mut rt);
-    assert!(rt.find("screenshot-folder-error").is_some());
-    assert_eq!(
-        rt.state.settings.screenshots.folder,
-        Some(other),
-        "a failed chooser leaves the folder alone"
-    );
-
-    crate::screenshots::clear_save_error();
-}
-
-#[cfg(all(target_os = "macos", hex_capture))]
-#[test]
-fn open_screenshots_folder_creates_missing_folder_and_reports_errors() {
-    use crate::rune_ui::labs::screenshots::apply_chosen_folder;
-
-    let root = std::env::temp_dir().join(format!(
-        "hex-open-screenshots-folder-{}",
-        std::process::id()
-    ));
-    let _ = std::fs::remove_dir_all(&root);
-    let target = root.join("Pictures").join("Enbate7");
-
-    // Stable keeps the folder controls on the Capture pane.
-    let _stable = crate::dev_build::pretend_stable();
-    let mut rt = runtime("mac-capture", true, (860.0, 4000.0));
-    let card = element(&rt, "after-capture/card").rect;
-    let open_rect = element(&rt, "open-screenshot-folder").rect;
-    assert!(
-        open_rect[0] + open_rect[2] <= card[0] + card[2],
-        "Open folder stays inside the card at the 860 px minimum window width: {open_rect:?} vs {card:?}"
-    );
-
-    rt.update(|ui, _| {
-        assert!(apply_chosen_folder(ui, Ok(Some(target.clone()))));
-    });
-    settle(&mut rt);
-    assert!(!target.exists());
-
-    tap(&mut rt, "open-screenshot-folder");
-    assert!(
-        target.is_dir(),
-        "Open folder creates the directory on demand"
-    );
-    assert_eq!(rt.state.screenshot_folder.opened, Some(target.clone()));
-    assert!(rt.find("screenshot-folder-error").is_none());
-
-    // A file blocking the path surfaces the error note on the card.
-    let blocked = root.join("blocked");
-    std::fs::write(&blocked, b"file").unwrap();
-    let impossible = blocked.join("Enbate7");
-    rt.update(|ui, _| {
-        assert!(apply_chosen_folder(ui, Ok(Some(impossible))));
-    });
-    settle(&mut rt);
-    tap(&mut rt, "open-screenshot-folder");
-    assert!(rt.find("screenshot-folder-error").is_some());
-
-    let _ = std::fs::remove_dir_all(&root);
-}
-
 /// Each OS shows only its labs. Discover gives featured cards their own
 /// section, so only the remaining cards need a group heading.
 #[test]
@@ -2765,19 +2605,6 @@ fn labs_groups_follow_each_os() {
             assert!(!grouped.contains(id), "{scene}: {id} appears twice");
         }
         let shown = |id: &str| grouped.iter().chain(&featured).any(|card| card == id);
-        assert!(
-            !shown("screen-recording"),
-            "{scene}: screen recording graduated out of Labs"
-        );
-        assert!(
-            !shown("screenshots"),
-            "{scene}: screenshots graduated out of Labs"
-        );
-        assert_eq!(
-            shown(crate::labs::Feature::Capture.name()),
-            cfg!(hex_capture),
-            "{scene}: the Capture lab follows the capture build"
-        );
         for id in shows {
             assert!(shown(id), "{scene} shows {id}");
         }
@@ -2798,11 +2625,16 @@ fn labs_groups_follow_each_os() {
             );
         }
         // Filtering returns even a featured-only lab to its own group.
-        #[cfg(hex_capture)]
-        {
-            rt.update(|ui, _| ui.lab_store.group = Some(crate::labs::Group::Annotate));
+        assert!(!featured.is_empty(), "{scene}");
+        for id in &featured {
+            let group = crate::labs::Feature::from_name(id).unwrap().group();
+            rt.update(|ui, _| ui.lab_store.group = Some(group));
             settle(&mut rt);
-            assert!(rt.find("group-annotate").is_some(), "{scene}");
+            assert!(
+                rt.find(&format!("group-{}", group.id())).is_some(),
+                "{scene}"
+            );
+            assert!(cards(&rt, "lab-card-").contains(id), "{scene}: {id}");
             assert!(cards(&rt, "lab-featured-").is_empty(), "{scene}");
         }
     }

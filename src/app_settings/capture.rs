@@ -12,9 +12,6 @@ pub struct CaptureSettings {
     /// Annotate's one key: tap to start and stop, hold while recording to
     /// draw.
     pub hotkey: HotkeyBinding,
-    /// Optional shortcut for Labs › Annotate last 15 seconds (macOS 27+): press
-    /// to export the last 15 s, or hold to narrate over it.
-    pub replay_hotkey: Option<HotkeyBinding>,
     pub transcriber: CaptureTranscriber,
     /// Where new captures go; `None` is Enbate7's own annotations folder.
     pub folder: Option<PathBuf>,
@@ -36,7 +33,6 @@ impl Default for CaptureSettings {
         Self {
             enabled: true,
             hotkey: HotkeyBinding::capture_default(),
-            replay_hotkey: None,
             transcriber: CaptureTranscriber::default(),
             folder: None,
             media_days: week.media_days,
@@ -98,12 +94,6 @@ impl CaptureTranscriber {
 
 /// The saved capture settings (`cfg(hex_capture)` builds).
 #[cfg(hex_capture)]
-/// Whether Annotate is currently enabled in the running app.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub(crate) fn capture_on_now() -> bool {
-    super::CAPTURE_ON.load(std::sync::atomic::Ordering::Acquire)
-}
-
 pub fn capture_settings() -> CaptureSettings {
     CAPTURE_SETTINGS
         .get_or_init(Default::default)

@@ -14,8 +14,7 @@ commands through each OS's thin adapter (`linux/app`, `windows/rune`); macOS's
 host is `macos_rune::control`. A command the running Enbate7 can't do on its OS
 answers `unsupported` at runtime (exit 1) instead of being missing from the
 CLI; `enbate7 status --json` lists the OS's `capabilities`. Today that is
-`screenshot` outside macOS, `typed-text` outside Linux, and the local `model`
-tools on macOS.
+`typed-text` outside Linux, and the local `model` tools on macOS.
 
 The read-only `enbate7 history` command reads files rather than the running
 Enbate7; see `docs/transcript-cli.md`.
@@ -38,7 +37,7 @@ hex
 ├── transcribe <file> [--model <id>] [--language L]  print an audio or video file's transcript
 ├── settings
 │   ├── list                       every setting: key, value, kind, choices, writable, about
-│   ├── get <key|prefix>           one setting, or every key under a prefix (`screenshots`)
+│   ├── get <key|prefix>           one setting, or every key under a prefix (`capture`)
 │   ├── set <key> <value>
 │   └── apply <file|->              a JSON object of key: value, all or none
 ├── model
@@ -65,10 +64,9 @@ hex
 │   ├── add <term> [--sounds-like a,b]  add a term, or new spellings to an existing one
 │   └── remove <term>              any case
 ├── annotate (alias capture)       Annotate
-│   ├── start|stop|cancel|replay|status  record a capture, end or discard it, save the last 15 s, or report
+│   ├── start|stop|cancel|status  record a capture, end or discard it, or report
 │   ├── list [--limit N]           the newest captures in the captures folder
 │   └── show <capture>             one capture's words and files
-├── screenshot [--pick]           Labs (macOS): capture the display under the pointer using After capture actions; print the saved path or confirm capture if no file was exported. --pick opens the picker, where the timer can be armed for one shot
 ├── labs [on|off <feature>]       list Labs features or turn one on/off; edits settings.json
 │   └── link <feature>             macOS: print hex://labs/<feature>, the link that opens Enbate7's Labs page on that lab's group
 ├── check-for-updates              check for an update now
@@ -353,17 +351,12 @@ in every macOS, Linux, and Windows build; with `capture.enabled` off it refuses 
 `hex` process itself and `start`, `stop`, and `cancel` are handed to the
 running Enbate7's listener, as is `status`. On Windows every `annotate` command
 goes to the running Enbate7. `capture stop` replies at once with the bundle
-path while the words and files are written in the background; `capture replay`
-(macOS 27+, Dev Lab `annotate-replay` on) exports the rolling 15 s
-`SCClipBufferingOutput` display buffer to `<bundle>/recording.mp4` and replies
-with the bundle path while keyframes and the clipboard copy finish on the
-same queue (`unsupported` outside macOS 27+, `feature-off` while
-`labs.annotate_replay` is off); `capture status`
+path while the words and files are written in the background; `capture status`
 lists bundles still writing and the last outcome (`last`: `bundle`, `stage`
 of `done`, `failed`, or `cancelled`, and for a written bundle `words`, `gaps`,
 `missing_transcript` (why it has no words), and `audio_stopped_at_ms` when Enbate7
 had to stop keeping its audio, a streamed capture past its 8 h disk guard or a
-failed audio write). A start or replay while two captures
+failed audio write). A start while two captures
 are still writing is refused with `busy`. Every action is idempotent.
 
 `<capture>` is a bundle name (`<id>.hexannotation` or `<id>.scrawl`, the extension
@@ -446,7 +439,7 @@ paste-last
 typed-text
 settings-get {key?} | settings-set {key, value} | settings-apply {values}
 model-list | model-use {model, language?} | model-switch {model, language?} | model-install {model, language?} | model-cancel
-window-show {pane?} | window-hide | screenshot {action?}
+window-show {pane?} | window-hide
 onboarding-reset
 history-clear | check-for-updates | launch-at-login {enabled?}
 vocabulary-list | vocabulary-add {term, sounds_like} | vocabulary-remove {term}
@@ -681,86 +674,12 @@ support this lab.
   Simplified.
 - Annotate (`capture.enabled`, on by default) exposes `capture.*` keys:
   `capture.enabled`, `capture.hotkey` (default `option+shift+s`),
-  `capture.replay_hotkey` (reopen the last capture's capsule),
   `capture.transcriber`, `capture.folder`, `capture.media_days`,
   `capture.bundle_days`, and
   `capture.show_overlays_in_recordings` (default off; on lets screen
   recordings, Enbate7's captures included, show its overlays). Capture shortcuts
   require a non-modifier key and must not collide with active dictation or
   Paste Last bindings.
-- Capture (Labs › Capture, `labs.capture`, off by default) turns on
-  screenshots, OCR text copy, and screen recording with the unified capture
-  bar and 30-second auto-close cards on macOS, and screen recording on
-  Windows and Linux capture builds. Screenshots exposes `screenshots.*` keys
-  (stills on macOS; screen recording on macOS, Windows and Linux). On macOS
-  the defaults use `control+option+command` plus a number: 1 for
-  `screenshots.hotkey` (Open capture toolbar), 2 for
-  `screenshots.area_hotkey`, 3 for `screenshots.text_hotkey` (OCR), 4 for
-  `screenshots.window_hotkey`, 5 for `screenshots.screen_hotkey`, 6 for
-  `screenshots.history_hotkey`, and 7 for `screenshots.record_hotkey`. Off
-  macOS `screenshots.hotkey` defaults to `control+shift+4` and
-  `screenshots.text_hotkey` to `control+shift+2`.
-  Other settings include `screenshots.folder`, `screenshots.format` (`png` or
-  `jpeg`), `screenshots.jpeg_quality`, `screenshots.freeze_screen`,
-  `screenshots.timer_seconds` (0, 2, 3, 5, or 10),
-  `screenshots.window_wallpaper`, `screenshots.window_padding`,
-  `screenshots.window_shadow`, `screenshots.image_1x`,
-  `screenshots.toolbar_position` (`top` (default), `bottom`, `center`, or
-  `none`), `screenshots.cursor_info`, and `screenshots.hide_desktop_icons`.
-  The area, window, full-screen and text shortcuts bypass the toolbar
-  without changing its saved position.
-- Screenshots' still outputs are `screenshots.save_file` (on by default),
-  `screenshots.copy_file` (on by default), `screenshots.quick_access` (on by
-  default), and `screenshots.destination` (`none` (default), `markup`, or
-  `pin`); at least one action must stay usable.
-  `screenshots.confirm_delete` (off by default) asks before moving a
-  quick-access card's file to Trash. `screenshots.stack_corner`
-  places quick-access cards at `bottom_left` (default), `bottom_right`,
-  `top_left`, or `top_right`. Its opt-in private history is
-  `screenshots.history_enabled` (off by default) with
-  `screenshots.history_days` (`1`, `3`, `7` (default), or `30`); it keeps
-  stills only and never deletes saved exports. `screenshots.copy_only` (off
-  by default) copies a still as image bytes only without a file,
-  quick-access card, or history.
-- Screen recording (with Capture on; `screenshots.record_hotkey`, macOS,
-  Windows and Linux) is independent of `capture.enabled`. Its shortcut is
-  `control+option+command+7` by default on macOS, unbound by default on
-  Windows and Linux, and `none` clears it. Recordings save to
-  `screenshots.folder` (default `<Pictures>/Enbate7` on macOS, Windows and
-  Linux). `screenshots.record_microphone` is `none` (None) or `default`
-  (Same as dictation), plus an input device's name on macOS.
-- On macOS, `screenshots.record_camera` selects the camera recordings use:
-  `default` (the system default camera, and the default) or a camera's
-  stable ID from the recording controls. It remembers only the selection
-  and never turns the camera on; the camera starts off for every recording.
-  `screenshots.record_camera_frame` chooses the camera overlay's shape:
-  `circle` (default), `square`, or `portrait`. Values are trimmed and
-  bounded, and `record_camera` refuses on/off words (`none`, `on`, `off`,
-  `true`, `false`) and control characters.
-- On macOS, `screenshots.show_clicks` and `screenshots.show_shortcuts`
-  control whether the recording controls show the click and keyboard
-  shortcut tiles. Both default to `true`. Each effect starts off for every
-  recording. Hiding a tile turns its effect off; showing it again leaves the
-  effect off. The **Recording effects** switches apply to the current take.
-  Turning an effect off keeps its tile visible. Turning on an effect with a
-  hidden tile also saves the preference to show that tile.
-- On macOS, recording's outputs are `screenshots.record_save_file`
-  (on by default), `screenshots.record_copy_file` (off by default),
-  `screenshots.record_quick_access` (on by default), and
-  `screenshots.record_open_editor` (off by default), with at least one
-  enabled; encoding choices stay `screenshots.scale_to_1x`,
-  `screenshots.max_resolution`, `screenshots.frame_rate` (`30` or `60`),
-  `screenshots.record_codec` (`h264` or `hevc`), `screenshots.quality`
-  (`high`, `medium`, or `low`), `screenshots.export_size`,
-  `screenshots.record_kind`, and `screenshots.record_system_audio`.
-- On Windows and Linux, `screenshots.record_save_file` (on by default) is
-  required and saves the MP4 to `screenshots.folder`;
-  `screenshots.record_copy_file` (off by default) copies the saved movie to
-  the clipboard after saving. Enbate7 embeds Same as
-  dictation audio as AAC when available, otherwise writes a matching `.wav`
-  beside the MP4. Quick-access cards are not offered there, and
-  `screenshots.record_open_editor`, the encoding choices above, and
-  `screenshots.record_system_audio` are macOS-only.
 - `arabic_dialect` is what TinyASR Arabic listens for, one dialect at a time:
   `ar-EG` (Egyptian, the default), `ar` (Standard), `ar-Levantine`, `ar-Gulf`,
   `ar-IQ`, `ar-MA`, `ar-DZ`, `ar-TN`, `ar-LY`, `ar-SD`, `ar-YE`, or `ar-MR`. Other
@@ -781,7 +700,7 @@ Writable keys: `release_microphone_while_idle`,
 `labs.model_switch_shortcut`, `extra_dictation_hotkeys`, `labs.second_dictation_shortcut`,
 `labs.more_dictation_shortcuts`, `labs.standalone_special_keys`, `labs.app_model_switching`, `show_dock_icon`, `vocabulary_boost`,
 `labs.keep_microphone_open`, `labs.keep_microphone_open_seconds`,
-`labs.capture`, `labs.hud_height`, `labs.hud_bottom_gap`,
+`labs.hud_height`, `labs.hud_bottom_gap`,
 `dictation_processing.default_mode`, `dictation_processing.modes`,
 `history_retention`,
 `experimental.hex_microphone`, `experimental.hex_microphone_mode`,

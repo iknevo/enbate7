@@ -46,13 +46,6 @@ pub fn cursor_context() -> bool {
     feature_on(Feature::CursorContext)
 }
 
-/// A finished Annotate capture copies to the clipboard as one light zip file
-/// rather than its image and summary (read where a written capture is copied).
-#[cfg_attr(not(hex_capture), allow(dead_code))]
-pub fn copy_capture_zip() -> bool {
-    feature_on(Feature::CopyCaptureZip)
-}
-
 /// Labs › Shortcut pastes a capture: pressing the Annotate shortcut while a
 /// finished capsule shows Paste (and no list is open) pastes, as clicking
 /// Paste does (macOS and Windows; read on every poll of the capsule).
@@ -488,31 +481,6 @@ pub fn gnome_annotate() -> bool {
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn annotate_pointer_screen() -> bool {
     feature_on(Feature::AnnotatePointerScreen)
-}
-
-/// Labs › Capture: screenshots, OCR text copy, and screen recording with the
-/// unified capture bar and 30-second auto-close cards on macOS; screen
-/// recording on Windows and Linux (read where capture and recording start,
-/// in the toolbar, and by settings pages and shortcuts).
-#[cfg_attr(not(hex_capture), allow(dead_code))]
-pub fn capture() -> bool {
-    feature_on(Feature::Capture)
-}
-
-/// Labs › Draw with Shift alone: holding Shift alone during a HUD screen
-/// recording draws timed ink as the pointer moves, without a click (macOS;
-/// read as the recording overlay publishes each scene).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn recording_shift_ink() -> bool {
-    capture() && feature_on(Feature::RecordingShiftInk)
-}
-
-/// Annotate's rolling 15 s display replay buffer (`SCClipBufferingOutput`,
-/// macOS 27+; read where the replay worker starts and on each `enbate7 capture
-/// replay`).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn annotate_replay() -> bool {
-    feature_on(Feature::AnnotateReplay)
 }
 
 /// "While dictating" applies only while the default output is speakers

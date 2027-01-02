@@ -211,9 +211,9 @@ fn copy_capture(bundle: PathBuf) {
     }
 }
 
-/// Opens the capture in `bundle` in the editor, as History's Open in Editor
-/// does: its movie to trim, or its picture once the movie has expired.
-pub(crate) fn open_in_editor(bundle: &Path) {
+/// Opens the capture in `bundle` in its default app, as History's Open does:
+/// its movie, or its picture once the movie has expired.
+pub(crate) fn open(bundle: &Path) {
     if let Some(annotation) = crate::history::annotations::read(bundle) {
         super::captures::open_annotation(&annotation);
     }

@@ -20,8 +20,6 @@ mod audio;
 mod caps_lock_dictation;
 #[cfg(hex_capture)]
 mod capture_host;
-#[cfg(hex_capture)]
-mod capture_zip;
 #[cfg(target_os = "macos")]
 mod codesign;
 mod continuation;
@@ -65,10 +63,6 @@ mod policy;
 mod recognition;
 mod rune_hud;
 mod rune_ui;
-#[cfg(any(all(test, target_os = "linux"), all(target_os = "macos", hex_capture)))]
-mod screenshot_ocr;
-#[cfg(all(target_os = "macos", hex_capture))]
-mod screenshots;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod shortcut_pause;
 #[cfg(target_os = "macos")]
@@ -220,14 +214,6 @@ fn main() -> Result<()> {
                     DevCommand::Status => DeveloperCommand::Status,
                     DevCommand::Hud { state } => DeveloperCommand::Hud { state },
                     DevCommand::Show { pane } => DeveloperCommand::ShowPane { pane },
-                    #[cfg(all(debug_assertions, hex_capture))]
-                    DevCommand::CaptureReplay { wavs } => {
-                        labs::log_launch();
-                        app_settings::AppSettings::load()?;
-                        let bundle = capture_host::replay(&wavs)?;
-                        println!("{}", bundle.display());
-                        return Ok(());
-                    }
                     DevCommand::CleanupEval(_) | DevCommand::VoiceFilter { .. } => {
                         unreachable!("handled before startup")
                     }

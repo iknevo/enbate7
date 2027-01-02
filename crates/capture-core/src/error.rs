@@ -20,7 +20,6 @@ pub enum Error {
     /// Window exclusions can be combined with whole-app exclusions only when the windows belong to
     /// those apps: `ScreenCaptureKit` filters a display by windows or by apps, not both.
     Exclusion(String),
-    MicrophoneUnavailable(String),
     Output(std::io::Error),
     CreateRecordingOutput,
     ConfigureRecording(String),
@@ -55,7 +54,6 @@ impl fmt::Display for Error {
             Self::DuplicateSources => f.write_str("capture sources must be unique"),
             Self::InvalidNames(error) => write!(f, "invalid file names: {error}"),
             Self::Exclusion(error) => write!(f, "cannot build the exclusion filter: {error}"),
-            Self::MicrophoneUnavailable(id) => write!(f, "microphone is not available: {id}"),
             Self::Output(error) => write!(f, "failed to prepare recording output: {error}"),
             Self::CreateRecordingOutput => {
                 f.write_str("failed to create a ScreenCaptureKit recording output")

@@ -1,6 +1,6 @@
 //! Smoked obsidian Liquid Glass: the one shell every floating surface wears
 //! while Labs › Liquid Glass HUD is on (the capture
-//! capsule and its session list, the Paste Last picker, the screenshot card,
+//! capsule and its session list, the Paste Last picker,
 //! and the voice remote echo). The dictation HUD draws the same recipe in
 //! `rune_hud.wgsl`; the numbers here are that shader's, so a capsule beside
 //! the HUD reads as the same piece of glass.

@@ -30,12 +30,6 @@ impl Reasons {
     pub(crate) fn released(self) -> bool {
         self.display_asleep || self.system_asleep || self.session_locked
     }
-
-    /// Whether the session is locked or the Mac is asleep. A display
-    /// that merely dimmed doesn't count (#2685).
-    pub(crate) fn locked(self) -> bool {
-        self.session_locked || self.system_asleep
-    }
 }
 
 static DISPLAY_ASLEEP: AtomicBool = AtomicBool::new(false);
@@ -65,12 +59,6 @@ pub fn released() -> bool {
     held().released()
 }
 
-/// Whether the session is locked or the Mac is asleep, when a browser's
-/// playback stops counting as someone being at its call (#2685).
-pub fn session_locked() -> bool {
-    held().locked()
-}
-
 /// Holds or clears one reason for the app's life, logging each transition
 /// once. The observers below only store: the listener reads [`released`] on
 /// its own thread every pass.
@@ -86,11 +74,6 @@ fn hold(reason: Reason, held: bool) {
         "dictation availability changed"
     );
     super::airpods_stereo::poke();
-    #[cfg(all(target_os = "macos", hex_capture))]
-    if !held && matches!(reason, Reason::SessionLocked | Reason::SystemAsleep) && !session_locked()
-    {
-        crate::screenshots::on_session_unlocked();
-    }
 }
 
 /// Starts watching the display, the session, and system sleep. Call once on
@@ -312,33 +295,6 @@ mod tests {
             }
             .released()
         );
-    }
-
-    /// A locked session or a sleeping Mac stops playback counting as presence;
-    /// a display that merely dimmed does not.
-    #[test]
-    fn only_a_lock_or_sleep_stops_playback_counting() {
-        assert!(!Reasons::default().locked());
-        assert!(
-            !Reasons {
-                display_asleep: true,
-                ..Default::default()
-            }
-            .locked(),
-            "a dimmed display leaves a call where it was"
-        );
-        for reasons in [
-            Reasons {
-                session_locked: true,
-                ..Default::default()
-            },
-            Reasons {
-                system_asleep: true,
-                ..Default::default()
-            },
-        ] {
-            assert!(reasons.locked());
-        }
     }
 
     /// The reasons the observers hold are independent: a screen that wakes

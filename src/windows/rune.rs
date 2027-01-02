@@ -38,7 +38,7 @@ use crate::desktop::host::{
     DesktopUpdateStatus,
 };
 use crate::desktop::tray_icon;
-use crate::desktop::tray_menu::{ScreenRecordingTray, TrayCommand, TrayView};
+use crate::desktop::tray_menu::{TrayCommand, TrayView};
 use crate::history::History;
 use crate::rune_ui::Ui;
 use crate::transcription::models::TranscriptionModelId;
@@ -111,8 +111,6 @@ pub(crate) enum ShortcutTarget {
     /// Labs › Model switch shortcut: swaps the dictation model with the
     /// saved other one.
     ModelSwitch,
-    /// Labs › Screen recording shortcut: toggles the standalone recording.
-    ScreenshotRecord,
     /// Toggle mode's cancel shortcut.
     Cancel,
 }
@@ -399,7 +397,6 @@ fn run_runtime(
 ) {
     let mut tray_view = None;
     let mut tray_dictation_audio = None;
-    let mut tray_screen_recording = None;
     indicator.set_position(settings.indicator_position);
     let mut host = WindowsDesktopHost::new(
         event_path,
@@ -477,19 +474,10 @@ fn run_runtime(
         } else {
             None
         };
-        let screen_recording = if tray.is_some() {
-            screen_recording_tray(&published.settings)
-        } else {
-            None
-        };
         if let Some(tray) = tray
-            && (changed
-                || tray_view.is_none()
-                || tray_dictation_audio != dictation_audio
-                || tray_screen_recording != screen_recording)
+            && (changed || tray_view.is_none() || tray_dictation_audio != dictation_audio)
         {
             tray_dictation_audio = dictation_audio;
-            tray_screen_recording = screen_recording;
             let view = tray_view_for(&published, dictation_audio);
             if tray_view.as_ref() != Some(&view) {
                 tray.set_tooltip(view.tooltip());
@@ -708,34 +696,10 @@ impl crate::control::host::Host for WindowsControl {
 // ---------------------------------------------------------------------------
 // The tray and the window icon
 
-/// The screen recording state the tray shows for `settings`: Recording while
-/// a standalone clip records, Idle while the Lab is on, and `None` otherwise.
-fn screen_recording_tray(settings: &AppSettings) -> Option<ScreenRecordingTray> {
-    #[cfg(hex_capture)]
-    {
-        if crate::capture_host::snapshot()
-            .recording
-            .is_some_and(|recording| recording.clip)
-        {
-            Some(ScreenRecordingTray::Recording)
-        } else if settings.screen_recording_on() {
-            Some(ScreenRecordingTray::Idle)
-        } else {
-            None
-        }
-    }
-    #[cfg(not(hex_capture))]
-    {
-        let _ = settings;
-        None
-    }
-}
-
 /// What the tray shows for what the runtime published.
 fn tray_view_for(published: &Published, dictation_audio: Option<bool>) -> TrayView {
     TrayView {
         dictation_audio,
-        screen_recording: screen_recording_tray(&published.settings),
         ..TrayView::new(
             published.listener.running,
             published.state,
@@ -963,35 +927,6 @@ fn create_tray(window: rune::AppHandle<Ui>) -> Result<rune::Tray> {
                     tracing::warn!(%error, "could not copy the last dictation's audio");
                 }
             }
-            Some(command @ (TrayCommand::RecordScreen | TrayCommand::StopScreenRecording)) => {
-                #[cfg(hex_capture)]
-                {
-                    let recording = crate::capture_host::snapshot()
-                        .recording
-                        .is_some_and(|recording| recording.clip);
-                    let allowed = match command {
-                        TrayCommand::RecordScreen => {
-                            !recording && crate::app_settings::screen_recording_on()
-                        }
-                        TrayCommand::StopScreenRecording => recording,
-                        _ => false,
-                    };
-                    if allowed && !crate::capture_host::toggle_screen_recording() {
-                        tracing::warn!(
-                            ?command,
-                            "the tray action could not toggle screen recording"
-                        );
-                    }
-                }
-                #[cfg(not(hex_capture))]
-                let _ = command;
-                if let Some(runtime) = runtime() {
-                    let _ = runtime.send(Request::Wake);
-                }
-            }
-            Some(TrayCommand::OpenRecordingsFolder) => {
-                crate::desktop::tray_menu::open_recordings_folder();
-            }
             Some(command) => {
                 let Some(runtime) = runtime() else { return };
                 let published = runtime.published();
@@ -1016,12 +951,9 @@ fn create_tray(window: rune::AppHandle<Ui>) -> Result<rune::Tray> {
                     TrayCommand::CheckForUpdates => {
                         Request::Desktop(DesktopAction::CheckForUpdates)
                     }
-                    TrayCommand::Show
-                    | TrayCommand::Quit
-                    | TrayCommand::CopyLastDictationAudio
-                    | TrayCommand::RecordScreen
-                    | TrayCommand::StopScreenRecording
-                    | TrayCommand::OpenRecordingsFolder => return,
+                    TrayCommand::Show | TrayCommand::Quit | TrayCommand::CopyLastDictationAudio => {
+                        return;
+                    }
                 };
                 let _ = runtime.send(request);
             }

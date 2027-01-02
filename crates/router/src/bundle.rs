@@ -29,11 +29,6 @@ pub const HEAVY_MEDIA: [&str; 5] = [
 pub const MEDIA_PENDING: &str = ".media-pending";
 /// Present in a bundle while its heavy media is being copied elsewhere.
 pub const MEDIA_SENDING: &str = ".media-sending";
-/// A capture's light zip copy (Labs › Copy a capture as one file) sits inside the
-/// bundle beside its other files: `<bundle folder name>.slim.zip`.
-pub const SLIM_ZIP_SUFFIX: &str = ".slim.zip";
-/// The name that copy is written under, before its rename.
-pub const SLIM_ZIP_TEMP_SUFFIX: &str = ".slim.zip.tmp";
 
 pub fn manifest_name(dir: &Path) -> Option<&'static str> {
     match dir.extension()?.to_str()? {

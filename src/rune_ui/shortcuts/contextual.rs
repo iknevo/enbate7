@@ -8,12 +8,10 @@ mod in_hex;
 mod keys;
 mod lists;
 mod paste_last;
-mod screenshots;
 
 pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
     // Rows within each group keep this append order; `GROUPS` orders the
     // groups themselves.
-    screenshots::append(ui, rows);
     annotate::append(ui, rows);
     paste_last::append(ui, rows);
     in_hex::append(ui, rows);
@@ -29,14 +27,10 @@ mod tests {
         #[cfg(hex_capture)]
         {
             ui.settings.capture.enabled = true;
-            ui.settings.labs.capture = true;
         }
         ui.settings.paste_last_hotkey =
             Some(crate::app_settings::HotkeyBinding::paste_last_default());
         ui.settings.labs.annotate_shortcut_pastes = true;
-        ui.settings.screenshots.history_enabled = true;
-        ui.settings.screenshots.record_hotkey =
-            Some(crate::app_settings::HotkeyBinding::screenshot_record_default());
         ui
     }
 
@@ -286,80 +280,6 @@ mod tests {
     }
 
     #[test]
-    fn screenshot_contexts_follow_the_os_and_history() {
-        let mut ui = mac();
-        let rows = catalogue(&ui);
-        assert_eq!(
-            entry(&rows, "Capture the full display").keys,
-            keys::parts(&["Return"])
-        );
-        assert_eq!(entry(&rows, "Annotate the target").gesture, "Hold");
-        assert_eq!(
-            entry(&rows, "Annotate the target").keys,
-            keys::parts(&["⇧"])
-        );
-        assert!(
-            rows.iter()
-                .all(|entry| entry.action != "Close recording toolbar")
-        );
-        assert!(
-            rows.iter()
-                .all(|entry| entry.action != "Start recording the displayed target")
-        );
-        assert!(
-            rows.iter()
-                .any(|entry| entry.action == "Close screenshot history")
-        );
-        assert!(rows.iter().any(|entry| entry.action == "Pick the pen tool"));
-        assert!(
-            rows.iter()
-                .any(|entry| entry.action == "Play or pause a recording")
-        );
-
-        // Stable builds keep the capture rows while the Capture lab is on.
-        {
-            let _stable = crate::dev_build::pretend_stable();
-            let rows = catalogue(&ui);
-            assert!(
-                rows.iter()
-                    .any(|entry| entry.action == "Close screenshot history")
-            );
-            assert!(
-                rows.iter()
-                    .any(|entry| entry.action == "Switch screenshot and recording")
-            );
-            assert!(
-                rows.iter()
-                    .any(|entry| entry.action == "Capture the full display")
-            );
-        }
-
-        // The Capture lab off hides every screenshot context.
-        ui.settings.labs.capture = false;
-        let rows = catalogue(&ui);
-        assert!(actions_in(&rows, "Screenshot picker and recording toolbar").is_empty());
-        assert!(actions_in(&rows, "Screenshot thumbnails, history and pinned images").is_empty());
-        assert!(actions_in(&rows, "Screenshot editor").is_empty());
-        ui.settings.labs.capture = true;
-
-        // Without history, its keys are hidden.
-        ui.settings.screenshots.history_enabled = false;
-        let rows = catalogue(&ui);
-        assert!(
-            rows.iter()
-                .all(|entry| entry.action != "Select the previous screenshot in history")
-        );
-        ui.settings.screenshots.history_enabled = true;
-
-        // No screenshot context exists on another OS.
-        ui.platform.caps = crate::rune_ui::platform::Capabilities::LINUX;
-        let rows = catalogue(&ui);
-        assert!(actions_in(&rows, "Screenshot picker and recording toolbar").is_empty());
-        assert!(actions_in(&rows, "Screenshot thumbnails, history and pinned images").is_empty());
-        assert!(actions_in(&rows, "Screenshot editor").is_empty());
-    }
-
-    #[test]
     fn page_groups_follow_the_catalogue_order_without_unknown_tails() {
         let mut ui = mac();
         ui.settings.labs.new_settings_window = true;
@@ -377,11 +297,6 @@ mod tests {
                 "Dictation",
                 "Paste and recover text",
                 "Annotate",
-                "Screenshots",
-                "Screen recording",
-                "Screenshot picker and recording toolbar",
-                "Screenshot thumbnails, history and pinned images",
-                "Screenshot editor",
                 "Paste Last picker",
                 "In Enbate7",
                 "Lists and dialogs",

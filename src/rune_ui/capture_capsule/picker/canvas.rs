@@ -1,13 +1,12 @@
-//! Shared picker canvas rendering for Classic and Unified looks: the root
-//! view, dim cutout and target outline, floating badge pill, camera cursor,
-//! and fixture desktop backdrop.
+//! The picker's drawing: the root view, dim cutout and target outline,
+//! floating badge pill, camera cursor, and fixture desktop backdrop.
 
 use rune::{Cursor, Cx, El, Live, Transition, el, row, text};
 
 use super::super::flow::Mode;
 use super::{
     AREA_EDGE, AREA_RING, BADGE_PX, BADGE_TEXT, Badge, CAMERA, DIM, FADE, Kind, MOVE, PickerState,
-    TINT, WINDOW_RADIUS, WINDOW_RING, Window, unified,
+    TINT, WINDOW_RADIUS, WINDOW_RING, Window,
 };
 use crate::rune_ui::controls::Paint;
 
@@ -16,19 +15,10 @@ pub(crate) fn view(s: &PickerState, cx: &mut Cx<PickerState>) -> El {
     let scene = &s.scene;
     let [w, h] = scene.size;
     let mode = s.aim.as_ref().map(|aim| aim.mode);
-    let cursor = match &s.unified {
-        Some(bar) => {
-            if s.bar_visible() && (bar.over || s.unified_menu_open() || s.options_open()) {
-                Cursor::Default
-            } else {
-                Cursor::Hidden
-            }
-        }
-        None => match mode {
-            Some(Mode::Area) => Cursor::Crosshair,
-            Some(Mode::Window) => Cursor::Hidden,
-            _ => Cursor::Pointer,
-        },
+    let cursor = match mode {
+        Some(Mode::Area) => Cursor::Crosshair,
+        Some(Mode::Window) => Cursor::Hidden,
+        _ => Cursor::Pointer,
     };
     let mut root = el()
         .key("picker")
@@ -39,14 +29,11 @@ pub(crate) fn view(s: &PickerState, cx: &mut Cx<PickerState>) -> El {
         .on_drag(|s: &mut PickerState, d, tx| {
             s.dragged(d.phase, [d.x, d.y], d.cancelled(), tx);
         });
-    if let Some(frozen) = s.frozen_display() {
-        root = root.child(frozen.el([w, h]));
-    } else if s.backdrop {
+    if s.backdrop {
         root = root.child(desktop(p, s));
     }
     let reduced = cx.is_reduced_motion();
-    let look = s.look();
-    let mut layer = el()
+    let layer = el()
         .key("layer")
         .trace_name("picker")
         .absolute(0.0, 0.0)
@@ -54,24 +41,9 @@ pub(crate) fn view(s: &PickerState, cx: &mut Cx<PickerState>) -> El {
         .clip_soft(0.0)
         .opacity(if scene.on { 1.0 } else { 0.0 })
         .opacity_motion(FADE)
-        .motion(if s.unified.is_some() {
-            unified::MOVE
-        } else {
-            MOVE
-        });
-    if look == unified::Look::Unified
-        && scene.kind == Kind::Area
-        && scene.target[2] > 0.0
-        && scene.target[3] > 0.0
-    {
-        layer = layer.child(unified::area_shadow(p, scene.target));
-    }
-    layer = layer.child(dim(p, scene.kind, scene.target, true, look, [w, h]));
-    if let Some(bar) = &s.unified {
-        let gp = super::super::glass::paint(cx.system_dark(), cx.env().scale);
-        return unified::finish_view(root, layer, p, gp, s, bar, reduced);
-    }
-    root = root.child(layer.child(badge_pill(p, &s.badge, &s.badge_alpha, reduced, look)));
+        .motion(MOVE)
+        .child(dim(p, scene.kind, scene.target, [w, h]));
+    root = root.child(layer.child(badge_pill(p, &s.badge, &s.badge_alpha, reduced)));
     // Beside the layer rather than in it, as the pointer it stands in for.
     if mode == Some(Mode::Window) {
         root = root.child(
@@ -84,25 +56,11 @@ pub(crate) fn view(s: &PickerState, cx: &mut Cx<PickerState>) -> El {
     root
 }
 
-/// Shared badge pill builder for Classic and Unified picker looks.
-pub(in crate::rune_ui::capture_capsule) fn badge_pill(
-    p: Paint,
-    badge: &Badge,
-    alpha: &Live<f32>,
-    reduced: bool,
-    look: unified::Look,
-) -> El {
+/// The target's label.
+fn badge_pill(p: Paint, badge: &Badge, alpha: &Live<f32>, reduced: bool) -> El {
     let k = p.k;
     let [bx, by, bw, bh] = badge.rect;
-    let (radius, px, style) = match look {
-        unified::Look::Classic => (bh * 0.5, BADGE_PX, BADGE_TEXT),
-        unified::Look::Unified if badge.key == "size" => (
-            k.radius.sm,
-            unified::READOUT_PX,
-            p.tabular(k.ty.small_medium),
-        ),
-        unified::Look::Unified => (bh * 0.5, BADGE_PX, p.strong()),
-    };
+    let (radius, px, style) = (bh * 0.5, BADGE_PX, BADGE_TEXT);
     let swap = Transition::blur(if reduced {
         0.0
     } else {
@@ -120,18 +78,9 @@ pub(in crate::rune_ui::capture_capsule) fn badge_pill(
         .size(bw, bh)
         .radius(radius)
         .live_opacity(alpha.smooth(FADE));
-    if look == unified::Look::Unified && super::super::glass::on() {
-        pill = super::super::glass::shell(pill, super::super::glass::Lift::Pill);
-    } else {
-        let border = if look == unified::Look::Unified {
-            k.c.border_weak
-        } else {
-            k.c.border_base
-        };
-        pill = pill.fill(k.c.bg_base).border(p.hair, border);
-        for shadow in &k.elevation.floating {
-            pill = pill.box_shadow(*shadow);
-        }
+    pill = pill.fill(k.c.bg_base).border(p.hair, k.c.border_base);
+    for shadow in &k.elevation.floating {
+        pill = pill.box_shadow(*shadow);
     }
     let text_w = (bw - 2.0 * px).max(0.0);
     pill.child(
@@ -154,108 +103,63 @@ pub(in crate::rune_ui::capture_capsule) fn badge_pill(
     )
 }
 
-pub(in crate::rune_ui::capture_capsule) struct DimStyle {
-    pub(in crate::rune_ui::capture_capsule) veil: f32,
-    pub(in crate::rune_ui::capture_capsule) radius: f32,
-    pub(in crate::rune_ui::capture_capsule) ring: f32,
-    pub(in crate::rune_ui::capture_capsule) ring_color: rune::Color,
-    pub(in crate::rune_ui::capture_capsule) edge: f32,
-    pub(in crate::rune_ui::capture_capsule) edge_radius: f32,
-    pub(in crate::rune_ui::capture_capsule) edge_color: rune::Color,
-    pub(in crate::rune_ui::capture_capsule) tint: rune::Color,
-}
-
 /// The dim around `target` (`[x, y, w, h]` in the overlay's points) and
 /// the outline `kind` gives it: one border reaching past every edge of the
-/// display `screen`, so it moves with the target in one piece. A window is
-/// tinted only while `tinted`, as the picker aims; the recording dim
-/// ([`super::super::recording_dim`]) draws the same hole and outline untinted.
-pub(in crate::rune_ui::capture_capsule) fn dim(
-    p: Paint,
-    kind: Kind,
-    [x, y, tw, th]: [f32; 4],
-    tinted: bool,
-    look: unified::Look,
-    screen: [f32; 2],
-) -> El {
+/// display `screen`, so it moves with the target in one piece.
+fn dim(p: Paint, kind: Kind, [x, y, tw, th]: [f32; 4], screen: [f32; 2]) -> El {
     let k = p.k;
-    let style = match look {
-        unified::Look::Unified => unified::dim_style(p, kind, tw, th, tinted),
-        unified::Look::Classic => {
-            let (radius, ring, ring_color, edge_color, tint) = match kind {
-                Kind::Window => (
-                    WINDOW_RADIUS,
-                    WINDOW_RING,
-                    k.alpha(k.c.border_focus, 0.93),
-                    k.alpha(k.c.black, 0.0),
-                    k.alpha(k.c.border_focus, if tinted { TINT } else { 0.0 }),
-                ),
-                Kind::Area | Kind::Screen => (
-                    0.0,
-                    AREA_RING,
-                    k.alpha(k.c.white, 0.92),
-                    k.alpha(k.c.black, AREA_EDGE),
-                    k.alpha(k.c.white, 0.0),
-                ),
-                Kind::None => (
-                    0.0,
-                    AREA_RING,
-                    k.alpha(k.c.white, 0.0),
-                    k.alpha(k.c.black, 0.0),
-                    k.alpha(k.c.white, 0.0),
-                ),
-            };
-            DimStyle {
-                veil: DIM,
-                radius,
-                ring,
-                ring_color,
-                edge: AREA_RING,
-                edge_radius: radius + AREA_RING,
-                edge_color,
-                tint,
-            }
-        }
+    let (radius, ring, ring_color, edge_color, tint) = match kind {
+        Kind::Window => (
+            WINDOW_RADIUS,
+            WINDOW_RING,
+            k.alpha(k.c.border_focus, 0.93),
+            k.alpha(k.c.black, 0.0),
+            k.alpha(k.c.border_focus, TINT),
+        ),
+        Kind::Area | Kind::Screen => (
+            0.0,
+            AREA_RING,
+            k.alpha(k.c.white, 0.92),
+            k.alpha(k.c.black, AREA_EDGE),
+            k.alpha(k.c.white, 0.0),
+        ),
+        Kind::None => (
+            0.0,
+            AREA_RING,
+            k.alpha(k.c.white, 0.0),
+            k.alpha(k.c.black, 0.0),
+            k.alpha(k.c.white, 0.0),
+        ),
     };
-    let reach = dim_reach([x, y, tw, th], screen, style.radius);
-    let mut target = el()
+    let reach = dim_reach([x, y, tw, th], screen, radius);
+    let target = el()
         .key("target")
         .trace_name("target")
         .absolute(reach, reach)
         .size(tw, th)
-        .radius(style.radius)
-        .fill(style.tint)
+        .radius(radius)
+        .fill(tint)
         .child(
             el().trace_name("edge")
-                .absolute(-style.edge, -style.edge)
-                .size(tw + 2.0 * style.edge, th + 2.0 * style.edge)
-                .radius(style.edge_radius)
-                .border(style.edge, style.edge_color)
+                .absolute(-AREA_RING, -AREA_RING)
+                .size(tw + 2.0 * AREA_RING, th + 2.0 * AREA_RING)
+                .radius(radius + AREA_RING)
+                .border(AREA_RING, edge_color)
                 .child(
                     el().trace_name("ring")
-                        .absolute(style.edge, style.edge)
+                        .absolute(AREA_RING, AREA_RING)
                         .size(tw, th)
-                        .radius(style.radius)
-                        .border(style.ring, style.ring_color),
+                        .radius(radius)
+                        .border(ring, ring_color),
                 ),
         );
-    if look == unified::Look::Unified
-        && kind == Kind::Area
-        && tw >= unified::TICK_MIN_SIDE
-        && th >= unified::TICK_MIN_SIDE
-    {
-        target = unified::add_ticks(target, p, tw, th);
-    }
-    let mut dim = el()
-        .key("dim")
+    el().key("dim")
         .trace_name("dim")
         .absolute(x - reach, y - reach)
         .size(tw + 2.0 * reach, th + 2.0 * reach)
-        .radius(style.radius + reach);
-    if style.veil > 0.0 {
-        dim = dim.border(reach, k.alpha(k.c.black, style.veil));
-    }
-    dim.child(target)
+        .radius(radius + reach)
+        .border(reach, k.alpha(k.c.black, DIM))
+        .child(target)
 }
 
 /// Scrawl's camera cursor: a dark disc with a camera on it.
@@ -312,11 +216,7 @@ fn desktop(p: Paint, s: &PickerState) -> El {
 
 /// A plain desktop for stills: `display` (global points) with `windows`,
 /// front first.
-pub(in crate::rune_ui::capture_capsule) fn desk(
-    p: Paint,
-    display: [f32; 4],
-    windows: &[Window],
-) -> El {
+fn desk(p: Paint, display: [f32; 4], windows: &[Window]) -> El {
     let k = p.k;
     let mut desk = el().size(display[2], display[3]).fill(k.c.layer_03);
     for window in windows.iter().rev() {

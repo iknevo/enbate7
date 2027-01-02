@@ -23,7 +23,6 @@ use crate::manifest::{
     TrackKind, format_utc_rfc3339_millis,
 };
 use crate::plan::{Exclusions, Names, Rect, Source};
-use crate::system_audio::SystemAudioWriter;
 use crate::time::{HostTime, MediaTime, host_delta_millis};
 
 // ScreenCaptureKit can take well over ten seconds to finalize longer MP4s even after the file is
@@ -152,9 +151,6 @@ pub(crate) trait SourceStream: Send {
     /// Removes the recording output. The output finishes its file afterwards and reports the
     /// result through the source's events.
     fn detach_output(&self) -> Result<(), String>;
-    /// Joins any background output-finishing worker so `self.path` is quiescent before final-frame
-    /// hold, metadata inspection, or file removal.
-    fn join_output(&mut self, _deadline: Instant) {}
     /// Removes the frame and audio handlers.
     fn remove_handlers(&mut self) -> Result<(), String>;
     fn stopper(&self) -> Stopper;
@@ -316,9 +312,6 @@ impl SourceRun {
                 }
             }
         }
-        // Always ensure any background writer worker (`capture-video-finish`) has finished or
-        // cancelled before stopping the stream, holding the final frame, or removing files.
-        self.stream.join_output(deadline);
         if let Some(stopper) = stopper {
             stop.record_stream_stop(stopper, timeouts.stream_stop);
         }
@@ -379,7 +372,7 @@ fn hold_final_frame(path: &Path, recorded: MediaTime) -> Option<u64> {
 pub struct Finished {
     pub dir: PathBuf,
     pub manifest: Manifest,
-    /// Problems outside any one source: audio files or the manifest.
+    /// Problems outside any one source: the manifest.
     pub errors: Vec<String>,
 }
 
@@ -412,7 +405,6 @@ pub(crate) struct Active {
     pub started_at: Option<String>,
     pub sources: Vec<SourceRun>,
     pub markers: Vec<Marker>,
-    pub system_audio: Option<Arc<SystemAudioWriter>>,
     pub stopping: Arc<AtomicBool>,
     pub missing_permissions: Vec<Permission>,
     pub timeouts: Timeouts,
@@ -427,7 +419,6 @@ impl Active {
             started_at: format_utc_rfc3339_millis(SystemTime::now()),
             sources: Vec::new(),
             markers: Vec::new(),
-            system_audio: None,
             stopping: Arc::new(AtomicBool::new(false)),
             missing_permissions: Vec::new(),
             timeouts: Timeouts::default(),
@@ -492,7 +483,7 @@ impl Active {
             }
         }
 
-        let mut files = sources
+        let files = sources
             .iter()
             .enumerate()
             .filter(|(_, source)| self.dir.join(&source.file).is_file())
@@ -502,25 +493,6 @@ impl Active {
                 start_ns: Some(source.start_ns),
             })
             .collect::<Vec<_>>();
-        if let Some(system) = self.system_audio.take() {
-            let summary = system.finish();
-            if let Some(error) = summary.error {
-                errors.push(format!("system audio: {error}"));
-            }
-            if summary.dropped > 0 {
-                tracing::warn!(
-                    dropped = summary.dropped,
-                    "system audio buffers were dropped"
-                );
-            }
-            if let Some(name) = self.names.system_audio.as_ref().filter(|_| summary.written) {
-                files.push(FileEntry {
-                    name: name.clone(),
-                    kind: FileKind::SystemAudio,
-                    start_ns: summary.start_ns,
-                });
-            }
-        }
         let manifest = Manifest {
             version: MANIFEST_VERSION,
             clock: Clock::MachHostNs,
@@ -680,9 +652,6 @@ impl Recording {
             return Finishing::failed(Error::FinisherLost);
         };
         active.stopping.store(true, Ordering::Release);
-        if let Some(system) = &active.system_audio {
-            system.cut(stop_at);
-        }
         Finishing::spawn(active, stop_at, discard)
     }
 }

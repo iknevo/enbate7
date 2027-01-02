@@ -19,11 +19,6 @@ pub const CAPTURE_KEYS: &[Key] = &[
         Kind::Shortcut(HotkeySlot::Capture),
         "The Annotate shortcut: press to start recording and again to finish",
     ),
-    optional(
-        "capture.replay_hotkey",
-        Kind::Shortcut(HotkeySlot::CaptureReplay),
-        "Labs: shortcut to export the last 15 s from Annotate's rolling replay buffer, or hold to narrate over it (macOS 27+, with labs.annotate_replay); none turns it off",
-    ),
     key(
         "capture.transcriber",
         Kind::Choice(&["parakeet", "apple"]),

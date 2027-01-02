@@ -82,10 +82,6 @@ const PANES: &[(&str, Pane)] = &[
     ("history", Pane::History),
     #[cfg(hex_capture)]
     ("annotate", Pane::Annotate),
-    #[cfg(hex_capture)]
-    ("capture", Pane::Capture),
-    #[cfg(all(target_os = "macos", hex_capture))]
-    ("screenshots", Pane::Capture),
     ("voice-filter", Pane::VoiceFilter),
 ];
 
@@ -256,27 +252,10 @@ mod tests {
 
     #[cfg(hex_capture)]
     #[test]
-    fn capture_settings_links_open_capture_and_annotate_panes() {
-        use crate::rune_ui::accessibility_tests::runtime;
-
-        // Annotate is its own pane and opens while the Capture lab is off.
-        let mut rt = runtime("mac-labs");
-        assert!(!rt.state.settings.labs.capture);
+    fn the_annotate_link_opens_its_pane() {
+        let mut rt = crate::rune_ui::accessibility_tests::runtime("mac-labs");
         rt.update(|ui, tx| open(ui, Target::Settings("annotate".into()), tx));
-        assert_eq!(rt.state.pane, Pane::Annotate, "annotate");
-
-        // Capture and the old screenshots name need the Capture lab on.
-        for name in [
-            "capture",
-            #[cfg(target_os = "macos")]
-            "screenshots",
-        ] {
-            let mut rt = runtime("mac-labs");
-            rt.state.settings.labs.capture = true;
-            rt.invalidate();
-            rt.update(|ui, tx| open(ui, Target::Settings(name.into()), tx));
-            assert_eq!(rt.state.pane, Pane::Capture, "{name}");
-        }
+        assert_eq!(rt.state.pane, Pane::Annotate);
     }
 
     #[test]

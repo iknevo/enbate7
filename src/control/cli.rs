@@ -124,15 +124,6 @@ pub enum ControlCli {
         #[command(flatten)]
         output: Output,
     },
-    /// Take a screenshot of the display under the pointer and print its
-    /// path (Labs › Screenshots, macOS).
-    Screenshot {
-        /// Open the area and window picker instead, as its shortcut does.
-        #[arg(long)]
-        pick: bool,
-        #[command(flatten)]
-        output: Output,
-    },
     /// Read and change any persisted setting, shortcuts included.
     Settings {
         #[command(subcommand)]
@@ -478,9 +469,6 @@ pub fn run(command: ControlCli, top_level: impl FnOnce() -> clap::Command) -> u8
             language,
             output,
         } => transcribe::run(file, model, language, output),
-        ControlCli::Screenshot { pick, output } => {
-            send(ControlCommand::Screenshot { pick }, output)
-        }
         ControlCli::Settings { command } => settings(command),
         ControlCli::Model { command } => match command {
             ModelCommand::List { output } => send(ControlCommand::ModelList, output),
@@ -806,12 +794,6 @@ pub enum CaptureCommand {
         #[command(flatten)]
         output: Output,
     },
-    /// Export the last 15 s from the rolling screen buffer into a capture
-    /// bundle (`labs.annotate_replay`, macOS 27+).
-    Replay {
-        #[command(flatten)]
-        output: Output,
-    },
     /// The newest captures, newest first.
     List {
         /// How many to show (20 unless given).
@@ -866,7 +848,6 @@ pub fn capture(command: CaptureCommand) -> u8 {
         CaptureCommand::Cancel { output } => (C::ScrawlCapture { action: A::Cancel }, output),
         CaptureCommand::Toggle { output } => (C::ScrawlCapture { action: A::Toggle }, output),
         CaptureCommand::Status { output } => (C::ScrawlCapture { action: A::Status }, output),
-        CaptureCommand::Replay { output } => (C::ScrawlCapture { action: A::Replay }, output),
         CaptureCommand::List { limit, output } => (C::ScrawlCaptureList { limit }, output),
         CaptureCommand::Show { capture, output } => (C::ScrawlCaptureShow { capture }, output),
         #[cfg(target_os = "linux")]

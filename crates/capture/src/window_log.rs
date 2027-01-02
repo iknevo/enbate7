@@ -371,18 +371,6 @@ pub fn raw_windows() -> Vec<RawWindow> {
     )
 }
 
-/// Where window `id` is now, in global top-left points, asking the window
-/// server for that one window alone: cheap enough to follow a window as
-/// it's dragged. `None` once it's gone.
-#[cfg(target_os = "macos")]
-pub fn window_bounds(id: u32) -> Option<[f64; 4]> {
-    use core_graphics::window::kCGWindowListOptionIncludingWindow;
-    listed(kCGWindowListOptionIncludingWindow, id)
-        .into_iter()
-        .find(|window| window.id == id)
-        .map(|window| window.bounds)
-}
-
 #[cfg(target_os = "macos")]
 fn listed(
     option: core_graphics::window::CGWindowListOption,

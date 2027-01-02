@@ -16,23 +16,15 @@ pub(super) fn collect(
     jobs: &SyncSender<FinishJob>,
     outcomes: &SharedOutcomes,
     input: &LiveInput,
-    silent: bool,
-    clip: bool,
-    shift_start: bool,
     words_cancel: transcribe_cpp::CancelToken,
-    hud_start: Option<SyncSender<bool>>,
 ) {
     let bundle = bundle.to_path_buf();
     let capture = start.and_then(|start| {
         let t0 = CaptureInstant::from_nanos(start.t0_boot_ns);
-        let started = engine.start(start);
-        if let Some(probe) = &hud_start {
-            let _ = probe.try_send(started.is_ok());
-        }
-        let capture = started?;
-        if !clip && let Some(sink) = capture.input() {
+        let capture = engine.start(start)?;
+        if let Some(sink) = capture.input() {
             let mods = scrawl_capture::capture::held_modifiers();
-            let shift = drawing::await_shift_on_attach(mods, shift_start);
+            let shift = drawing::await_shift_on_attach(mods);
             input.attach(&bundle, sink, t0, shift, outcomes);
         }
         Ok((capture, t0))
@@ -48,14 +40,8 @@ pub(super) fn collect(
             return;
         }
     };
-    let mut timeline = if clip && !silent {
-        Timeline::new_for_clip(t0, bundle.join("audio.wav"))
-    } else {
-        Timeline::new(t0, bundle.join("audio.wav"))
-    };
-    if !clip && !silent {
-        timeline.roll_words(words_cancel);
-    }
+    let mut timeline = Timeline::new(t0, bundle.join("audio.wav"));
+    timeline.roll_words(words_cancel);
     let mut checked = Instant::now();
     loop {
         let chunk = match chunks.recv_timeout(SCREEN_CHECK) {
@@ -92,34 +78,20 @@ pub(super) fn collect(
     }
     input.detach(&bundle);
     match sealed.recv() {
-        Ok(Seal::Finish {
-            through,
-            closed,
-            hud,
-        }) => {
+        Ok(Seal::Finish { through, closed }) => {
             // The screen stops now, not when the finisher gets to it.
             let mut capture = capture.stop();
             capture.set_transcriber(ChosenTranscriber::arc());
-            let hud_finish = hud.and_then(hud::HudPendingEnd::finish);
-            // With no microphone there's no audio.wav of silence to keep or
-            // transcribe.
-            let audio = if silent {
-                timeline.discard();
-                None
-            } else {
-                let (audio, words) = timeline.finish_with_words(through, closed);
-                if let Some(words) = words {
-                    capture.set_transcriber(words);
-                }
-                Some(audio)
-            };
+            let (audio, words) = timeline.finish_with_words(through, closed);
+            if let Some(words) = words {
+                capture.set_transcriber(words);
+            }
             // Starts are refused while the queue is full, so it has room
             // unless Enbate7 is stopping.
             let job = FinishJob {
                 bundle: bundle.clone(),
                 capture,
                 audio,
-                hud_finish,
             };
             match jobs.try_send(job) {
                 Ok(()) => return,
@@ -129,15 +101,7 @@ pub(super) fn collect(
                 }
             }
         }
-        Ok(Seal::Cancel { hud }) => {
-            // Stop the HUD camera/effects/audio before the bundle is removed.
-            timeline.discard();
-            if let Some(hud) = hud {
-                hud.cancel();
-            }
-            capture.cancel();
-        }
-        Err(_) => {
+        Ok(Seal::Cancel) | Err(_) => {
             // Close and remove the partial audio before the bundle is removed.
             timeline.discard();
             capture.cancel();
@@ -146,30 +110,15 @@ pub(super) fn collect(
     lock(outcomes).settle(bundle, CaptureEnd::Cancelled);
 }
 
-/// A stopped capture that could not be queued for writing: cancel it, settle
-/// a visible failure, and close any HUD Processing pill that owned it.
+/// A stopped capture that could not be queued for writing: cancel it and
+/// settle a visible failure.
 fn discard_finished(bundle: PathBuf, job: FinishJob, outcomes: &SharedOutcomes) {
     tracing::warn!("no room to write the capture; discarding it");
     job.capture.cancel();
-    if let Some(hud_finish) = job.hud_finish {
-        hud_finish.discard_camera();
-    }
     lock(outcomes).settle(
-        bundle.clone(),
+        bundle,
         CaptureEnd::Failed("no room to write the capture".into()),
     );
-    #[cfg(all(target_os = "macos", hex_capture))]
-    if let Some(session_id) = crate::capture_host::hud::session_for_bundle(&bundle) {
-        crate::screenshots::hud::delivery_finished(
-            session_id,
-            Err(
-                crate::rune_ui::capture_capsule::hud::contract::HudError::new(
-                    "finish_failed",
-                    "Could not finish the recording",
-                ),
-            ),
-        );
-    }
 }
 
 #[cfg(test)]
@@ -183,7 +132,7 @@ mod tests {
             self.0.store(true, Ordering::SeqCst);
         }
 
-        fn finish(self: Box<Self>, _: Option<RecordedAudio>) -> anyhow::Result<Written> {
+        fn finish(self: Box<Self>, _: RecordedAudio) -> anyhow::Result<Written> {
             unreachable!("a discarded finish is never written")
         }
     }
@@ -196,8 +145,7 @@ mod tests {
         let job = FinishJob {
             bundle: bundle.clone(),
             capture: Box::new(CancellingSealed(Arc::clone(&cancelled))),
-            audio: None,
-            hud_finish: None,
+            audio: RecordedAudio::new(Vec::new(), SAMPLE_RATE, 0, Vec::new()),
         };
         discard_finished(bundle.clone(), job, &outcomes);
         assert!(cancelled.load(Ordering::SeqCst));

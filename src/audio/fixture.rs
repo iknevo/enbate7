@@ -169,7 +169,7 @@ mod tests {
         let mut heard = Vec::new();
         let mut last = CaptureInstant::ZERO;
         while heard.len() < 160 {
-            let super::super::AudioInputEvent::Chunk {
+            let super::super::stream::AudioInputEvent::Chunk {
                 samples,
                 captured_through,
             } = input.recv_timeout(Duration::from_secs(1))
