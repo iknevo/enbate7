@@ -364,7 +364,7 @@ and Windows and take the selected model unless one is named; macOS answers
 `unsupported`.
 
 `start` and `restart` keep the `HEX_*` environment (`HEX_RETAIN_DICTATION_AUDIO`,
-`HEX_ENABLE_LLM`, and so on): macOS opens apps without the caller's
+`HEX_DISABLE_UPDATES`, and so on): macOS opens apps without the caller's
 environment, so Enbate7 passes each `HEX_*` variable to `open --env`. `start`
 takes them from the shell that runs it, `restart` from the running Enbate7. The
 values are never logged.

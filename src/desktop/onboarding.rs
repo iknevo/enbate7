@@ -1364,7 +1364,7 @@ fn relaunch_arguments(
 }
 
 /// `open --env` arguments for every `HEX_*` variable in `vars`
-/// (HEX_RETAIN_DICTATION_AUDIO, HEX_ENABLE_LLM, HEX_EXPERIMENTAL_MIC, …), sorted.
+/// (HEX_RETAIN_DICTATION_AUDIO, HEX_DISABLE_UPDATES, HEX_EXPERIMENTAL_MIC, …), sorted.
 /// LaunchServices starts apps without the caller's environment, so a
 /// relaunch or `enbate7 start` passes these explicitly. Values go only to
 /// `open`'s arguments; never log them.
@@ -1534,7 +1534,7 @@ mod tests {
         let vars = [
             ("PATH", "/usr/bin"),
             ("HEX_RETAIN_DICTATION_AUDIO", "1"),
-            ("HEX_ENABLE_LLM", "1"),
+            ("HEX_DISABLE_UPDATES", "1"),
             ("HEX_EXPERIMENTAL_MIC", "a=b,c"),
             ("HEXAGON", "no"),
         ]
@@ -1552,7 +1552,7 @@ mod tests {
                 "hex-relaunch",
                 "42",
                 "--env",
-                "HEX_ENABLE_LLM=1",
+                "HEX_DISABLE_UPDATES=1",
                 "--env",
                 "HEX_EXPERIMENTAL_MIC=a=b,c",
                 "--env",

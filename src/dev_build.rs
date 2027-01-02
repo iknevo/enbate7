@@ -19,11 +19,11 @@ pub fn is_dev_build() -> bool {
 }
 
 /// Whether this build was made on this machine rather than published: debug,
-/// test, `HEX_LOCAL_BUILD=1`, `HEX_TEST_BUILD=1`, or an unstamped
-/// `0.0.0-dev-local` checkout build (`build.rs`, as in Nix). A build stamped
-/// with a channel is a distributed release even when that channel is dev, and
-/// the dev channel's macOS builds are signed with Anomaly's Developer ID
-/// exactly like stable ones, so they are not local.
+/// test, `HEX_LOCAL_BUILD=1`, or an unstamped `0.0.0-dev-local` checkout build
+/// (`build.rs`, as in Nix). A build stamped with a channel is a distributed
+/// release even when that channel is dev, and the dev channel's macOS builds
+/// are signed with Anomaly's Developer ID exactly like stable ones, so they
+/// are not local.
 ///
 /// Nor is a release build of the dev branch: `cargo build --release` and
 /// `scripts/build-app.sh` report the crate version, and a manually

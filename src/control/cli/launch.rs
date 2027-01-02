@@ -283,7 +283,7 @@ mod tests {
             [
                 ("HOME", "/Users/alex"),
                 ("HEX_RETAIN_DICTATION_AUDIO", "1"),
-                ("HEX_ENABLE_LLM", "1"),
+                ("HEX_DISABLE_UPDATES", "1"),
             ]
             .map(|(key, value)| (key.into(), value.into()))
         };
@@ -295,7 +295,7 @@ mod tests {
         };
         let env = [
             "--env",
-            "HEX_ENABLE_LLM=1",
+            "HEX_DISABLE_UPDATES=1",
             "--env",
             "HEX_RETAIN_DICTATION_AUDIO=1",
         ];
