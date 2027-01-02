@@ -263,7 +263,7 @@ fn open_after_quit(bundle: &Path, hidden: bool) -> Result<()> {
     Ok(())
 }
 
-/// Enbate7 was called Oolha until 4.0. A copy updated from then still lies in
+/// Earlier versions were called Oolha. A copy updated from one still lies in
 /// `Oolha.app`: renames that and opens it again once this process has exited,
 /// which the caller must then do. Returns whether it did.
 pub fn take_new_name(hidden: bool) -> bool {

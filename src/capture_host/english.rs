@@ -20,7 +20,7 @@ struct Heard {
     transcript: TranscriptData,
     /// What was heard over each picture. Worked out from the times instead, a
     /// sentence could move to a picture nobody spoke over. Files written
-    /// by 4.3 and earlier don't have it.
+    /// by earlier versions don't have it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     said: Option<Vec<Option<String>>>,
 }

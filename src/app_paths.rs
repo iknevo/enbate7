@@ -81,7 +81,7 @@ fn named_annotations_dir(data: &Path) -> PathBuf {
     data.join(name).join("annotations")
 }
 
-/// Where annotations went by default up to 4.0.0, when that isn't
+/// Where annotations went by default in earlier versions, when that isn't
 /// [`annotations_dir`]. They are read and expire there and never move: each
 /// one's receipt and the paths already copied from it name that folder.
 pub fn former_annotations_dir() -> Option<PathBuf> {

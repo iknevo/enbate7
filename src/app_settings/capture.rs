@@ -139,7 +139,7 @@ impl CaptureSettings {
     }
 
     /// The folders Enbate7 itself wrote captures to: where new ones go, and
-    /// with no chosen folder the default up to 4.0.0.
+    /// with no chosen folder the default of earlier versions.
     pub fn owned_annotation_roots(&self) -> Vec<PathBuf> {
         let former = self
             .folder
