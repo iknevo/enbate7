@@ -145,7 +145,7 @@ pub(super) const TRANSLATIONS: &[(&str, &str)] = &[
     ("Egyptian", "Egyptisch"),
     ("Standard Arabic", "Standaardarabisch"),
     ("Levantine", "Levantijns"),
-    ("Gulf", "Golf"),
+    ("Gulf", "Golfarabisch"),
     ("Iraqi", "Iraaks"),
     ("Moroccan", "Marokkaans"),
     ("Algerian", "Algerijns"),
