@@ -980,11 +980,6 @@ support this lab.
   Following the system, a Chinese locale with the Hant script or the TW, HK,
   or MO region shows Traditional Chinese; other Chinese locales show
   Simplified.
-- `updates.channel` takes `stable`, `dev`, or `none` (follow the build: the
-  channel it was published on), and checks for updates at once. Choosing
-  another channel than the build's offers that channel's current release
-  ("Switch to Stable 2.3.1" in the window); Enbate7 installs it only once you
-  confirm there. Versions are never compared.
 - **Labs › Remote dictation** (`labs.remote_dictation`, CLI
   `remote-dictation`) is left out of Enbate7, which never sends audio off the
   computer: `enbate7 labs on` refuses it and a saved setting does nothing. In
@@ -1199,7 +1194,7 @@ Writable keys: `release_microphone_while_idle`,
 `experimental.hex_microphone`, `experimental.hex_microphone_mode`,
 `experimental.hex_microphone_comfort_noise`,
 `experimental.hex_microphone_strength`, `enable_on_launch`,
-`paste_with_shift`, `ui_language`, `indicator_position`, `updates.channel`.
+`paste_with_shift`, `ui_language`, `indicator_position`.
 
 `transcription.recognition_hints` is deprecated: recognition hints merged into
 the vocabulary. `get` returns the vocabulary's terms,

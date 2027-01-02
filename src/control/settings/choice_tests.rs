@@ -14,7 +14,7 @@ use crate::app_settings::{
     RecordingCodec, RecordingQuality, RemoteTranscriptionBackend, SCREENSHOT_FRAME_RATES,
     SCREENSHOT_HISTORY_DAYS, SCREENSHOT_TIMER_SECONDS, ScreenshotCorner, ScreenshotDestination,
     ScreenshotFormat, ScreenshotStackOrder, ScreenshotToolbar, TranscriptionDevice,
-    UNLOAD_IDLE_MINUTES, UpdateChannel,
+    UNLOAD_IDLE_MINUTES,
 };
 use crate::console::RemoteModelApi;
 
@@ -170,7 +170,6 @@ fn every_choice_key_matches_its_enum_serde_names() {
                 serde_names(&crate::app_settings::CustomProtocol::ALL)
             }
             "indicator_position" => serde_names(&IndicatorPosition::ALL),
-            "updates.channel" => serde_names(&UpdateChannel::ALL),
             #[cfg(hex_capture)]
             "capture.transcriber" => serde_names(&crate::app_settings::CaptureTranscriber::ALL),
             other => panic!(

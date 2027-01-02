@@ -509,11 +509,10 @@ fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
         | Some(
             DesktopUpdateStatus::Unavailable
             | DesktopUpdateStatus::Available
-            | DesktopUpdateStatus::ReadyToRestart
-            | DesktopUpdateStatus::SwitchAvailable { .. },
+            | DesktopUpdateStatus::ReadyToRestart,
         ) => None,
         // Only a check the person asked for says how it went (#1120); the
-        // hourly check alone shows nothing.
+        // daily check alone shows nothing.
         Some(DesktopUpdateStatus::Current) if ui.update_asked => {
             Some(status_line(tr("Enbate7 is up to date"), c.text_muted))
         }
@@ -543,15 +542,6 @@ fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
             tr("Updated by your package manager"),
             p.muted(),
         )),
-        Some(DesktopUpdateStatus::PackageUpdate { command }) => Some(
-            text(command.clone())
-                .key("update-command")
-                .font(p.k.ty.small)
-                .color(p.muted())
-                .wrap()
-                .px(sidebar_v2::footer_pad(p))
-                .py(2.0),
-        ),
     };
     let version = match build {
         BuildKind::Local { version, commit } => {
@@ -633,7 +623,6 @@ fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
         .children(status)
         .children(sidebar_update::control(ui, p))
         .children(sidebar_update::notes(ui, p, cx))
-        .children(sidebar_update::blocked(ui, p))
         .child(version)
         .children((!ui.pared_down).then(|| built_with_opencode(p)).flatten())
 }
@@ -735,24 +724,14 @@ fn built_with_opencode(p: Paint) -> Option<El> {
     )
 }
 
-/// The version itself links to what this release changed, or for a dev build to
-/// what changed since it.
+/// The version itself links to what this release changed.
 pub(super) fn release_notes_url(ui: &Ui) -> Option<String> {
     // A source or test build has no published notes for its code.
     if ui.build_preview.unwrap_or_else(build_kind) != BuildKind::Release {
         return None;
     }
-    if ui.pared_down {
-        // As `enbate7_version` shows it.
-        return crate::updater::release_page(if cfg!(test) { "0.0.0" } else { crate::VERSION });
-    }
-    // Goldens pin the version, as the version label does.
-    let version = if cfg!(test) {
-        "0.0.0-dev-12"
-    } else {
-        crate::VERSION
-    };
-    crate::updater::notes::release_notes_url(version)
+    // As `enbate7_version` shows it.
+    crate::updater::release_page(if cfg!(test) { "0.0.0" } else { crate::VERSION })
 }
 
 /// Published releases can link to their notes; test builds keep their badge,

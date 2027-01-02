@@ -1451,11 +1451,6 @@ pub(super) const KEYS: &[Key] = &[
         Kind::Choice(&["top", "bottom", "hidden"]),
         "Where the dictation HUD appears",
     ),
-    optional(
-        "updates.channel",
-        Kind::Choice(&["stable", "dev"]),
-        "Update channel; none follows the build (dev builds use dev, others stable)",
-    ),
 ];
 
 #[cfg(target_os = "macos")]

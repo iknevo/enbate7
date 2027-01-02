@@ -40,8 +40,6 @@ const PATIENCE: Duration = Duration::from_secs(2);
 pub struct Waiting {
     pub folder: PathBuf,
     pub version: String,
-    /// The release file's.
-    pub sha256: String,
 }
 
 /// What a launch goes by, apart from the update itself.
@@ -87,14 +85,14 @@ pub fn find(folder: &Path, running: &str) -> Option<(PathBuf, String)> {
         .max_by_key(|(_, version)| numbers(version))
 }
 
-/// Checks `update` from what is on disk, and returns its release file's SHA-256.
+/// Checks `update` from what is on disk.
 pub fn verify(
     update: &Path,
     version: &str,
     running: &str,
     key: &str,
     until: Option<Instant>,
-) -> Result<String> {
+) -> Result<()> {
     ensure!(
         newer(version, running),
         "{version} is not newer than {running}"
@@ -138,8 +136,7 @@ pub fn verify(
         .map(|part| format!("{}/", part.as_os_str().to_string_lossy()))
         .collect::<String>()
         + PROGRAM;
-    contents::compare(&release, &name, &program, until)?;
-    Ok(sha256)
+    contents::compare(&release, &name, &program, until)
 }
 
 /// Whether what is at `path` itself, never what a link there leads to, is of
@@ -197,7 +194,7 @@ fn refusal(
     tried: Option<&str>,
     supervised: impl FnOnce() -> bool,
 ) -> Option<&'static str> {
-    if !matches!(launch.method, Method::Direct { .. }) {
+    if *launch.method != Method::Direct {
         return Some("this copy does not update itself");
     }
     if launch.arguments.is_none() {

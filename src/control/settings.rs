@@ -111,8 +111,6 @@ pub struct ShortcutRules {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Effect {
     DockIcon,
-    /// Check the newly chosen channel now rather than within the hour.
-    CheckForUpdates,
 }
 
 /// A validated change, ready to save.
@@ -513,7 +511,6 @@ pub fn apply(
             outputs::check(name, &candidate.screenshots)?;
         }
         "show_dock_icon" => effects.push(Effect::DockIcon),
-        "updates.channel" => effects.push(Effect::CheckForUpdates),
         _ => {}
     }
     if let Some(feature) = crate::labs::Feature::for_settings_key(key.key)

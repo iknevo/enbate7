@@ -1,5 +1,4 @@
-//! The sidebar's update: Restart to update, Download update, or a channel
-//! switch, and under Restart to update what the staged update changes.
+//! The sidebar's update: Restart to update or Download update, and under Restart to update what the staged update changes.
 
 use super::controls::PushSize;
 use super::sidebar::{FOOTER_LINE, SIDEBAR_PAD};
@@ -76,7 +75,6 @@ pub(super) fn control(ui: &Ui, p: Paint) -> Option<El> {
     let button = if p.rows_v2 {
         let glyph = match status {
             DesktopUpdateStatus::ReadyToRestart => &sidebar_v2::UPDATE_RESTART,
-            DesktopUpdateStatus::SwitchAvailable { .. } => &sidebar_v2::UPDATE_SWITCH,
             _ => &sidebar_v2::UPDATE_DOWNLOAD,
         };
         button
@@ -118,24 +116,6 @@ pub(super) fn control(ui: &Ui, p: Paint) -> Option<El> {
                     .px(footer_pad(p))
                     .a11y_hidden(),
             ),
-    )
-}
-
-/// Under Download update on Windows, why this Enbate7 can't update itself and
-/// what to do (#1352).
-pub(super) fn blocked(ui: &Ui, p: Paint) -> Option<El> {
-    let view = ui.view.as_ref()?;
-    let why = view
-        .update_blocked
-        .filter(|_| view.update_status == DesktopUpdateStatus::Available)?;
-    Some(
-        text(tr(why))
-            .key("sidebar-update-blocked")
-            .font(p.k.ty.small)
-            .color(p.faint())
-            .wrap()
-            .mt(4.0)
-            .px(footer_pad(p)),
     )
 }
 

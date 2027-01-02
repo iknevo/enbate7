@@ -104,7 +104,6 @@ impl Backend {
                 action @ (DesktopAction::CheckForUpdates
                 | DesktopAction::OpenUpdate
                 | DesktopAction::RestartIntoUpdate
-                | DesktopAction::ConfirmUpdateSwitch
                 | DesktopAction::WindowFocused),
             ) => match crate::macos_rune::update_action(&action) {
                 Err(error) if action.is_meeting_hold(&error) => Ok(()),
@@ -157,7 +156,6 @@ impl Backend {
                 transcription: published.transcription.clone(),
                 update_status: published.update_status.clone(),
                 update_notes: published.update_notes.clone(),
-                update_blocked: None,
                 editing: false,
             },
             settings: published.settings.clone(),

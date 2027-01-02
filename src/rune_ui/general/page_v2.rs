@@ -86,7 +86,6 @@ const GROUPS: &[(&str, &[&str])] = &[
             "enable-on-launch",
             "dock-icon",
             "interface-language",
-            "update-channel",
             "terminal-paste",
             "clipboard-restore",
         ],
@@ -250,11 +249,6 @@ pub(in crate::rune_ui) fn search_copy(
             Some(tr("Play when dictation starts and stops")),
         ),
         "interface-language" => (key, Some(tr("App language")), None),
-        "update-channel" => (
-            key,
-            Some(tr("Get Dev builds")),
-            Some(tr("New builds every day. They may break")),
-        ),
         "history-retention-row" => (key, Some(tr("Keep history for")), None),
         "history-keep-audio" => (
             key,
@@ -400,36 +394,6 @@ pub(super) fn indicator_row(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> CardRow {
     icon_row(p, "indicator", &PANEL, title, Some(subtitle), control).into()
 }
 
-/// Two update channels, and Stable is the normal one: a switch for the
-/// exception.
-pub(super) fn dev_builds_row(ui: &Ui, p: Paint) -> CardRow {
-    let shown = |ui: &Ui| {
-        ui.settings
-            .updates
-            .channel
-            .unwrap_or_else(crate::updater::build_channel)
-    };
-    icon_toggle_row(
-        p,
-        "update-channel",
-        &REFRESH,
-        tr("Get Dev builds"),
-        tr("New builds every day. They may break"),
-        shown(ui) == UpdateChannel::Dev,
-        move |ui: &mut Ui| {
-            let channel = if shown(ui) == UpdateChannel::Dev {
-                UpdateChannel::Stable
-            } else {
-                UpdateChannel::Dev
-            };
-            if ui.update(|settings| settings.updates.channel = Some(channel)) {
-                ui.send(Request::Desktop(DesktopAction::CheckForUpdates));
-            }
-        },
-    )
-    .into()
-}
-
 #[cfg(test)]
 mod tests {
     use super::place;
@@ -444,7 +408,6 @@ mod tests {
         assert_eq!(place("vocabulary").0, 3);
         assert_eq!(place("indicator").0, 4);
         assert_eq!(place("history-clear-row").0, 5);
-        assert_eq!(place("update-channel").0, 6);
         assert_eq!(place("something-new").0, 7);
     }
 

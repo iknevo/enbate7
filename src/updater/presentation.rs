@@ -1,11 +1,10 @@
 //! Single presentation model for [`DesktopUpdateStatus`] across the sidebar,
 //! the Linux and Windows tray menus, and the macOS menu bar.
 
-use crate::app_settings::UpdateChannel;
 use crate::desktop::host::{DesktopAction, DesktopUpdateStatus};
 #[cfg(any(target_os = "macos", test))]
 use crate::desktop::i18n::menu_label;
-use crate::desktop::i18n::{tr, tr_named};
+use crate::desktop::i18n::tr;
 
 /// Why Restart to update waits while a meeting is active: relaunching would
 /// cut the recording or launch recovery short.
@@ -16,11 +15,10 @@ pub(crate) const MEETING_RESTART_HOLD: &str =
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct UpdateOffer {
     /// Sentence-case translated CTA for sidebar buttons and non-macOS trays
-    /// (e.g. `"Restart to update"`, `"Download update"`,
-    /// `"Switch to Stable 2.3.1"`).
+    /// (e.g. `"Restart to update"`, `"Download update"`).
     pub(crate) label: String,
     /// macOS menu-bar title (English Title Case and trailing `…` where the
-    /// item opens a download or confirms a switch; translated otherwise).
+    /// item opens a download; translated otherwise).
     #[cfg(any(target_os = "macos", test))]
     pub(crate) menu_title: String,
     /// The desktop action carrying out this offer.
@@ -37,19 +35,6 @@ impl UpdateOffer {
     }
 }
 
-/// The control that confirms a channel switch, e.g. `"Switch to Stable 2.3.1"`.
-fn switch_label(channel: &str, version: &str) -> String {
-    let channel = match channel {
-        "dev" => UpdateChannel::Dev.label(),
-        "stable" => UpdateChannel::Stable.label(),
-        other => other,
-    };
-    tr_named(
-        "Switch to {channel} {version}",
-        &[("channel", tr(channel)), ("version", version)],
-    )
-}
-
 /// Whether `status`'s offer must wait while a meeting is recording.
 /// Exhaustive over [`DesktopUpdateStatus`] so new variants cannot silently
 /// drift across surfaces.
@@ -57,7 +42,6 @@ const fn held_by_meeting(status: &DesktopUpdateStatus) -> bool {
     match status {
         DesktopUpdateStatus::ReadyToRestart => true,
         DesktopUpdateStatus::Available
-        | DesktopUpdateStatus::SwitchAvailable { .. }
         | DesktopUpdateStatus::Unavailable
         | DesktopUpdateStatus::Managed
         | DesktopUpdateStatus::Checking
@@ -65,8 +49,7 @@ const fn held_by_meeting(status: &DesktopUpdateStatus) -> bool {
         | DesktopUpdateStatus::Failed
         | DesktopUpdateStatus::Downloading
         | DesktopUpdateStatus::SourceBuild
-        | DesktopUpdateStatus::PackageManager
-        | DesktopUpdateStatus::PackageUpdate { .. } => false,
+        | DesktopUpdateStatus::PackageManager => false,
     }
 }
 
@@ -90,18 +73,6 @@ pub(crate) fn offer(status: &DesktopUpdateStatus) -> Option<UpdateOffer> {
             action: DesktopAction::OpenUpdate,
             held_by_meeting,
         }),
-        DesktopUpdateStatus::SwitchAvailable { channel, version } => {
-            let label = switch_label(channel, version);
-            #[cfg(any(target_os = "macos", test))]
-            let menu_title = format!("{label}…");
-            Some(UpdateOffer {
-                label,
-                #[cfg(any(target_os = "macos", test))]
-                menu_title,
-                action: DesktopAction::ConfirmUpdateSwitch,
-                held_by_meeting,
-            })
-        }
         DesktopUpdateStatus::Unavailable
         | DesktopUpdateStatus::Managed
         | DesktopUpdateStatus::Checking
@@ -109,8 +80,7 @@ pub(crate) fn offer(status: &DesktopUpdateStatus) -> Option<UpdateOffer> {
         | DesktopUpdateStatus::Failed
         | DesktopUpdateStatus::Downloading
         | DesktopUpdateStatus::SourceBuild
-        | DesktopUpdateStatus::PackageManager
-        | DesktopUpdateStatus::PackageUpdate { .. } => None,
+        | DesktopUpdateStatus::PackageManager => None,
     }
 }
 
@@ -126,12 +96,10 @@ pub(crate) fn check_line(status: &DesktopUpdateStatus) -> Option<(&'static str, 
         DesktopUpdateStatus::Failed => Some((tr("Couldn't check for updates"), false)),
         DesktopUpdateStatus::ReadyToRestart
         | DesktopUpdateStatus::Available
-        | DesktopUpdateStatus::SwitchAvailable { .. }
         | DesktopUpdateStatus::Unavailable
         | DesktopUpdateStatus::Managed
         | DesktopUpdateStatus::SourceBuild
-        | DesktopUpdateStatus::PackageManager
-        | DesktopUpdateStatus::PackageUpdate { .. } => None,
+        | DesktopUpdateStatus::PackageManager => None,
     }
 }
 
@@ -204,28 +172,6 @@ mod tests {
         );
         assert_eq!(offer_hold(&DesktopUpdateStatus::Available, true), None);
 
-        let switch = DesktopUpdateStatus::SwitchAvailable {
-            channel: "stable".into(),
-            version: "2.3.1".into(),
-        };
-        let switch_offer = offer(&switch).expect("switch offer");
-        assert_eq!(switch_offer.label, "Switch to Stable 2.3.1");
-        assert_eq!(switch_offer.menu_title, "Switch to Stable 2.3.1…");
-        assert_eq!(switch_offer.action, DesktopAction::ConfirmUpdateSwitch);
-        assert!(!switch_offer.held_by_meeting);
-        assert_eq!(menu_title(&switch), "Switch to Stable 2.3.1…");
-        assert_eq!(menu_action(&switch), DesktopAction::ConfirmUpdateSwitch);
-        assert_eq!(offer_hold(&switch, true), None);
-
-        let dev_switch = DesktopUpdateStatus::SwitchAvailable {
-            channel: "dev".into(),
-            version: "0.0.0-dev-42".into(),
-        };
-        assert_eq!(
-            offer(&dev_switch).unwrap().label,
-            "Switch to Dev 0.0.0-dev-42"
-        );
-
         let non_offers = [
             DesktopUpdateStatus::Unavailable,
             DesktopUpdateStatus::Managed,
@@ -235,9 +181,6 @@ mod tests {
             DesktopUpdateStatus::Downloading,
             DesktopUpdateStatus::SourceBuild,
             DesktopUpdateStatus::PackageManager,
-            DesktopUpdateStatus::PackageUpdate {
-                command: "pacman -Syu".into(),
-            },
         ];
         for status in &non_offers {
             assert_eq!(offer(status), None, "{status:?} should have no CTA offer");
@@ -259,14 +202,6 @@ mod tests {
         assert_eq!(ready.menu_title, "重启以更新");
         assert_eq!(menu_title(&DesktopUpdateStatus::Current), "检查更新…");
         assert_eq!(menu_title(&DesktopUpdateStatus::Available), "下载更新…");
-        let switch = DesktopUpdateStatus::SwitchAvailable {
-            channel: "stable".into(),
-            version: "2.3.1".into(),
-        };
-        assert_eq!(
-            menu_title(&switch),
-            format!("{}…", offer(&switch).unwrap().label)
-        );
         i18n::apply(Some("en"));
     }
 }
