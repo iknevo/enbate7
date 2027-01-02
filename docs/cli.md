@@ -246,8 +246,10 @@ but whose record of its check is out of date (a backup or a sync tool can round
 file times) is checked again, without a download. A model that isn't downloaded
 is offered once, `Download <model> (<size>)? [Y/n]`, only when stdin and
 stderr are terminals and `--json` is off; yes downloads, verifies, and loads
-it, then the piece is tried again. Otherwise the command answers
-`model-unavailable` and names `enbate7 model install`.
+it, then the piece is tried again. One that is here with a damaged or missing
+file is offered the same way, and the question says so. Otherwise the command
+answers `model-unavailable`, says which of the two it is, and names
+`enbate7 model install`, which fixes both.
 
 The service skips silence (a piece the speech detector hears nothing in, once
 it is installed, unless a second of it rises clearly over a steady background

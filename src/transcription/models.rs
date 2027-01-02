@@ -610,18 +610,37 @@ pub fn verify_installed(model: &ModelDefinition, canceled: &AtomicBool) -> Resul
     Ok(path)
 }
 
+/// What [`recheck_installed`] found.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Recheck {
+    /// Nothing of the model is here, or only part of an unfinished download.
+    Missing,
+    /// It is here, but one of its files is damaged, cut short or gone.
+    Damaged,
+    Ready,
+}
+
 /// Checks `model`'s files again when they are here but a receipt no longer
-/// matches, as after a backup or a sync tool rounded their times. True once it
-/// is ready. It never downloads: a damaged or missing file stays as it is.
-pub fn recheck_installed(model: &ModelDefinition, language: &str) -> bool {
-    needs_check(model, language)
-        && match verify_installed(model, &AtomicBool::new(false)) {
-            Ok(_) => is_ready(model, language),
-            Err(error) => {
-                tracing::warn!(%error, model = model.id.as_str(), "an installed model failed its check");
-                false
-            }
+/// matches, as after a backup or a sync tool rounded their times. It never
+/// downloads: a damaged or missing file stays as it is.
+pub fn recheck_installed(model: &ModelDefinition, language: &str) -> Recheck {
+    if is_ready(model, language) {
+        return Recheck::Ready;
+    }
+    if !has_a_file(model) {
+        return Recheck::Missing;
+    }
+    if !is_installed(model, language) {
+        return Recheck::Damaged;
+    }
+    match verify_installed(model, &AtomicBool::new(false)) {
+        Ok(_) if is_ready(model, language) => Recheck::Ready,
+        Ok(_) => Recheck::Damaged,
+        Err(error) => {
+            tracing::warn!(%error, model = model.id.as_str(), "an installed model failed its check");
+            Recheck::Damaged
         }
+    }
 }
 
 fn verify_installed_at(path: &Path, model: &ModelDefinition, canceled: &AtomicBool) -> Result<()> {
@@ -2605,11 +2624,18 @@ mod tests {
         let model = two_file_model();
         let directory = two_file_folder("stale");
         let pack = directory.join("fixture-pack.gz");
-        assert!(!recheck_installed(&model, "ar"), "nothing is here");
+        assert_eq!(recheck_installed(&model, "ar"), Recheck::Missing);
+        fs::write(partial_path(&pack), b"he").unwrap();
+        assert_eq!(recheck_installed(&model, "ar"), Recheck::Missing);
         fs::write(&pack, b"hello").unwrap();
+        assert_eq!(
+            recheck_installed(&model, "ar"),
+            Recheck::Damaged,
+            "one of its two files is missing"
+        );
         fs::write(directory.join("fixture-vad.gz"), b"world!").unwrap();
         verify_installed(&model, &AtomicBool::new(false)).unwrap();
-        assert!(!recheck_installed(&model, "ar"), "nothing needs a check");
+        assert_eq!(recheck_installed(&model, "ar"), Recheck::Ready);
 
         // A tool that keeps times as fractions moves one by a few nanoseconds.
         let file = File::options().write(true).open(&pack).unwrap();
@@ -2617,14 +2643,30 @@ mod tests {
         file.set_modified(written + Duration::from_micros(1))
             .unwrap();
         assert!(is_installed(&model, "ar") && !is_ready(&model, "ar"));
-        assert!(recheck_installed(&model, "ar"));
+        assert_eq!(recheck_installed(&model, "ar"), Recheck::Ready);
         assert!(is_ready(&model, "ar"));
 
         fs::write(&pack, b"jello").unwrap();
         file.set_modified(written + Duration::from_secs(1)).unwrap();
-        assert!(!recheck_installed(&model, "ar"));
+        assert_eq!(recheck_installed(&model, "ar"), Recheck::Damaged);
         assert!(!is_ready(&model, "ar"));
         assert_eq!(fs::read(&pack).unwrap(), b"jello");
+        fs::write(&pack, b"hell").unwrap();
+        assert_eq!(recheck_installed(&model, "ar"), Recheck::Damaged);
+        assert_eq!(fs::read(&pack).unwrap(), b"hell");
+
+        // A model of one file is told apart the same way.
+        let model = fixture_model();
+        let path = directory.join("fixture.gguf");
+        assert_eq!(recheck_installed(&model, "en"), Recheck::Missing);
+        for (bytes, found) in [
+            (&b"hell"[..], Recheck::Damaged),
+            (b"jello", Recheck::Damaged),
+            (b"hello", Recheck::Ready),
+        ] {
+            fs::write(&path, bytes).unwrap();
+            assert_eq!(recheck_installed(&model, "en"), found);
+        }
         set_test_models_dir(None);
         fs::remove_dir_all(directory).unwrap();
     }
