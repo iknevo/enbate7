@@ -8,6 +8,10 @@ words that matter first. The app shows only the first three of a version, so the
 most important change goes at the top. `scripts/release-notes.sh check` checks
 all of this.
 
+## 1.0.1
+
+- Installing on NixOS works again: the Nix build was missing the Arabic speech library
+
 ## 1.0.0
 
 - English from Claude comes sooner on Mac and Linux: Claude Code now starts while you are still speaking
