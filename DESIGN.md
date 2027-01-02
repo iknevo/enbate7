@@ -100,7 +100,8 @@ words sit where it is plain, and its brightest pixel behind them still gives
 ## Typography
 
 Inter for everything in the app. Arabic falls back to the system's Arabic
-typeface.
+typeface, or on Linux, which may not have one, to IBM Plex Sans Arabic, which
+comes with the app.
 
 ## The Film
 

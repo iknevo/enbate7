@@ -10,6 +10,7 @@ all of this.
 
 ## Next
 
+- Arabic shows as letters, not empty boxes, on NixOS and on any Linux without an Arabic font
 - Remove Enbate7 and everything it saved with one command, under Download on the site
 
 ## 1.0.1
