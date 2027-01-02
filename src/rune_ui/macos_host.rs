@@ -421,9 +421,8 @@ fn is_navigation_key(code: u16) -> bool {
 }
 
 /// macOS accepts every binding the capture can produce, except that Paste
-/// Last and the screenshot shortcut fire only on a key press
-/// (`suppression::paste_action`), and the capture shortcut, pressed once to start and again to finish, and the
-/// send-to list's need a key.
+/// Last fires only on a key press (`suppression::paste_action`), and the
+/// capture shortcut, pressed once to start and again to finish, needs a key.
 pub(super) fn validate_hotkey(
     target: ShortcutTarget,
     binding: &HotkeyBinding,

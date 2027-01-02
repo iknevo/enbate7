@@ -1341,8 +1341,8 @@ mod section_key_tests {
 /// Issue 181: any shortcut on the microphone (dictation) key needs Labs ›
 /// Microphone key alone on macOS, with or without a modifier. macOS's
 /// recorder records the chord and `validate` refuses it here, before saving,
-/// with the same "Unsupported key" the key gave before. Dictation, Cancel,
-/// and Screenshots all go through this check.
+/// with the same "Unsupported key" the key gave before. Dictation, Cancel
+/// and Paste Last all go through this check.
 #[cfg(all(test, target_os = "macos"))]
 #[path = "settings_microphone_key_tests.rs"]
 mod microphone_key_tests;

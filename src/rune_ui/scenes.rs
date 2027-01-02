@@ -546,8 +546,8 @@ pub(super) const SCENES: &[Scene] = &[
         ui.settings.cancel_hotkey = HotkeyBinding::paste_last_default();
         ui.settings.paste_last_hotkey = None;
     }),
-    // Local Knobs preview: `mac-settings-rows` with fixture Capture
-    // (Screenshots and Annotate) available in the sidebar.
+    // Local Knobs preview: `mac-settings-rows` with Annotate available
+    // in the sidebar.
     #[cfg(hex_live_knobs)]
     ("mac-settings-rows-knobs", knobs_preview::scene),
     ("mac-settings-rows-no-icons", |ui| {

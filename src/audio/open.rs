@@ -27,8 +27,7 @@ pub(super) struct OpenRequest {
     pub(super) fallback: SelectedFallback,
     pub(super) keep: Option<String>,
     /// Whether System default passes over a Bluetooth default when the
-    /// setting asks. Dictation does; a Screenshots recording opens only the
-    /// microphone it names.
+    /// setting asks, as dictation does.
     pub(super) avoids_bluetooth: bool,
     /// Whether the open makes the device renegotiate its sample rate first: a
     /// silence recovery's device can stay on a stale clock (#1575).
@@ -71,9 +70,6 @@ pub(super) enum SelectedFallback {
     Immediate,
     /// Other opens retry briefly first.
     AfterRetries,
-    /// Never: only the named input opens (a Screenshots recording's own).
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-    Never,
 }
 
 /// Which input an open resolves to, before anything opens.
@@ -407,10 +403,6 @@ pub(super) fn open_configured_input(request: &OpenRequest) -> Result<Opened> {
         Ok(Opened::Input(Box::new(input)))
     };
     let plan = resolve(request.selected_device.as_deref())?;
-    if request.fallback == SelectedFallback::Never && !matches!(plan.target, InputTarget::Named(_))
-    {
-        return Err(eyre!("the microphone isn't connected"));
-    }
     let (Some(selected), InputTarget::Named(_), None) = (
         request.selected_device.as_deref(),
         plan.target,
@@ -594,9 +586,6 @@ pub(super) fn open_selected<T>(
             }
         }
     };
-    if fallback == SelectedFallback::Never {
-        return Err(error);
-    }
     let error = format!("{error:#}");
     tracing::debug!(%error, device, "the saved microphone would not open");
     open_default()

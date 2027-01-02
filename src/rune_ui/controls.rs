@@ -156,8 +156,7 @@ pub(super) const MODAL: Modal = Modal {
     margin: 24.0,
 };
 
-/// Unified capsule geometry shared across overlay surfaces (Annotate and
-/// Screenshots). Every nested shape obeys `R_inner = CAPSULE.radius - inset`
+/// Unified capsule geometry of Annotate's overlay surfaces. Every nested shape obeys `R_inner = CAPSULE.radius - inset`
 /// and lands on a kit radius token (`xl`, `lg`, `md`).
 #[derive(Clone, Copy)]
 #[allow(dead_code)]

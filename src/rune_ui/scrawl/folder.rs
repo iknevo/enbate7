@@ -1,7 +1,6 @@
 //! Annotate › Folder's Change… on Linux and Windows: the window opens the
 //! folder chooser itself and saves the pick as `capture.folder` through its
-//! own settings, as Labs › Screenshots' folder does. macOS's host does the
-//! same for its pane.
+//! own settings. macOS's host does the same for its pane.
 
 use super::super::Ui;
 use crate::desktop::file_dialog::{Choice, Dialog, Pending, Target};

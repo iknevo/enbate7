@@ -53,8 +53,7 @@ pub(crate) enum Target {
         filters: Vec<Filter>,
         file_name: String,
     },
-    /// A folder: the annotations folder, and Labs ›
-    /// Screenshots' saves folder.
+    /// A folder: the annotations folder.
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     Folder,
 }

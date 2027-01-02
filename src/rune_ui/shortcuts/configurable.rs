@@ -1,6 +1,6 @@
 //! Global, configurable shortcuts: the named shortcut slots, Labs › More
-//! dictation shortcuts, Caps Lock dictation, and the screenshot and
-//! screen-recording bindings. Fixed local keys live in `contextual`.
+//! dictation shortcuts, and Caps Lock dictation. Fixed local keys live in
+//! `contextual`.
 
 use super::super::shortcut_mode::Trigger;
 use super::{Entry, Ui};

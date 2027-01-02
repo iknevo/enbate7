@@ -3,10 +3,6 @@
 //! recorder records the chord and `validate` refuses it before saving, with
 //! the same "Unsupported key" the key gave before.
 //!
-//! The screenshot shortcuts are the exception: Enbate7 reads the microphone key at
-//! its own session tap, before the annotated-session tap the screenshots' keys
-//! go through, so they refuse it however the labs are set.
-//!
 //! Split from `settings.rs` to keep that file under the source cap.
 
 use super::*;
