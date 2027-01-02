@@ -539,7 +539,6 @@ pub(super) const TRANSLATIONS: &[(&str, &str)] = &[
     ("{model} is hidden by the language filter: {state}", "{model} is verborgen door het taalfilter: {state}"),
     ("Add model file…", "Modelbestand toevoegen…"),
     ("Adding model…", "Model toevoegen…"),
-    ("Use a model file…", "Gebruik een modelbestand…"),
     ("Add model file", "Modelbestand toevoegen"),
     ("GGUF speech models", "GGUF-spraakmodellen"),
     ("The import stopped.", "Het importeren is gestopt."),

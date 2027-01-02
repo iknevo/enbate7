@@ -248,11 +248,9 @@ fn models_page(p: Paint, s: &Onboard, live: &Live) -> El {
         .children((live.asks && live.failed).then(|| {
             col()
                 .key("download-failed")
-                .gap(12.0)
                 .items_center()
                 .transition(arrives())
                 .child(failure(p, live))
-                .child(use_file_button(p, live))
         }))
         .child(action(continue_model_button(p, live.retries)))
 }
@@ -270,18 +268,6 @@ fn failure(p: Paint, live: &Live) -> El {
         .align(rune::Align::Center)
         .wrap()
         .w(TRY_W)
-}
-
-fn use_file_button(p: Paint, live: &Live) -> El {
-    Button::new(if live.using_file {
-        tr("Adding model…")
-    } else {
-        tr("Use a model file…")
-    })
-    .variant(ButtonVariant::Neutral)
-    .on_press(live::use_file)
-    .build_push(p.k)
-    .key("use-file")
 }
 
 fn model_row(p: Paint, index: usize, model: &ChoiceRow) -> El {
@@ -609,8 +595,7 @@ fn download_page(p: Paint, s: &Onboard, waiting: bool) -> El {
         s.motion.staggered(progress_capsule, 2.0, 6.0)
     };
 
-    // A network that blocks the download: why, then retry or use a model
-    // file brought some other way (#894).
+    // A network that blocks the download: why, then retry (#894).
     let retry = s.live.as_ref().filter(|live| live.failed).map(|live| {
         col()
             .key("download-failed")
@@ -619,18 +604,11 @@ fn download_page(p: Paint, s: &Onboard, waiting: bool) -> El {
             .transition(arrives())
             .child(failure(p, live))
             .child(
-                row()
-                    .key("actions")
-                    .gap(10.0)
-                    .center_y()
-                    .child(use_file_button(p, live))
-                    .child(
-                        Button::new(tr("Try again"))
-                            .variant(ButtonVariant::Neutral)
-                            .on_press(live::retry_download)
-                            .build_push(p.k)
-                            .key("retry-download"),
-                    ),
+                Button::new(tr("Try again"))
+                    .variant(ButtonVariant::Neutral)
+                    .on_press(live::retry_download)
+                    .build_push(p.k)
+                    .key("retry-download"),
             )
     });
     col()
@@ -694,7 +672,7 @@ fn without_model(p: Paint, s: &Onboard) -> Option<El> {
                 )
                 .child(
                     text(tr(
-                        "Dictation won't work until you add a model with Add model file… in Settings.",
+                        "Dictation won't work until you download a model in Settings.",
                     ))
                     .key("without-model-why")
                     .font(DESCRIPTION)

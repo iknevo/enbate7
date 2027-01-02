@@ -1083,7 +1083,7 @@ fn download_artifact(
         // The first line is the reason onboarding and Settings show.
         let host = super::hf_endpoint::endpoint_host();
         bail!(
-            "{error}\n\nCheck your connection, then retry, or choose a model file. \
+            "{error}\n\nCheck your connection, then retry. \
              On a managed network, ask IT to allow downloads from {host} and \
              its download CDN. Download progress is kept for retry."
         );

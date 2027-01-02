@@ -114,8 +114,7 @@ fn onboarding_skip() {
 
 /// Continue without a model (#894): only on the download step, only once
 /// the download failed or stalled. It finishes onboarding, and Settings ›
-/// General then says no model is installed, with Download and Add model
-/// file….
+/// General then says no model is installed, with Download.
 #[test]
 fn onboarding_continue_without_model() {
     for scene in SCENES {
@@ -138,10 +137,6 @@ fn onboarding_continue_without_model() {
         texts(&rt)
     );
     assert!(rt.find("transcription-download").is_some(), "Download");
-    assert!(
-        rt.find("transcription-add-file").is_some(),
-        "Add model file…"
-    );
     assert!(
         texts(&rt).contains(&"Enbate7 can't dictate until a speech model is installed".to_owned()),
         "the status says so too"

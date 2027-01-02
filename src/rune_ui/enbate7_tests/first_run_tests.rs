@@ -171,95 +171,44 @@ fn the_choice_can_change_after_a_download_started() {
     assert_eq!(status(&rt), ItemStatus::Downloading(0.1));
 }
 
-/// A download that stopped says why, and can be tried again or changed.
+/// A download that stopped says why, and whichever model it was, Continue tries
+/// it again or takes the other one.
 #[test]
 fn a_failed_download_is_tried_again_or_changed() {
-    for text in [
-        "The connection was reset.",
-        "Use a model file…",
-        "Try again",
-    ] {
-        let rt = runtime("onboarding-choice-failed");
+    let rt = runtime("onboarding-choice-failed");
+    for text in ["The connection was reset.", "Try again"] {
         assert!(shows(&rt, text), "{text}: {:?}", texts(&rt));
     }
-    for (row, model, button) in [("model1", TINY, "Try again"), ("model0", QWEN, "Continue")] {
-        let mut rt = runtime("onboarding-choice-failed");
-        let before = asked_for(&rt).len();
-        tap(&mut rt, row);
-        look(&mut rt);
-        assert!(shows(&rt, button), "{button}: {:?}", texts(&rt));
-        tap(&mut rt, "continue");
-        assert_eq!(asked_for(&rt)[before..], [model]);
-        downloading(&mut rt, model, 20);
-        assert!(!shows(&rt, "The connection was reset."));
-        assert!(rt.find("model-list").is_none(), "{model:?} is under way");
-    }
-}
-
-/// Whoever can't download either model can use a file instead, whichever was
-/// selected: a speech model of their own takes the run to the end, also when
-/// they press Continue while Enbate7 is still checking it.
-#[test]
-fn a_model_file_takes_over_from_a_download_that_failed() {
-    use crate::transcription::custom_models;
-    let models = std::env::temp_dir().join(format!("hex-first-run-file-{}", std::process::id()));
-    std::fs::create_dir_all(&models).unwrap();
-    models::set_test_models_dir(Some(models.clone()));
-    let file = models.join("mine.gguf");
-    let bytes = crate::transcription::gguf_header::tests::gguf(
-        &[
-            ("general.architecture", "parakeet"),
-            ("general.name", "Mine"),
-            ("stt.variant", "tdt-0.6b-mine"),
-        ],
-        &[("general.languages", &["ar"])],
-        &[],
-        &[("encoder.weight", 8, 32)],
-    );
-    std::fs::write(&file, bytes).unwrap();
-    let id =
-        custom_models::import(&file, None, &std::sync::atomic::AtomicBool::new(false)).unwrap();
-    let mine = TranscriptionModelId::Custom(id);
-
-    for (row, failed, impatient) in [
-        ("model1", TINY, false),
-        ("model1", TINY, true),
-        ("model0", QWEN, true),
-    ] {
-        let mut rt = first_run();
-        tap(&mut rt, row);
-        tap(&mut rt, "continue");
-        downloading(&mut rt, failed, 10);
-        let transcription = &mut rt.state.view.as_mut().unwrap().transcription;
-        transcription.preparing = None;
-        transcription.error = Some("The connection was reset.".into());
-        look(&mut rt);
-        live::back_to_models(&mut rt.state);
-        look(&mut rt);
-        assert!(shows(&rt, "Use a model file…"), "{:?}", texts(&rt));
-
-        super::super::model_import::imported_to_use(&mut rt.state, id);
-        assert_eq!(asked_for(&rt), [failed, mine]);
-        // The service takes it up, which ends the last attempt's error.
-        let transcription = &mut rt.state.view.as_mut().unwrap().transcription;
-        transcription.preparing = Some(mine);
-        transcription.error = None;
-        look(&mut rt);
-        assert!(!shows(&rt, "Use a model file…"));
-        if impatient {
+    let both = [("model0", QWEN), ("model1", TINY)];
+    for (first, failed) in both {
+        for (row, model) in both {
+            let mut rt = first_run();
+            tap(&mut rt, first);
             tap(&mut rt, "continue");
+            downloading(&mut rt, failed, 10);
+            live::back_to_models(&mut rt.state);
+            let transcription = &mut rt.state.view.as_mut().unwrap().transcription;
+            transcription.preparing = None;
+            transcription.error = Some("The connection was reset.".into());
             look(&mut rt);
+            assert!(shows(&rt, "The connection was reset."), "{failed:?}");
+            assert!(shows(&rt, "Try again"), "{:?}", texts(&rt));
+
+            tap(&mut rt, row);
+            look(&mut rt);
+            let button = if model == failed {
+                "Try again"
+            } else {
+                "Continue"
+            };
+            assert!(shows(&rt, button), "{button}: {:?}", texts(&rt));
+            tap(&mut rt, "continue");
+            assert_eq!(asked_for(&rt), [failed, model]);
+            downloading(&mut rt, model, 20);
+            assert!(!shows(&rt, "The connection was reset."));
+            assert!(rt.find("model-list").is_none(), "{model:?} is under way");
         }
-        in_use(&mut rt, mine);
-        look(&mut rt);
-        assert_eq!(status(&rt), ItemStatus::Ready);
-        assert_eq!(asked_for(&rt), [failed, mine], "nothing else downloads");
-        let live = rt.state.first_run.as_ref().unwrap().live.as_ref().unwrap();
-        assert!(!live.holds(), "{failed:?}, impatient: {impatient}");
-        assert!(rt.find("model-list").is_none(), "the story goes on");
     }
-    models::set_test_models_dir(None);
-    std::fs::remove_dir_all(models).unwrap();
 }
 
 /// A run quit during the download goes on with its model; one quit before the
