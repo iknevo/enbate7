@@ -192,8 +192,9 @@ pub(crate) enum DesktopUpdateStatus {
     },
 }
 
-/// What changed between the running build and a staged dev build: the
-/// titles of the PRs merged in between, and the dev changelog's entry.
+/// What a staged update changes, and the page that says more: an Enbate7
+/// release's own list and page, or for a staged dev build the titles of the PRs
+/// merged since the running one and the dev changelog's entry.
 #[derive(Clone, Debug, Default, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct UpdateNotes {
     pub(crate) items: Vec<String>,

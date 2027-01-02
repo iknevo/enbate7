@@ -1,5 +1,5 @@
 //! The sidebar's update: Restart to update, Download update, or a channel
-//! switch, and under Restart to update what the staged dev build changed.
+//! switch, and under Restart to update what the staged update changes.
 
 use super::controls::PushSize;
 use super::sidebar::{FOOTER_LINE, SIDEBAR_PAD};
@@ -135,7 +135,8 @@ pub(super) fn blocked(ui: &Ui, p: Paint) -> Option<El> {
     )
 }
 
-/// What the staged dev build changed, while Restart to update shows.
+/// What the staged update changes, while Restart to update shows: a link to its
+/// release notes and the first of them.
 pub(super) fn notes(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> Option<El> {
     let view = ui.view.as_ref()?;
     let notes = view.update_notes.as_ref()?;

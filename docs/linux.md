@@ -810,6 +810,8 @@ in the same way the next time Enbate7 is opened as the app, once it has been
 checked again, and a version that failed to start is not tried twice
 (`src/updater/waiting.rs`); a copy that systemd runs as someone's own service
 waits for **Restart to update**. Any other copy links to the site instead.
+Under **Restart to update** the window shows the first changes in the release's
+description on GitHub, the lines that start with `- `, and a link to its page.
 **Check the installers**, given a run made with `update_test`, tries all of this
 (`tests/update`).
 

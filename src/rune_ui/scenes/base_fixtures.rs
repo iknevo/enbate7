@@ -37,6 +37,23 @@ pub(in crate::rune_ui) fn mac_fixture() -> Ui {
     ui
 }
 
+pub(super) fn enbate7_update(ui: &mut Ui) {
+    *ui = mac_fixture();
+    ui.pared_down = true;
+    ui.build_preview = Some(BuildKind::Release);
+    if let Some(view) = &mut ui.view {
+        view.update_status = DesktopUpdateStatus::ReadyToRestart;
+        view.update_notes = Some(crate::desktop::host::UpdateNotes {
+            items: vec![
+                "Press a word in History to fix it".into(),
+                "Dictation starts faster".into(),
+                "Saved words keep their notes".into(),
+            ],
+            url: crate::updater::release_page("4.5.0").unwrap_or_default(),
+        });
+    }
+}
+
 pub(in crate::rune_ui) fn portal_fixture() -> Ui {
     fixture(DesktopShortcuts::Portal(vec![
         DesktopGrantedShortcut {

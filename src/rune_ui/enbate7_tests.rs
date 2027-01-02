@@ -654,6 +654,34 @@ fn enbate7_checks_for_updates_from_the_sidebar() {
     assert!(rt.find("update-check").is_none());
 }
 
+/// Under Restart to update, what the update changes: a link to its page and the
+/// first three changes, or nothing when its release says nothing.
+#[test]
+fn enbate7_says_what_an_update_changes() {
+    let mut rt = runtime("enbate7-update-notes");
+    let mut notes = |items: &[&str]| {
+        let view = rt.state.view.as_mut().unwrap();
+        let shown = view.update_notes.as_mut().unwrap();
+        shown.items = items.iter().map(|item| item.to_string()).collect();
+        rt.invalidate();
+        settle(&mut rt);
+        assert!(rt.find("sidebar-update").is_some(), "Restart to update");
+        let link = rt.find("sidebar-update-notes/whats-new").is_some();
+        let changes = texts(&rt).into_iter().filter(|t| t.starts_with("· "));
+        (link, changes.collect::<Vec<_>>())
+    };
+    let (link, changes) = notes(&["One", "Two", "Three", "Four"]);
+    assert!(link);
+    assert_eq!(changes, ["· One", "· Two", "· Three"]);
+    assert_eq!(notes(&[]), (false, Vec::new()));
+
+    rt.state.view.as_mut().unwrap().update_notes = None;
+    rt.invalidate();
+    settle(&mut rt);
+    assert!(rt.find("sidebar-update").is_some());
+    assert!(rt.find("sidebar-update-notes").is_none());
+}
+
 /// Each stage of the local model's download says what it is and offers the one
 /// thing to do about it, and choosing it says the text stays here.
 #[test]
