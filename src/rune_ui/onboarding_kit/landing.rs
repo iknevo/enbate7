@@ -300,7 +300,7 @@ pub(crate) fn around_keys(sentence: &str, tray: El, words: impl Fn(&str) -> El) 
         .collect()
 }
 
-/// Quiet capsule previewing the single-hexagon icon where Enbate7 lives: the
+/// Quiet capsule previewing the icon where Enbate7 lives: the
 /// macOS menu bar, the Windows tray, or the Linux app launcher.
 fn menubar_hint(p: Paint, home: Home) -> El {
     let k = p.k;
