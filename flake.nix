@@ -119,6 +119,7 @@
               ./skills
               ./src
               ./tests/keyboard_layout.rs
+              ./vendor/tinyasr
             ];
           };
 
