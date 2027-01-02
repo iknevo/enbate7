@@ -93,7 +93,7 @@ impl ModelLanguages {
         })
     }
 
-    /// The limit a run gets now: only a dictation's (meetings, Annotate, and
+    /// The limit a run gets now: only a dictation's (Annotate and
     /// files keep plain Auto), only while the lab is on, and only with a
     /// chosen language this model knows.
     pub(crate) fn limit(&self) -> Option<LanguageLimit> {

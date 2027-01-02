@@ -23,9 +23,7 @@ pub(in crate::rune_ui) use rows_v2::{
     row_title, section_stack, settings_paint, style_primary_button,
 };
 
-use rune::{
-    Color, Cursor, El, LoopSpec, SpringPair, TextStyle, Transition, Tx, col, el, row, text,
-};
+use rune::{Color, El, LoopSpec, SpringPair, TextStyle, Transition, Tx, col, el, row, text};
 use rune_kit::{
     Button, ButtonVariant, ControlSize, Kit, Menu, MenuItem, Placement, SegmentedControl, Select,
     SelectAppearance, Switch,
@@ -37,10 +35,6 @@ use super::Ui;
 pub(super) const DESCRIPTION: TextStyle = TextStyle::new(12.0, 440.0).lh(16.0);
 /// Pane, setup and sheet titles, and headline stat numbers.
 pub(super) const DISPLAY: TextStyle = TextStyle::new(18.0, 600.0).lh(24.0);
-/// A document's title where it leads its own column at full width: a
-/// meeting's name over its summary and transcript. Above [`DISPLAY`], and
-/// tracked in a touch as large type wants.
-pub(super) const HEADLINE: TextStyle = TextStyle::new(22.0, 600.0).lh(28.0).tracking(-0.3);
 pub(super) const SELECT_WIDTH: f32 = 220.0;
 /// A select whose rows carry a description: wide enough for a full choice
 /// name beside the hint under it, which takes whatever is left.
@@ -98,7 +92,7 @@ pub(super) struct Metrics {
     pub(super) fact_label_w: f32,
     /// Centred empty-state and option copy width.
     pub(super) copy_w: f32,
-    /// The Meetings setup column: its header, card, and action.
+    /// The Annotate setup column: its header, card, and action.
     pub(super) setup_w: f32,
 }
 
@@ -134,7 +128,7 @@ pub(super) const METRICS: Metrics = Metrics {
 pub(super) enum ModalWidth {
     /// Sounds, Dictation stats.
     Narrow = 460,
-    /// Calls, Auto-send rules.
+    /// Auto-send rules.
     Medium = 560,
     /// Shortcut mode, Vocabulary.
     Wide = 640,
@@ -162,8 +156,8 @@ pub(super) const MODAL: Modal = Modal {
     margin: 24.0,
 };
 
-/// Unified capsule geometry shared across overlay surfaces (Meetings, Annotate,
-/// and Screenshots). Every nested shape obeys `R_inner = CAPSULE.radius - inset`
+/// Unified capsule geometry shared across overlay surfaces (Annotate and
+/// Screenshots). Every nested shape obeys `R_inner = CAPSULE.radius - inset`
 /// and lands on a kit radius token (`xl`, `lg`, `md`).
 #[derive(Clone, Copy)]
 #[allow(dead_code)]
@@ -1198,104 +1192,6 @@ pub(super) fn value_button(
                 .color(c.icon_muted)
                 .a11y_hidden(),
         )
-}
-
-/// The capsule confirmation block: no icon, title and detail on the 16 pt text
-/// rail, equal-width Keep (neutral) and destructive (danger) buttons at inset
-/// 8 so their radius-6 corners are concentric with the radius-14 shell.
-/// `top` when the header sits above the block so the buttons sit on the free
-/// edge.
-pub(crate) fn capsule_confirm<S: 'static>(
-    p: Paint,
-    title: &str,
-    detail: &str,
-    top: bool,
-    disabled: bool,
-    keep: (&str, impl Fn(&mut S, &mut Tx) + 'static),
-    act: (&str, impl Fn(&mut S, &mut Tx) + 'static),
-) -> El {
-    fn choice<S: 'static>(
-        p: Paint,
-        key: &'static str,
-        label: &str,
-        variant: ButtonVariant,
-        disabled: bool,
-        press: impl Fn(&mut S, &mut Tx) + 'static,
-    ) -> El {
-        let button = Button::new(label)
-            .variant(variant)
-            .build_push(p.k)
-            .key(key)
-            .grow(1.0)
-            .shrink()
-            .min_w(0.0);
-        if disabled {
-            button.disabled(true).opacity(0.5)
-        } else {
-            button
-                .cursor(Cursor::Pointer)
-                .no_window_drag()
-                .on_press(press)
-        }
-    }
-    let (keep_label, on_keep) = keep;
-    let (act_label, on_act) = act;
-    let block = col()
-        .key("confirm")
-        .role("alertdialog")
-        .label(title)
-        .w(CAPSULE.panel_w)
-        .gap(12.0)
-        .child(
-            col()
-                .key("copy")
-                .px(CAPSULE.text_rail())
-                .gap(2.0)
-                .child(
-                    text(title)
-                        .key("title")
-                        .font(p.strong())
-                        .color(p.text())
-                        .truncate(),
-                )
-                .child(
-                    text(detail)
-                        .key("detail")
-                        .font(p.description())
-                        .color(p.muted())
-                        .truncate(),
-                ),
-        )
-        .child(
-            row()
-                .key("actions")
-                .w_full()
-                .px(CAPSULE.button_inset)
-                .gap(8.0)
-                .child(choice(
-                    p,
-                    "keep",
-                    keep_label,
-                    ButtonVariant::Neutral,
-                    disabled,
-                    on_keep,
-                ))
-                .child(choice(
-                    p,
-                    "act",
-                    act_label,
-                    ButtonVariant::Danger,
-                    disabled,
-                    on_act,
-                )),
-        );
-    // The buttons keep the panel's edge inset; the 4 pt the header leaves
-    // goes between the question and the header.
-    if top {
-        block.pt(4.0).pb(CAPSULE.button_inset)
-    } else {
-        block.pt(CAPSULE.button_inset).pb(4.0)
-    }
 }
 
 /// Decoration: the text beside it says what it means.

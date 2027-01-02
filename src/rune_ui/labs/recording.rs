@@ -261,7 +261,7 @@ pub(in crate::rune_ui) fn apply_chosen_folder(ui: &mut Ui, choice: Choice) -> bo
 }
 
 /// Opens the saves folder in the file manager, making it first as a save would; a
-/// failure reads on the card, as Meetings' and Annotate's folders' do.
+/// failure reads on the card, as Annotate's folder's does.
 fn open_folder(ui: &mut Ui, folder: &Path) {
     // A fixture replay must never create its synthetic output directory.
     #[cfg(not(test))]

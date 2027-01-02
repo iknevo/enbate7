@@ -8,20 +8,6 @@ pub(in crate::rune_ui) fn mac_fixture() -> Ui {
     ui.host = platform::PlatformHost::Fixture(Vec::new());
     ui.settings.dictation_hotkey = AppSettings::default().dictation_hotkey;
     ui.settings.paste_with_shift = false;
-    ui.settings.meetings.enabled = true;
-    ui.settings.meetings.summaries = crate::app_settings::MeetingSummaries::Mac;
-    ui.settings.meetings.providers = vec![
-        crate::app_settings::MeetingProviderChoice {
-            key: "com.tinyspeck.slackmacgap".into(),
-            label: "Slack huddles".into(),
-            policy: crate::app_settings::MeetingPolicy::AlwaysRecord,
-        },
-        crate::app_settings::MeetingProviderChoice {
-            key: "example.com".into(),
-            label: "example.com".into(),
-            policy: crate::app_settings::MeetingPolicy::NeverOffer,
-        },
-    ];
     ui.settings.experimental.hex_microphone = true;
     ui.microphones = Ok(crate::audio::InputDevices {
         names: vec![
@@ -33,7 +19,6 @@ pub(in crate::rune_ui) fn mac_fixture() -> Ui {
         default_is_hex_microphone: false,
         ..Default::default()
     });
-    ui.meetings = meetings::MeetingsPane::fixture();
     ui
 }
 

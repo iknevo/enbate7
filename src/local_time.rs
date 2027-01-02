@@ -264,16 +264,6 @@ pub(crate) struct LocalDate {
 }
 
 impl LocalDate {
-    /// A lab or release's YYYYMMDD date is already a day, not a UTC instant.
-    #[cfg(test)]
-    pub fn from_ymd(ymd: u32) -> Self {
-        Self {
-            year: (ymd / 10000).into(),
-            month: (ymd / 100 % 100).into(),
-            day: (ymd % 100).into(),
-        }
-    }
-
     /// The `YYYY-MM-DD` at the start of an ISO local time.
     pub fn parse(iso: &str) -> Option<Self> {
         let date = iso.get(0..10)?;
@@ -289,11 +279,6 @@ impl LocalDate {
 
     pub fn days(self) -> i64 {
         days_from_civil(self.year, self.month, self.day)
-    }
-
-    /// The weekday, `0` for Sunday; 1970-01-01 was a Thursday.
-    pub fn weekday(self) -> usize {
-        usize::try_from((self.days() + 4).rem_euclid(7)).unwrap_or_default()
     }
 }
 

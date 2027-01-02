@@ -66,7 +66,7 @@ fn model_id(model: &Model) -> Option<crate::transcription::models::Transcription
 pub(crate) type Offline =
     Box<dyn FnOnce(&mut Model, Vec<f32>) -> Result<crate::transcription::Heard, String> + Send>;
 
-/// Low-priority work on the model, such as a meeting chunk. It receives
+/// Low-priority work on the model, such as a local API clip. It receives
 /// `None` instead of the model when dictation claimed the engine first.
 pub(crate) type Background = Box<dyn FnOnce(Option<&mut Model>) + Send>;
 
@@ -898,7 +898,7 @@ impl TranscriptionEngine {
         }
     }
 
-    /// Makes this the engine that meeting transcription and the local API share.
+    /// Makes this the engine the local API shares.
     pub fn share(self: &Arc<Self>) {
         *SHARED.lock().unwrap_or_else(|error| error.into_inner()) = Arc::downgrade(self);
     }
@@ -957,7 +957,7 @@ impl TranscriptionEngine {
     }
 }
 
-/// Whether a dictation or a meeting records, so an idle model stays loaded:
+/// Whether a dictation or another capture records, so an idle model stays loaded:
 /// both hold idle-sleep prevention while they record, and a macOS capture
 /// counts from its press.
 fn recording() -> bool {
@@ -1791,7 +1791,7 @@ mod tests {
     #[test]
     fn quiet_speech_over_steady_noise_is_never_cut_as_a_pause() {
         // #458: -28 dBFS syllables over -35 dBFS noise, too close to the
-        // floor for the meeting detector's 12 dB speech margin.
+        // floor for the pause detector's 12 dB speech margin.
         assert_quiet_speech_is_kept(-28.0, -35.0, 0.0);
         // #841: a quiet built-in microphone, whose speech sits under
         // -55 dBFS throughout.

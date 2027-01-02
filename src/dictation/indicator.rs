@@ -319,13 +319,6 @@ impl IndicatorModel {
         self.tuning
     }
 
-    /// Spreads the field over `room` pt from its `hold` end, as the island
-    /// spreads it across a notch, but at once and keeping every dot that
-    /// stays ([`Scope::span`]): for a field whose room follows a moving edge.
-    pub fn span(&mut self, room: f32, hold: dot_scope::Hold) {
-        self.scope.span(room, hold);
-    }
-
     /// The frame as it stands, without advancing.
     pub fn frame(&self) -> DotFrame {
         DotFrame {

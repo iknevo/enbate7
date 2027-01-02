@@ -297,7 +297,7 @@ pub fn capsule_pill() -> Option<[f32; 4]> {
 }
 
 /// Points from the screen's top to the capsule's panel, as last placed: its
-/// margin under the menu bar plus any drop below a meeting capsule.
+/// margin under the menu bar.
 #[cfg(target_os = "linux")]
 static CAPSULE_MARGIN: Mutex<Option<f32>> = Mutex::new(None);
 

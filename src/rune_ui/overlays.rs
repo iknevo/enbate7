@@ -8,7 +8,6 @@ pub(crate) enum Modal {
     Explainer,
     SoundSets,
     Vocabulary,
-    Calls,
     HistoryStats,
     /// History's Fix a word (Enbate7).
     FixWord,
@@ -30,14 +29,6 @@ pub(crate) enum Menu {
     HistoryAgainLanguage,
     /// The OpenCode thinking variant.
     Variant,
-    /// The selected meeting's overflow menu.
-    MeetingActions,
-    /// The Recordings list's tag filter (Labs › Meeting tags).
-    MeetingTagFilter,
-    /// The language a meeting is transcribed again in.
-    MeetingAgainLanguage,
-    /// The calendars meeting reminders read.
-    Calendars,
     /// The transformations a mode can add (the Modes pane).
     Transformations,
     /// How long annotations are kept (the Annotate pane).
@@ -45,6 +36,4 @@ pub(crate) enum Menu {
     CaptureRetention,
     /// A settings row's quiet select, by the row's key.
     Pick(&'static str),
-    /// A detected call provider's policy, by its row.
-    Call(usize),
 }

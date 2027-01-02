@@ -1259,7 +1259,6 @@ fn hovered_items(rt: &mut Runtime<Ui>, x: f32, y: f32) -> Vec<Pane> {
 /// A sidebar with Labs features turned on, as a developer sees it.
 fn grouped_sidebar() -> Runtime<Ui> {
     let mut rt = runtime("mac-settings", true, PANE_SIZE);
-    rt.state.platform.developer = true;
     rt.state.labs_open = true;
     rt.invalidate();
     settle(&mut rt);
@@ -2430,17 +2429,6 @@ fn general_sets_history_retention_and_keep_recordings() {
     assert!(rt.state.settings.labs.keep_recordings);
     pick(&mut rt, "history-retention", index(HistoryRetention::Off));
     assert!(rt.state.settings.history_retention.is_off());
-}
-
-/// The key of `menu`'s item labelled `label`.
-fn menu_item(rt: &Runtime<Ui>, menu: &str, label: &str) -> String {
-    let prefix = format!("{menu}-item");
-    rt.elements()
-        .into_iter()
-        .filter_map(|e| e.key.filter(|key| key.starts_with(&prefix)).zip(e.label))
-        .find(|(_, shown)| shown == label)
-        .map(|(key, _)| key)
-        .unwrap_or_else(|| panic!("{menu} has no {label:?}"))
 }
 
 /// What is still changing one short frame after an input: hover and press
@@ -5641,7 +5629,6 @@ fn goldens() {
 
 mod application_picker;
 mod drop_transcribe;
-mod meeting_again;
 mod my_languages;
 mod onboarding_check;
 mod panes;

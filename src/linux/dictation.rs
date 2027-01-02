@@ -921,9 +921,6 @@ pub(crate) fn run(
                 {
                     crate::transcription::other_model::request();
                 }
-                HotkeyEvent::Meeting => {
-                    crate::meeting::toggle_from_shortcut();
-                }
                 HotkeyEvent::ScreenRecording => {
                     if crate::app_settings::screen_recording_on() {
                         let _ = crate::capture_host::toggle_screen_recording();

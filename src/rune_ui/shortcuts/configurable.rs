@@ -14,7 +14,6 @@ use crate::rune_ui::platform::Os;
 const DICTATION: &str = "Dictation";
 const PASTE: &str = "Paste and recover text";
 const ANNOTATE: &str = "Annotate";
-const MEETINGS: &str = "Meetings";
 const SCREENSHOTS: &str = "Screenshots";
 const SCREEN_RECORDING: &str = "Screen recording";
 
@@ -290,25 +289,6 @@ pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
                 "annotate last 15 seconds replay narrate",
             ));
         }
-    }
-
-    // Meetings
-    if ui.platform.caps.meetings
-        && settings.meetings.enabled
-        && enabled(ui, Feature::MeetingShortcut)
-    {
-        rows.push(Entry::new(
-            "shortcuts-meeting-recording",
-            MEETINGS,
-            "Start or stop a meeting recording",
-            "",
-            keys_for(
-                ui,
-                Some("Meeting shortcut"),
-                settings.meetings.hotkey.as_ref(),
-            ),
-            "meeting record",
-        ));
     }
 
     // Screenshots

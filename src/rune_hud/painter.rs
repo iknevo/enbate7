@@ -44,21 +44,6 @@ impl Painter {
         format: wgpu::TextureFormat,
         linear: bool,
     ) -> Painter {
-        Self::pipeline(device, format, linear, false)
-    }
-
-    /// A field drawn directly in an existing surface. The dot geometry and
-    /// colour response are the HUD's; nothing paints between the dots.
-    pub(crate) fn dots_only(device: &wgpu::Device, format: wgpu::TextureFormat) -> Painter {
-        Self::pipeline(device, format, format.is_srgb(), true)
-    }
-
-    fn pipeline(
-        device: &wgpu::Device,
-        format: wgpu::TextureFormat,
-        linear: bool,
-        dots_only: bool,
-    ) -> Painter {
         wgpu::register_wgsl_compiler();
         let immediates = device.features().contains(wgpu::Features::IMMEDIATES)
             && device.limits().max_immediate_size >= DOT_UNIFORM_BYTES;
@@ -126,10 +111,7 @@ impl Painter {
             &pipeline_layout,
             format,
             "dot_scope_fragment",
-            &[
-                ("linear_target", f64::from(linear)),
-                ("dots_only", f64::from(dots_only)),
-            ],
+            &[("linear_target", f64::from(linear))],
         );
         Painter {
             format,
@@ -243,34 +225,6 @@ impl Painter {
             pass.set_immediates(0, bytes(uniforms));
         }
         pass.draw(0..3, 0..1);
-    }
-
-    /// Draws Dot scope over what `view` holds, in `target`'s viewport and
-    /// clip only.
-    pub(crate) fn draw_over(
-        &self,
-        encoder: &mut wgpu::CommandEncoder,
-        view: &wgpu::TextureView,
-        target: Target,
-        uniforms: &DotUniforms,
-    ) {
-        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-            label: Some("hex hud preview"),
-            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view,
-                depth_slice: None,
-                resolve_target: None,
-                ops: wgpu::Operations {
-                    load: wgpu::LoadOp::Load,
-                    store: wgpu::StoreOp::Store,
-                },
-            })],
-            depth_stencil_attachment: None,
-            timestamp_writes: None,
-            occlusion_query_set: None,
-            multiview_mask: None,
-        });
-        self.draw_slot(&mut pass, target, uniforms);
     }
 
     /// Draw inside Rune's effect-slot pass, preserving its painter order and

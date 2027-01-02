@@ -57,7 +57,3 @@ pub(super) fn annotate_keys(ui: &Ui) -> Vec<String> {
 pub(super) fn lab_on(ui: &Ui, feature: Feature) -> bool {
     feature.on(&ui.settings) && feature.managed().is_none()
 }
-
-pub(super) fn meetings_available(ui: &Ui) -> bool {
-    crate::rune_ui::meetings::available(ui)
-}

@@ -224,12 +224,11 @@ impl Switcher {
 }
 
 /// Whether an automatic model switch (Switch model with app or keyboard
-/// switching) must wait. Dictation and meeting chunks share the engine's one
-/// model, so a switch mid-dictation or mid-meeting would transcribe the rest
+/// switching) must wait: a switch mid-dictation would transcribe the rest
 /// with another model and language (#3201). A held switch stays due and runs
-/// once both are idle; manual choices are never held.
+/// once dictation is idle; manual choices are never held.
 pub(crate) fn automatic_switch_held() -> bool {
-    crate::transcription::engine::dictation_busy() || crate::meeting::recording()
+    crate::transcription::engine::dictation_busy()
 }
 
 /// The speech choice of the mode matching `application`, or on macOS its

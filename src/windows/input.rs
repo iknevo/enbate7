@@ -219,8 +219,6 @@ pub enum HotkeyAction {
     /// Labs › Model switch shortcut: swap the dictation model with the saved
     /// other one. It starts no capture.
     ModelSwitch,
-    /// Labs › Meeting shortcut: start or stop recording a meeting.
-    Meeting,
     /// Labs › Screen recording shortcut: toggles the standalone recording.
     ScreenRecording,
     /// The Annotate key went down, and came up (`CaptureUp`).
@@ -287,10 +285,6 @@ struct CallbackState {
     model_switch_vk: Option<u32>,
     /// The model switch key went down while Enbate7 held it; its release is ours.
     model_switch_down: bool,
-    /// Labs › Meeting shortcut, while Meetings and the lab are on and bound.
-    meeting: Option<WindowsHotkey>,
-    meeting_vk: Option<u32>,
-    meeting_down: bool,
     /// Labs › Screen recording shortcut, while its Lab is on and it is bound.
     screen_recording: Option<WindowsHotkey>,
     screen_recording_state: screen_recording::State,
@@ -467,7 +461,6 @@ pub(crate) fn set_capture_inhibited(inhibited: bool) {
         // capture never reaches these flags: left set, the next press would
         // read as that release and be swallowed (#3253).
         state.model_switch_down = false;
-        state.meeting_down = false;
         state.screen_recording_state.reset();
         state.cancel_down = false;
         state.drawing_escape_down = false;
@@ -530,7 +523,6 @@ impl WindowsHotkeyMonitor {
         terminal_paste: Option<WindowsHotkey>,
         second: Option<WindowsHotkey>,
         model_switch: Option<WindowsHotkey>,
-        meeting: Option<WindowsHotkey>,
         screen_recording: Option<WindowsHotkey>,
         annotate: Option<WindowsHotkey>,
         cancel: Option<WindowsHotkey>,
@@ -553,7 +545,6 @@ impl WindowsHotkeyMonitor {
             chord_virtual_key(terminal_paste.as_ref(), "Terminal paste shortcut")?;
         let second_trigger_vk = chord_virtual_key(second.as_ref(), "Second dictation shortcut")?;
         let model_switch_vk = chord_virtual_key(model_switch.as_ref(), "Model switch shortcut")?;
-        let meeting_vk = chord_virtual_key(meeting.as_ref(), "Meeting shortcut")?;
         let screen_recording_state = screen_recording::State::new(screen_recording.as_ref())?;
         let annotate_trigger_vk = chord_virtual_key(annotate.as_ref(), "Annotate")?;
         let label = binding.label();
@@ -580,9 +571,6 @@ impl WindowsHotkeyMonitor {
             model_switch,
             model_switch_vk,
             model_switch_down: false,
-            meeting,
-            meeting_vk,
-            meeting_down: false,
             screen_recording,
             screen_recording_state,
             annotate,
@@ -1136,33 +1124,6 @@ fn process_button(
                 } else if is_up {
                     state.model_switch_down = false;
                 }
-            } else if state.meeting_vk == Some(vk)
-                && (state.meeting_down
-                    || (is_down
-                        && state
-                            .meeting
-                            .as_ref()
-                            .is_some_and(|binding| state.holds(binding))))
-            {
-                suppressed = true;
-                state.mask_release |= is_down && holds_menu(state.meeting.as_ref());
-                if is_down && !state.meeting_down {
-                    state.meeting_down = true;
-                    if !state.dirty {
-                        if state.trigger_vk.is_none()
-                            && state.capture.is_down()
-                            && state.capture.flavour().normal()
-                            && let Some(action) = state.capture.interrupt()
-                        {
-                            send_event(state, action, time);
-                        }
-                        if state.capture.is_idle() {
-                            send_event(state, HotkeyAction::Meeting, time);
-                        }
-                    }
-                } else if is_up {
-                    state.meeting_down = false;
-                }
             } else if state.trigger_vk == Some(vk) {
                 if is_down {
                     if state.trigger_down {
@@ -1262,7 +1223,6 @@ fn send_event(state: &mut CallbackState, action: HotkeyAction, timestamp_ms: u32
         HotkeyAction::Finish | HotkeyAction::Cancel => state.cancel_confirm.ended(),
         HotkeyAction::PasteLast
         | HotkeyAction::ModelSwitch
-        | HotkeyAction::Meeting
         | HotkeyAction::ScreenRecording
         | HotkeyAction::Capture
         | HotkeyAction::CaptureUp => {}
@@ -1502,9 +1462,6 @@ mod tests {
             model_switch: None,
             model_switch_vk: None,
             model_switch_down: false,
-            meeting: None,
-            meeting_vk: None,
-            meeting_down: false,
             screen_recording: None,
             screen_recording_state: Default::default(),
             annotate: None,

@@ -552,9 +552,9 @@ fn space_mid_drag_close_and_display_move_route_actions_and_dock_cleanly() {
         })
     );
     assert!(RECORDED.with(|r| {
-        r.borrow().iter().any(|a| {
-            matches!(a, BarAction::Dock(Some(c)) if c.display_width == Some(1440.0) && c.margin == super::bar_place::BAR_TOP)
-        })
+        r.borrow()
+            .iter()
+            .any(|a| matches!(a, BarAction::Dock(Some(c)) if c.margin == super::bar_place::BAR_TOP))
     }));
 }
 
@@ -773,14 +773,14 @@ fn audio_popup_loads_mics_resets_hover_and_ignores_stale_post_cancel_choices() {
 }
 
 /// In the overlay dock the bar claims its actual pill width along the top edge:
-/// it steps below a meeting thrown to the middle and Annotate's capsule, avoids
-/// false collisions with corner pills when `annotate == false`, caches identical
+/// it steps below Annotate's capsule, avoids false collisions with a body in a
+/// corner when `annotate == false`, caches identical
 /// claims, and moves the dictation HUD below the bar.
 #[test]
 fn the_bar_steps_below_a_capsule_in_its_place_and_the_hud_below_the_bar() {
     use super::bar_place::{BAR_TOP, bar_claim};
     use super::unified_bar::bar_width;
-    use crate::desktop::overlay_dock::{self, Align, Claim, Display, Edge, GAP, Surface};
+    use crate::desktop::overlay_dock::{self, Claim, Display, Edge, GAP, Surface};
     use crate::rune_ui::controls::CAPSULE;
 
     thread_local! {
@@ -792,12 +792,9 @@ fn the_bar_steps_below_a_capsule_in_its_place_and_the_hud_below_the_bar() {
         }
     }
     let last = || DOCKED.with(|d| d.borrow().last().cloned());
-    let width = classic::aim(Mode::Area, [300.0, 500.0]).display[2];
     let top_centre = |margin: f32, size: (f32, f32)| Claim {
         display: Display::Primary,
-        display_width: Some(width),
         edge: Edge::Top,
-        align: Align::Center,
         inset: 0.0,
         margin,
         size,
@@ -811,9 +808,7 @@ fn the_bar_steps_below_a_capsule_in_its_place_and_the_hud_below_the_bar() {
     let mut state = unified_state(classic::aim(Mode::Area, [300.0, 500.0]), bar);
     assert_eq!(
         last(),
-        Some(BarAction::Dock(Some(bar_claim(
-            None, width, compact_w, BAR_TOP
-        ))))
+        Some(BarAction::Dock(Some(bar_claim(None, compact_w, BAR_TOP))))
     );
     let count_before = DOCKED.with(|d| d.borrow().len());
     assert!(!state.dock_bar(), "nothing in its way");
@@ -824,16 +819,14 @@ fn the_bar_steps_below_a_capsule_in_its_place_and_the_hud_below_the_bar() {
     );
 
     // Even on a 900 pt narrow display, the compact bar (`annotate == false`,
-    // with Screenshot and Text) clears a 220 pt corner meeting pill (which a
+    // with Screenshot and Text) clears a 220 pt body in the corner (which a
     // hardcoded 520 pt box falsely hit).
     overlay_dock::claim(
-        Surface::MeetingPill,
+        Surface::AnnotateCapsule,
         Some(Claim {
             display: Display::Primary,
-            display_width: Some(900.0),
             edge: Edge::Top,
-            align: Align::End,
-            inset: 12.0,
+            inset: 900.0 / 2.0 - 12.0 - 110.0,
             margin: BAR_TOP,
             size: (220.0, 40.0),
         }),
@@ -842,7 +835,7 @@ fn the_bar_steps_below_a_capsule_in_its_place_and_the_hud_below_the_bar() {
     narrow_aim.display = [0.0, 0.0, 900.0, 600.0];
     let narrow = unified_state(narrow_aim, sample_bar(Purpose::Shot, false));
     assert_eq!(narrow.bar_place.top(), BAR_TOP);
-    overlay_dock::claim(Surface::MeetingPill, None);
+    overlay_dock::claim(Surface::AnnotateCapsule, None);
 
     // Annotate's capsule is up where the bar rests: the bar steps below it.
     overlay_dock::claim(
@@ -854,9 +847,7 @@ fn the_bar_steps_below_a_capsule_in_its_place_and_the_hud_below_the_bar() {
     assert_eq!(state.bar_place.top(), below);
     assert_eq!(
         last(),
-        Some(BarAction::Dock(Some(bar_claim(
-            None, width, compact_w, below
-        ))))
+        Some(BarAction::Dock(Some(bar_claim(None, compact_w, below))))
     );
     assert!(!state.dock_bar(), "settled");
     let opened = unified_state(
@@ -867,21 +858,13 @@ fn the_bar_steps_below_a_capsule_in_its_place_and_the_hud_below_the_bar() {
     let rt = runtime(opened, true);
     assert_eq!(rt.presented("unified-island").unwrap().0[1], below);
 
-    // A meeting panel thrown to the middle above them both: below that too.
-    overlay_dock::claim(Surface::MeetingPanel, Some(top_centre(40.0, (360.0, 60.0))));
-    assert!(state.dock_bar());
-    assert!(state.bar_place.top() >= 40.0 + 60.0 + GAP);
-    overlay_dock::claim(Surface::MeetingPanel, None);
-    assert!(state.dock_bar());
-    assert_eq!(state.bar_place.top(), below);
-
     // The capsule goes: back to its place.
     overlay_dock::claim(Surface::AnnotateCapsule, None);
     assert!(state.dock_bar());
     assert_eq!(state.bar_place.top(), BAR_TOP);
 
     // What it claims moves a dictation HUD under the menu bar below it.
-    let bar_claim_top = bar_claim(None, 1440.0, compact_w, BAR_TOP);
+    let bar_claim_top = bar_claim(None, compact_w, BAR_TOP);
     crate::screenshots::unified::dock(Some(bar_claim_top));
     let hud = |edge| Claim {
         edge,

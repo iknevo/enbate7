@@ -503,7 +503,7 @@ impl Hud {
         let bottom = self.position == IndicatorPosition::Bottom;
         let gap = crate::labs::hud_bottom_gap();
         // Beside the pointer it isn't on an edge; on one, the overlay dock
-        // moves it past the meeting capsules and Annotate's surfaces there.
+        // moves it past Annotate's surfaces there.
         let placed = match follow {
             Some(placed) => {
                 super::dock::release();

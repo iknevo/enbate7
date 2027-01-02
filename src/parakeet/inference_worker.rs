@@ -29,7 +29,7 @@ pub(super) fn run(
     while let Ok(mut job) = jobs.recv() {
         // Local inference holds the guard for the engine's whole run. A
         // remote job is a network wait, and holding it there would keep
-        // meetings and Annotate from their own local model work.
+        // Annotate from its own local model work.
         let _busy = job.local_inference.then(DictationInference::begin);
         let _ = events.send(WorkerEvent::Stage {
             job_id: job.job_id,

@@ -295,7 +295,7 @@ fn transcript(
 /// A clip's or piece's words, with no model run for audio that surely holds
 /// no speech (a muted microphone, or the detector heard none): models such as
 /// Cohere and Whisper invent long, repeating text for silence (#3160), which
-/// dictation and meetings already keep away from them.
+/// dictation already keeps away from them.
 fn heard_words(
     samples: Vec<f32>,
     transcribe: impl FnOnce(Vec<f32>) -> Result<HeardPiece>,

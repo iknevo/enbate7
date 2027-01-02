@@ -5,12 +5,8 @@ use std::time::{Duration, Instant};
 
 use crate::dictation::caret_text::{Keep, bounded_units};
 
-mod live;
 #[cfg(hex_capture)]
 pub(crate) mod paste_target;
-pub(crate) mod probe;
-pub(crate) mod tree;
-pub(crate) mod watch;
 
 type CfTypeRef = *const c_void;
 type CfStringRef = *const c_void;
@@ -447,13 +443,13 @@ pub fn focused_web_url(pid: i32) -> Option<String> {
     url
 }
 
-/// Every page a browser's windows show, for a call's address or tab title
-/// when its scripting dictionary can't be asked (#831). Chromium (Arc,
+/// Every page address a browser's windows show, for when its scripting
+/// dictionary can't be asked (#831). Chromium (Arc,
 /// Chrome, Brave, Edge) builds its web accessibility tree only for an
 /// assistive app that asks, which `AXManualAccessibility` does, once per
 /// process; without it a browser behind another app shows windows but no
 /// web areas.
-pub fn browser_pages(pid: i32) -> crate::dictation::browser_page::BrowserPages {
+fn browser_urls(pid: i32) -> Vec<String> {
     let Some(application) = foreign_application(pid) else {
         return Default::default();
     };
@@ -475,39 +471,19 @@ pub fn browser_pages(pid: i32) -> crate::dictation::browser_page::BrowserPages {
             windows.push(window);
         }
     }
-    let mut pages = crate::dictation::browser_page::pages(windows.into_iter().map(Element));
+    let mut urls = crate::dictation::browser_page::urls(windows.into_iter().map(Element));
     // The focused web area, when there is one, is the likeliest page.
     if let Some(url) = focused_web_url(pid) {
-        pages.urls.retain(|known| known != &url);
-        pages.urls.insert(0, url);
+        urls.retain(|known| known != &url);
+        urls.insert(0, url);
     }
-    pages
+    urls
 }
 
 /// The likeliest page URL a browser process shows, read in-process (`AXURL`) without
 /// AppleScript or its Automation prompt (#831). The focused page first, else the main window's.
 pub fn browser_url(pid: i32) -> Option<String> {
-    browser_pages(pid).urls.into_iter().next()
-}
-
-/// Every page a browser and its installed web apps show (`browser_pages`
-/// of each), the browser's own first. An installed app such as Google Meet
-/// can show its window from its own process (#3417).
-pub fn browser_and_web_app_pages(
-    pid: i32,
-    browser_bundle_id: &str,
-) -> crate::dictation::browser_page::BrowserPages {
-    let mut pages = browser_pages(pid);
-    for web_app in crate::microphone_activity::web_app_pids(browser_bundle_id) {
-        let app_pages = browser_pages(web_app);
-        for url in app_pages.urls {
-            pages.push_url(Some(url));
-        }
-        for title in app_pages.titles {
-            pages.push_title(Some(title));
-        }
-    }
-    pages
+    browser_urls(pid).into_iter().next()
 }
 
 /// Asks a Chromium browser for its web accessibility tree, once per
@@ -541,10 +517,6 @@ struct Element(CfObject);
 impl crate::dictation::browser_page::AxNode for Element {
     fn role(&self) -> Option<String> {
         copy_string(&self.0, c"AXRole")
-    }
-
-    fn title(&self) -> Option<String> {
-        copy_string(&self.0, c"AXTitle")
     }
 
     fn url(&self) -> Option<String> {
@@ -816,6 +788,5 @@ mod tests {
         assert_eq!(focused_web_url(own_pid), None);
         assert_eq!(char_before_caret(own_pid), None);
         assert_eq!(text_around_caret(own_pid), None);
-        assert!(browser_pages(own_pid).urls.is_empty());
     }
 }

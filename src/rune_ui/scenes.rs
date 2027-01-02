@@ -15,9 +15,6 @@ use lab_fixtures::{auto_languages, backup_microphone_lab, labs_with_some_on};
 use lab_fixtures::{settings_current, settings_ready, settings_window};
 use onboarding_kit::scenes::{FirstRun, first_run, mac_first_run, model_choice};
 
-mod calls_scene;
-use calls_scene::{CALLS_NOW_MS, calls_fixture};
-
 /// A named starting state for `--scene`.
 pub(super) type Scene = (&'static str, fn(&mut Ui));
 
@@ -565,9 +562,6 @@ pub(super) const SCENES: &[Scene] = &[
     ("mac-sidebar-search-picked", |ui| {
         sidebar_search(ui, "picked")
     }),
-    ("mac-sidebar-search-meetings-off", |ui| {
-        sidebar_search(ui, "meetings-off")
-    }),
     ("mac-sidebar-search-german", |ui| {
         sidebar_search(ui, "german")
     }),
@@ -801,14 +795,7 @@ pub(super) const SCENES: &[Scene] = &[
         ui.build_preview = Some(BuildKind::Test);
     }),
     ("mac-update-ready", |ui| {
-        *ui = staged_update(None);
-    }),
-    ("mac-update-recording", |ui| {
-        *ui = staged_update(Some(sidebar_update::MeetingHold::Recording));
-    }),
-    ("mac-update-finishing", |ui| {
-        *ui = staged_update(Some(sidebar_update::MeetingHold::Finishing));
-        ui.settings.labs.new_settings_window = true;
+        *ui = staged_update();
     }),
     // A released Enbate7 with an update ready and what it changes.
     ("enbate7-update-notes", enbate7_update),
@@ -846,186 +833,6 @@ pub(super) const SCENES: &[Scene] = &[
         ui.platform = platform::PlatformState::preview(platform::Capabilities::WINDOWS);
         ui.host = platform::PlatformHost::Fixture(Vec::new());
         ui.settings.paste_with_shift = false;
-    }),
-    ("meetings", |ui| {
-        *ui = mac_fixture();
-        ui.pane = Pane::Meetings;
-    }),
-    ("meetings-settings", |ui| {
-        *ui = mac_fixture();
-        ui.meetings.view = meetings::View::Settings;
-        ui.pane = Pane::Meetings;
-        calls_fixture(ui, false);
-    }),
-    // The Calls sheet: Ask each time for every call, Slack huddles
-    // recording automatically, a website not offered, and the calls Enbate7
-    // has seen, newest first.
-    ("meetings-calls", |ui| {
-        *ui = mac_fixture();
-        ui.meetings.view = meetings::View::Settings;
-        ui.pane = Pane::Meetings;
-        calls_fixture(ui, true);
-    }),
-    // Before Enbate7 has seen a call or saved an answer.
-    ("meetings-calls-empty", |ui| {
-        *ui = mac_fixture();
-        ui.meetings.view = meetings::View::Settings;
-        ui.pane = Pane::Meetings;
-        ui.settings.meetings.providers.clear();
-        calls::fixture(ui, Vec::new(), CALLS_NOW_MS, true);
-    }),
-    // Summaries' picker open: Off, On this Mac, OpenCode, each saying what
-    // it does; then with Apple Intelligence off, On this Mac kept, disabled,
-    // with the fix.
-    ("meetings-summaries", |ui| {
-        *ui = mac_fixture();
-        ui.meetings.view = meetings::View::Settings;
-        ui.pane = Pane::Meetings;
-        ui.open = Some(Menu::Pick("meeting-summaries"));
-    }),
-    ("meetings-summaries-unavailable", |ui| {
-        *ui = mac_fixture();
-        ui.platform.notes = platform::NotesAvailability::NotEnabled;
-        ui.meetings.view = meetings::View::Settings;
-        ui.pane = Pane::Meetings;
-        ui.open = Some(Menu::Pick("meeting-summaries"));
-    }),
-    // Summaries set to OpenCode: its model nested under it, then with
-    // OpenCode not running, the saved model kept.
-    ("meetings-summary-model", |ui| {
-        summary_model_scene(ui, models::Models::fixture())
-    }),
-    ("meetings-summary-model-not-running", |ui| {
-        summary_model_scene(ui, models::Models::fixture_not_running())
-    }),
-    // System Audio not yet allowed: tap Allow to wait, again to grant.
-    ("meetings-allow", |ui| {
-        *ui = mac_fixture();
-        ui.platform.system_audio = false;
-        ui.meetings.view = meetings::View::Settings;
-        ui.pane = Pane::Meetings;
-    }),
-    ("meetings-calendar", |ui| {
-        *ui = mac_fixture();
-        ui.settings.meetings.calendar.connected = true;
-        ui.settings.meetings.calendar.excluded_calendars = vec!["birthdays".into()];
-        ui.platform.calendar = platform::CalendarView::preview();
-        ui.meetings.view = meetings::View::Settings;
-        ui.pane = Pane::Meetings;
-    }),
-    ("meetings-calendar-denied", |ui| {
-        *ui = mac_fixture();
-        ui.platform.calendar.access = crate::calendar::CalendarAccess::Denied;
-        ui.meetings.view = meetings::View::Settings;
-        ui.pane = Pane::Meetings;
-    }),
-    // Setup before anything is chosen: System audio to allow, Ask each
-    // time, and Calendar to connect.
-    ("meetings-off", |ui| {
-        *ui = mac_fixture();
-        ui.settings.meetings.enabled = false;
-        ui.platform.system_audio = false;
-        ui.pane = Pane::Meetings;
-    }),
-    // Setup with System audio allowed and Calendar connected, its
-    // reminder offered beneath.
-    ("meetings-setup-ready", |ui| {
-        *ui = mac_fixture();
-        ui.settings.meetings.enabled = false;
-        ui.settings.meetings.calendar.connected = true;
-        ui.platform.calendar = platform::CalendarView::preview();
-        ui.pane = Pane::Meetings;
-    }),
-    ("meetings-recording", |ui| {
-        *ui = mac_fixture();
-        ui.meetings.select("preview-live".into());
-        ui.pane = Pane::Meetings;
-    }),
-    ("meetings-actions", |ui| {
-        *ui = mac_fixture();
-        ui.open = Some(Menu::MeetingActions);
-        ui.pane = Pane::Meetings;
-    }),
-    ("meetings-delete", |ui| {
-        *ui = mac_fixture();
-        ui.meetings.delete_armed = Some("preview-notes".into());
-        ui.pane = Pane::Meetings;
-    }),
-    // Delete transcript lines: two saved turns checked, the bar asking,
-    // then its one confirmation.
-    ("meetings-select", |ui| {
-        *ui = mac_fixture();
-        ui.meetings.selection.select_lines(&[
-            crate::meeting::TranscriptEntryKey {
-                source: crate::meeting::MeetingSource::System,
-                start_ms: 1_000,
-                end_ms: 2_000,
-            },
-            crate::meeting::TranscriptEntryKey {
-                source: crate::meeting::MeetingSource::Microphone,
-                start_ms: 9_000,
-                end_ms: 10_000,
-            },
-        ]);
-        ui.pane = Pane::Meetings;
-    }),
-    ("meetings-select-confirm", |ui| {
-        *ui = mac_fixture();
-        ui.meetings.selection.select_lines(&[
-            crate::meeting::TranscriptEntryKey {
-                source: crate::meeting::MeetingSource::System,
-                start_ms: 1_000,
-                end_ms: 2_000,
-            },
-            crate::meeting::TranscriptEntryKey {
-                source: crate::meeting::MeetingSource::Microphone,
-                start_ms: 9_000,
-                end_ms: 10_000,
-            },
-        ]);
-        ui.meetings.selection.delete_armed = true;
-        ui.pane = Pane::Meetings;
-    }),
-    ("meetings-rename", |ui| {
-        *ui = mac_fixture();
-        ui.meetings.renaming = Some("preview-notes".into());
-        ui.meetings.rename = TextEdit::new("Arcade launch plan");
-        ui.pane = Pane::Meetings;
-    }),
-    // Labs › Meeting tags: the list filtered to one tag, and the selected
-    // recording's tag editor suggesting a tag from another recording.
-    ("meetings-tags", |ui| {
-        *ui = mac_fixture();
-        ui.settings.labs.meeting_tags = true;
-        ui.meetings.tag_filter = Some("Anomaly Arcade".into());
-        ui.meetings.tagging = Some("preview-notes".into());
-        ui.meetings.tag_draft = TextEdit::new("De");
-        ui.pane = Pane::Meetings;
-    }),
-    ("meetings-failed", |ui| {
-        *ui = mac_fixture();
-        ui.meetings.select("preview-failed".into());
-        ui.pane = Pane::Meetings;
-    }),
-    ("meetings-chapters", |ui| {
-        *ui = mac_fixture();
-        ui.meetings = meetings::MeetingsPane::chapters_fixture();
-        ui.pane = Pane::Meetings;
-    }),
-    ("meetings-audio-off", |ui| {
-        *ui = mac_fixture();
-        ui.platform.system_audio = false;
-        ui.pane = Pane::Meetings;
-    }),
-    ("meetings-off-sidebar", |ui| {
-        *ui = mac_fixture();
-        ui.settings.meetings.enabled = false;
-        ui.pane = Pane::Meetings;
-    }),
-    ("meetings-empty", |ui| {
-        *ui = mac_fixture();
-        ui.meetings = meetings::MeetingsPane::default();
-        ui.pane = Pane::Meetings;
     }),
     #[cfg(hex_capture)]
     ("mac-scrawl-off", |ui| scrawl_fixture(ui, false, |_| {})),
@@ -1115,8 +922,6 @@ pub(super) const SCENES: &[Scene] = &[
     ("mac-labs", labs_with_some_on),
     ("mac-labs-refined", refined_nav::labs),
     ("mac-labs-refined-enabled", refined_nav::labs_enabled),
-    ("meetings-refined", refined_nav::meetings),
-    ("meetings-settings-refined", refined_nav::meetings_settings),
     // Where hex://labs/live-text lands: its group's chip.
     ("mac-labs-link", |ui| {
         *ui = mac_fixture();
@@ -1294,7 +1099,6 @@ pub(super) const SCENES: &[Scene] = &[
     }),
     ("mac-production", |ui| {
         *ui = mac_fixture();
-        ui.settings.meetings.enabled = false;
     }),
     // Toggle's cancel shortcut under the shortcut mode, on its default
     // (Escape), and on Wayland, where the desktop binds it.
@@ -1414,38 +1218,12 @@ fn unified_history(ui: &mut Ui) {
     ui.pane = Pane::History;
 }
 
-pub(super) fn staged_update(hold: Option<sidebar_update::MeetingHold>) -> Ui {
+pub(super) fn staged_update() -> Ui {
     let mut ui = mac_fixture();
-    ui.restart_hold = hold;
-    if hold.is_some() {
-        ui.settings.labs.modes_editor = true;
-        #[cfg(hex_capture)]
-        {
-            ui.platform.scrawl = Some(platform::ScrawlView::preview());
-        }
-    }
     if let Some(view) = &mut ui.view {
         view.update_status = DesktopUpdateStatus::ReadyToRestart;
-        view.update_notes = hold.map(|_| crate::desktop::host::UpdateNotes {
-            items: vec![
-                "Improve keyboard navigation".into(),
-                "Fix shortcut labels".into(),
-                "Update translations".into(),
-            ],
-            url: crate::updater::release_page("4.5.0").unwrap_or_default(),
-        });
     }
     ui
-}
-
-/// Meetings › Settings with Summaries set to OpenCode, a model saved, and the catalog.
-fn summary_model_scene(ui: &mut Ui, models: models::Models) {
-    *ui = mac_fixture();
-    ui.settings.meetings.summaries = crate::app_settings::MeetingSummaries::OpenCode;
-    ui.settings.meetings.opencode_model = Some("anthropic/claude-sonnet-4-5".into());
-    ui.models = models;
-    ui.meetings.view = meetings::View::Settings;
-    ui.pane = Pane::Meetings;
 }
 
 fn shortcut_row(ui: &mut Ui, capture: Capture) {

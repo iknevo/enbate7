@@ -103,9 +103,6 @@ pub enum DictationPhase {
     // Retained so activity readers can decode records written by older releases.
     Logged,
     Repasted,
-    // Retained, like `Logged`, for records from before Option-Control-V
-    // was removed.
-    MeetingPasted,
     Failed(String),
 }
 
@@ -166,7 +163,6 @@ pub struct EventReader {
     pending: Vec<u8>,
     discarding_record: bool,
     events: VecDeque<VoiceEvent>,
-    current_context: Option<Option<String>>,
     /// The file's first bytes when last read. The log trim
     /// (`desktop::log_trim`) moves newer lines to the front in place, so a
     /// changed head means the offset no longer points into the same records.
@@ -454,7 +450,6 @@ impl EventReader {
             pending: Vec::new(),
             discarding_record: false,
             events: VecDeque::new(),
-            current_context: None,
             head: Vec::new(),
             #[cfg(unix)]
             file_id: None,
@@ -574,13 +569,6 @@ impl EventReader {
         self.events.drain(..)
     }
 
-    /// The foreground app from the latest context event, even one older
-    /// than the retained events.
-    #[cfg(any(debug_assertions, test))]
-    pub fn current_context(&self) -> Option<&Option<String>> {
-        self.current_context.as_ref()
-    }
-
     pub fn path(&self) -> &Path {
         &self.path
     }
@@ -588,10 +576,6 @@ impl EventReader {
     fn push(&mut self, event: VoiceEvent) {
         if matches!(event, VoiceEvent::SessionStarted { .. }) {
             self.events.clear();
-            self.current_context = None;
-        }
-        if let VoiceEvent::Context { application, .. } = &event {
-            self.current_context = Some(application.clone());
         }
         self.events.push_back(event);
         while self.events.len() > EVENT_RETENTION {
@@ -604,7 +588,6 @@ impl EventReader {
         self.pending.clear();
         self.discarding_record = false;
         self.events.clear();
-        self.current_context = None;
         self.head.clear();
         #[cfg(unix)]
         {
@@ -799,7 +782,6 @@ mod tests {
 
         reader.refresh().unwrap();
         assert_eq!(reader.events().len(), 1);
-        assert_eq!(reader.current_context().cloned(), Some(Some("Zed".into())));
 
         let mut file = OpenOptions::new().append(true).open(&path).unwrap();
         writeln!(file).unwrap();
@@ -816,7 +798,6 @@ mod tests {
             reader.events().front(),
             Some(VoiceEvent::SessionStarted { timestamp_ms: 3 })
         ));
-        assert_eq!(reader.current_context(), None);
         fs::remove_file(path).unwrap();
     }
 
@@ -924,7 +905,7 @@ mod tests {
     }
 
     #[test]
-    fn reader_streams_large_logs_and_keeps_context_outside_the_retained_rows() {
+    fn reader_streams_large_logs_and_retains_the_newest_rows() {
         let path = std::env::temp_dir().join(format!(
             "hex-large-event-reader-{}-{}.ndjson",
             std::process::id(),
@@ -949,7 +930,6 @@ mod tests {
         reader.refresh().unwrap();
         assert_eq!(reader.offset, fs::metadata(&path).unwrap().len());
         assert_eq!(reader.events().len(), EVENT_RETENTION);
-        assert_eq!(reader.current_context(), Some(&Some("Fixture".into())));
         assert!(matches!(
             reader.events().back(),
             Some(VoiceEvent::ApiAuthFailed {
@@ -991,7 +971,10 @@ mod tests {
         assert!(!reader.discarding_record);
         file.write_all(b"\xa9\",\"browser_url\":null}\r\n").unwrap();
         reader.refresh().unwrap();
-        assert_eq!(reader.current_context(), Some(&Some("café".into())));
+        assert!(matches!(
+            reader.events().back(),
+            Some(VoiceEvent::Context { application, .. }) if application.as_deref() == Some("café")
+        ));
         assert_eq!(reader.events().len(), 1);
         fs::remove_file(path).unwrap();
     }

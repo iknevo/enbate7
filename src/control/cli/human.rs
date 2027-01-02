@@ -267,19 +267,6 @@ pub(super) fn human_vocabulary(entries: &[VocabularyEntry]) -> String {
         .collect()
 }
 
-pub(super) fn duration(seconds: u64) -> String {
-    if seconds >= 3600 {
-        format!(
-            "{}:{:02}:{:02}",
-            seconds / 3600,
-            seconds / 60 % 60,
-            seconds % 60
-        )
-    } else {
-        format!("{}:{:02}", seconds / 60, seconds % 60)
-    }
-}
-
 pub(super) fn on(enabled: bool) -> &'static str {
     if enabled { "on" } else { "off" }
 }
@@ -305,17 +292,6 @@ pub(super) fn human_status(report: &StatusReport) -> String {
     let pending = match report.capture.pending_jobs {
         0 => String::new(),
         jobs => format!(" ({jobs} pending)"),
-    };
-    let meeting = match (&report.meeting.title, report.meeting.elapsed_seconds) {
-        (Some(title), Some(elapsed)) => {
-            format!(
-                "{} “{title}” for {}",
-                report.meeting.state,
-                duration(elapsed)
-            )
-        }
-        _ if report.features.meetings => report.meeting.state.clone(),
-        _ => "off".into(),
     };
     let model = &report.model;
     let mut model_line = format!(
@@ -427,11 +403,10 @@ pub(super) fn human_status(report: &StatusReport) -> String {
         "Enbate7 {} (pid {}{memory})\n\
          Listener     {}\n\
          Capture      {capture}{pending}\n\
-         Meeting      {meeting}\n\
          {model_label}{model_line}\n\
          {speech}\
          {remote_lines}\
-         Features     meetings {}, release mic while idle {}, history {}\n\
+         Features     release mic while idle {}, history {}\n\
          Permissions  {permission_line}\n\
          Window       {window}\n\
          Update       {}\n\
@@ -443,7 +418,6 @@ pub(super) fn human_status(report: &StatusReport) -> String {
         } else {
             format!("waiting: {}", report.listener.status)
         },
-        on(features.meetings),
         on(features.release_microphone_while_idle),
         features.history_retention,
         report.update,

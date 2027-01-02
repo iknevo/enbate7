@@ -494,10 +494,10 @@ fn enbate7_never_offers_to_send_an_annotation() {
     }
 }
 
-/// Enbate7's window has no Meetings or Labs, and no search result or link still
-/// leads to them.
+/// Enbate7's window has no Labs, and no search result or link still leads to
+/// it.
 #[test]
-fn enbate7_leaves_out_meetings_and_labs() {
+fn enbate7_leaves_out_labs() {
     for enbate7 in [false, true] {
         let mut rt = runtime("mac-settings");
         rt.state.pared_down = enbate7;
@@ -505,7 +505,7 @@ fn enbate7_leaves_out_meetings_and_labs() {
         settle(&mut rt);
         let general = texts(&rt);
         let has = |shown: &[String], text: &str| shown.iter().any(|t| t == text);
-        for gone in ["Meetings", "Labs", "Voice Filter", "Keep recordings"] {
+        for gone in ["Labs", "Voice Filter", "Keep recordings"] {
             assert_eq!(has(&general, gone), !enbate7, "{gone}: {general:?}");
         }
         let credit = general.iter().any(|t| t.starts_with("Built with"));
@@ -520,9 +520,8 @@ fn enbate7_leaves_out_meetings_and_labs() {
             assert!(has(&general, kept), "{kept}: {general:?}");
         }
         let found: Vec<_> = find_popover::entry_titles(&rt.state);
-        for gone in ["Meetings", "Keep recordings"] {
-            assert_eq!(found.contains(&gone), !enbate7, "{gone}: {found:?}");
-        }
+        let gone = "Keep recordings";
+        assert_eq!(found.contains(&gone), !enbate7, "{gone}: {found:?}");
         rt.update(|ui, tx| ui.select_pane(Pane::Output, tx));
         settle(&mut rt);
         let output = texts(&rt).join(" | ");

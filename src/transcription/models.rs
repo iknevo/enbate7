@@ -209,7 +209,7 @@ pub struct ModelChoice {
     pub recommendation: Recommendation,
 }
 
-/// Silero VAD v6.2. Dictation and meetings skip audio it finds no speech in,
+/// Silero VAD v6.2. Dictation skips audio it finds no speech in,
 /// because models hallucinate closing phrases such as "thank you" on silence
 /// and room noise. It downloads with every transcription model.
 pub const SPEECH_DETECTOR_ARTIFACT: GgufArtifact = GgufArtifact {
@@ -235,14 +235,6 @@ pub fn definition(id: TranscriptionModelId) -> ModelRef {
             .find(|model| model.id == id)
             .expect("every transcription model id has a definition"),
     )
-}
-
-/// The hint `model` runs with in `language`: `None` for Auto, or for a model
-/// that hears the language itself.
-pub fn language_hint(model: TranscriptionModelId, language: &str) -> Option<String> {
-    definition(model)
-        .runtime_language_hint(language)
-        .map(str::to_string)
 }
 
 /// Every catalog model, then the imports while their Labs toggle is on.
@@ -758,7 +750,7 @@ pub(crate) fn remove_installed_at(path: &Path) -> Result<()> {
 /// `remove_installed_at` with the Trash handed in, so a test reads every file
 /// it would have moved. A model's weights, its verification receipt, and a
 /// half-finished download all go to the Trash, never `rm`: a model deleted by
-/// mistake comes back out of the Trash, as a meeting's folder does.
+/// mistake comes back out of the Trash.
 pub(crate) fn remove_installed_at_with(
     path: &Path,
     move_to_trash: impl FnMut(&Path) -> Result<()>,
@@ -963,7 +955,7 @@ pub fn download_with_stage_progress(
         model_path(model)?
     };
     // In the background, so an installed model activates at once even
-    // offline. Until the detector lands, dictation and meetings keep their
+    // offline. Until the detector lands, dictation keeps its
     // level-only silence handling.
     if !speech_detector_installed() {
         crate::transcription::speech_detector::start_download();

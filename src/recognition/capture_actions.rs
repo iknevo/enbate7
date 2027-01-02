@@ -166,16 +166,6 @@ pub(super) fn handle_hotkey_action(
             }
             emit_engine_state(events, false, worker, device)
         }
-        HotkeyAction::Meeting => {
-            worker.cancel_hotkey();
-            // The meeting chord's modifier press may have started a provisional
-            // capture, withdrawn as Paste Last's is.
-            context.cancel();
-            feedback::retract_start();
-            dictation.cancel()?;
-            crate::meeting::toggle_from_shortcut();
-            emit_engine_state(events, false, worker, device)
-        }
         HotkeyAction::PasteLast => {
             worker.cancel_hotkey();
             // The paste chord's modifier press started a provisional capture.

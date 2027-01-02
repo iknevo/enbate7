@@ -1,5 +1,5 @@
 //! The pump's timer and wakes: every frame (16 ms) while the HUD animates,
-//! 250 ms while a meeting timer, open menu/window, or restart/waiter is active,
+//! 250 ms while an open menu or window, a running clip or a restart is active,
 //! and 2 s when idle. Whatever sends the pump work wakes it at once
 //! ([`wake_pump`]), so an idle Enbate7 barely wakes its main thread (#1378).
 
@@ -17,8 +17,7 @@ use super::{PUMP, Request, WINDOW};
 /// channels drain every frame.
 const PUMP_INTERVAL: f64 = 0.016;
 /// The main-loop timer while non-animating UI work is active (open Settings
-/// window, open status menu, live meeting timer, pending meeting waiter, or an
-/// in-flight updater restart).
+/// window, open status menu, a running clip, or an in-flight updater restart).
 const PUMP_ACTIVE_INTERVAL: f64 = 0.25;
 /// The main-loop timer when completely idle; event senders and runtime
 /// publications wake the pump immediately ([`wake_pump`]).

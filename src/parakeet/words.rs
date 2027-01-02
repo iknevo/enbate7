@@ -24,7 +24,7 @@ const WORD_DICTATION_WAIT: std::time::Duration = std::time::Duration::from_secs(
 /// warm model (the `capture` experiment). Before each chunk it waits while
 /// dictation transcribes (a live stream or its finish), never while a capture
 /// only records with the engine idle; each chunk is then a foreground
-/// request: after the dictation already sent, before meeting chunks, and
+/// request: after the dictation already sent, and
 /// never inside a dictation live stream, which finishes first. No second
 /// copy of the model is loaded, and only a weak reference to the engine is
 /// kept between chunks. Quitting stops it between chunks. Every chunk runs

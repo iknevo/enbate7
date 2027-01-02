@@ -72,8 +72,6 @@ fn main() {
     println!("cargo:rustc-link-lib=framework=Vision");
     println!("cargo:rustc-link-lib=framework=AVFAudio");
     println!("cargo:rustc-link-lib=framework=Speech");
-    // AVFoundation decodes an imported meeting's audio into a 16 kHz WAV.
-    compile_swift_bridge("meeting_import", "HEXMeetingImportBridge", &[], None);
     println!("cargo:rustc-link-lib=framework=AudioToolbox");
     // Labs › Voice isolation runs dictation's microphone through Apple's
     // voice processing, an AVAudioEngine duplex unit on the chosen device.
@@ -124,8 +122,6 @@ fn main() {
     // on the CPU.
     compile_swift_bridge("cleanup_tagger", "HEXCleanupTaggerBridge", &[], None);
     println!("cargo:rustc-link-lib=framework=CoreML");
-    compile_swift_bridge("calendar", "HEXCalendarBridge", &[], None);
-    println!("cargo:rustc-link-lib=framework=EventKit");
     compile_permission_guide();
     println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
     for runtime in ["swift-5.5/macosx", "swift/macosx"] {

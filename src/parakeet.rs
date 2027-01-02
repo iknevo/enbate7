@@ -117,8 +117,8 @@ struct InferenceJob {
     /// phrase was heard, removed from the transcript before processing.
     stop_phrase: Option<String>,
     /// Whether this job runs the local model. A remote job only waits on the
-    /// network, so it must not hold the dictation inference guard meetings
-    /// and Annotate check.
+    /// network, so it must not hold the dictation inference guard Annotate
+    /// checks.
     local_inference: bool,
 }
 struct ProcessorJob {
@@ -1073,44 +1073,14 @@ impl Drop for DictationInference {
     }
 }
 
-/// Whether dictation is capturing or running inference. Meeting
-/// transcription starts no chunk while this holds. A capture counts from its
+/// Whether dictation is capturing or running inference. Annotate and the
+/// local API start no chunk while this holds. A capture counts from its
 /// press: a chunk already running then finishes during the hold threshold
 /// and release tail, before the clip needs the model.
 pub(crate) fn dictation_busy() -> bool {
     DICTATION_INFERENCE.load(Ordering::Acquire) > 0
         || crate::audio::recording_environment::capture_active()
         || crate::audio::recording_environment::intentional_recording_active()
-}
-
-/// Runs `work` at utility QoS on the dictation inference thread, then
-/// restores its user-interactive class.
-pub(crate) fn at_background_priority<R>(work: impl FnOnce() -> R) -> R {
-    const QOS_CLASS_USER_INTERACTIVE: u32 = 0x21;
-    const QOS_CLASS_UTILITY: u32 = 0x11;
-    unsafe extern "C" {
-        fn pthread_set_qos_class_self_np(qos_class: u32, relative_priority: i32) -> i32;
-    }
-    // SAFETY: These configure only the calling thread using the public macOS
-    // pthread QoS API. Relative priority zero is valid for both classes.
-    unsafe { pthread_set_qos_class_self_np(QOS_CLASS_UTILITY, 0) };
-    let result = work();
-    unsafe { pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0) };
-    result
-}
-
-/// Runs the calling thread at utility QoS for background transcription.
-pub(crate) fn deprioritize_background_thread() {
-    const QOS_CLASS_UTILITY: u32 = 0x11;
-    unsafe extern "C" {
-        fn pthread_set_qos_class_self_np(qos_class: u32, relative_priority: i32) -> i32;
-    }
-    // SAFETY: This configures only the calling thread using the public macOS
-    // pthread QoS API. Relative priority zero is valid for this class.
-    let status = unsafe { pthread_set_qos_class_self_np(QOS_CLASS_UTILITY, 0) };
-    if status != 0 {
-        tracing::warn!(status, "could not lower background transcription QoS");
-    }
 }
 
 mod finish_output;
@@ -1381,30 +1351,6 @@ impl Parakeet {
     /// them. Never the level a caller asked for.
     pub(crate) fn timestamps(&self) -> crate::transcription::transcript::TimestampLevel {
         crate::transcription::gguf_session::timestamp_level(self.options.timestamps)
-    }
-
-    pub fn transcribe_segments(
-        &mut self,
-        samples: &[f32],
-    ) -> Result<crate::transcription::transcript::Transcript> {
-        self.session
-            .transcribe_chunked_timed(samples, &self.options, self.max_audio_samples)
-    }
-
-    /// [`Self::transcribe_segments`] in `language` for this run only, on the
-    /// weights already loaded (Labs › Transcribe meetings again).
-    pub fn transcribe_segments_in(
-        &mut self,
-        samples: &[f32],
-        language: &str,
-    ) -> Result<crate::transcription::transcript::Transcript> {
-        let hint = self
-            .model_id()
-            .and_then(|model| crate::transcription::models::language_hint(model, language));
-        let saved = std::mem::replace(&mut self.options.language, hint);
-        let result = self.transcribe_segments(samples);
-        self.options.language = saved;
-        result
     }
 }
 
@@ -2610,7 +2556,7 @@ mod tests {
             .recv_timeout(std::time::Duration::from_secs(5))
             .unwrap();
         // A foreground request: after dictation already sent, counted as a
-        // request so meeting chunks yield to it, and never inside a stream.
+        // request so other work yields to it, and never inside a stream.
         assert!(matches!(
             command,
             EngineCommand::Foreground { ref clip, .. }
@@ -2661,10 +2607,3 @@ mod dictation_tail_tests;
 #[cfg(test)]
 #[path = "dictation/corpus_tests.rs"]
 mod dictation_corpus_tests;
-
-/// Loads a GGUF model file directly, for opt-in harnesses that replay
-/// recordings without the installed model catalog.
-#[cfg(test)]
-pub(crate) fn load_test_model(path: &std::path::Path) -> Result<Parakeet> {
-    Parakeet::load_from(path, false, Some(&TranscriptionSelection::default()))
-}

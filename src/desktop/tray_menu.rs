@@ -1,7 +1,6 @@
 //! What the tray menu offers: the downloaded models the macOS menu bar and
 //! the Linux and Windows trays list, and the tray menu those two share
-//! (status, Show Enbate7, Paste last dictation, the meeting items, the model
-//! picker, updates, Enable / Disable Enbate7, Quit Enbate7). Each tray maps a picked [`TrayCommand`]
+//! (status, Show Enbate7, Paste last dictation, the model picker, updates, Enable / Disable Enbate7, Quit Enbate7). Each tray maps a picked [`TrayCommand`]
 //! onto its own runtime.
 
 use crate::app_settings::{
@@ -129,10 +128,6 @@ mod tray {
         CheckForUpdates,
         ToggleListening,
         Quit,
-        RecordMeeting,
-        /// Stop & transcribe the recording meeting.
-        StopMeeting,
-        CopyLastMeeting,
         /// Labs › Screen recording: start a standalone recording clip.
         RecordScreen,
         /// Labs › Screen recording: stop the recording clip.
@@ -152,9 +147,6 @@ mod tray {
                 "check-for-updates" => Self::CheckForUpdates,
                 "toggle" => Self::ToggleListening,
                 "quit" => Self::Quit,
-                "meeting-record" => Self::RecordMeeting,
-                "meeting-stop" => Self::StopMeeting,
-                "meeting-copy-last" => Self::CopyLastMeeting,
                 "screen-recording-record" => Self::RecordScreen,
                 "screen-recording-stop" => Self::StopScreenRecording,
                 "screen-recording-folder" => Self::OpenRecordingsFolder,
@@ -162,18 +154,6 @@ mod tray {
                 _ => Self::UseModel(id.strip_prefix("model:")?.parse().ok()?),
             })
         }
-    }
-
-    /// The meeting recorder, as the tray shows it.
-    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-    pub(crate) enum MeetingTray {
-        Idle,
-        Starting,
-        Recording,
-        /// Stop was requested; the recorder finishes this meeting before it
-        /// takes another, so Record stays disabled.
-        Stopping,
-        Transcribing,
     }
 
     /// The standalone screen recording, as the tray shows it.
@@ -194,8 +174,6 @@ mod tray {
         pub(crate) models: Vec<ModelMenuEntry>,
         /// The Remote dictation row while Labs › Remote dictation is available.
         pub(crate) remote: Option<RemoteMenuEntry>,
-        /// `None` while Meetings is off.
-        pub(crate) meetings: Option<MeetingTray>,
         /// Labs › Copy dictation audio: `None` hides its item, `Some`
         /// lists it, enabled while a kept recording can be copied.
         pub(crate) dictation_audio: Option<bool>,
@@ -218,7 +196,6 @@ mod tray {
                 update_check: crate::updater::check_line(update),
                 models,
                 remote: None,
-                meetings: None,
                 dictation_audio: None,
                 screen_recording: None,
             }
@@ -270,31 +247,6 @@ mod tray {
                         .enabled(has_audio),
                 );
             }
-            if let Some(meetings) = self.meetings {
-                menu.push(TrayItem::Separator);
-                // The disabled states take ids of their own: some tray hosts
-                // (GNOME's AppIndicators) keep an item's disabled state when
-                // the same id comes back enabled (#1287).
-                menu.push(match meetings {
-                    MeetingTray::Idle => TrayItem::action("meeting-record", tr("Record meeting")),
-                    MeetingTray::Starting => {
-                        TrayItem::action("meeting-starting", tr("Starting…")).enabled(false)
-                    }
-                    MeetingTray::Recording => {
-                        TrayItem::action("meeting-stop", tr("Stop & transcribe"))
-                    }
-                    MeetingTray::Stopping => {
-                        TrayItem::action("meeting-stopping", tr("Stopping…")).enabled(false)
-                    }
-                    MeetingTray::Transcribing => {
-                        TrayItem::action("meeting-transcribing", tr("Transcribing…")).enabled(false)
-                    }
-                });
-                menu.push(TrayItem::action(
-                    "meeting-copy-last",
-                    tr("Copy last meeting transcript"),
-                ));
-            }
             if let Some(screen_rec) = self.screen_recording {
                 menu.push(TrayItem::Separator);
                 // The disabled recording row takes an id of its own so tray
@@ -343,21 +295,11 @@ mod tray {
                 menu.push(TrayItem::submenu(tr("Speech model"), items));
             }
             menu.push(TrayItem::Separator);
-            // A stop under way still holds Restart to update: the recorder
-            // is finishing that meeting.
-            let meeting_recording = matches!(
-                self.meetings,
-                Some(MeetingTray::Recording | MeetingTray::Stopping)
+            menu.extend(
+                self.update
+                    .as_ref()
+                    .map(|offer| TrayItem::action("update", offer.label.clone())),
             );
-            menu.extend(self.update.as_ref().map(|offer| {
-                // Distinct id while disabled so tray hosts like GNOME's
-                // AppIndicators don't keep it stuck disabled (#1287).
-                if offer.is_held(meeting_recording) {
-                    TrayItem::action("update-held", offer.label.clone()).enabled(false)
-                } else {
-                    TrayItem::action("update", offer.label.clone())
-                }
-            }));
             if let Some((line, checking)) = self.update_check {
                 menu.push(TrayItem::action("update-status", line).enabled(false));
                 if !checking {
@@ -543,27 +485,6 @@ mod tests {
         );
         assert_eq!(TrayCommand::from_id("status"), None);
         assert_eq!(view.tooltip(), "Enbate7 Dictation: recording");
-        // Meetings on adds its items after Paste last dictation.
-        let meeting = TrayView {
-            meetings: Some(MeetingTray::Recording),
-            ..view.clone()
-        };
-        let menu = meeting.menu();
-        let ids: Vec<&str> = menu
-            .iter()
-            .filter_map(|item| match item {
-                rune::TrayItem::Action { id, .. } => Some(id.as_str()),
-                _ => None,
-            })
-            .collect();
-        assert_eq!(
-            ids[2..5],
-            ["paste-last", "meeting-stop", "meeting-copy-last"]
-        );
-        assert_eq!(
-            TrayCommand::from_id("meeting-stop"),
-            Some(TrayCommand::StopMeeting)
-        );
         // Labs › Copy dictation audio lists its item after Paste last
         // dictation, dimmed while no kept recording can be copied.
         let audio = TrayView {
@@ -591,61 +512,6 @@ mod tests {
                 rune::TrayItem::Action { id, .. } if id == "copy-last-dictation-audio"
             )),
             Some(rune::TrayItem::Action { enabled: false, .. })
-        ));
-        // Disabled meeting states never reuse an enabled item's id (#1287).
-        let meeting_id = |state| {
-            TrayView {
-                meetings: Some(state),
-                ..view.clone()
-            }
-            .menu()
-            .into_iter()
-            .find_map(|item| match item {
-                rune::TrayItem::Action { id, .. } if id.starts_with("meeting-") => Some(id),
-                _ => None,
-            })
-            .unwrap()
-        };
-        let enabled = [
-            meeting_id(MeetingTray::Idle),
-            meeting_id(MeetingTray::Recording),
-        ];
-        for disabled in [
-            MeetingTray::Starting,
-            MeetingTray::Stopping,
-            MeetingTray::Transcribing,
-        ] {
-            assert!(!enabled.contains(&meeting_id(disabled)));
-        }
-        // Restart to update is dimmed under its own id while a meeting
-        // records or stops; Download update stays enabled.
-        for held in [MeetingTray::Recording, MeetingTray::Stopping] {
-            let held_view = TrayView {
-                meetings: Some(held),
-                ..view.clone()
-            };
-            assert!(
-                matches!(
-                    held_view.menu().into_iter().find(|item| matches!(
-                        item,
-                        rune::TrayItem::Action { id, .. } if id == "update-held"
-                    )),
-                    Some(rune::TrayItem::Action { enabled: false, .. })
-                ),
-                "{held:?} holds Restart to update"
-            );
-        }
-        assert_eq!(TrayCommand::from_id("update-held"), None);
-        let download_in_meeting = TrayView {
-            meetings: Some(MeetingTray::Recording),
-            ..TrayView::new(true, None, &DesktopUpdateStatus::Available, Vec::new())
-        };
-        assert!(matches!(
-            download_in_meeting.menu().into_iter().find(|item| matches!(
-                item,
-                rune::TrayItem::Action { id, .. } if id == "update"
-            )),
-            Some(rune::TrayItem::Action { enabled: true, .. })
         ));
         let stopped = TrayView::new(
             false,
@@ -733,22 +599,6 @@ mod tests {
             TrayCommand::from_id("screen-recording-folder"),
             Some(TrayCommand::OpenRecordingsFolder)
         );
-        // Screen recording sits after Meetings and before the speech model.
-        let both = TrayView {
-            meetings: Some(MeetingTray::Idle),
-            screen_recording: Some(ScreenRecordingTray::Idle),
-            ..view
-        };
-        let ids = action_ids(&both);
-        let meeting = ids
-            .iter()
-            .position(|id| id == "meeting-copy-last")
-            .expect("meeting item");
-        let record = ids
-            .iter()
-            .position(|id| id == "screen-recording-record")
-            .expect("record screen item");
-        assert_eq!(record, meeting + 1);
     }
 
     #[cfg(not(target_os = "macos"))]

@@ -7,7 +7,6 @@ mod annotate;
 mod in_hex;
 mod keys;
 mod lists;
-mod meetings;
 mod paste_last;
 mod screenshots;
 mod sending;
@@ -17,7 +16,6 @@ pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
     // groups themselves.
     screenshots::append(ui, rows);
     annotate::append(ui, rows);
-    meetings::append(ui, rows);
     paste_last::append(ui, rows);
     sending::append(ui, rows);
     in_hex::append(ui, rows);
@@ -35,7 +33,6 @@ mod tests {
             ui.settings.capture.enabled = true;
             ui.settings.labs.capture = true;
         }
-        ui.settings.meetings.enabled = true;
         ui.settings.paste_last_hotkey =
             Some(crate::app_settings::HotkeyBinding::paste_last_default());
         ui.settings.labs.annotate_shortcut_pastes = true;
@@ -91,10 +88,6 @@ mod tests {
         assert_eq!(
             actions_in(&rows, "Annotate"),
             vec!["Draw while moving the pointer", "Leave drawing mode"]
-        );
-        assert_eq!(
-            actions_in(&rows, "Meetings"),
-            vec!["Save a meeting name or tag", "Cancel editing"]
         );
         assert_eq!(
             actions_in(&rows, "Paste Last picker"),
@@ -303,30 +296,6 @@ mod tests {
     }
 
     #[test]
-    fn meeting_contexts_hide_when_meetings_are_off() {
-        let mut ui = mac();
-        let rows = catalogue(&ui);
-        assert_eq!(
-            entry(&rows, "Save a meeting name or tag").keys,
-            keys::parts(&["Return"])
-        );
-        assert_eq!(entry(&rows, "Cancel editing").keys, keys::parts(&["Esc"]));
-        assert_eq!(
-            actions_in(&rows, "Meeting capsule"),
-            vec![
-                "Move focus to the meeting capsule controls",
-                "Activate the focused meeting capsule control",
-                "Cancel a meeting capsule drag",
-            ]
-        );
-
-        ui.settings.meetings.enabled = false;
-        let rows = catalogue(&ui);
-        assert!(actions_in(&rows, "Meetings").is_empty());
-        assert!(actions_in(&rows, "Meeting capsule").is_empty());
-    }
-
-    #[test]
     fn paste_last_picker_only_shows_on_mac_with_a_binding() {
         let mut ui = mac();
         assert_eq!(
@@ -429,8 +398,6 @@ mod tests {
                 "Dictation",
                 "Paste and recover text",
                 "Annotate",
-                "Meetings",
-                "Meeting capsule",
                 "Screenshots",
                 "Screen recording",
                 "Screenshot picker and recording toolbar",

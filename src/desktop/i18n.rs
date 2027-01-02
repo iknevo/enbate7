@@ -109,9 +109,9 @@ mod voice_remote;
 mod window_refresh;
 mod windows_proxy_sign_in;
 
+pub(crate) use clock::clock_time;
 #[cfg(test)]
 pub(crate) use clock::set_test_hour_cycle;
-pub(crate) use clock::{clock_time, twelve_hour_clock, twenty_four_hour_clock};
 
 /// A persisted interface-language code (`None` follows the system) and its
 /// native name.
@@ -673,15 +673,11 @@ mod tests {
         assert_eq!(super::clock_time(1, 5), "1:05 AM");
         assert_eq!(super::clock_time(0, 5), "12:05 AM");
         assert_eq!(super::clock_time(12, 0), "12:00 PM");
-        assert_eq!(super::twelve_hour_clock(14, 30), "2:30 PM");
-        assert_eq!(super::twenty_four_hour_clock(14, 30), "14:30");
         super::apply(Some("de"));
         assert_eq!(super::clock_time(13, 5), "13:05");
         assert_eq!(super::clock_time(1, 5), "01:05");
         assert_eq!(super::clock_time(0, 5), "00:05");
         assert_eq!(super::clock_time(12, 0), "12:00");
-        // Reading a title written in English works in any language.
-        assert_eq!(super::twelve_hour_clock(14, 30), "2:30 PM");
         super::apply(Some("en"));
     }
 
@@ -807,7 +803,6 @@ mod tests {
         include_str!("../recognition.rs"),
         include_str!("../rune_ui.rs"),
         include_str!("../rune_ui/drop_transcribe.rs"),
-        include_str!("../rune_ui/meetings/again.rs"),
         include_str!("../rune_ui/explainer.rs"),
         include_str!("../rune_ui/fun.rs"),
         include_str!("../rune_ui/general.rs"),
@@ -859,16 +854,6 @@ mod tests {
         include_str!("../rune_ui/list_detail.rs"),
         include_str!("../rune_ui/lists.rs"),
         include_str!("../rune_ui/macos_host.rs"),
-        include_str!("../rune_ui/meeting_capsules.rs"),
-        include_str!("../rune_ui/meeting_capsules/call_ended.rs"),
-        include_str!("../rune_ui/meeting_capsules/panel.rs"),
-        include_str!("../rune_ui/meeting_capsules/radar.rs"),
-        include_str!("../rune_ui/meetings.rs"),
-        include_str!("../rune_ui/meetings/detail.rs"),
-        include_str!("../rune_ui/meetings/radar_terms.rs"),
-        include_str!("../rune_ui/meetings/selection.rs"),
-        include_str!("../rune_ui/meetings/setup.rs"),
-        include_str!("../rune_ui/meetings/tags.rs"),
         include_str!("../rune_ui/models.rs"),
         include_str!("../rune_ui/found.rs"),
         include_str!("../rune_ui/found_choice.rs"),
@@ -1027,20 +1012,16 @@ mod tests {
         include_str!("../rune_ui/sidebar_update.rs"),
         include_str!("../rune_ui/shortcut_mode.rs"),
         include_str!("../rune_ui/sound_sets.rs"),
-        include_str!("../rune_ui/calls.rs"),
-        include_str!("../rune_ui/meeting_capsules/offer.rs"),
         include_str!("../rune_ui/speech_model.rs"),
         include_str!("../rune_ui/vocabulary.rs"),
         include_str!("../rune_ui/windows_host.rs"),
         include_str!("tray_menu.rs"),
         include_str!("../updater/presentation.rs"),
-        include_str!("../calendar_menu.rs"),
         include_str!("../macos_rune/status_item.rs"),
         include_str!("../rune_ui/history/unified.rs"),
         include_str!("../rune_ui/onboarding_kit/first_screen.rs"),
         include_str!("../rune_ui/onboarding_kit/login.rs"),
         include_str!("../rune_ui/onboarding_kit/versus/stage_fx.rs"),
-        include_str!("../rune_ui/meetings_host.rs"),
         include_str!("../windows/app.rs"),
         include_str!("../windows/rune.rs"),
         include_str!("../rune_hud.rs"),

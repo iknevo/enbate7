@@ -136,7 +136,7 @@ catalog! { v2;
         view_font: title_type("View type"),
         view_ink: Knob::choice("View color", &["Base", "Muted", "Faint", "Accent"], 0),
     },
-    "Segmented controls", "meetings-view" => {
+    "Segmented controls", "fun-demo-source" => {
         segment_h: points("Track height", METRICS.row_h_compact, 24.0, 40.0),
         segment_pad: points("Segment padding", 12.0, 4.0, 24.0),
         segment_inset: points("Track inset", 2.0, 0.0, 4.0),
@@ -148,12 +148,12 @@ catalog! { v2;
         desc_font: Knob::choice("Description type", &["Default", "Small", "Description", "UI", "Body"], 0),
         desc_ink: Knob::choice("Description color", &["Muted", "Base", "Faint", "Accent"], 0),
     },
-    "Buttons", "start-meeting" => {
+    "Buttons", "uninstall" => {
         button_h: points("Extra height", 0.0, -2.0, 12.0),
         button_px: points("Extra side padding", 0.0, -4.0, 12.0),
         button_radius: corner("Button radius"),
     },
-    "List rows", "meetings-list" => {
+    "List rows", "history-list" => {
         list_h: points("List row height", METRICS.item_h, 40.0, 76.0),
         list_px: points("List row inset", super::list_detail::ROW_X, 4.0, 24.0),
         list_gap: points("List text gap", 2.0, 0.0, 10.0),
@@ -251,7 +251,7 @@ impl Paint {
             2 => self.k.ty.body_medium,
             3 => super::controls::VIEW_TITLE,
             4 => self.display().tracking(-0.3),
-            5 => super::controls::HEADLINE,
+            5 => rune::TextStyle::new(22.0, 600.0).lh(28.0).tracking(-0.3),
             _ => default,
         }
     }
@@ -481,18 +481,13 @@ fn hover(ui: &mut Ui, hits: Vec<rune::Picked>, tx: &mut rune::Tx) {
         )
         && let Some(panel) = hits.iter().find(|h| h.key() == Some("panel"))
     {
-        use super::{Pane, meetings};
+        use super::Pane;
         // Measure the first visible control, including pinned rows outside
         // the scroll area. The pane title is independent of section labels.
         let first_key = match ui.pane {
             _ if ui.labs_open => "chips/chip-all",
             Pane::Output => "inset/output-content",
             Pane::History => "search-row/history-search",
-            Pane::Meetings
-                if meetings::available(ui) && ui.meetings.view == meetings::View::Recordings =>
-            {
-                "meetings-search"
-            }
             _ => "inset/content",
         };
         let fallback = target(&hits);

@@ -1,7 +1,6 @@
 pub(crate) mod app_model_switching;
 pub(crate) mod artifacts;
 pub(crate) mod auto_languages;
-pub(crate) mod background_priority;
 #[cfg(target_os = "macos")]
 pub(crate) mod benchmark;
 pub(crate) mod cjk_spacing;
@@ -184,36 +183,6 @@ impl Transcriber {
             }
             Self::TinyAsr(model) => model.transcribe_with_language(&samples),
             Self::AppleSpeech(model) => model.transcribe(&samples).map(|result| result.text.into()),
-        }
-    }
-
-    /// Transcribe one normalized segment with the same input preparation as
-    /// plain dictation. The caller retains ownership of segment offsets.
-    pub fn transcribe_segments(&mut self, mut samples: Vec<f32>) -> Result<Transcript> {
-        match self {
-            Self::Gguf(model) => {
-                pad_gguf_samples(&mut samples, model.model_id());
-                model.transcribe_segments(&samples)
-            }
-            Self::TinyAsr(model) => model.transcribe(&samples),
-            Self::AppleSpeech(model) => model.transcribe(&samples),
-        }
-    }
-
-    /// [`Self::transcribe_segments`] in `language` for this run only. TinyASR
-    /// and Apple Speech keep the language they were loaded with.
-    pub fn transcribe_segments_in(
-        &mut self,
-        mut samples: Vec<f32>,
-        language: &str,
-    ) -> Result<Transcript> {
-        match self {
-            Self::Gguf(model) => {
-                pad_gguf_samples(&mut samples, model.model_id());
-                model.transcribe_segments_in(&samples, language)
-            }
-            Self::TinyAsr(model) => model.transcribe(&samples),
-            Self::AppleSpeech(model) => model.transcribe(&samples),
         }
     }
 

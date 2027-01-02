@@ -50,8 +50,6 @@ const GROUPS: &[&str] = &[
     "Dictation",
     "Paste and recover text",
     "Annotate",
-    "Meetings",
-    "Meeting capsule",
     "Screenshots",
     "Screen recording",
     "Screenshot picker and recording toolbar",

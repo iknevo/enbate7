@@ -499,20 +499,6 @@ pub(super) const KEYS: &[Key] = &[
         "Labs: provisional words in the focused text field as an underlined input-method preedit, and the final text typed there instead of pasted (Linux Wayland)",
     ),
     key(
-        "labs.meeting_api_status",
-        Kind::Bool,
-        "Labs: apps using Enbate7's local API can read a recording meeting's microphone and system \
-         levels (GET /meetings/active/levels) and the final transcript's progress in status",
-    ),
-    key(
-        "labs.stop_any_call_recording",
-        Kind::Bool,
-        "Labs: an offered or by-hand call recording stops 30 s after its call app leaves the \
-         microphone and goes quiet, without Stop when the call ends, which keeps governing \
-         Always record; on macOS a calendar reminder's recording stops too; a recording \
-         started by hand watches the one call app on the microphone when it starts",
-    ),
-    key(
         "labs.vocabulary_files",
         Kind::Bool,
         "Labs: import vocabulary terms from a CSV file in the Vocabulary sheet, and export the list as one",
@@ -932,7 +918,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.voice_isolation",
         Kind::Bool,
-        "Labs: dictation's microphone opens through Apple's voice processing, so Control Center's Mic Mode can offer Voice Isolation and background noise is reduced; meetings, captures, and the level meter stay on normal capture (macOS)",
+        "Labs: dictation's microphone opens through Apple's voice processing, so Control Center's Mic Mode can offer Voice Isolation and background noise is reduced; captures and the level meter stay on normal capture (macOS)",
     ),
     key(
         "labs.annotate_replay",
@@ -985,11 +971,6 @@ pub(super) const KEYS: &[Key] = &[
         "Labs: Output shows a Typed text section whose shortcut runs the focused app's Output steps on the text already typed in the focused field and replaces it (Linux)",
     ),
     key(
-        "labs.gnome_meeting_capsules",
-        Kind::Bool,
-        "Labs: on Wayland desktops without layer-shell, such as GNOME, the meeting capsules float over the call through XWayland while it is already running (Linux)",
-    ),
-    key(
         "labs.gnome_annotate",
         Kind::Bool,
         "Labs: on Wayland desktops without layer-shell, such as GNOME, Annotate's capsule and ink float over the screen through XWayland while it is already running; Esc can't stop drawing there, so use the capsule's pen button or let go of a held Annotate key (Linux)",
@@ -1003,41 +984,6 @@ pub(super) const KEYS: &[Key] = &[
         "labs.capture",
         Kind::Bool,
         "Labs: turn on Capture (screenshots, text copy, and screen recording on macOS; screen recording on Windows and Linux), off by default",
-    ),
-    key(
-        "labs.meeting_exclude_dictation",
-        Kind::Bool,
-        "Labs: while a meeting records, Enbate7's microphone goes silent in the recording while you dictate and comes back when the dictation ends; a microphone muted by hand stays muted, and the call's own audio keeps recording (macOS and Windows)",
-    ),
-    key(
-        "labs.meeting_microphone_mute",
-        Kind::Bool,
-        "Labs: while a meeting records, Mute microphone leaves Enbate7's microphone out of the recording and Unmute microphone puts it back; the call's own audio keeps recording and transcribing (macOS)",
-    ),
-    key(
-        "labs.meeting_pause",
-        Kind::Bool,
-        "Labs: while a meeting records, Pause in the recording capsule leaves both the microphone and the call's audio out of the recording until Resume, and the recording carries on as the same meeting (macOS)",
-    ),
-    key(
-        "labs.meeting_radar",
-        Kind::Bool,
-        "Labs: mute call playback to your ears while Enbate7 keeps recording and transcribing, and alert on watched names or topics in remote speech (macOS, developer builds)",
-    ),
-    key(
-        "labs.meeting_radar_terms",
-        Kind::Json,
-        "Labs: watched names or topics for Meeting radar, as a JSON list of strings or comma-separated text (macOS, developer builds)",
-    ),
-    key(
-        "labs.meet_app_speaker_names",
-        Kind::Bool,
-        "Labs: with meetings.speaker_names on, while a meeting records a call in the installed Google Meet app, Enbate7 reads who the app's window shows speaking, through UI Automation, and names remote speakers in the transcript; browser tabs are never read (Windows)",
-    ),
-    key(
-        "labs.hide_meeting_menu_bar_timer",
-        Kind::Bool,
-        "Labs: while a meeting records, hide the elapsed-time timer beside Enbate7's icon in the menu bar; the recording icon and the timer inside the menu stay (macOS)",
     ),
     key(
         "labs.output_fixes",
@@ -1105,27 +1051,6 @@ pub(super) const KEYS: &[Key] = &[
         Kind::Bool,
         "Labs: While dictating applies only while the default output is speakers; headphones are \
          left alone, and outputs Enbate7 can't classify count as speakers",
-    ),
-    key(
-        "labs.calendar_menu",
-        Kind::Bool,
-        "Labs: the menu bar lists the next calendar meetings, each a local start and end time and \
-         title; choosing one that has a call link opens it, and that click doesn't start a \
-         recording (macOS, with Meetings on and a calendar connected)",
-    ),
-    key(
-        "labs.hide_unanswered_invites",
-        Kind::Bool,
-        "Labs: calendar invitations you haven't accepted, declined, or marked maybe stay out of \
-         upcoming meetings, reminders, and call matching (macOS, with Meetings on and a calendar \
-         connected)",
-    ),
-    key(
-        "labs.meet_calendar_account",
-        Kind::Bool,
-        "Labs: Google Meet calls joined from a reminder or the menu bar open in the Google \
-         account of the event's calendar, when the account names an address; otherwise the link \
-         opens unchanged (macOS, with Meetings on and a calendar connected)",
     ),
     key(
         "labs.pause_menu",
@@ -1213,51 +1138,6 @@ pub(super) const KEYS: &[Key] = &[
          is on; polished by default",
     ),
     key(
-        "labs.meeting_audio_source",
-        Kind::Bool,
-        "Labs: a meeting's computer audio records one app or one output device instead of every output",
-    ),
-    key(
-        "labs.meeting_audio_source_choice",
-        Kind::Json,
-        "Labs: which source labs.meeting_audio_source records, as \"all\", {\"app\":{id,name}}, or {\"output\":{id,name}}; all by default",
-    ),
-    key(
-        "labs.meeting_shortcut",
-        Kind::Bool,
-        "Labs: meetings.hotkey starts a meeting recording when idle and stops the active one when recording",
-    ),
-    key(
-        "labs.meeting_import_cli",
-        Kind::Bool,
-        "Labs: enbate7 meetings import <file> hands an audio file to the running Enbate7, which transcribes, summarizes, and exports it as a meeting as Meetings › Import audio… does (macOS)",
-    ),
-    key(
-        "labs.meeting_retranscribe",
-        Kind::Bool,
-        "Labs: a finished meeting's saved audio can be transcribed again in another language, keeping the old transcript to restore (enbate7 meetings retranscribe)",
-    ),
-    key(
-        "labs.meeting_lifecycle_events",
-        Kind::Bool,
-        "Labs: enbate7 status and /control also name a transcribing meeting's id, and GET /meetings/events?events=lifecycle also streams meeting.starting, started, stopping, transcribing, discarded, and failed (ids only)",
-    ),
-    key(
-        "labs.meeting_tags",
-        Kind::Bool,
-        "Labs: add and remove your own tags on finished meetings, filter the Recordings list by tag, and write tags to the exported Markdown's YAML frontmatter",
-    ),
-    key(
-        "labs.speaker_diarization",
-        Kind::Bool,
-        "Labs: tell remote speakers apart by voice in any meeting or imported recording as Speaker 1, Speaker 2, and so on, using ephemeral in-memory voice embeddings that never touch disk",
-    ),
-    key(
-        "labs.speaker_voice_names",
-        Kind::Bool,
-        "Labs: with Speaker names and Speaker diarization on, still cluster voices after the call app named someone, and give a voice's unnamed lines the name its call-app-named lines consistently carry; other voices stay Speaker 1, Speaker 2 (macOS and Windows, in-memory per meeting)",
-    ),
-    key(
         "labs.translate",
         Kind::Bool,
         "Labs: hold translate_hotkey to speak and translate into translate_target, then show and speak the result (macOS 26+)",
@@ -1276,112 +1156,6 @@ pub(super) const KEYS: &[Key] = &[
         "labs.refined_navigation",
         Kind::Bool,
         "Labs: refined navigation and view switching (dev builds)",
-    ),
-    key(
-        "meetings.enabled",
-        Kind::Bool,
-        "Meetings: call detection, recording, and transcripts",
-    ),
-    optional(
-        "meetings.hotkey",
-        Kind::Shortcut(HotkeySlot::Meeting),
-        "Labs: shortcut to start or stop recording a meeting (with meetings.enabled and labs.meeting_shortcut); none (the default) leaves it unbound",
-    ),
-    optional(
-        "meetings.output_folder",
-        Kind::Path,
-        "Folder for meeting Markdown; none uses ~/Documents/Enbate7 Meetings",
-    ),
-    key(
-        "meetings.summaries",
-        SUMMARIES,
-        "Who titles and summarizes meetings: off, mac (Apple Intelligence, nothing leaves this Mac), or opencode (sends the transcript to the OpenCode model)",
-    ),
-    optional(
-        "meetings.opencode_model",
-        Kind::Text,
-        "The OpenCode provider/model meeting notes use when meetings.summaries is opencode; none uses OpenCode's default model",
-    ),
-    key(
-        "meetings.show_recording_indicator",
-        Kind::Bool,
-        "Show the floating recording indicator during meetings",
-    ),
-    key(
-        "meetings.recording_indicator_corner",
-        Kind::Choice(&["top_right", "top_left", "bottom_right", "bottom_left"]),
-        "Screen corner of the meeting recording indicator",
-    ),
-    optional(
-        "meetings.recording_indicator_display",
-        Kind::Text,
-        "The display the meeting recording indicator rests on, named the way the OS names it; none is the primary display",
-    ),
-    optional(
-        "meetings.retention",
-        Kind::Choice(&["day", "week", "month", "forever"]),
-        "How long finished meetings are kept before they move to the Trash; none keeps new meetings 7 days and older ones until you choose",
-    ),
-    optional(
-        "meetings.audio_retention",
-        Kind::Choice(&["day", "week", "month", "forever"]),
-        "How long finished meetings keep their audio while their transcripts, notes, summary, and Markdown stay; none follows meetings.retention",
-    ),
-    key(
-        "meetings.speaker_names",
-        Kind::Bool,
-        "Name remote speakers in meeting transcripts from Slack huddles, using ephemeral in-memory voiceprints that never touch disk; on by default (macOS and Windows)",
-    ),
-    key(
-        "meetings.live_chapters",
-        Kind::Bool,
-        "Split a meeting's text into chapters while it records; on by default",
-    ),
-    key(
-        "meetings.stop_when_call_ends",
-        Kind::Bool,
-        "A meeting recording Enbate7 started on its own stops 30 s after its call app leaves the microphone and goes quiet, unless you keep recording",
-    ),
-    key(
-        "meetings.export.descriptive_filenames",
-        Kind::Bool,
-        "An exported meeting's Markdown follows its title once notes or a rename provide one, keeping the date and time",
-    ),
-    key(
-        "meetings.export.notes_file",
-        Kind::Bool,
-        "A meeting's notes are written to their own file beside the transcript, sharing its name and linking back to it",
-    ),
-    key(
-        "meetings.providers",
-        Kind::Json,
-        "Per-app call choices, as a JSON array of {key, label, policy: ask|always_record|never_offer} (Ask each time, Always record, Don't offer)",
-    ),
-    key(
-        "meetings.default_policy",
-        Kind::Choice(&["ask", "always_record", "never_offer"]),
-        "What to do when a call starts in a website or app with no entry in meetings.providers: ask (Ask each time), always_record (Always record), or never_offer (Don't offer)",
-    ),
-    read_only(
-        "meetings.calendar.connected",
-        Kind::Bool,
-        "A calendar is connected for meeting reminders",
-        "connect a calendar from Settings › Meetings, which asks macOS for access",
-    ),
-    key(
-        "meetings.calendar.excluded_calendars",
-        Kind::Json,
-        "Calendars left out of reminders, as a JSON array of EventKit identifiers",
-    ),
-    key(
-        "meetings.calendar.remind",
-        Kind::Bool,
-        "Remind before calendar meetings",
-    ),
-    key(
-        "meetings.calendar.lead_minutes",
-        Kind::NumberChoice(&["0", "1", "2", "5"]),
-        "Minutes before a meeting its reminder shows",
     ),
     key(
         "experimental.hex_microphone",
@@ -1452,8 +1226,3 @@ pub(super) const KEYS: &[Key] = &[
         "Where the dictation HUD appears",
     ),
 ];
-
-#[cfg(target_os = "macos")]
-const SUMMARIES: Kind = Kind::Choice(&["off", "mac", "opencode"]);
-#[cfg(not(target_os = "macos"))]
-const SUMMARIES: Kind = Kind::Choice(&["off", "opencode"]);

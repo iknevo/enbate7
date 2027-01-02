@@ -31,13 +31,6 @@ const DETAIL_X: f32 = METRICS.detail_pad;
 pub(super) const TITLE_GAP: f32 = 10.0;
 /// Standard body inset for scroll fades and controls outside the title gap.
 pub(super) const BODY_TOP: f32 = 16.0;
-/// The search field's height (the kit's `TextInput`). The detail's first row
-/// is as tall and starts where the field does, so the field, the title and
-/// the title's actions share one centre line across the divider.
-pub(super) const BAR_H: f32 = 28.0;
-/// A status pill's height. The meta line is as tall with or without one,
-/// so the body under it holds still when a recording finishes.
-pub(super) const META_H: f32 = super::lists::PILL_H;
 /// A quiet header action's height, a step under the pane header's buttons.
 pub(super) const QUIET_H: f32 = 24.0;
 /// How far a detail's icon actions hang past the control rail, so the last
@@ -46,7 +39,7 @@ const ACTION_HANG: f32 = (QUIET_H - METRICS.icon) / 2.0;
 
 pub(super) static COPY_ICON: &Icon = &rune_theme_opencode::icons::OUTLINE_COPY;
 pub(super) static TRASH_ICON: &Icon = &rune_theme_opencode::icons::TRASH;
-// Only macOS History's Edit uses it, now Rename is in the meeting's menu.
+// Only macOS History's Edit uses it.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(super) static EDIT_ICON: &Icon = &rune_theme_opencode::icons::EDIT;
 pub(super) static HISTORY_ICON: &Icon = &rune_theme_opencode::icons::STATUS;
@@ -224,20 +217,6 @@ pub(super) fn notices(children: Vec<El>) -> El {
         .children(children)
 }
 
-/// A group heading inside a list (a task, a day), on the rows' text edge
-/// over any leading icons, under the search field's icon.
-pub(super) fn group(p: Paint, key: &str, label: &str, first: bool) -> El {
-    text(label)
-        .key(key)
-        .role("heading")
-        .level(3)
-        .font(p.k.ty.small_medium)
-        .color(p.muted())
-        .px(tune!(p, list_px, ROW_X))
-        .pt(if first { 0.0 } else { 16.0 })
-        .pb(6.0)
-}
-
 /// A folded section's chevron, pointing at its label.
 pub(super) static FOLDED: Icon = Icon {
     name: "hex-fold-closed",
@@ -268,22 +247,6 @@ pub(super) struct Item {
 /// Leading icon size and gap, matching settings rows' `METRICS.icon_lead`.
 const LEADING_ICON: f32 = METRICS.icon;
 const LEADING_GAP: f32 = METRICS.icon_lead - METRICS.icon;
-
-/// One selectable list row with a small faint icon before its title when
-/// `leading` is set; assistive technology hears the title alone.
-pub(super) fn item_with_icon(
-    p: Paint,
-    item: Item,
-    leading: Option<&'static Icon>,
-    select: impl Fn(&mut Ui) + 'static,
-) -> El {
-    let selected = item.selected;
-    let row = item_body(p, item, leading);
-    super::lists::source_item(
-        super::lists::select_at_once(row, selected, select),
-        selected,
-    )
-}
 
 /// [`item_with_icon`] whose press its pane wires itself, for a list that
 /// selects several (History's Shift-, Command-, and drag-selection): `press`
@@ -421,39 +384,6 @@ pub(super) fn card_header(title: El, meta: Vec<El>, actions: Vec<El>) -> El {
         )
 }
 
-/// A detail's utility bar: what the item is on the left, its quiet actions
-/// on the right. The bar is as tall as the search field and starts where it
-/// does, so both sides of the divider share one centre line, and the last
-/// action ends on the page's edge, under the pane header's. The title is left to
-/// the document under it.
-pub(super) fn utility_bar(meta: Vec<El>, actions: Vec<El>) -> El {
-    row()
-        .key("detail-bar")
-        .min_h(BAR_H)
-        .gap(12.0)
-        .center_y()
-        .child(meta_row(meta).grow(1.0).shrink().min_w(0.0))
-        .child(
-            row()
-                .key("actions")
-                .gap(2.0)
-                .mr(-ACTION_HANG)
-                .center_y()
-                .children(actions),
-        )
-}
-
-/// A detail's meta line: a status tag, if any, then the meta words, centred
-/// on one line [`META_H`] tall.
-pub(super) fn meta_row(meta: Vec<El>) -> El {
-    row()
-        .key("meta")
-        .min_h(META_H)
-        .gap(8.0)
-        .center_y()
-        .children(meta)
-}
-
 /// A quiet action in a detail's header: a ghost button whose icon and label
 /// rest muted, a step under the title's ink, and take the text colour under
 /// the pointer. With no `label` it is the icon alone in a square. `name`
@@ -518,20 +448,6 @@ pub(super) fn quiet_action(
     }
 }
 
-/// The detail's heading: the document's title, at its column's whole width.
-pub(super) const CARD_HEADING: rune::TextStyle = super::controls::HEADLINE;
-
-/// [`card_title`] at [`CARD_HEADING`], for the meeting's card.
-pub(super) fn card_heading(p: Paint, title: &str) -> El {
-    text(title)
-        .key("detail-title")
-        .role("heading")
-        .level(2)
-        .font(tune!(p, detail_font, view_type, CARD_HEADING))
-        .color(tune!(p, detail_ink, heading_color, p.text()))
-        .wrap()
-}
-
 pub(super) fn card_title(p: Paint, title: &str) -> El {
     text(title)
         .key("detail-title")
@@ -552,25 +468,13 @@ pub(super) fn meta_text(p: Paint, meta: &str) -> El {
 
 /// The card's scrolling content under its header, clear of the scroll bar.
 pub(super) fn card_scroll(p: Paint, key: &str, content: El) -> El {
-    card_scroll_sticky(p, key, content, false)
-}
-
-/// A [`card_scroll`] that, with `stick_bottom`, follows content added at
-/// its end while scrolled to the bottom.
-pub(super) fn card_scroll_sticky(p: Paint, key: &str, content: El, stick_bottom: bool) -> El {
     // The viewport spans the detail's whole width, so its bar runs down the
     // panel's right edge; the content keeps the detail's inset.
     let inset = tune!(p, detail_pad, DETAIL_X);
     let edge = super::controls::page_or_hang(p);
-    faded_body_sticky(
-        p.k,
-        key,
-        content.pl(inset).pr(edge),
-        LIST_FADE,
-        stick_bottom,
-    )
-    .ml(-inset)
-    .mr(-edge)
+    faded_body(p.k, key, content.pl(inset).pr(edge), LIST_FADE)
+        .ml(-inset)
+        .mr(-edge)
 }
 
 /// Default top and bottom fades for scrolling bodies.
@@ -602,25 +506,19 @@ pub(super) fn pane_scroll(p: Paint, key: &str, content: El, (top, bottom): (f32,
 
 /// A [`scroll_body`] with its own top and bottom fades, and a scroll bar to
 /// drag while it overflows (#1209).
-pub(super) fn faded_body(k: &rune_kit::Kit, key: &str, content: El, fades: (f32, f32)) -> El {
-    faded_body_sticky(k, key, content, fades, false)
-}
-
-/// The window's faded scroll body (`faded_body`); with `stick_bottom` it
-/// keeps its newest content in view while scrolled to the bottom (a recording
-/// meeting's transcript).
-pub(super) fn faded_body_sticky(
+pub(super) fn faded_body(
     k: &rune_kit::Kit,
     key: &str,
     content: El,
     (top, bottom): (f32, f32),
-    stick_bottom: bool,
 ) -> El {
     // Both shrink below their content in a fixed-height parent (#906).
     let viewport = col().key(key).grow(1.0).shrink().min_h(0.0);
     let viewport = viewport
         .clip_fade(0.0, top, 0.0, bottom)
-        .scroll(super::ScrollSpec { stick_bottom })
+        .scroll(super::ScrollSpec {
+            stick_bottom: false,
+        })
         .scroll_margin(top.max(bottom))
         .child(col().key("inset").pt(top).pb(bottom).child(content));
     // The track starts under the top fade, level with the first row, not

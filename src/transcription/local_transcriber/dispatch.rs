@@ -264,27 +264,6 @@ impl LocalTranscriber {
             }
         }
     }
-
-    /// One meeting chunk with segment and word timings.
-    pub(crate) fn transcribe_segments(&mut self, samples: Vec<f32>) -> Result<Transcript> {
-        match self {
-            Self::Gguf(model) => model.transcribe_segments(samples),
-            Self::TinyAsr { model, .. } => model.transcribe(&samples),
-        }
-    }
-
-    /// [`Self::transcribe_segments`] in `language` for this run only. TinyASR
-    /// keeps the language it was loaded with.
-    pub(crate) fn transcribe_segments_in(
-        &mut self,
-        samples: Vec<f32>,
-        language: &str,
-    ) -> Result<Transcript> {
-        match self {
-            Self::Gguf(model) => model.transcribe_segments_in(samples, language),
-            Self::TinyAsr { model, .. } => model.transcribe(&samples),
-        }
-    }
 }
 
 #[cfg(test)]

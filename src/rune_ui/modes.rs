@@ -27,7 +27,6 @@ use crate::app_settings::{AppSettings, DictationMode};
 use crate::application_catalog::InstalledApplication;
 use crate::desktop::file_dialog::{Choice, Dialog, Filter, Pending, Target as DialogTarget};
 use crate::desktop::i18n::{tr, tr_fill, tr_named};
-use crate::desktop::opencode_catalog::OpenCodeFeature;
 use crate::dictation::text_replacements::TextReplacement;
 use crate::personal_commands::{HostState, StatusSnapshot, StatusTransformation};
 use transformations::transformations;
@@ -1314,7 +1313,7 @@ fn processing(
     let reason = if can_toggle {
         Some(tr("Sends the transcript to your OpenCode model"))
     } else {
-        models::unavailable_reason(ui, OpenCodeFeature::Transformation)
+        models::unavailable_reason(ui)
     };
     let mut rows = vec![setting_row(
         p,
@@ -1367,7 +1366,7 @@ fn processing(
                 ),
         );
     }
-    if let Some(notice) = models::unavailable(ui, p, OpenCodeFeature::Transformation) {
+    if let Some(notice) = models::unavailable(ui, p) {
         rows.push(notice);
     }
     section(p, "processing", tr("Processing"), rows)

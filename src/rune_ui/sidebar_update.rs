@@ -1,7 +1,7 @@
 //! The sidebar's update: Restart to update or Download update, and under Restart to update what the staged update changes.
 
 use super::controls::PushSize;
-use super::sidebar::{FOOTER_LINE, SIDEBAR_PAD};
+use super::sidebar::FOOTER_LINE;
 use super::sidebar_v2::footer_pad;
 use super::*;
 use rune::{Color, TextStyle};
@@ -14,65 +14,20 @@ const NOTE_GAP: f32 = 2.0;
 const ENBATE7_NOTE_LINES: usize = 2;
 const ENBATE7_NOTE_GAP: f32 = 6.0;
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum MeetingHold {
-    Recording,
-    Finishing,
-}
-
-impl MeetingHold {
-    fn reason(self) -> &'static str {
-        match self {
-            Self::Recording => tr("Enbate7 is recording a meeting. You can restart once it ends."),
-            Self::Finishing => {
-                tr("Enbate7 is finishing the recording. You can restart when it’s done.")
-            }
-        }
-    }
-}
-
-/// The updater's guard decides when it's safe; the recorder mirror only
-/// explains why. Neither change necessarily alters the service snapshot.
-pub(super) fn poll(ui: &mut Ui) -> bool {
-    ui.live() && sync_hold(ui, crate::meeting::recording())
-}
-
-fn sync_hold(ui: &mut Ui, busy: bool) -> bool {
-    let hold = ui.view.as_ref().and_then(|view| {
-        crate::updater::offer_hold(&view.update_status, busy)?;
-        Some(if crate::meeting::active::capturing() {
-            MeetingHold::Recording
-        } else {
-            MeetingHold::Finishing
-        })
-    });
-    if ui.restart_hold == hold {
-        return false;
-    }
-    ui.restart_hold = hold;
-    true
-}
-
 /// An available update, as a secondary button with a dot, as wide as the
 /// sidebar's items. Labs › New settings window makes it a small button only
 /// as wide as its words, led by a glyph instead of the dot.
 pub(super) fn control(ui: &Ui, p: Paint) -> Option<El> {
     let status = &ui.view.as_ref()?.update_status;
     let offer = crate::updater::offer(status)?;
-    let hold = ui.restart_hold;
     let action = offer.action;
-    let label = if hold.is_some() {
-        tr("Restart after meeting").to_owned()
-    } else {
-        offer.label
-    };
+    let label = offer.label;
     let dot = p.accent();
     // An available update is a state, not the screen's main action.
     let button = rune_kit::Button::new(label.clone())
         .variant(rune_kit::ButtonVariant::Neutral)
-        .disabled(hold.is_some())
         .on_press(move |ui: &mut Ui| ui.send(Request::Desktop(action.clone())));
-    let button = if p.rows_v2 {
+    Some(if p.rows_v2 {
         let glyph = match status {
             DesktopUpdateStatus::ReadyToRestart => &sidebar_v2::UPDATE_RESTART,
             _ => &sidebar_v2::UPDATE_DOWNLOAD,
@@ -97,31 +52,12 @@ pub(super) fn control(ui: &Ui, p: Paint) -> Option<El> {
             })
             .build_push(p.k)
             .key("sidebar-update")
-    };
-    let Some(hold) = hold else {
-        return Some(button);
-    };
-    let reason = hold.reason();
-    Some(
-        col()
-            .key("sidebar-update-held")
-            .gap(SIDEBAR_PAD)
-            .child(button.description(reason))
-            .child(
-                text(reason)
-                    .key("sidebar-update-reason")
-                    .font(p.description())
-                    .color(p.muted())
-                    .wrap()
-                    .px(footer_pad(p))
-                    .a11y_hidden(),
-            ),
-    )
+    })
 }
 
 /// What the staged update changes, while Restart to update shows: a link to its
 /// release notes and the first of them.
-pub(super) fn notes(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> Option<El> {
+pub(super) fn notes(ui: &Ui, p: Paint) -> Option<El> {
     let view = ui.view.as_ref()?;
     let notes = view.update_notes.as_ref()?;
     if view.update_status != DesktopUpdateStatus::ReadyToRestart || notes.items.is_empty() {
@@ -132,33 +68,6 @@ pub(super) fn notes(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> Option<El> {
     } else {
         (1, NOTE_GAP)
     };
-    // Give navigation and the translated explanation their full height.
-    // Keep the link before any preview rows, and only show whole rows.
-    let mut shown = SHOWN;
-    if ui.restart_hold.is_some() && !find_popover::sidebar::active(ui) {
-        let nav_end = cx.layout_with("nav-labs-slot", |r| r[1] + r[3])?;
-        let held = cx.layout_size("sidebar-update-held")?[1];
-        let version = cx
-            .layout_size("version-and-quit")
-            .map_or(FOOTER_LINE, |r| r[1]);
-        let credit = cx.layout_size("built-with-opencode").map_or(0.0, |r| r[1]);
-        // Two insets around the divider and one below the footer.
-        let room = cx.window_size().1
-            - nav_end
-            - 3.0 * SIDEBAR_PAD
-            - p.hair
-            - held
-            - version
-            - credit
-            - NOTES_TOP
-            - FOOTER_LINE;
-        if room < 0.0 {
-            return None;
-        }
-        // As tall as a note gets, so a shorter one only leaves room over.
-        let tallest = p.meta().line_height * lines as f32;
-        shown = SHOWN.min((room / (tallest + gap)) as usize);
-    }
     let c = &p.k.c;
     let url = notes.url.clone();
     let link = row()
@@ -191,7 +100,7 @@ pub(super) fn notes(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> Option<El> {
     let items = notes
         .items
         .iter()
-        .take(shown)
+        .take(SHOWN)
         .enumerate()
         .map(|(index, item)| {
             let note = text(format!("· {item}"))
@@ -232,16 +141,8 @@ pub(super) fn styled_line(p: Paint, key: &str, words: &str, font: TextStyle, col
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::meeting::active::mirror_event;
-    use crate::meeting::watcher::ControllerEvent;
     use crate::rune_ui::accessibility_tests::{node, runtime};
     use rune::a11y::Action;
-
-    fn refresh(rt: &mut rune::Runtime<Ui>) {
-        rt.invalidate();
-        rt.settle_all();
-        rt.frame(0.0);
-    }
 
     fn press_update(rt: &mut rune::Runtime<Ui>, expected: DesktopAction) {
         assert!(rt.accessibility_action("sidebar-update", Action::Click, None));
@@ -253,155 +154,27 @@ mod tests {
     }
 
     #[test]
-    fn restart_waits_for_capture_and_finalization_then_needs_a_fresh_press() {
+    fn restart_to_update_restarts_on_one_press() {
         for rows in [false, true] {
             let mut rt = runtime("mac-update-ready");
             rt.state.settings.labs.new_settings_window = rows;
-            assert!(!sync_hold(&mut rt.state, false));
-            mirror_event(&ControllerEvent::RecordingStarted {
-                id: "1".into(),
-                title: String::new(),
-                app: String::new(),
-                application: None,
-                automatic: false,
-            });
-            for expected in [MeetingHold::Recording, MeetingHold::Finishing] {
-                if expected == MeetingHold::Finishing {
-                    mirror_event(&ControllerEvent::Stopping);
-                }
-                assert!(sync_hold(&mut rt.state, true));
-                assert!(
-                    !sync_hold(&mut rt.state, true),
-                    "a steady hold needs no redraw"
-                );
-                refresh(&mut rt);
-                let button = node(&rt, "sidebar-update");
-                assert_eq!(button["name"], "Restart after meeting");
-                assert_eq!(button["description"], expected.reason());
-                let states = button["states"].as_array().unwrap();
-                assert!(states.iter().any(|s| s == "disabled"));
-                assert!(rt.find("sidebar-update-reason").is_some());
-                assert!(rt.find("save-error").is_none());
-                assert!(!rt.accessibility_action("sidebar-update", Action::Click, None));
-                let (x, y) = rt.find("sidebar-update").unwrap();
-                rt.pointer_down(x, y);
-                rt.pointer_up(x, y);
-                rt.frame(0.0);
-            }
-            mirror_event(&ControllerEvent::Transcribing);
-            assert!(!sync_hold(&mut rt.state, true));
-            mirror_event(&ControllerEvent::Discarded("1".into()));
-            assert!(
-                !sync_hold(&mut rt.state, true),
-                "recovery can outlast capture"
-            );
-            assert!(sync_hold(&mut rt.state, false));
-            refresh(&mut rt);
-            assert!(rt.find("sidebar-update-reason").is_none());
+            rt.invalidate();
+            rt.settle_all();
+            rt.frame(0.0);
             assert_eq!(node(&rt, "sidebar-update")["name"], "Restart to update");
-            assert!(matches!(&rt.state.service, Service::Fixture(sent) if sent.is_empty()));
             press_update(&mut rt, DesktopAction::RestartIntoUpdate);
         }
     }
 
     #[test]
-    fn a_meeting_does_not_block_downloads_or_hide_errors() {
-        let mut rt = runtime("mac-update-recording");
+    fn a_download_is_offered_beside_an_error() {
+        let mut rt = runtime("mac-update-ready");
         rt.state.error = Some("Settings could not be saved".into());
         rt.state.view.as_mut().unwrap().update_status = DesktopUpdateStatus::Available;
-        assert!(sync_hold(&mut rt.state, true));
-        refresh(&mut rt);
-        assert!(rt.find("sidebar-update-reason").is_none());
+        rt.invalidate();
+        rt.settle_all();
+        rt.frame(0.0);
         assert!(rt.find("save-error").is_some());
         press_update(&mut rt, DesktopAction::OpenUpdate);
-    }
-
-    #[test]
-    fn meeting_hold_preview_yields_to_navigation_and_returns_on_resize() {
-        for scene in ["mac-update-recording", "mac-update-finishing"] {
-            let mut rt = runtime(scene);
-            assert_eq!(
-                labs::main_panes(&rt.state).len() + 1,
-                if cfg!(hex_capture) { 8 } else { 7 }
-            );
-            for language in crate::desktop::i18n::LANGUAGE_CHOICES
-                .iter()
-                .filter_map(|(code, _)| *code)
-            {
-                crate::desktop::i18n::apply(Some(language));
-                rt.set_viewport(MIN_WINDOW_SIZE, 2.0);
-                refresh(&mut rt);
-                let elements = rt.elements();
-                let rect = |key: &str| {
-                    elements
-                        .iter()
-                        .find(|e| e.key.as_deref() == Some(key))
-                        .unwrap()
-                        .rect
-                };
-                let nav = rect("nav-labs-slot");
-                let footer = rect("sidebar-update-held");
-                let credit = rect("built-with-opencode");
-                let reason = rect("sidebar-update-reason");
-                assert!(
-                    nav[1] + nav[3] <= footer[1],
-                    "{scene} {language}: {nav:?} {footer:?}"
-                );
-                assert!(reason[1] + reason[3] <= credit[1] - FOOTER_LINE);
-                assert!(
-                    credit[1] + credit[3] <= MIN_WINDOW_SIZE.1 - SIDEBAR_PAD,
-                    "{scene} {language}: {credit:?}"
-                );
-                rt.set_viewport(WINDOW_SIZE, 2.0);
-                refresh(&mut rt);
-                assert!(rt.find("sidebar-update-notes/item2").is_some());
-            }
-        }
-    }
-
-    /// Only the shared update control, at its actual sidebar width. Pin the
-    /// text rasterizer so the same bundled font renders on every host.
-    #[test]
-    #[cfg_attr(not(target_os = "linux"), ignore = "goldens are checked on Linux")]
-    fn meeting_hold_goldens() {
-        use rune::render::Gpu;
-        let Ok(gpu) = Gpu::try_new(Gpu::instance(), None) else {
-            assert!(
-                std::env::var_os("HEX_REQUIRE_GPU").is_none(),
-                "no GPU adapter"
-            );
-            return;
-        };
-        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden");
-        for dark in [false, true] {
-            let theme = if dark { "dark" } else { "light" };
-            let name = format!("rune-update-meeting-{theme}");
-            let env = rune::Env {
-                system_dark: dark,
-                scale: 2.0,
-            };
-            let size = (METRICS.sidebar_w, 84.0);
-            let mut rt = offscreen::runtime(
-                scenes::staged_update(Some(MeetingHold::Recording)),
-                |ui, cx| {
-                    let p = Paint::window(cx.system_dark(), cx.env().scale);
-                    col()
-                        .fill(p.k.c.bg_deep)
-                        .padding(SIDEBAR_PAD)
-                        .children(control(ui, p))
-                },
-                size,
-                env,
-                rune::text::TextSystem::new(
-                    rune_theme_opencode::FONTS,
-                    rune_theme_opencode::FAMILIES,
-                ),
-            );
-            rt.set_font_smoothing(rune::FontSmoothing::Windfoil);
-            let (w, h) = ((size.0 * 2.0) as u32, (size.1 * 2.0) as u32);
-            let pixels = offscreen::draw(&gpu, &mut rt, w, h);
-            offscreen::compare_golden(&name, &folder.join(format!("{name}.png")), w, h, &pixels)
-                .unwrap();
-        }
     }
 }

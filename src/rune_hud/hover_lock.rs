@@ -577,7 +577,6 @@ mod tests {
                 level: 0.5,
                 clock: 0.0,
                 done: 0.0,
-                shift: 0.0,
             },
             tuning: Tuning::default(),
             columns: 43,

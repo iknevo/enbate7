@@ -213,7 +213,7 @@ pub(super) fn check(
         let next = super::adopt(shared, unpacked, &release.version, notes);
         if next.is_none() && restarts_by_itself() {
             lock(&shared.core).finish_check(Phase::Staged);
-            lock(&shared.core).request_restart(None)?;
+            lock(&shared.core).request_restart()?;
         }
         return Ok(next.unwrap_or(Phase::Staged));
     }

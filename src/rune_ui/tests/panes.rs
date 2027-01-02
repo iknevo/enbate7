@@ -1,12 +1,12 @@
 //! The macOS and Windows surfaces, driven headlessly on Linux from preview
-//! data: Meetings, the OS-only General rows, and the full tour.
+//! data: the OS-only General rows, the Labs panes, and the full tour.
 
 use super::*;
 use crate::desktop::login_item::LoginItemStatus;
 use crate::desktop::onboarding::{
     Input, Observation, PermissionAction, PermissionKind, Practice, Step,
 };
-use platform::{CalendarRequest, MeetingRequest, PlatformHost, PlatformRequest};
+use platform::{PlatformHost, PlatformRequest};
 
 fn asked(rt: &Runtime<Ui>) -> &[PlatformRequest] {
     match &rt.state.host {
@@ -23,39 +23,10 @@ fn refresh(rt: &mut Runtime<Ui>) {
 
 #[test]
 fn each_os_lists_only_the_panes_it_can_run() {
-    // Meetings is a top-level sidebar item on every OS; while off it shows
-    // its setup screen with only the rows that OS supports.
-    for scene in ["portal", "windows-settings"] {
-        let mut rt = runtime(scene, true, PANE_SIZE);
-        assert!(
-            rt.find("nav-meetings").is_some(),
-            "{scene} lists Meetings in the sidebar"
-        );
-        tap(&mut rt, "nav-meetings");
-        assert_eq!(rt.state.pane, Pane::Meetings);
-        assert!(
-            rt.find("meetings-turn-on").is_some(),
-            "{scene} offers opt-in"
-        );
-        assert!(rt.find("setup-call-start").is_some());
-        assert!(rt.find("setup-system-audio").is_none());
-        assert!(rt.find("setup-calendar").is_none());
-        let shown = texts(&rt);
-        assert!(
-            shown.iter().any(|text| text
-                == "Transcripts stay on this computer for 7 days, then move to the Trash."),
-            "{scene} says on this computer: {shown:?}"
-        );
-        open_labs(&mut rt);
-        assert!(
-            rt.find("lab-meetings").is_none(),
-            "{scene} graduated Meetings out of Labs"
-        );
-    }
     let mut mac = runtime("mac-settings", true, PANE_SIZE);
     tap(&mut mac, "nav-labs");
     for (key, pane) in [
-        ("nav-meetings", Pane::Meetings),
+        ("nav-history", Pane::History),
         ("nav-general", Pane::General),
     ] {
         tap(&mut mac, key);
@@ -74,7 +45,6 @@ fn settings_rows_follow_each_os() {
     assert!(present(&linux, "launch-at-login"));
     assert!(present(&linux, "speech-engine"));
     assert!(!present(&linux, "dock-icon"));
-    assert!(!present(&linux, "meetings-enabled"));
 
     assert!(!present(&linux, "screen-vocabulary"));
     assert!(!present(&linux, "learn-from-corrections"));
@@ -101,8 +71,6 @@ fn settings_rows_follow_each_os() {
         "terminal-paste",
         "toggle-listening",
         "enable-on-launch",
-        "meetings-enabled",
-        "calls",
         "hex-mic-driver",
         "command-model-notice",
     ] {
@@ -125,7 +93,6 @@ fn settings_rows_follow_each_os() {
         !present(&windows, "terminal-paste"),
         "Windows has it in Labs"
     );
-    assert!(!present(&windows, "meetings-enabled"));
     assert!(!present(&windows, "screen-vocabulary"));
     assert!(!present(&windows, "learn-from-corrections"));
 
@@ -382,9 +349,6 @@ impl platform::NativeHost for SlowLoginItem {
     fn poll(&mut self, _: &mut platform::PlatformState) -> bool {
         false
     }
-    fn meetings(&mut self) -> Option<Result<Vec<meetings::Meeting>, String>> {
-        None
-    }
     fn tour_inputs(&mut self, _: bool) -> Vec<Input> {
         Vec::new()
     }
@@ -442,10 +406,18 @@ fn drawn(rt: &Runtime<Ui>, path: &str) -> Option<([f32; 4], f32)> {
         .map(|e| (e.rect, e.opacity))
 }
 
+/// General with the browser permission still to allow.
+fn pause_browser_allow() -> Runtime<Ui> {
+    let mut rt = runtime("mac-settings-pause-browser", true, TALL_SIZE);
+    rt.state.platform.system_audio = false;
+    refresh(&mut rt);
+    rt
+}
+
 #[test]
 fn a_grant_gathers_then_releases_into_allowed() {
-    let mut rt = runtime("meetings-allow", true, PANE_SIZE);
-    let pill = "meeting-system-audio-allow";
+    let mut rt = pause_browser_allow();
+    let pill = "pause-browser-allow";
     let control = format!("{pill}-control");
     tap(&mut rt, pill);
     assert_eq!(asked(&rt), [PlatformRequest::SystemAudio]);
@@ -496,8 +468,8 @@ fn a_grant_gathers_then_releases_into_allowed() {
     assert_eq!(asked(&rt).len(), 2, "Allowed is not a button");
 
     // Coming back to the pane shows Allowed at rest, without replaying.
-    tap(&mut rt, "nav-general");
-    let (x, y) = rt.find("nav-meetings").unwrap();
+    tap(&mut rt, "nav-history");
+    let (x, y) = rt.find("nav-general").unwrap();
     rt.pointer_down(x, y);
     rt.pointer_up(x, y);
     rt.frame(1.0 / 60.0);
@@ -512,10 +484,10 @@ fn a_grant_gathers_then_releases_into_allowed() {
 
 #[test]
 fn reduce_motion_swaps_allow_for_allowed_at_once() {
-    let mut rt = runtime("meetings-allow", true, PANE_SIZE);
-    let pill = "meeting-system-audio-allow";
+    let mut rt = pause_browser_allow();
+    let pill = "pause-browser-allow";
     tap(&mut rt, pill);
-    let mut settled = runtime("meetings-allow", true, PANE_SIZE);
+    let mut settled = pause_browser_allow();
     tap(&mut settled, pill);
     settled.state.platform.system_audio = true;
     refresh(&mut settled);
@@ -662,222 +634,6 @@ fn contributed_options_are_labs_toggles_off_by_default() {
     assert!(!rt.state.settings.labs.keep_on_clipboard);
     tap_lab(&mut rt, "lab-keep-on-clipboard");
     assert!(rt.state.settings.labs.keep_on_clipboard);
-}
-
-/// Summaries is one choice in Meetings › Settings › After a meeting: Off,
-/// On this Mac, or OpenCode on a Mac, with OpenCode's model nested under it
-/// only while OpenCode writes them.
-#[test]
-fn summaries_are_one_choice_with_opencode_s_model_under_it() {
-    use crate::app_settings::MeetingSummaries;
-    let size = (980.0, 2400.0);
-    let mut rt = runtime("meetings-settings", true, size);
-    assert!(rt.find("after-meeting").is_some());
-    assert!(rt.find("meeting-summaries").is_some());
-    assert!(
-        rt.find("meeting-summary-model").is_none(),
-        "On this Mac has no model"
-    );
-    tap(&mut rt, "meeting-summaries-control-trigger");
-    tap(&mut rt, "meeting-summaries-menu-item3");
-    assert_eq!(
-        rt.state.settings.meetings.summaries,
-        MeetingSummaries::OpenCode
-    );
-    settle(&mut rt);
-    assert!(rt.find("meeting-summary-model").is_some());
-    assert!(
-        rt.find("refresh-models").is_none(),
-        "opening the picker reads the list"
-    );
-    tap(&mut rt, "meeting-summaries-control-trigger");
-    tap(&mut rt, "meeting-summaries-menu-item0");
-    assert_eq!(rt.state.settings.meetings.summaries, MeetingSummaries::Off);
-    settle(&mut rt);
-    assert!(rt.find("meeting-summary-model").is_none());
-}
-
-/// Without Apple Intelligence, On this Mac stays chosen and disabled, and
-/// the row says how to turn it on; nothing switches to OpenCode.
-#[test]
-fn on_this_mac_without_apple_intelligence_stays_chosen_with_the_fix() {
-    use crate::app_settings::MeetingSummaries;
-    let mut rt = runtime("meetings-summaries-unavailable", true, (980.0, 2400.0));
-    assert!(texts(&rt).iter().any(|text| {
-        text == "Turn on Apple Intelligence in System Settings to write them on this Mac"
-    }));
-    assert!(
-        texts(&rt)
-            .iter()
-            .any(|text| text == "Turn on Apple Intelligence in System Settings")
-    );
-    tap(&mut rt, "meeting-summaries-menu-item2");
-    assert_eq!(rt.state.settings.meetings.summaries, MeetingSummaries::Mac);
-    assert!(rt.find("meeting-summary-model").is_none());
-}
-
-/// Keep audio sits beside Keep meetings once Meetings is on and saves its
-/// window.
-#[test]
-fn keep_audio_shows_with_meetings_and_saves_its_window() {
-    use crate::app_settings::MeetingRetention;
-    let mut rt = runtime("portal", true, TALL_SIZE);
-    rt.state.pane = Pane::Meetings;
-    rt.state.meetings.view = super::super::meetings::View::Settings;
-    refresh(&mut rt);
-    assert!(
-        rt.find("meeting-audio-retention").is_none(),
-        "hidden while Meetings is off"
-    );
-
-    rt.state.settings.meetings.enabled = true;
-    refresh(&mut rt);
-    assert!(rt.find("meeting-audio-retention").is_some());
-    assert_eq!(
-        a11y_value(&rt, "meeting-audio-retention-control-trigger").as_deref(),
-        Some("Same as meetings")
-    );
-    pick(&mut rt, "meeting-audio-retention", 2);
-    assert_eq!(
-        rt.state.settings.meetings.audio_retention,
-        Some(MeetingRetention::Week)
-    );
-}
-
-/// Export's two switches and the Calls sheet's Stop when the call ends save
-/// their meeting settings; the Stop row names the grace it waits.
-#[test]
-fn meeting_export_and_stop_when_call_ends_save_their_settings() {
-    let mut rt = runtime("mac-settings", true, (980.0, 3200.0));
-    rt.state.settings.meetings.enabled = true;
-    rt.state.pane = Pane::Meetings;
-    rt.state.meetings.view = super::super::meetings::View::Settings;
-    refresh(&mut rt);
-    tap(&mut rt, "meeting-descriptive-filenames");
-    assert!(rt.state.settings.meetings.export.descriptive_filenames);
-    tap(&mut rt, "meeting-notes-file");
-    assert!(rt.state.settings.meetings.export.notes_file);
-    // Slack huddles record automatically, so the sheet offers Stop.
-    tap(&mut rt, "calls");
-    tap(&mut rt, "meeting-stop-when-call-ends");
-    assert!(rt.state.settings.meetings.stop_when_call_ends);
-    let grace = format!(
-        "{} seconds after",
-        crate::meeting::detection::AUTO_STOP_GRACE.as_secs()
-    );
-    assert!(
-        texts(&rt).iter().any(|text| text.starts_with(&grace)),
-        "the Stop row names its {grace}"
-    );
-}
-
-/// Stop when the call ends shows next to Record automatically on Windows
-/// and Linux too: the call app's audio output keeps a muted call's recording
-/// alive there as Core Audio does on a Mac (#835).
-#[test]
-fn stop_when_the_call_ends_shows_on_every_os() {
-    use crate::app_settings::MeetingPolicy;
-    for scene in ["portal", "windows-settings"] {
-        let mut rt = runtime(scene, true, (980.0, 2400.0));
-        rt.state.settings.meetings.enabled = true;
-        rt.state.settings.meetings.default_policy = MeetingPolicy::AlwaysRecord;
-        rt.state.pane = Pane::Meetings;
-        rt.state.meetings.view = super::super::meetings::View::Settings;
-        refresh(&mut rt);
-        tap(&mut rt, "calls");
-        assert!(
-            rt.find("meeting-stop-when-call-ends").is_some(),
-            "no Stop row on {scene}"
-        );
-        tap(&mut rt, "meeting-stop-when-call-ends");
-        assert!(rt.state.settings.meetings.stop_when_call_ends, "{scene}");
-    }
-}
-
-/// Labs' Stop every call recording lab shows wherever Meetings is on, and
-/// its switch saves: Windows and Linux record offered and by-hand calls too,
-/// even though a calendar reminder is macOS only.
-#[test]
-fn the_stop_every_call_recording_lab_shows_on_every_os() {
-    for scene in ["portal", "windows-settings"] {
-        let mut rt = runtime(scene, true, (980.0, 2600.0));
-        rt.state.settings.meetings.enabled = true;
-        refresh(&mut rt);
-        open_labs(&mut rt);
-        assert!(
-            rt.find("lab-stop-any-call-recording").is_some(),
-            "no Stop every call recording lab on {scene}"
-        );
-        assert!(!rt.state.settings.labs.stop_any_call_recording, "{scene}");
-        tap_lab(&mut rt, "lab-stop-any-call-recording");
-        assert!(rt.state.settings.labs.stop_any_call_recording, "{scene}");
-    }
-}
-
-/// Off a Mac, Summaries is a switch that turns OpenCode on.
-#[test]
-fn summaries_are_a_switch_off_a_mac() {
-    use crate::app_settings::MeetingSummaries;
-    for scene in ["portal", "windows-settings"] {
-        let mut rt = runtime(scene, true, (980.0, 2400.0));
-        rt.state.settings.meetings.enabled = true;
-        rt.state.pane = Pane::Meetings;
-        rt.state.meetings.view = super::super::meetings::View::Settings;
-        refresh(&mut rt);
-        assert_eq!(
-            rt.state.settings.meetings.summaries,
-            MeetingSummaries::Off,
-            "{scene}"
-        );
-        tap(&mut rt, "meeting-summaries");
-        assert_eq!(
-            rt.state.settings.meetings.summaries,
-            MeetingSummaries::OpenCode,
-            "{scene}"
-        );
-    }
-}
-
-/// The meeting summary model picks from OpenCode's models, with OpenCode's
-/// own default model first; without OpenCode it offers a retry and keeps the
-/// saved model (#1301).
-#[test]
-fn the_meeting_summary_model_is_picked_from_opencode_s_models() {
-    let size = (980.0, 2400.0);
-    let mut rt = runtime("meetings-summary-model", true, size);
-    assert!(rt.find("meeting-summary-model").is_some());
-    assert!(rt.find("opencode-unavailable").is_none());
-    assert!(super::super::platform_settings::summary_model_shown(
-        &rt.state
-    ));
-    rt.state.models.open_picker();
-    rt.invalidate();
-    settle(&mut rt);
-    // Enbate7's automatic choice, then the catalog in order.
-    tap(&mut rt, "model-picker-option-3");
-    assert_eq!(
-        rt.state.settings.meetings.opencode_model.as_deref(),
-        Some("openai/gpt-5")
-    );
-    assert!(rt.find("thinking").is_none(), "summaries have no thinking");
-    tap(&mut rt, "model-value");
-    assert!(rt.state.models.picker.is_open());
-    tap(&mut rt, "model-picker-option-0");
-    assert_eq!(rt.state.settings.meetings.opencode_model, None);
-    assert!(
-        texts(&rt)
-            .iter()
-            .any(|text| text == "OpenCode's default model")
-    );
-
-    let rt = runtime("meetings-summary-model-not-running", true, size);
-    assert!(rt.find("opencode-unavailable").is_some());
-    assert!(rt.find("retry-opencode").is_some());
-    assert_eq!(
-        rt.state.settings.meetings.opencode_model.as_deref(),
-        Some("anthropic/claude-sonnet-4-5")
-    );
-    assert!(texts(&rt).iter().any(|text| text == "claude-sonnet-4-5"));
 }
 
 /// The cancel shortcut's row shows only in Toggle; its default, Escape,
@@ -1505,106 +1261,6 @@ fn the_explainer_picker_and_shortcut_recording_never_share_the_window() {
 }
 
 #[test]
-fn meetings_switch_between_recordings_and_settings() {
-    let mut rt = runtime("meetings", true, PANE_SIZE);
-    assert!(rt.find("meeting-preview-design").is_some());
-    assert!(rt.find("meetings-enabled").is_none());
-    tap(&mut rt, "meetings-view/segment1");
-    assert_eq!(rt.state.meetings.view, meetings::View::Settings);
-    assert!(rt.find("meetings-enabled").is_some());
-    assert!(rt.find("meeting-preview-design").is_none());
-    tap(&mut rt, "meetings-view/segment0");
-    assert!(rt.find("meeting-preview-design").is_some());
-}
-
-#[test]
-fn a_meeting_recording_error_can_be_dismissed() {
-    let mut rt = runtime("meetings", true, PANE_SIZE);
-    crate::rune_ui::meeting_failed(
-        &mut rt.state,
-        crate::rune_ui::MeetingFailureKind::Recording,
-        "Browser call: Access is denied.".into(),
-    );
-    refresh(&mut rt);
-    assert!(rt.find("meeting-runtime-error").is_some());
-    assert!(
-        texts(&rt)
-            .iter()
-            .any(|text| text == "Meeting could not be recorded.")
-    );
-    tap(&mut rt, "meeting-runtime-error/dismiss");
-    assert_eq!(rt.state.meetings.runtime_error, None);
-    assert!(rt.find("meeting-runtime-error").is_none());
-}
-
-#[test]
-fn meeting_failure_headlines_distinguish_recording_from_transcription() {
-    let mut rt = runtime("meetings", true, PANE_SIZE);
-    crate::rune_ui::meeting_failed(
-        &mut rt.state,
-        crate::rune_ui::MeetingFailureKind::Transcription,
-        "Design sync: transcription failed: output truncated".into(),
-    );
-    refresh(&mut rt);
-    let shown = texts(&rt);
-    assert!(
-        shown
-            .iter()
-            .any(|text| text == "Meeting could not be transcribed. Your audio is saved."),
-        "{shown:?}"
-    );
-    assert!(
-        !shown
-            .iter()
-            .any(|text| text == "Meeting could not be recorded."),
-        "{shown:?}"
-    );
-
-    let mut rt = runtime("meetings-failed", true, PANE_SIZE);
-    let failed = rt
-        .state
-        .meetings
-        .meetings
-        .iter_mut()
-        .find(|m| m.id == "preview-failed")
-        .unwrap();
-    failed.has_saved_audio = true;
-    refresh(&mut rt);
-    let shown = texts(&rt);
-    assert!(
-        shown
-            .iter()
-            .any(|text| text == "Meeting could not be transcribed. Your audio is saved."),
-        "{shown:?}"
-    );
-    assert!(!shown.iter().any(|text| text == "Recording failed."));
-}
-
-#[test]
-fn the_meetings_switch_stays_put_and_a_swap_drops_pending_edits() {
-    let mut rt = runtime("meetings", true, PANE_SIZE);
-    let switch = |rt: &Runtime<Ui>| {
-        rt.elements()
-            .into_iter()
-            .find(|e| e.key.as_deref() == Some("meetings-view"))
-            .map(|e| e.rect)
-            .unwrap()
-    };
-    let recordings = switch(&rt);
-    rename(&mut rt);
-    assert!(rt.state.meetings.renaming.is_some());
-    rt.state.meetings.delete_armed = Some("preview-notes".into());
-    tap(&mut rt, "meetings-view/segment1");
-    assert_eq!(switch(&rt), recordings, "the search field never moves it");
-    assert!(rt.state.meetings.renaming.is_none());
-    assert!(rt.state.meetings.delete_armed.is_none());
-
-    tap(&mut rt, "meetings-enabled");
-    assert!(!rt.state.settings.meetings.enabled);
-    assert_eq!(rt.state.meetings.view, meetings::View::Recordings);
-}
-
-#[test]
 fn an_update_is_a_secondary_button_with_a_dot_and_its_own_label() {
     let mut rt = runtime("mac-update-ready", true, PANE_SIZE);
     assert!(rt.find("sidebar-update-control/dot").is_some());
@@ -1666,808 +1322,6 @@ fn a_staged_update_lists_its_first_changes_under_it() {
     assert!(shown.iter().any(|text| text == "· Three"));
     assert!(!shown.iter().any(|text| text == "· Four"), "three at most");
     assert!(rt.find("sidebar-update-control/dot").is_some());
-}
-
-#[test]
-fn meetings_off_offers_the_opt_in_and_keeps_the_pane() {
-    let mut rt = runtime("meetings-off", true, PANE_SIZE);
-    assert!(rt.find("meetings-view").is_none());
-    assert!(rt.find("start-meeting").is_none());
-    // The setup screen names itself: no header stands above it.
-    assert!(rt.find("pane-header").is_none());
-    tap(&mut rt, "meetings-turn-on");
-    assert!(rt.state.settings.meetings.enabled);
-    refresh(&mut rt);
-    assert!(
-        rt.find("nav-meetings").is_some(),
-        "on, it joins the sidebar"
-    );
-    assert!(rt.find("meetings-view").is_some());
-    assert!(rt.find("pane-header").is_some());
-}
-
-/// Labs › Choose meeting audio puts Computer audio in Meetings › Settings:
-/// all computer audio first, and a saved device the list doesn't have stays
-/// visible with why, so the choice is never silently lost.
-#[test]
-fn meeting_audio_source_lists_all_audio_and_keeps_a_missing_choice_visible() {
-    use crate::meeting::audio_source::SourceChoice;
-    let mut rt = runtime("meetings-settings", true, (980.0, 2400.0));
-    settle(&mut rt);
-    assert!(
-        rt.find("meeting-audio-source").is_none(),
-        "hidden while the lab is off"
-    );
-    assert_eq!(
-        rt.state.settings.labs.meeting_audio_source_choice,
-        SourceChoice::All
-    );
-    rt.update(|ui, _| ui.settings.labs.meeting_audio_source = true);
-    refresh(&mut rt);
-    assert!(rt.find("meeting-audio-source").is_some());
-    assert_eq!(
-        a11y_value(&rt, "meeting-audio-source-control-trigger").as_deref(),
-        Some("All computer audio")
-    );
-    rt.update(|ui, _| {
-        ui.settings.labs.meeting_audio_source_choice = SourceChoice::Output {
-            id: "alsa_output.dock".into(),
-            name: "Dock speakers".into(),
-        };
-    });
-    refresh(&mut rt);
-    assert_eq!(
-        a11y_value(&rt, "meeting-audio-source-control-trigger").as_deref(),
-        Some("Dock speakers"),
-        "the saved device stays the shown choice"
-    );
-    assert!(
-        texts(&rt).iter().any(|text| text == "not connected"),
-        "a missing device says why it isn't listed"
-    );
-    tap(&mut rt, "meeting-audio-source-control-trigger");
-    tap(&mut rt, "meeting-audio-source-menu-item0");
-    assert_eq!(
-        rt.state.settings.labs.meeting_audio_source_choice,
-        SourceChoice::All
-    );
-}
-
-#[test]
-fn the_meeting_shortcut_lab_reveals_its_recorder_in_meetings_settings_on_every_os() {
-    for scene in ["mac-settings", "windows-settings", "portal"] {
-        let mut rt = runtime(scene, true, (980.0, 2600.0));
-        rt.state.settings.meetings.enabled = true;
-        rt.state.pane = Pane::Meetings;
-        rt.state.meetings.view = super::super::meetings::View::Settings;
-        refresh(&mut rt);
-        assert!(
-            rt.find("meeting-shortcut").is_none(),
-            "{scene}: hidden while Labs › Meeting shortcut is off"
-        );
-
-        open_labs(&mut rt);
-        assert!(
-            rt.find("lab-meeting-shortcut").is_some(),
-            "{scene}: listed in Labs"
-        );
-        tap_lab(&mut rt, "lab-meeting-shortcut");
-        assert!(rt.state.settings.labs.meeting_shortcut);
-
-        rt.state.labs_open = false;
-        rt.state.pane = Pane::Meetings;
-        rt.state.meetings.view = super::super::meetings::View::Settings;
-        refresh(&mut rt);
-        assert!(
-            rt.find("meeting-shortcut").is_some(),
-            "{scene}: shown once Labs › Meeting shortcut is on"
-        );
-        assert!(
-            rt.find("meeting-hotkey").is_some(),
-            "{scene}: recorder control shown"
-        );
-
-        // Turning Meetings off hides the recorder again.
-        rt.state.settings.meetings.enabled = false;
-        refresh(&mut rt);
-        assert!(rt.find("meeting-shortcut").is_none());
-    }
-}
-
-#[test]
-fn meetings_settings_save_and_ask_for_system_audio() {
-    let mut rt = runtime("meetings-settings", true, (980.0, 2400.0));
-    rt.state.platform.system_audio = false;
-    refresh(&mut rt);
-    tap(&mut rt, "meeting-system-audio-allow");
-    assert_eq!(asked(&rt), [PlatformRequest::SystemAudio]);
-    tap(&mut rt, "meetings-enabled");
-    assert!(!rt.state.settings.meetings.enabled);
-    assert!(rt.find("meeting-folder").is_none());
-    assert!(rt.find("calls").is_none());
-    assert!(rt.find("meetings-turn-on").is_some(), "the opt-in remains");
-}
-
-/// The Calls row opens the sheet; its radios set the answer every call
-/// gets, and each row's menu gives one app or website its own.
-#[test]
-fn the_calls_sheet_saves_the_default_and_each_answer() {
-    use crate::app_settings::MeetingPolicy;
-    let mut rt = runtime("meetings-settings", true, (980.0, 2400.0));
-    let policy = |rt: &Runtime<Ui>, key: &str| rt.state.settings.meetings.policy_for(key);
-    assert_eq!(
-        a11y_value(&rt, "calls-control").as_deref(),
-        Some("Ask each time")
-    );
-    tap(&mut rt, "calls");
-    assert!(rt.state.is_modal(Modal::Calls));
-    // Seen calls newest first (Slack, Zoom, Google Meet, a website), then
-    // the saved answer Enbate7 hasn't seen a call in.
-    pick(&mut rt, "call1-policy", 1);
-    assert_eq!(policy(&rt, "us.zoom.xos"), MeetingPolicy::AlwaysRecord);
-    pick(&mut rt, "call4-policy", 0);
-    assert_eq!(policy(&rt, "example.com"), MeetingPolicy::Ask);
-    assert!(rt.find("call4").is_some(), "a saved answer stays listed");
-    // A new default carries the calls that followed the old one.
-    pick(&mut rt, "calls-default", 2);
-    let meetings = &rt.state.settings.meetings;
-    assert_eq!(meetings.default_policy, MeetingPolicy::NeverOffer);
-    assert_eq!(policy(&rt, "meet.google.com"), MeetingPolicy::NeverOffer);
-    assert_eq!(policy(&rt, "example.com"), MeetingPolicy::NeverOffer);
-    assert_eq!(policy(&rt, "us.zoom.xos"), MeetingPolicy::AlwaysRecord);
-    tap(&mut rt, "close-calls");
-    assert!(!rt.state.is_modal(Modal::Calls));
-}
-
-/// Before Enbate7 has seen a call, the sheet says where they'll come from.
-#[test]
-fn an_empty_calls_sheet_says_what_fills_it() {
-    let rt = runtime("meetings-calls-empty", true, (980.0, 2400.0));
-    assert!(rt.find("calls-empty").is_some());
-    assert!(rt.find("call0").is_none());
-}
-
-#[test]
-fn the_calendar_asks_for_access_only_when_connect_is_pressed() {
-    let mut rt = runtime("meetings-settings", true, (980.0, 2400.0));
-    assert!(rt.find("calendar-connect").is_some());
-    assert!(rt.find("calendar-remind").is_none());
-    assert!(asked(&rt).is_empty());
-    tap(&mut rt, "calendar-connect-button");
-    assert_eq!(
-        asked(&rt),
-        [PlatformRequest::Calendar(CalendarRequest::Connect)]
-    );
-
-    // Meetings off: no calendar card, so nothing can ask for access.
-    tap(&mut rt, "meetings-enabled");
-    assert!(rt.find("calendar").is_none());
-    for scene in ["portal", "windows-settings"] {
-        let rt = runtime(scene, true, GOLDEN_SIZE);
-        assert!(rt.find("calendar").is_none(), "{scene} has no calendar");
-    }
-}
-
-#[test]
-fn a_connected_calendar_saves_reminders_and_lists_meetings() {
-    let mut rt = runtime("meetings-calendar", true, (980.0, 2600.0));
-    let shown = texts(&rt);
-    for text in [
-        "Design sync",
-        "Today · 2:30 PM",
-        "Google Meet",
-        "2 of 3 calendars",
-    ] {
-        assert!(shown.iter().any(|shown| shown == text), "shows {text}");
-    }
-    assert!(rt.find("upcoming2").is_some());
-    assert!(
-        rt.find("upcoming2/provider/icon").is_none(),
-        "no link, no icon"
-    );
-    pick(&mut rt, "calendar-lead", 3);
-    assert_eq!(rt.state.settings.meetings.calendar.lead_minutes, 5);
-    tap(&mut rt, "calendar-remind");
-    assert!(!rt.state.settings.meetings.calendar.remind);
-    assert!(rt.find("calendar-lead").is_none());
-    tap(&mut rt, "calendar-calendars-control-trigger");
-    assert_eq!(rt.state.open, Some(Menu::Calendars));
-}
-
-/// The Calendars menu ends with Select all or Deselect all, so every
-/// calendar is included or left out at once; the row at rest is the select
-/// alone.
-#[test]
-fn the_calendars_menu_saves_every_calendar_at_once() {
-    let mut rt = runtime("meetings-calendar", true, (980.0, 2600.0));
-    assert!(
-        rt.find("calendar-calendars-controls").is_none(),
-        "no permanent bulk button beside the select"
-    );
-    assert!(texts(&rt).iter().any(|text| text == "2 of 3 calendars"));
-    tap(&mut rt, "calendar-calendars-control-trigger");
-    assert_eq!(rt.state.open, Some(Menu::Calendars));
-    assert!(texts(&rt).iter().any(|text| text == "Select all"));
-
-    tap(&mut rt, "calendar-calendars-control-select-all");
-    assert_eq!(
-        rt.state.settings.meetings.calendar.excluded_calendars,
-        Vec::<String>::new()
-    );
-    assert!(texts(&rt).iter().any(|text| text == "All calendars"));
-    assert!(
-        texts(&rt).iter().any(|text| text == "Deselect all"),
-        "the menu stays open with the bulk choice flipped"
-    );
-
-    // A stale exclusion that names no current calendar leaves every current
-    // calendar included, so the menu still offers Deselect all.
-    rt.update(|ui, _| {
-        ui.settings.meetings.calendar.excluded_calendars = vec!["gone".to_string()];
-    });
-    refresh(&mut rt);
-    assert!(texts(&rt).iter().any(|text| text == "All calendars"));
-    assert!(texts(&rt).iter().any(|text| text == "Deselect all"));
-
-    tap(&mut rt, "calendar-calendars-control-select-all");
-    assert_eq!(
-        rt.state.settings.meetings.calendar.excluded_calendars,
-        vec![
-            "work".to_string(),
-            "home".to_string(),
-            "birthdays".to_string()
-        ],
-        "the stale id is replaced by the calendars shown now"
-    );
-    assert!(texts(&rt).iter().any(|text| text == "0 of 3 calendars"));
-    assert!(texts(&rt).iter().any(|text| text == "Select all"));
-    tap(&mut rt, "calendar-calendars-control-trigger");
-    assert_eq!(rt.state.open, None);
-
-    {
-        // An organization's Labs lock leaves the calendar menu open, with its
-        // bulk choice, since neither is a lab any more.
-        use crate::policy::{Lock, Policy};
-        let _locked = Policy::forced_for_test(Policy::default().with(Lock::Labs));
-        refresh(&mut rt);
-        tap(&mut rt, "calendar-calendars-control-trigger");
-        assert!(
-            rt.find("calendar-calendars-control-trigger").is_some(),
-            "Meetings stays open under Lock::Labs"
-        );
-        assert!(
-            rt.find("calendar-calendars-control-select-all").is_some(),
-            "Select all is part of the menu, not a lab"
-        );
-        tap(&mut rt, "calendar-calendars-control-trigger");
-    }
-    {
-        // DisableMeetings closes the Meetings pane to its managed row.
-        use crate::policy::{Lock, Policy};
-        let _locked = Policy::forced_for_test(Policy::default().with(Lock::Meetings));
-        refresh(&mut rt);
-        assert!(
-            rt.find("meetings-enabled").is_some(),
-            "DisableMeetings shows the managed row"
-        );
-        assert!(rt.find("calendar-calendars-control-trigger").is_none());
-    }
-    refresh(&mut rt);
-    assert!(
-        rt.find("calendar-calendars-control-trigger").is_some(),
-        "unlocked, the row is back"
-    );
-}
-
-#[test]
-fn denied_calendar_access_links_to_privacy_settings() {
-    let mut rt = runtime("meetings-calendar-denied", true, (980.0, 2400.0));
-    assert!(rt.find("calendar-connect").is_none());
-    tap(&mut rt, "calendar-privacy");
-    assert_eq!(
-        asked(&rt),
-        [PlatformRequest::Calendar(
-            CalendarRequest::OpenPrivacySettings
-        )]
-    );
-}
-
-#[test]
-fn meetings_select_search_and_copy_a_transcript() {
-    let mut rt = runtime("meetings", true, PANE_SIZE);
-    tap(&mut rt, "meeting-preview-design");
-    assert_eq!(
-        rt.state.meetings.selected.as_deref(),
-        Some("preview-design")
-    );
-    tap(&mut rt, "meeting-copy-transcript");
-    let copied = rt.copy_request.as_deref().unwrap().to_owned();
-    assert!(copied.starts_with("**You** · 00:09\nOh nice."), "{copied}");
-    rt.state.meetings.search = TextEdit::new("roblox");
-    refresh(&mut rt);
-    assert!(rt.find("meeting-preview-failed").is_none());
-    assert!(
-        rt.find("meeting-preview-notes").is_some(),
-        "searches transcripts"
-    );
-}
-
-#[test]
-fn recording_starts_and_stops_from_the_header() {
-    let mut rt = runtime("meetings", true, PANE_SIZE);
-    tap(&mut rt, "stop-meeting");
-    assert_eq!(asked(&rt), [PlatformRequest::Meeting(MeetingRequest::Stop)]);
-    assert!(rt.find("stop-meeting").is_none(), "finalizing");
-
-    let mut rt = runtime("meetings-empty", true, PANE_SIZE);
-    assert!(texts(&rt).iter().any(|text| text == "No meetings yet"));
-    tap(&mut rt, "start-meeting");
-    assert_eq!(
-        asked(&rt),
-        [PlatformRequest::Meeting(MeetingRequest::Start)]
-    );
-}
-
-/// Rename is in the detail's ⋯ menu.
-fn rename(rt: &mut Runtime<Ui>) {
-    tap(rt, "meeting-more");
-    let rename = menu_item(rt, "meeting-actions", "Rename…");
-    tap(rt, &rename);
-}
-
-#[test]
-fn meetings_rename_from_the_title_field() {
-    let mut rt = runtime("meetings", true, PANE_SIZE);
-    rename(&mut rt);
-    assert_eq!(rt.state.meetings.renaming.as_deref(), Some("preview-notes"));
-    rt.state.meetings.rename = TextEdit::new("Arcade launch");
-    refresh(&mut rt);
-    tap(&mut rt, "meeting-save-title");
-    assert_eq!(
-        asked(&rt),
-        [PlatformRequest::Meeting(MeetingRequest::Rename {
-            id: "preview-notes".into(),
-            title: "Arcade launch".into(),
-        })]
-    );
-    assert_eq!(rt.state.meetings.meetings[1].title, "Arcade launch");
-    assert!(rt.state.meetings.renaming.is_none());
-}
-
-/// Labs › Meeting tags: typing part of a tag another recording has and
-/// pressing its suggestion tags this one, and removing it untags it.
-#[test]
-fn meetings_tags_reuse_a_suggestion_and_remove_it() {
-    let mut rt = runtime("meetings", true, PANE_SIZE);
-    rt.state.settings.labs.meeting_tags = true;
-    refresh(&mut rt);
-    tap(&mut rt, "meeting-edit-tags");
-    assert_eq!(rt.state.meetings.tagging.as_deref(), Some("preview-notes"));
-    rt.state.meetings.tag_draft = TextEdit::new("des");
-    refresh(&mut rt);
-    tap(&mut rt, "meeting-tag-suggestion-0");
-    let tags = |list: &[&str]| list.iter().map(|tag| tag.to_string()).collect::<Vec<_>>();
-    assert_eq!(
-        asked(&rt),
-        [PlatformRequest::Meeting(MeetingRequest::SetTags {
-            id: "preview-notes".into(),
-            tags: tags(&["Anomaly Arcade", "Kickoff", "Design"]),
-        })]
-    );
-    assert_eq!(rt.state.meetings.meetings[1].tags.len(), 3);
-    assert!(rt.state.meetings.tag_draft.text.is_empty());
-    refresh(&mut rt);
-    tap(&mut rt, "meeting-remove-tag-1");
-    assert_eq!(
-        rt.state.meetings.meetings[1].tags,
-        tags(&["Anomaly Arcade", "Design"])
-    );
-    tap(&mut rt, "meeting-tags-done");
-    assert!(rt.state.meetings.tagging.is_none());
-}
-
-/// Two quick adds and two quick removes, with no listing in between or a
-/// stale one scanned before the first save: each request builds on the one
-/// before, so no tag is lost or brought back.
-#[test]
-fn meetings_tags_back_to_back_edits_build_on_each_other() {
-    let mut rt = runtime("meetings", true, PANE_SIZE);
-    rt.state.settings.labs.meeting_tags = true;
-    let stale = rt.state.meetings.meetings.clone();
-    refresh(&mut rt);
-    tap(&mut rt, "meeting-edit-tags");
-    let tags = |list: &[&str]| list.iter().map(|tag| tag.to_string()).collect::<Vec<_>>();
-    let sent = |rt: &Runtime<Ui>| match asked(rt).last() {
-        Some(PlatformRequest::Meeting(MeetingRequest::SetTags { tags, .. })) => tags.clone(),
-        other => panic!("expected SetTags, got {other:?}"),
-    };
-    rt.state.meetings.tag_draft = TextEdit::new("Acme");
-    refresh(&mut rt);
-    tap(&mut rt, "meeting-tag-new");
-    // The feed's next listing was scanned before the save.
-    rt.state.meetings.adopt(Ok(stale.clone()));
-    rt.state.meetings.tag_draft = TextEdit::new("Q3 plan");
-    refresh(&mut rt);
-    tap(&mut rt, "meeting-tag-new");
-    assert_eq!(
-        sent(&rt),
-        tags(&["Anomaly Arcade", "Kickoff", "Acme", "Q3 plan"])
-    );
-    tap(&mut rt, "meeting-remove-tag-0");
-    rt.state.meetings.adopt(Ok(stale));
-    refresh(&mut rt);
-    tap(&mut rt, "meeting-remove-tag-0");
-    assert_eq!(sent(&rt), tags(&["Acme", "Q3 plan"]));
-    assert_eq!(asked(&rt).len(), 4);
-}
-
-/// Done keeps a typed tag, completed as Return completes it, and closes;
-/// with nothing new typed it only closes.
-#[test]
-fn meetings_tags_done_keeps_the_typed_tag() {
-    let tags = |list: &[&str]| list.iter().map(|tag| tag.to_string()).collect::<Vec<_>>();
-    for (draft, saved) in [
-        ("daily", Some("daily")),
-        ("Des", Some("Design")),
-        ("  ", None),
-        ("kickoff", None),
-    ] {
-        let mut rt = runtime("meetings", true, PANE_SIZE);
-        rt.state.settings.labs.meeting_tags = true;
-        refresh(&mut rt);
-        tap(&mut rt, "meeting-edit-tags");
-        rt.state.meetings.tag_draft = TextEdit::new(draft);
-        refresh(&mut rt);
-        tap(&mut rt, "meeting-tags-done");
-        assert!(rt.state.meetings.tagging.is_none(), "{draft:?}");
-        let expected: Vec<PlatformRequest> = saved
-            .map(|tag| {
-                PlatformRequest::Meeting(MeetingRequest::SetTags {
-                    id: "preview-notes".into(),
-                    tags: tags(&["Anomaly Arcade", "Kickoff", tag]),
-                })
-            })
-            .into_iter()
-            .collect();
-        assert_eq!(asked(&rt), expected, "{draft:?}");
-    }
-}
-
-/// Off, the pane draws no tags and ignores a saved filter.
-#[test]
-fn meetings_tags_stay_hidden_while_the_lab_is_off() {
-    let mut rt = runtime("meetings", true, PANE_SIZE);
-    rt.state.meetings.tag_filter = Some("Kickoff".into());
-    refresh(&mut rt);
-    assert!(rt.find("meeting-edit-tags").is_none());
-    assert!(rt.find("meeting-tag-filter").is_none());
-    assert_eq!(rt.state.meetings.visible(false).len(), 4);
-}
-
-#[test]
-fn deleting_a_meeting_takes_the_menu_then_a_confirmation() {
-    let mut rt = runtime("meetings", true, PANE_SIZE);
-    tap(&mut rt, "meeting-more");
-    assert_eq!(rt.state.open, Some(Menu::MeetingActions));
-    // Copy summary, Reveal Markdown, Reveal files, Regenerate summary, a
-    // separator, Delete.
-    let delete = menu_item(&rt, "meeting-actions", "Delete…");
-    tap(&mut rt, &delete);
-    assert_eq!(
-        rt.state.meetings.delete_armed.as_deref(),
-        Some("preview-notes")
-    );
-    assert!(asked(&rt).is_empty(), "the first step only arms");
-    assert!(
-        texts(&rt)
-            .iter()
-            .any(|text| text == "Trash recording & Markdown")
-    );
-    tap(&mut rt, "meeting-confirm-delete");
-    assert_eq!(
-        asked(&rt),
-        [PlatformRequest::Meeting(MeetingRequest::Trash(
-            "preview-notes".into()
-        ))]
-    );
-    assert!(
-        rt.state
-            .meetings
-            .meetings
-            .iter()
-            .all(|m| m.id != "preview-notes")
-    );
-
-    let mut rt = runtime("meetings-delete", true, PANE_SIZE);
-    key(&mut rt, Key::Escape, Mods::default());
-    assert!(rt.state.meetings.delete_armed.is_none(), "Escape cancels");
-
-    let mut rt = runtime("meetings-delete", true, PANE_SIZE);
-    key(&mut rt, Key::Enter, Mods::default());
-    assert_eq!(
-        asked(&rt),
-        [PlatformRequest::Meeting(MeetingRequest::Trash(
-            "preview-notes".into()
-        ))],
-        "Return confirms"
-    );
-}
-
-#[test]
-fn deleting_transcript_lines_needs_a_selection_and_a_confirmation() {
-    let live = runtime("meetings-recording", true, PANE_SIZE);
-    assert!(
-        live.find("meeting-select-lines").is_none(),
-        "an active recording offers no line deletion"
-    );
-
-    let mut rt = runtime("meetings", true, PANE_SIZE);
-    tap(&mut rt, "meeting-select-lines");
-    assert!(rt.state.meetings.selection.active());
-    assert!(texts(&rt).iter().any(|text| text == "0 lines selected"));
-
-    // One turn reads in the singular, however many lines it covers.
-    tap(&mut rt, "select-turn0");
-    assert_eq!(rt.state.meetings.selection.len(), 1);
-    assert!(texts(&rt).iter().any(|text| text == "1 line selected"));
-    tap(&mut rt, "meeting-delete-lines");
-    assert!(texts(&rt).iter().any(|text| text == "Delete 1 line"));
-    tap(&mut rt, "meeting-cancel-delete-lines");
-
-    // A mixed pair: one Them turn and one You turn, each one published line.
-    tap(&mut rt, "select-turn2");
-    assert_eq!(rt.state.meetings.selection.len(), 2);
-    assert!(texts(&rt).iter().any(|text| text == "2 lines selected"));
-
-    tap(&mut rt, "meeting-delete-lines");
-    assert!(asked(&rt).is_empty(), "the first press only arms");
-    tap(&mut rt, "meeting-confirm-delete-lines");
-    assert_eq!(
-        asked(&rt),
-        [PlatformRequest::Meeting(MeetingRequest::DeleteTranscript {
-            id: "preview-notes".into(),
-            entries: vec![
-                crate::meeting::TranscriptEntryKey {
-                    source: crate::meeting::MeetingSource::System,
-                    start_ms: 1_000,
-                    end_ms: 2_000,
-                },
-                crate::meeting::TranscriptEntryKey {
-                    source: crate::meeting::MeetingSource::Microphone,
-                    start_ms: 9_000,
-                    end_ms: 10_000,
-                },
-            ],
-        })],
-        "exactly one request, for the lines under the two turns"
-    );
-    assert!(!rt.state.meetings.selection.active());
-}
-
-/// The bar only promises to remove notes that exist, and a selection the pane
-/// no longer offers goes away with it.
-#[test]
-fn the_selection_bar_only_warns_about_notes_that_exist() {
-    let mut rt = runtime("meetings", true, PANE_SIZE);
-    let warns = |rt: &Runtime<Ui>| {
-        texts(rt)
-            .iter()
-            .any(|text| text.starts_with("Its summary and chapters will be removed"))
-    };
-
-    // The notes meeting has a summary.
-    tap(&mut rt, "meeting-select-lines");
-    assert!(warns(&rt));
-    tap(&mut rt, "meeting-cancel-selection");
-
-    // The design review is Complete with a transcript but no summary or chapters.
-    tap(&mut rt, "meeting-preview-design");
-    tap(&mut rt, "meeting-select-lines");
-    assert!(!warns(&rt));
-
-    // Selecting a meeting that is still recording takes the selection away.
-    tap(&mut rt, "meeting-preview-live");
-    assert!(!rt.state.meetings.selection.active());
-}
-
-#[test]
-fn graduated_meeting_settings_and_import_follow_each_os() {
-    for (scene, speaker_names, import) in [
-        ("mac-settings", true, true),
-        ("windows-settings", true, false),
-        ("portal", false, false),
-    ] {
-        let mut rt = runtime(scene, true, (980.0, 2600.0));
-        rt.state.settings.meetings.enabled = true;
-        rt.state.pane = Pane::Meetings;
-        rt.state.meetings.view = super::super::meetings::View::Settings;
-        refresh(&mut rt);
-        assert_eq!(
-            rt.find("meeting-speaker-names").is_some(),
-            speaker_names,
-            "{scene}: speaker-names"
-        );
-        assert!(
-            rt.find("meeting-live-chapters").is_some(),
-            "{scene}: live-chapters"
-        );
-        assert!(rt.state.settings.meetings.speaker_names);
-        assert!(rt.state.settings.meetings.live_chapters);
-        if speaker_names {
-            tap(&mut rt, "meeting-speaker-names");
-            assert!(!rt.state.settings.meetings.speaker_names);
-        }
-        tap(&mut rt, "meeting-live-chapters");
-        assert!(!rt.state.settings.meetings.live_chapters);
-
-        // Without an active recording, macOS offers Import audio… beside Start recording.
-        rt.state.meetings = super::super::meetings::MeetingsPane::fixture();
-        rt.state.meetings.meetings.retain(|m| !m.status.is_active());
-        rt.state.meetings.view = super::super::meetings::View::Recordings;
-        refresh(&mut rt);
-        assert_eq!(
-            rt.find("import-meeting").is_some(),
-            import,
-            "{scene}: import-meeting"
-        );
-    }
-}
-
-#[test]
-fn the_overflow_menu_copies_the_summary_and_asks_for_new_notes() {
-    let mut rt = runtime("meetings-actions", true, PANE_SIZE);
-    let copy = menu_item(&rt, "meeting-actions", "Copy summary");
-    tap(&mut rt, &copy);
-    assert!(
-        rt.copy_request
-            .as_deref()
-            .is_some_and(|summary| summary.starts_with("One login"))
-    );
-    assert_eq!(rt.state.open, Some(Menu::MeetingActions), "stays open");
-    let regenerate = menu_item(&rt, "meeting-actions", "Regenerate summary");
-    tap(&mut rt, &regenerate);
-    assert_eq!(
-        asked(&rt),
-        [PlatformRequest::Meeting(MeetingRequest::Summarize(
-            "preview-notes".into()
-        ))]
-    );
-}
-
-/// Regenerating a summary keeps the old one visible under a spinner and the
-/// writer's line, while the row and the menu say "Summarizing…" (#2556).
-#[test]
-fn regenerating_a_summary_shows_progress_above_the_old_summary() {
-    let mut rt = runtime("meetings-actions", true, PANE_SIZE);
-    let meeting = rt
-        .state
-        .meetings
-        .meetings
-        .iter_mut()
-        .find(|meeting| meeting.id == "preview-notes")
-        .unwrap();
-    meeting.notes_running = true;
-    refresh(&mut rt);
-    assert!(rt.find("notes-running").is_some(), "the spinner row");
-    let shown = texts(&rt);
-    assert!(
-        shown
-            .iter()
-            .any(|text| text.starts_with("Writing a title and summary with")),
-        "{shown:?}"
-    );
-    assert!(
-        shown
-            .iter()
-            .any(|text| text.starts_with("One login for every Anomaly Arcade game")),
-        "the old summary stays visible: {shown:?}"
-    );
-    assert!(
-        texts_under(&rt, "meeting-preview-notes")
-            .iter()
-            .any(|text| text.starts_with("Summarizing…")),
-        "the list row says so"
-    );
-    assert!(
-        shown.iter().any(|text| text == "Summarizing…"),
-        "the menu's disabled item: {shown:?}"
-    );
-    assert!(
-        !shown.iter().any(|text| text == "Regenerate summary"),
-        "nothing to ask for twice: {shown:?}"
-    );
-}
-
-#[test]
-fn reveal_markdown_asks_for_the_exported_file_and_reveal_files_for_the_recording() {
-    let mut rt = runtime("meetings", true, PANE_SIZE);
-    tap(&mut rt, "meeting-more");
-    assert!(
-        texts(&rt).iter().any(|text| text == "Reveal Markdown"),
-        "the meeting with a Markdown copy"
-    );
-    assert!(
-        texts(&rt).iter().any(|text| text == "Reveal files"),
-        "its recording folder stays reachable"
-    );
-    let markdown = menu_item(&rt, "meeting-actions", "Reveal Markdown");
-    tap(&mut rt, &markdown);
-    assert_eq!(
-        asked(&rt),
-        [PlatformRequest::Meeting(MeetingRequest::Reveal(
-            crate::meeting::RevealTarget::Markdown(
-                "~/Documents/Enbate7 Meetings/Arcade launch plan.md".into()
-            )
-        ))]
-    );
-
-    let mut rt = runtime("meetings", true, PANE_SIZE);
-    tap(&mut rt, "meeting-more");
-    let files = menu_item(&rt, "meeting-actions", "Reveal files");
-    tap(&mut rt, &files);
-    assert_eq!(
-        asked(&rt),
-        [PlatformRequest::Meeting(MeetingRequest::Reveal(
-            crate::meeting::RevealTarget::Folder(
-                "~/Library/Application Support/hex/meetings/preview-notes".into()
-            )
-        ))]
-    );
-
-    let mut rt = runtime("meetings", true, PANE_SIZE);
-    tap(&mut rt, "meeting-preview-design");
-    tap(&mut rt, "meeting-more");
-    assert!(
-        !texts(&rt).iter().any(|text| text == "Reveal Markdown"),
-        "no Markdown copy to reveal"
-    );
-    assert!(
-        texts(&rt).iter().any(|text| text == "Reveal files"),
-        "the recording folder is always offered"
-    );
-    let files = menu_item(&rt, "meeting-actions", "Reveal files");
-    tap(&mut rt, &files);
-    assert_eq!(
-        asked(&rt),
-        [PlatformRequest::Meeting(MeetingRequest::Reveal(
-            crate::meeting::RevealTarget::Folder(
-                "~/Library/Application Support/hex/meetings/preview-design".into()
-            )
-        ))]
-    );
-}
-
-#[test]
-fn copy_section_copies_one_chapter() {
-    let rt = runtime("meetings", true, PANE_SIZE);
-    assert!(rt.find("chapters").is_none(), "no chapters, no section");
-
-    let mut rt = runtime("meetings-chapters", true, PANE_SIZE);
-    assert!(texts(&rt).iter().any(|text| text == "Chapters"));
-    tap(&mut rt, "chapter1/copy-section");
-    let copied = rt.copy_request.as_deref().unwrap().to_owned();
-    assert!(
-        copied.starts_with("## Gravity well\n\nA pulse and gravity well"),
-        "{copied}"
-    );
-    assert!(copied.contains("Prototype it in WebGPU"), "{copied}");
-    assert!(!copied.contains("Roblox") && !copied.contains("build screen"));
-}
-
-#[test]
-fn active_and_failed_meetings_show_their_state() {
-    let rt = runtime("meetings-recording", true, PANE_SIZE);
-    let shown = texts(&rt);
-    assert!(shown.iter().any(|text| text == "Live transcript"));
-    assert!(shown.iter().any(|text| text == "Listening…"));
-    assert!(
-        rt.find("meeting-rename").is_none(),
-        "no rename while recording"
-    );
-    let rt = runtime("meetings-failed", true, PANE_SIZE);
-    let shown = texts(&rt);
-    assert!(shown.iter().any(|text| text == "Recording failed."));
-    assert!(shown.iter().any(|text| text == "Recovered draft"));
 }
 
 #[test]
@@ -2611,27 +1465,6 @@ fn stale_permissions_offer_fix_it_and_reset_entries_across_panes() {
         )]
     );
     assert!(!rt.state.platform.stale(PermissionKind::Accessibility));
-
-    // 3. Meetings › Settings › Screen & System Audio Recording.
-    let mut rt = runtime("meetings-settings", true, (980.0, 2400.0));
-    rt.state.platform.system_audio = false;
-    rt.state.platform.note_stale(PermissionKind::SystemAudio);
-    refresh(&mut rt);
-    let shown = texts(&rt);
-    assert!(shown.iter().any(|text| text == "Still grey? Fix it"));
-    assert!(
-        shown
-            .iter()
-            .any(|text| text == "An older Enbate7 entry can keep this off")
-    );
-    tap(&mut rt, "meeting-system-audio-allow");
-    assert_eq!(
-        asked(&rt),
-        [PlatformRequest::Permission(
-            PermissionAction::ResetAndPrompt(PermissionKind::SystemAudio)
-        )]
-    );
-    assert!(!rt.state.platform.stale(PermissionKind::SystemAudio));
 }
 
 #[test]
@@ -2698,14 +1531,6 @@ fn visible_untrusted_permission_rows_are_reported_for_legacy_cleanup() {
         [PermissionKind::Accessibility]
     );
 
-    let mut rt = runtime("meetings-settings", true, (980.0, 2400.0));
-    rt.state.platform.system_audio = false;
-    refresh(&mut rt);
-    assert_eq!(
-        rt.state.platform.permissions_shown,
-        [PermissionKind::SystemAudio]
-    );
-
     #[cfg(hex_capture)]
     {
         let mut rt = runtime("mac-scrawl-permission", true, PANE_SIZE);
@@ -2722,16 +1547,9 @@ fn visible_untrusted_permission_rows_are_reported_for_legacy_cleanup() {
 fn platform_goldens() {
     let _goldens = Goldens::collect();
     for dark in [true, false] {
-        check_golden("meetings-calendar", dark, (980.0, 1800.0));
-        check_golden("meetings-summary-model", dark, (980.0, 1800.0));
-        check_golden("meetings-summary-model-not-running", dark, (980.0, 1800.0));
         for scene in [
             "mac-settings",
             "mac-input-source-models",
-            "meetings",
-            "meetings-settings",
-            "meetings-off",
-            "meetings-recording",
             "mac-settings-permissions-stale",
             "shortcut-mode",
             "shortcut-mode-key",
@@ -2747,16 +1565,7 @@ fn platform_goldens() {
     check_golden("mac-settings-permissions", true, PANE_SIZE);
     check_golden("mac-settings-advanced", false, PANE_SIZE);
     check_golden("mac-microphone-bluetooth", true, PANE_SIZE);
-    check_golden("meetings-calendar-denied", true, PANE_SIZE);
     check_golden("windows-settings", false, GOLDEN_SIZE);
-    check_golden("meetings-actions", true, PANE_SIZE);
-    check_golden("meetings-delete", false, PANE_SIZE);
-    check_golden("meetings-rename", true, PANE_SIZE);
-    check_golden("meetings-tags", false, PANE_SIZE);
-    check_golden("meetings-empty", false, PANE_SIZE);
-    check_golden("meetings-calls", true, PANE_SIZE);
-    check_golden("meetings-calls", false, PANE_SIZE);
-    check_golden("meetings-calls-empty", true, PANE_SIZE);
 }
 
 /// Search in both places: the ⌘K settings popover, and Labs › New settings
@@ -2772,7 +1581,6 @@ fn settings_search_goldens() {
     check_golden("mac-sidebar-search-idle", true, PANE_SIZE);
     check_golden("mac-sidebar-search-letter", false, PANE_SIZE);
     check_golden("mac-sidebar-search-empty", true, PANE_SIZE);
-    check_golden("mac-sidebar-search-meetings-off", false, PANE_SIZE);
     check_golden("mac-sidebar-search-german", true, PANE_SIZE);
 }
 
@@ -2950,11 +1758,6 @@ fn labs_lists_every_toggle_off_by_default() {
     rt.state.settings.experimental.hex_microphone = false;
     rt.state.platform.hex_microphone = None;
     refresh(&mut rt);
-    // Meetings stays in the sidebar while off on every OS, to offer itself.
-    assert!(
-        rt.find("nav-meetings").is_some(),
-        "Meetings left the sidebar"
-    );
     for hidden in ["nav-annotate", "nav-capture", "nav-voice-filter"] {
         assert!(rt.find(hidden).is_none(), "the sidebar showed {hidden}");
     }
@@ -2962,15 +1765,10 @@ fn labs_lists_every_toggle_off_by_default() {
     assert!(rt.find("send-feedback").is_some());
     assert!(rt.find("restart-onboarding").is_some());
     for graduated in [
-        "lab-meetings",
         "lab-screen-vocabulary",
         "lab-learn-from-corrections",
         "lab-clean-up-what-i-say",
         "lab-clean-up-what-i-say-v2",
-        "lab-live-chapters",
-        "lab-meeting-import",
-        "lab-transcript-edits",
-        "lab-meeting-speaker-names",
     ] {
         assert!(rt.find(graduated).is_none(), "{graduated} graduated");
     }
@@ -2978,7 +1776,6 @@ fn labs_lists_every_toggle_off_by_default() {
     for (row, on) in [
         ("lab-voice-filter", settings.experimental.hex_microphone),
         ("lab-live-text", settings.labs.live_text),
-        ("lab-meeting-shortcut", settings.labs.meeting_shortcut),
         ("lab-vocabulary-files", settings.labs.vocabulary_files),
         ("lab-cursor-context", settings.labs.cursor_context),
         ("lab-return-to-app", settings.labs.return_to_app),
@@ -3009,10 +1806,6 @@ fn labs_lists_every_toggle_off_by_default() {
     // that its last row needs the macOS half's height to be on screen.
     let mut rt = runtime("windows-settings", true, (980.0, 2600.0));
     assert!(rt.find("terminal-paste").is_none());
-    assert!(
-        rt.find("nav-meetings").is_some(),
-        "Meetings is in the Windows sidebar"
-    );
     open_labs(&mut rt);
     assert!(rt.find("lab-return-to-app").is_none(), "macOS only");
     assert!(rt.find("lab-screen-vocabulary").is_none(), "macOS only");
@@ -3027,7 +1820,6 @@ fn labs_lists_every_toggle_off_by_default() {
     );
     tap_lab(&mut rt, "lab-terminal-paste");
     assert!(rt.state.settings.paste_with_shift);
-    assert!(rt.find("lab-meetings").is_none(), "Meetings graduated");
 
     // Linux lists the second dictation shortcut as well.
     let mut rt = runtime("linux-labs", true, (980.0, 2000.0));
@@ -3667,7 +2459,6 @@ fn filtering_labs_keeps_the_full_reading_width() {
         "chip-dictation",
         "chip-output",
         "chip-history",
-        "chip-meetings",
         "chip-annotate",
         "chip-shortcuts",
         "chip-models",
@@ -4489,47 +3280,6 @@ fn fun_driver_installed(rt: &rune::Runtime<Ui>) -> bool {
         .is_some_and(|status| status.driver_bundle_installed)
 }
 
-/// A pane longer than the window shows a scroll bar to drag, for a pointer
-/// without a wheel (#1209).
-#[test]
-fn a_long_transcript_scrolls_by_dragging_its_scroll_bar() {
-    let mut rt = runtime("meetings", true, PANE_SIZE);
-    settle(&mut rt);
-    let at = |rt: &Runtime<Ui>, path: &str| {
-        rt.elements()
-            .into_iter()
-            .find(|e| e.path.ends_with(path))
-            .unwrap_or_else(|| panic!("no {path}"))
-            .rect
-    };
-    // The bar rests hidden; the pointer over the transcript brings it up.
-    let area = at(&rt, "meeting-transcript-scroll-area");
-    rt.pointer_move(area[0] + area[2] / 2.0, area[1] + area[3] / 2.0);
-    settle(&mut rt);
-    let thumb = at(
-        &rt,
-        "meeting-transcript-scroll-area/scroll-bar/thumb-slot/thumb",
-    );
-    assert!(thumb[3] > 0.0, "the transcript overflows, so its bar shows");
-    let top = at(&rt, "meeting-transcript/inset")[1];
-    let (x, y) = (thumb[0] + thumb[2] / 2.0, thumb[1] + 4.0);
-    rt.pointer_move(x, y);
-    rt.pointer_down(x, y);
-    rt.pointer_move(x, y + 60.0);
-    rt.pointer_up(x, y + 60.0);
-    settle(&mut rt);
-    assert!(
-        at(&rt, "meeting-transcript/inset")[1] < top - 60.0,
-        "dragging the thumb scrolled the transcript"
-    );
-    assert!(
-        at(
-            &rt,
-            "meeting-transcript-scroll-area/scroll-bar/thumb-slot/thumb"
-        )[1] > thumb[1] + 59.0
-    );
-}
-
 /// The Labs store uses the same pane thumb, clearly visible once the pointer
 /// is over the store, and dragging it scrolls the store.
 #[test]
@@ -4571,18 +3321,19 @@ fn a_long_labs_store_scrolls_by_dragging_its_scroll_bar() {
     );
 }
 
-/// A touchscreen taps like a click and a finger drag pans a long transcript
+/// A touchscreen taps like a click and a finger drag pans a long pane
 /// (#1337).
 #[test]
-fn a_finger_pans_the_transcript_and_taps_the_sidebar() {
+fn a_finger_pans_a_long_pane_and_taps_the_sidebar() {
     use rune::TouchPhase::{Ended, Moved, Started};
-    let mut rt = runtime("meetings", true, PANE_SIZE);
+    let mut rt = runtime("linux-labs", true, PANE_SIZE);
+    unfold_labs(&mut rt);
     settle(&mut rt);
     let inset = |rt: &Runtime<Ui>| {
         rt.elements()
             .into_iter()
-            .find(|e| e.path.ends_with("meeting-transcript/inset"))
-            .expect("the transcript")
+            .find(|e| e.path.ends_with("scroll-scroll-area/scroll/inset"))
+            .expect("the Labs store")
             .rect[1]
     };
     let top = inset(&rt);
@@ -4591,9 +3342,9 @@ fn a_finger_pans_the_transcript_and_taps_the_sidebar() {
         .into_iter()
         .find(|e| {
             e.path
-                .ends_with("meeting-transcript-scroll-area/scroll-bar/thumb-slot/thumb")
+                .ends_with("scroll-scroll-area/scroll-bar/thumb-slot/thumb")
         })
-        .expect("the transcript's bar")
+        .expect("the store's bar")
         .rect;
     let (x, y) = (thumb[0] - 80.0, thumb[1] + 200.0);
     rt.touch(1, Started, x, y, 0.0);
@@ -4602,16 +3353,14 @@ fn a_finger_pans_the_transcript_and_taps_the_sidebar() {
     }
     rt.touch(1, Ended, x, y - 120.0, 0.5);
     settle(&mut rt);
-    assert!(
-        inset(&rt) <= top - 110.0,
-        "the transcript followed the finger"
-    );
+    assert!(inset(&rt) <= top - 110.0, "the store followed the finger");
 
-    let (x, y) = rt.find("nav-labs").expect("the Labs item");
+    let (x, y) = rt.find("nav-history").expect("the History item");
     rt.touch(2, Started, x, y, 1.0);
     rt.touch(2, Ended, x, y, 1.05);
     settle(&mut rt);
-    assert!(rt.find("lede").is_some(), "the tap opened Labs");
+    assert_eq!(rt.state.pane, Pane::History, "the tap opened History");
+    assert!(!rt.state.labs_open);
 }
 
 #[cfg(hex_capture)]

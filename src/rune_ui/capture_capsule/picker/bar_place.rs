@@ -9,7 +9,7 @@ use super::PickerState;
 #[cfg(target_os = "macos")]
 use super::unified::BarAction;
 #[cfg(target_os = "macos")]
-use crate::desktop::overlay_dock::{self, Align, Claim, Display, Edge, Surface};
+use crate::desktop::overlay_dock::{self, Claim, Display, Edge, Surface};
 #[cfg(target_os = "macos")]
 use crate::rune_ui::controls::CAPSULE;
 
@@ -67,14 +67,13 @@ pub(super) fn bar_top(menu_bar: f32) -> f32 {
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Bounds {
     id: Option<u32>,
-    width: f32,
     travel: f32,
     min: f32,
     max: f32,
 }
 
 #[cfg(target_os = "macos")]
-fn bounds(id: Option<u32>, width: f32, height: f32) -> Bounds {
+fn bounds(id: Option<u32>, height: f32) -> Bounds {
     let (menu, dock) = if let Some(id) = id
         && let Some(mtm) = objc2::MainThreadMarker::new()
         && let Some(screen) = crate::rune_hud::screen_by_id(mtm, id)
@@ -92,22 +91,19 @@ fn bounds(id: Option<u32>, width: f32, height: f32) -> Bounds {
     let max = (travel - dock - overlay_dock::GAP).max(min);
     Bounds {
         id,
-        width,
         travel,
         min,
         max,
     }
 }
 
-/// The bar `top` points under the top of display `id`, `display_width` wide
-/// and `bar_width` across, as the overlay dock measures it.
+/// The bar `top` points under the top of display `id`, `bar_width` across, as
+/// the overlay dock measures it.
 #[cfg(target_os = "macos")]
-pub(crate) fn bar_claim(id: Option<u32>, display_width: f32, bar_width: f32, top: f32) -> Claim {
+pub(crate) fn bar_claim(id: Option<u32>, bar_width: f32, top: f32) -> Claim {
     Claim {
         display: id.map_or(Display::Primary, |id| Display::Id(id.to_string())),
-        display_width: Some(display_width),
         edge: Edge::Top,
-        align: Align::Center,
         inset: 0.0,
         margin: top,
         size: (bar_width, CAPSULE.island_h),
@@ -122,7 +118,7 @@ impl PickerState {
             self.bar_place = BarPlace::default();
             return;
         }
-        self.bar_place.on = Some(bounds(id, display[2], display[3]));
+        self.bar_place.on = Some(bounds(id, display[3]));
         self.dock_bar();
     }
 
@@ -137,7 +133,7 @@ impl PickerState {
         } else if bar.controls.position == ScreenshotToolbar::Center {
             ((b.travel * 0.5).clamp(b.min, b.max), None)
         } else {
-            let mut claim = bar_claim(b.id, b.width, super::unified_bar::bar_width(bar), b.min);
+            let mut claim = bar_claim(b.id, super::unified_bar::bar_width(bar), b.min);
             let bottom = bar.controls.position == ScreenshotToolbar::Bottom;
             if bottom {
                 claim.edge = Edge::Bottom;

@@ -34,27 +34,16 @@ pub(crate) struct OpenCodeUnavailableCopy {
     pub(crate) can_open_setup: bool,
 }
 
-#[derive(Clone, Copy)]
-pub(crate) enum OpenCodeFeature {
-    Transformation,
-    /// Meetings › Settings › Summaries' model picker.
-    MeetingSummary,
-}
-
 pub(crate) fn opencode_unavailable_copy(
     state: &ModelCatalogState,
-    feature: OpenCodeFeature,
 ) -> Option<OpenCodeUnavailableCopy> {
-    let meeting = matches!(feature, OpenCodeFeature::MeetingSummary);
     match state {
         ModelCatalogState::Loading => Some(OpenCodeUnavailableCopy {
             reason: tr("Checking for OpenCode"),
             title: tr("Checking for OpenCode"),
-            description: if meeting {
-                tr("Summary models show once Enbate7 connects to OpenCode.")
-            } else {
-                tr("OpenCode transformation will be available after Enbate7 connects to OpenCode.")
-            },
+            description: tr(
+                "OpenCode transformation will be available after Enbate7 connects to OpenCode.",
+            ),
             error: None,
             can_retry: false,
             retry_label: tr("Retry"),
@@ -63,11 +52,7 @@ pub(crate) fn opencode_unavailable_copy(
         ModelCatalogState::NotRunning => Some(OpenCodeUnavailableCopy {
             reason: tr("OpenCode isn't running"),
             title: tr("OpenCode isn't running"),
-            description: if meeting {
-                tr("Start OpenCode to choose a summary model. Enbate7 keeps the saved one.")
-            } else {
-                tr("Install or start OpenCode to transform dictated text.")
-            },
+            description: tr("Install or start OpenCode to transform dictated text."),
             error: None,
             can_retry: true,
             retry_label: tr("Check again"),
@@ -340,7 +325,7 @@ mod tests {
             "OpenCode /api/model failed: config.providers was invalid".into(),
         );
 
-        let copy = opencode_unavailable_copy(&state, OpenCodeFeature::Transformation).unwrap();
+        let copy = opencode_unavailable_copy(&state).unwrap();
 
         assert_eq!(copy.title, "OpenCode is unavailable");
         assert_eq!(
@@ -357,9 +342,7 @@ mod tests {
 
     #[test]
     fn opencode_transformation_copy_describes_modes_without_changing_actions() {
-        let loading =
-            opencode_unavailable_copy(&ModelCatalogState::Loading, OpenCodeFeature::Transformation)
-                .unwrap();
+        let loading = opencode_unavailable_copy(&ModelCatalogState::Loading).unwrap();
         assert_eq!(loading.title, "Checking for OpenCode");
         assert_eq!(
             loading.description,
@@ -368,11 +351,7 @@ mod tests {
         assert!(!loading.can_retry);
         assert!(!loading.can_open_setup);
 
-        let missing = opencode_unavailable_copy(
-            &ModelCatalogState::NotRunning,
-            OpenCodeFeature::Transformation,
-        )
-        .unwrap();
+        let missing = opencode_unavailable_copy(&ModelCatalogState::NotRunning).unwrap();
         assert_eq!(missing.title, "OpenCode isn't running");
         assert_eq!(
             missing.description,
@@ -384,7 +363,7 @@ mod tests {
         assert!(missing.can_open_setup);
 
         let failed = ModelCatalogState::Failed("catalog failure".into());
-        let error = opencode_unavailable_copy(&failed, OpenCodeFeature::Transformation).unwrap();
+        let error = opencode_unavailable_copy(&failed).unwrap();
         assert_eq!(error.title, "OpenCode is unavailable");
         assert_eq!(error.error.as_deref(), Some("catalog failure"));
         assert!(error.can_retry);
@@ -395,7 +374,7 @@ mod tests {
             default_name: None,
             default_variant: None,
         });
-        assert!(opencode_unavailable_copy(&loaded, OpenCodeFeature::Transformation).is_none());
+        assert!(opencode_unavailable_copy(&loaded).is_none());
     }
 
     #[test]

@@ -74,8 +74,6 @@ pub(crate) enum ShortcutTarget {
     /// Labs › Model switch shortcut: swaps the dictation model with the
     /// saved other one.
     ModelSwitch,
-    /// Labs › Meeting shortcut: starts or stops recording a meeting.
-    Meeting,
     /// Labs › Screen recording shortcut: toggles the standalone recording.
     ScreenshotRecord,
     /// Toggle mode's cancel shortcut.
@@ -200,7 +198,6 @@ pub(crate) struct HostSnapshot {
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum HostRequest {
     Desktop(DesktopAction),
-    ReloadSettings,
     /// Stops listening while the window records a shortcut.
     CaptureShortcutFor(ShortcutTarget),
     CancelShortcut,
@@ -277,10 +274,6 @@ impl HostHandle {
             let mut host = self.lock();
             match request {
                 HostRequest::Desktop(action) => host.dispatch(action),
-                HostRequest::ReloadSettings => {
-                    host.reload_changed_settings();
-                    Ok(())
-                }
                 HostRequest::CaptureShortcutFor(target) => {
                     host.begin_shortcut_edit(target, None);
                     Ok(())
@@ -933,9 +926,7 @@ impl LinuxDesktopHost {
                 if let Some(marker) = reopen_marker() {
                     let _ = std::fs::remove_file(marker);
                 }
-                if !DesktopAction::RestartIntoUpdate.is_meeting_hold(&error) {
-                    self.error = Some(format!("Could not restart Enbate7: {error:#}"));
-                }
+                self.error = Some(format!("Could not restart Enbate7: {error:#}"));
             }
             None => {}
         }
@@ -1457,9 +1448,6 @@ impl LinuxDesktopHost {
             | DesktopAction::RestartIntoUpdate
             | DesktopAction::WindowFocused => {
                 if let Err(error) = self.updater.act(&action) {
-                    if action.is_meeting_hold(&error) {
-                        return Ok(());
-                    }
                     self.error = Some(format!("Could not restart Enbate7: {error:#}"));
                     return Err(error);
                 }

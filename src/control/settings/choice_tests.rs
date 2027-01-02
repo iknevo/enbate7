@@ -7,14 +7,12 @@ use serde_json::Value;
 
 use super::{Kind, ShortcutRules, apply, get, keys};
 use crate::app_settings::{
-    AppSettings, AppearanceTheme, CALENDAR_LEAD_MINUTES, CapsLockLight, ChineseScript,
-    DictationStyle, ExportSize, HotkeyKey, HotkeySlot, IndicatorPosition,
-    KEEP_MICROPHONE_OPEN_SECONDS, MaxResolution, MeetingIndicatorCorner, MeetingPolicy,
-    MeetingRetention, MeetingSummaries, RECORD_CAMERA_FRAME_CHOICES, RecordingAudioBehavior,
-    RecordingCodec, RecordingQuality, RemoteTranscriptionBackend, SCREENSHOT_FRAME_RATES,
-    SCREENSHOT_HISTORY_DAYS, SCREENSHOT_TIMER_SECONDS, ScreenshotCorner, ScreenshotDestination,
-    ScreenshotFormat, ScreenshotStackOrder, ScreenshotToolbar, TranscriptionDevice,
-    UNLOAD_IDLE_MINUTES,
+    AppSettings, AppearanceTheme, CapsLockLight, ChineseScript, DictationStyle, ExportSize,
+    HotkeyKey, HotkeySlot, IndicatorPosition, KEEP_MICROPHONE_OPEN_SECONDS, MaxResolution,
+    RECORD_CAMERA_FRAME_CHOICES, RecordingAudioBehavior, RecordingCodec, RecordingQuality,
+    RemoteTranscriptionBackend, SCREENSHOT_FRAME_RATES, SCREENSHOT_HISTORY_DAYS,
+    SCREENSHOT_TIMER_SECONDS, ScreenshotCorner, ScreenshotDestination, ScreenshotFormat,
+    ScreenshotStackOrder, ScreenshotToolbar, TranscriptionDevice, UNLOAD_IDLE_MINUTES,
 };
 use crate::console::RemoteModelApi;
 
@@ -140,18 +138,6 @@ fn every_choice_key_matches_its_enum_serde_names() {
                 .iter()
                 .map(|target| (*target).to_owned())
                 .collect(),
-            "meetings.summaries" => {
-                let all: Vec<_> = MeetingSummaries::ALL
-                    .into_iter()
-                    .filter(|s| cfg!(target_os = "macos") || *s != MeetingSummaries::Mac)
-                    .collect();
-                serde_names(&all)
-            }
-            "meetings.recording_indicator_corner" => serde_names(&MeetingIndicatorCorner::ALL),
-            "meetings.retention" | "meetings.audio_retention" => {
-                serde_names(&MeetingRetention::ALL)
-            }
-            "meetings.default_policy" => serde_names(&MeetingPolicy::ALL),
             "experimental.hex_microphone_mode" => {
                 serde_names(&crate::audio::voice_filter::VoiceFilterMode::ALL)
             }
@@ -202,7 +188,6 @@ fn every_number_choice_key_matches_its_backing_constant() {
             "screenshots.history_days" => SCREENSHOT_HISTORY_DAYS.to_vec(),
             "labs.unload_idle_minutes" => UNLOAD_IDLE_MINUTES.to_vec(),
             "labs.keep_microphone_open_seconds" => KEEP_MICROPHONE_OPEN_SECONDS.to_vec(),
-            "meetings.calendar.lead_minutes" => CALENDAR_LEAD_MINUTES.map(u32::from).to_vec(),
             other => panic!(
                 "Kind::NumberChoice key `{other}` is missing from every_number_choice_key_matches_its_backing_constant"
             ),

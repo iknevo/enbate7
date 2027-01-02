@@ -271,8 +271,6 @@ pub(crate) enum HotkeyEvent {
     /// Labs › Model switch shortcut: swap the dictation model with the saved
     /// other one, while nothing records.
     ModelSwitch,
-    /// Labs › Meeting shortcut: start or stop recording a meeting.
-    Meeting,
     /// Labs › Screen recording shortcut: toggles the standalone screen
     /// recording, independent of Annotate.
     ScreenRecording,
@@ -346,8 +344,6 @@ pub(crate) struct HotkeyOptions {
     /// Labs › Model switch shortcut, while the lab is on, a model is saved,
     /// and it is bound: one key that swaps the dictation model.
     pub(crate) model_switch: Option<LinuxHotkey>,
-    /// Labs › Meeting shortcut, while Meetings and the lab are on and bound.
-    pub(crate) meeting: Option<LinuxHotkey>,
     /// Labs › Screen recording shortcut, while its Lab is on and it is bound:
     /// toggles the standalone recording, independent of Annotate.
     pub(crate) screen_recording: Option<LinuxHotkey>,
@@ -935,8 +931,6 @@ impl ShortcutState {
                 self.idle().then_some(HotkeyEvent::ModelSwitch)
             }
             Input::Released(Shortcut::ModelSwitch) => None,
-            Input::Pressed(Shortcut::Meeting) => Some(HotkeyEvent::Meeting),
-            Input::Released(Shortcut::Meeting) => None,
             input @ (Input::Pressed(Shortcut::ScreenRecording)
             | Input::Released(Shortcut::ScreenRecording)) => {
                 self.screen_recording_hold.transition(&input, now)
@@ -1706,20 +1700,6 @@ mod tests {
         test.press(Shortcut::SecondDictation);
         test.release(Shortcut::SecondDictation);
         assert_eq!(test.events, [SECOND, Finish, START, Finish, SECOND, Finish]);
-    }
-
-    /// Labs › Model switch shortcut: its press asks for one swap while idle,
-    /// and while a capture records it neither swaps nor ends the capture.
-    #[test]
-    fn the_meeting_shortcut_emits_on_press_and_has_its_portal_id() {
-        let mut test = Test::new(true);
-        test.press(Shortcut::Meeting);
-        test.release(Shortcut::Meeting);
-        assert_eq!(test.events, [HotkeyEvent::Meeting]);
-        assert_eq!(
-            Shortcut::Meeting.portal_id(),
-            ("meeting", "Meeting shortcut")
-        );
     }
 
     #[test]

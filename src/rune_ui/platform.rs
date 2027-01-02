@@ -2,19 +2,17 @@
 //! and the requests they make of it.
 //!
 //! The panes never call macOS or Windows APIs. Permissions, the login item,
-//! the meetings store, and the Hex Microphone driver reach them as plain data
-//! in [`PlatformState`], and every action they take goes out as a
+//! and the Hex Microphone driver reach them as plain data in
+//! [`PlatformState`], and every action they take goes out as a
 //! [`PlatformRequest`] through [`PlatformHost`]. Linux scenes and tests feed
 //! preview data and record the requests, so macOS and Windows surfaces render
 //! and are tested on Linux; a native host fills the same data on its own OS.
 
 use std::path::PathBuf;
 
-use super::meetings::Meeting;
 use crate::audio::hex_microphone::{
     DemoPlaybackTrack, DemoSnapshot, DemoSourceKind, HexMicrophoneStatus, TunedFilterConfig,
 };
-use crate::calendar::{CalendarAccess, CalendarInfo, CallProvider};
 use crate::desktop::login_item::{LoginItemResult, LoginItemStatus};
 use crate::desktop::onboarding::{
     Input, PermissionAction, PermissionKind, PermissionState, SetupStatus,
@@ -32,12 +30,6 @@ pub(super) enum Os {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Capabilities {
     pub(super) os: Os,
-    /// Meeting recording and its pane, with the recordings and their
-    /// settings.
-    pub(super) meetings: bool,
-    /// Calendar meeting reminders: the Calendar card under Meetings
-    /// (macOS, EventKit).
-    pub(super) calendar: bool,
     /// Privacy permissions gate dictation (macOS).
     pub(super) permissions: bool,
     pub(super) launch_at_login: bool,
@@ -76,13 +68,6 @@ pub(super) struct Capabilities {
     /// Learn from corrections: watch the pasted field through Accessibility
     /// and add corrected names to Vocabulary (macOS).
     pub(super) learn_from_corrections: bool,
-    /// Speaker names: read who is speaking in Slack huddles to name remote
-    /// speakers in meeting transcripts (macOS Accessibility, Windows UI
-    /// Automation).
-    pub(super) meeting_speaker_names: bool,
-    /// Import audio: decode a local audio file into a meeting in Meetings
-    /// (macOS AVFoundation bridge).
-    pub(super) meeting_import: bool,
     /// Labs › AirPods direct microphone: direct Linux Bluetooth L2CAP/DoAP
     /// dictation capture without switching A2DP into hands-free call audio.
     pub(super) airpods_direct_capture: bool,
@@ -98,8 +83,6 @@ pub(super) struct Capabilities {
 impl Capabilities {
     pub(super) const LINUX: Self = Self {
         os: Os::Linux,
-        meetings: true,
-        calendar: false,
         permissions: false,
         launch_at_login: true,
         dock_icon: false,
@@ -115,8 +98,6 @@ impl Capabilities {
         typed_text: true,
         screen_vocabulary: false,
         learn_from_corrections: false,
-        meeting_speaker_names: false,
-        meeting_import: false,
         airpods_direct_capture: true,
         cli_link: false,
         recording_options: false,
@@ -125,8 +106,6 @@ impl Capabilities {
 
     pub(super) const MACOS: Self = Self {
         os: Os::Macos,
-        meetings: true,
-        calendar: true,
         permissions: true,
         launch_at_login: true,
         dock_icon: true,
@@ -142,8 +121,6 @@ impl Capabilities {
         typed_text: false,
         screen_vocabulary: true,
         learn_from_corrections: true,
-        meeting_speaker_names: true,
-        meeting_import: true,
         airpods_direct_capture: false,
         cli_link: true,
         recording_options: true,
@@ -152,8 +129,6 @@ impl Capabilities {
 
     pub(super) const WINDOWS: Self = Self {
         os: Os::Windows,
-        meetings: true,
-        calendar: false,
         permissions: false,
         launch_at_login: true,
         dock_icon: false,
@@ -169,8 +144,6 @@ impl Capabilities {
         typed_text: false,
         screen_vocabulary: false,
         learn_from_corrections: false,
-        meeting_speaker_names: true,
-        meeting_import: false,
         airpods_direct_capture: false,
         cli_link: false,
         recording_options: false,
@@ -195,72 +168,7 @@ impl Capabilities {
     }
 }
 
-/// What the Calendar card shows; the host reads it off the main thread.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub(super) struct CalendarView {
-    pub(super) access: CalendarAccess,
-    pub(super) calendars: Vec<CalendarInfo>,
-    /// The next meetings from the included calendars, once connected.
-    pub(super) upcoming: Vec<UpcomingMeeting>,
-    /// Connect calendar was pressed and macOS is asking.
-    pub(super) connecting: bool,
-    pub(super) error: Option<String>,
-}
-
-impl CalendarView {
-    /// A connected calendar with three meetings coming up, for scenes.
-    pub(super) fn preview() -> Self {
-        let calendar = |id: &str, title: &str, source: &str| CalendarInfo {
-            id: id.into(),
-            title: title.into(),
-            source: source.into(),
-        };
-        let meeting = |title: &str, when: &str, provider| UpcomingMeeting {
-            title: title.into(),
-            when: when.into(),
-            provider,
-        };
-        Self {
-            access: CalendarAccess::FullAccess,
-            calendars: vec![
-                calendar("work", "Work", "alex@example.com"),
-                calendar("home", "Home", "iCloud"),
-                calendar("birthdays", "Birthdays", "Other"),
-            ],
-            upcoming: vec![
-                meeting(
-                    "Design sync",
-                    "Today · 2:30 PM",
-                    Some(CallProvider::GoogleMeet),
-                ),
-                meeting("Rune review", "Today · 4:00 PM", Some(CallProvider::Zoom)),
-                meeting("1:1 with Sam", "Tomorrow · 10:00 AM", None),
-            ],
-            connecting: false,
-            error: None,
-        }
-    }
-}
-
-/// One upcoming meeting as Settings lists it.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct UpcomingMeeting {
-    pub(super) title: String,
-    /// "Today · 2:30 PM", already localized.
-    pub(super) when: String,
-    pub(super) provider: Option<CallProvider>,
-}
-
-/// What the Calendar card asks the host for.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum CalendarRequest {
-    /// Ask macOS for full calendar access, then mark the calendar connected.
-    Connect,
-    /// System Settings › Privacy & Security › Calendars.
-    OpenPrivacySettings,
-}
-
-/// Whether Apple Intelligence can write meeting notes, as
+/// Whether Apple Intelligence can run on this Mac, as
 /// `apple_intelligence::Availability` reports it.
 // Only the macOS host reports the states fixtures do not show.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
@@ -348,7 +256,7 @@ pub(super) struct PlatformState {
     /// host clears retired Enbate7 bundle IDs' stale TCC rows once in the
     /// background.
     pub(super) permissions_shown: Vec<PermissionKind>,
-    /// Screen & System Audio Recording, for meetings.
+    /// Screen & System Audio Recording.
     pub(super) system_audio: bool,
     /// `None` while the login item worker checks, or when it is unavailable.
     pub(super) login_item: Option<LoginItemStatus>,
@@ -360,10 +268,6 @@ pub(super) struct PlatformState {
     pub(super) login_item_requested: Option<bool>,
     pub(super) hex_microphone: Option<HexMicrophoneStatus>,
     pub(super) notes: NotesAvailability,
-    /// A meeting folder that could not be revealed or chosen.
-    pub(super) meeting_folder_error: Option<String>,
-    /// The Calendar card's access, calendars, and next meetings.
-    pub(super) calendar: CalendarView,
     /// The tour's relaunch failed; the person must reopen Enbate7.
     pub(super) relaunch_failed: bool,
     /// The desktop's paste permission where Enbate7 pastes through the
@@ -386,9 +290,6 @@ pub(super) struct PlatformState {
     /// A scene's state: [`Self::setup_status`] reports `permissions` on
     /// every OS rather than asking this computer.
     preview: bool,
-    /// Developer builds: keeps Meetings available without opt-in in debug builds
-    /// (`crate::DEVELOPER_FEATURES_ENABLED` on a native host).
-    pub(super) developer: bool,
     /// macOS 27 lists Accessibility as "Device Control and Data Access", and
     /// 27.3 as "System & App Protection Override"
     /// (`permission_guide::list_name`); the permission rows use that name.
@@ -460,8 +361,6 @@ impl PlatformState {
             login_item_requested: None,
             hex_microphone: None,
             notes: NotesAvailability::Available,
-            meeting_folder_error: None,
-            calendar: CalendarView::default(),
             relaunch_failed: false,
             paste: None,
             clipboard_unrestorable: false,
@@ -469,7 +368,6 @@ impl PlatformState {
             remote_screenshot_unsupported: false,
             compositor_hotkeys: false,
             preview: false,
-            developer: false,
             accessibility_renamed: false,
             accessibility_drag_supported: true,
             accessibility_split: false,
@@ -645,58 +543,17 @@ impl PlatformState {
     }
 }
 
-/// A meeting action the pane asks the meetings runtime for. Reveal carries the
-/// `RevealTarget` the pane labeled its menu item with.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum MeetingRequest {
-    Start,
-    Stop,
-    /// Import a local audio file as a meeting (macOS; Labs › Import audio).
-    Import(PathBuf),
-    /// Delete selected lines from a saved meeting's transcript
-    /// (Labs › Delete transcript lines).
-    DeleteTranscript {
-        id: String,
-        entries: Vec<crate::meeting::TranscriptEntryKey>,
-    },
-    /// Leave Enbate7's microphone out of the recording under way, or put it back
-    /// (macOS; Labs › Mute the microphone while recording).
-    SetMicrophoneMuted(bool),
-    /// Mute call playback to ears while recording continues, or restore it
-    /// (macOS; Labs › Meeting radar).
-    #[allow(dead_code)]
-    SetPlaybackMuted(bool),
-    Rename {
-        id: String,
-        title: String,
-    },
-    /// Replace a finished meeting's tags (Labs › Meeting tags).
-    SetTags {
-        id: String,
-        tags: Vec<String>,
-    },
-    Trash(String),
-    Summarize(String),
-    /// Labs › Transcribe meetings again: start, cancel, restore, or dismiss.
-    Retranscribe(crate::meeting::retranscribe::Request),
-    Reveal(crate::meeting::RevealTarget),
-    RevealFolder,
-    ChooseFolder,
-}
-
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum PlatformRequest {
     /// Request the microphone or open the System Settings guide.
     Permission(PermissionAction),
-    /// Screen & System Audio Recording, for meetings.
+    /// Screen & System Audio Recording.
     SystemAudio,
     SetLaunchAtLogin(bool),
     OpenLoginItemSettings,
     RefreshLoginItem,
     InstallHexMicrophone,
     UninstallHexMicrophone,
-    Meeting(MeetingRequest),
-    Calendar(CalendarRequest),
     /// Quit and reopen Enbate7 so macOS applies new permissions.
     Relaunch,
     /// Apply this tuning to the live Hex Microphone filter
@@ -704,6 +561,8 @@ pub(super) enum PlatformRequest {
     /// the mode, comfort noise, and strength in `settings.json`.
     SetTuning(TunedFilterConfig),
     HexMicrophoneDemo(DemoRequest),
+    /// Show a file selected in the system's file manager.
+    RevealFile(PathBuf),
     #[cfg(hex_capture)]
     Scrawl(ScrawlRequest),
 }
@@ -773,9 +632,6 @@ pub(super) trait NativeHost {
     fn send(&mut self, request: PlatformRequest) -> Result<(), String>;
     /// Copies fresh state in; true when anything shown changed.
     fn poll(&mut self, state: &mut PlatformState) -> bool;
-    /// The meetings store, newest first, when it changed since the last
-    /// call. Asked only while the Meetings pane shows.
-    fn meetings(&mut self) -> Option<Result<Vec<Meeting>, String>>;
     /// What the tour hears from the runtime: practice dictation outcomes
     /// while `practicing`, and a shortcut listener that failed to start.
     fn tour_inputs(&mut self, practicing: bool) -> Vec<Input>;
@@ -795,6 +651,10 @@ pub(super) enum PlatformHost {
 
 impl PlatformHost {
     pub(super) fn send(&mut self, request: PlatformRequest) -> Result<(), String> {
+        if let (Self::Local(_), PlatformRequest::RevealFile(path)) = (&self, &request) {
+            crate::desktop::files::reveal(path);
+            return Ok(());
+        }
         match self {
             #[cfg(target_os = "linux")]
             Self::Local(_) => {
@@ -846,13 +706,6 @@ impl PlatformHost {
             #[cfg(target_os = "windows")]
             Self::Local(_) => scrawl_poll(state),
             _ => false,
-        }
-    }
-
-    pub(super) fn meetings(&mut self) -> Option<Result<Vec<Meeting>, String>> {
-        match self {
-            Self::Native(host) => host.meetings(),
-            _ => None,
         }
     }
 
@@ -919,7 +772,7 @@ fn scrawl_request(request: ScrawlRequest) {
 #[cfg(test)]
 #[derive(Clone, Copy, Debug)]
 enum Difference {
-    /// Belongs to one OS's own pattern (the Dock, TCC, EventKit).
+    /// Belongs to one OS's own pattern (the Dock, TCC).
     OsPattern(&'static str),
     /// Can't be done there as policy stands.
     Impossible(&'static str),
@@ -938,10 +791,6 @@ impl Difference {
 
 #[cfg(test)]
 const DIFFERENCES: &[(&str, Difference)] = &[
-    (
-        "calendar",
-        Difference::OsPattern("EventKit; there is no cross-platform calendar source"),
-    ),
     (
         "permissions",
         Difference::OsPattern("only macOS gates dictation on privacy permissions (TCC)"),
@@ -1003,16 +852,6 @@ const DIFFERENCES: &[(&str, Difference)] = &[
         ),
     ),
     (
-        "meeting_speaker_names",
-        Difference::Pending(
-            "macOS reads call-app speakers through Accessibility and Windows through UI              Automation; Linux has no call-app speaker reader yet",
-        ),
-    ),
-    (
-        "meeting_import",
-        Difference::Pending("only macOS links the AVFoundation audio-import decoder bridge so far"),
-    ),
-    (
         "airpods_direct_capture",
         Difference::OsPattern(
             "direct userspace Bluetooth L2CAP/DoAP capture uses Linux AF_BLUETOOTH sockets and BlueZ; macOS negotiates high-quality AirPods capture in CoreAudio",
@@ -1035,11 +874,9 @@ const DIFFERENCES: &[(&str, Difference)] = &[
 impl Capabilities {
     /// Every capability by name. Destructuring makes a new capability a
     /// compile error here until it is named.
-    pub(super) fn fields(self) -> [(&'static str, bool); 23] {
+    pub(super) fn fields(self) -> [(&'static str, bool); 19] {
         let Self {
             os: _,
-            meetings,
-            calendar,
             permissions,
             launch_at_login,
             dock_icon,
@@ -1055,16 +892,12 @@ impl Capabilities {
             typed_text,
             screen_vocabulary,
             learn_from_corrections,
-            meeting_speaker_names,
-            meeting_import,
             airpods_direct_capture,
             cli_link,
             recording_options,
             remote_screenshot,
         } = self;
         [
-            ("meetings", meetings),
-            ("calendar", calendar),
             ("permissions", permissions),
             ("launch_at_login", launch_at_login),
             ("dock_icon", dock_icon),
@@ -1080,8 +913,6 @@ impl Capabilities {
             ("typed_text", typed_text),
             ("screen_vocabulary", screen_vocabulary),
             ("learn_from_corrections", learn_from_corrections),
-            ("meeting_speaker_names", meeting_speaker_names),
-            ("meeting_import", meeting_import),
             ("airpods_direct_capture", airpods_direct_capture),
             ("cli_link", cli_link),
             ("recording_options", recording_options),

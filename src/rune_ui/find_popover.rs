@@ -48,7 +48,7 @@ struct Entry {
     about: Cow<'static, str>,
     /// The heading the row sits under, when it has one.
     section: Option<&'static str>,
-    /// Set while the feature the row belongs to is off ("Meetings is off"):
+    /// Set while the feature the row belongs to is off ("Annotate is off"):
     /// the result then leads to where it turns on.
     off: Option<&'static str>,
 }
@@ -307,7 +307,6 @@ fn reveal(ui: &mut Ui, tx: &mut Tx, link: Link) -> bool {
             match pane {
                 // Clear both the local filter and its field before scrolling.
                 Pane::Shortcuts => ui.shortcuts = Default::default(),
-                Pane::Meetings => meetings::select_view(ui, meetings::View::Settings, tx),
                 #[cfg(hex_capture)]
                 Pane::Annotate => capture::open_fold_for_key(ui, key),
                 #[cfg(hex_capture)]

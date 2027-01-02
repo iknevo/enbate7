@@ -48,7 +48,7 @@ pub const CUSTOM_TRANSFORMATIONS: &str = "Custom transformations";
 /// Where the text a mode processes came from.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Source {
-    /// A hotkey, API, or meeting dictation: heard speech.
+    /// A hotkey or API dictation: heard speech.
     Dictation,
     /// Labs › Transform typed text: the selection already written in the
     /// focused field.
@@ -893,49 +893,6 @@ fn with_style(
 pub(crate) struct Generated {
     pub text: String,
     pub model: Option<Model>,
-}
-
-/// One generation from OpenCode's own default model, for work outside
-/// dictation such as meeting notes: a request that names no model, so it
-/// never walks the ranked models into another provider.
-pub(crate) fn generate_text(
-    prompt: &str,
-    deadline: Duration,
-    cancelled: &AtomicBool,
-) -> Result<Generated> {
-    let started = Instant::now();
-    let service = generation_service(started, deadline, cancelled)?;
-    generate_default_model(prompt, &service, started, deadline, cancelled)
-}
-
-/// [`generate_text`]'s one request, through the running service.
-fn generate_default_model(
-    prompt: &str,
-    service: &Service,
-    started: Instant,
-    deadline: Duration,
-    cancelled: &AtomicBool,
-) -> Result<Generated> {
-    let text = generate_single_model(
-        prompt,
-        None,
-        started,
-        deadline,
-        cancelled,
-        |data, remaining, cancelled| post_generation(service, data, remaining, cancelled),
-    )?;
-    Ok(Generated { text, model: None })
-}
-
-/// One generation from exactly `model`, never another provider's: a failure
-/// is OpenCode's answer for that model (the meeting summary model).
-pub(crate) fn generate_text_with(
-    prompt: &str,
-    model: &Model,
-    deadline: Duration,
-    cancelled: &AtomicBool,
-) -> Result<Generated> {
-    generate_cancellable(prompt, Some(model), deadline, cancelled)
 }
 
 /// Runs `model`, then `backup` when that fails. Both share the deadline:
@@ -3016,7 +2973,7 @@ mod tests {
         assert_eq!(posts, 2);
     }
 
-    /// The meeting summary model: a chosen model is the only one
+    /// A chosen model is the only one
     /// asked, and its failure is reported rather than another provider tried.
     #[test]
     fn a_chosen_model_is_asked_alone_and_never_falls_back() {
@@ -3635,32 +3592,6 @@ mod tests {
         assert_eq!(forgotten, 1);
         assert_eq!(posted.len(), 2);
         assert!(posted[1].get("model").is_none(), "{}", posted[1]);
-    }
-
-    /// Meeting notes with no chosen model ask only OpenCode's own default:
-    /// one request with no `model`, never a ranked candidate's catalog read
-    /// or provider.
-    #[test]
-    fn a_meeting_generation_posts_one_request_naming_no_model() {
-        let (service, server) = generation_server(vec![(
-            "/api/experimental/generate/text",
-            200,
-            r#"{"data":{"text":"from OpenCode's default"}}"#,
-        )]);
-        let generated = generate_default_model(
-            "Summarize.",
-            &service,
-            Instant::now(),
-            Duration::from_secs(5),
-            &AtomicBool::new(false),
-        )
-        .unwrap();
-        assert_eq!(generated.text, "from OpenCode's default");
-        assert_eq!(generated.model, None);
-        let requests = server.join().unwrap();
-        assert_eq!(requests.len(), 1, "one request, with no catalog read");
-        let posted: serde_json::Value = serde_json::from_slice(&requests[0]).unwrap();
-        assert!(posted.get("model").is_none(), "{posted}");
     }
 
     #[test]

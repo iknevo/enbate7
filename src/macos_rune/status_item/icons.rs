@@ -13,11 +13,6 @@ use objc2_foundation::NSString;
 /// An SF Symbol for a menu bar action item.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum MenuIcon {
-    RecordMeeting,
-    StopMeeting,
-    MuteMicrophone,
-    UnmuteMicrophone,
-    CopySection,
     Dictate,
     PauseHex,
     ResumeHex,
@@ -25,7 +20,6 @@ pub(super) enum MenuIcon {
     PasteLast,
     CopyAudio,
     CopyRecent,
-    CopyTranscript,
     SpeechModel,
     Vocabulary,
     TakeScreenshot,
@@ -43,11 +37,6 @@ impl MenuIcon {
     /// The SF Symbols name for this item.
     pub(super) fn symbol_name(self) -> &'static str {
         match self {
-            Self::RecordMeeting => "mic",
-            Self::StopMeeting => "stop.circle",
-            Self::MuteMicrophone => "mic.slash",
-            Self::UnmuteMicrophone => "mic",
-            Self::CopySection => "list.bullet",
             Self::Dictate => "waveform",
             Self::PauseHex => "pause.circle",
             Self::ResumeHex => "play.circle",
@@ -55,7 +44,6 @@ impl MenuIcon {
             Self::PasteLast => "doc.on.clipboard",
             Self::CopyAudio => "waveform.circle",
             Self::CopyRecent => "clock.arrow.circlepath",
-            Self::CopyTranscript => "text.alignleft",
             Self::SpeechModel => "waveform.badge.mic",
             Self::Vocabulary => "text.book.closed",
             Self::TakeScreenshot => "viewfinder",
@@ -111,12 +99,7 @@ pub(super) fn apply_recording_tint(button: &NSStatusBarButton, red: bool) {
 mod tests {
     use super::*;
 
-    const EVERY_ICON: [MenuIcon; 24] = [
-        MenuIcon::RecordMeeting,
-        MenuIcon::StopMeeting,
-        MenuIcon::MuteMicrophone,
-        MenuIcon::UnmuteMicrophone,
-        MenuIcon::CopySection,
+    const EVERY_ICON: [MenuIcon; 18] = [
         MenuIcon::Dictate,
         MenuIcon::PauseHex,
         MenuIcon::ResumeHex,
@@ -124,7 +107,6 @@ mod tests {
         MenuIcon::PasteLast,
         MenuIcon::CopyAudio,
         MenuIcon::CopyRecent,
-        MenuIcon::CopyTranscript,
         MenuIcon::SpeechModel,
         MenuIcon::Vocabulary,
         MenuIcon::TakeScreenshot,

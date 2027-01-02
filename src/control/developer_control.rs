@@ -19,7 +19,6 @@ pub enum DeveloperPane {
     #[value(alias = "replacements")]
     Modes,
     History,
-    Meetings,
     Fun,
 }
 

@@ -494,53 +494,6 @@ fn pick_part(rt: &mut Runtime<Ui>, key: &str, group: &str) {
 
 #[cfg(hex_live_knobs)]
 #[test]
-fn live_knobs_pick_title_gap_above_tagged_meetings_search() {
-    let mut rt = runtime("meetings-tags", PANE);
-    knobs_chord(&mut rt);
-    let [x, y, _, _] = rect(&rt, "meetings-search-row/meetings-search");
-    let [_, top, _, height] = rect(&rt, "pane-title");
-    let band = pick_at(&mut rt, x + 4.0, y - 4.0, "Groups");
-    assert_eq!(band[1], top + height);
-    assert_eq!(band[1] + band[3], y);
-}
-
-#[cfg(hex_live_knobs)]
-#[test]
-fn live_knobs_meetings_heading_segments_gaps_and_view() {
-    for v2 in [false, true] {
-        let mut rt = runtime("meetings-settings", PANE);
-        rt.update(|ui, _| ui.settings.labs.new_settings_window = v2);
-        settle(&mut rt);
-        let initial = rt.state.settings.clone();
-        knobs_chord(&mut rt);
-        pick_part(&mut rt, "pane-title", "View heading");
-        let height = rect(&rt, "pane-header")[3];
-        tap(&mut rt, "knobs-knob-0");
-        assert_ne!(rect(&rt, "pane-header")[3], height);
-        pick_part(&mut rt, "meetings-view", "Segmented controls");
-        tap(&mut rt, "knobs-knob-0");
-        assert_eq!(rect(&rt, "meetings-view")[3], 32.0);
-        let [x, y, w, h] = rect(&rt, "call-start/card");
-        let next = rect(&rt, "recording/header")[1];
-        let band = pick_at(&mut rt, x + w / 2.0, y + h + 3.0, "Groups");
-        assert_eq!(band, [x, y + h, w, next - y - h]);
-        tap(&mut rt, "knobs-knob-0");
-        assert_ne!(rect(&rt, "recording/header")[1], next);
-        tap(&mut rt, "knobs-reset");
-        assert_eq!(rect(&rt, "recording/header")[1], next);
-        pick_at(&mut rt, x - 4.0, y + h / 2.0, "View container");
-        let slider = rect(&rt, "knobs-knob-0");
-        let (sx, sy) = (slider[0] + slider[2] - 4.0, slider[1] + slider[3] / 2.0);
-        rt.pointer_down(sx, sy);
-        rt.pointer_up(sx, sy);
-        settle(&mut rt);
-        assert_ne!(rect(&rt, "call-start/card")[0], x);
-        assert!(initial == rt.state.settings);
-    }
-}
-
-#[cfg(hex_live_knobs)]
-#[test]
 fn live_knobs_voice_filter_targets_and_layout() {
     let mut rt = runtime("mac-voice-filter", (1040.0, 1100.0));
     tap(&mut rt, "advanced-toggle");
@@ -575,13 +528,6 @@ fn live_knobs_voice_filter_targets_and_layout() {
 #[test]
 fn live_knobs_shared_controls_pick_edit_and_reset() {
     for (scene, target, group, measured, axis) in [
-        (
-            "meetings",
-            "meeting-preview-notes/leading/leading-icon",
-            "List rows",
-            "meeting-preview-notes",
-            3,
-        ),
         #[cfg(all(target_os = "macos", hex_capture))]
         (
             "mac-history",
@@ -589,13 +535,6 @@ fn live_knobs_shared_controls_pick_edit_and_reset() {
             "List rows",
             "history-entry2",
             3,
-        ),
-        (
-            "meetings",
-            "detail-title",
-            "Reading panes",
-            "list-column",
-            2,
         ),
         #[cfg(all(target_os = "macos", hex_capture))]
         (
@@ -611,20 +550,6 @@ fn live_knobs_shared_controls_pick_edit_and_reset() {
             "Empty states",
             "history-empty/badge",
             2,
-        ),
-        (
-            "meetings-empty",
-            "meetings-empty/badge",
-            "Empty states",
-            "meetings-empty/badge",
-            2,
-        ),
-        (
-            "meetings-empty",
-            "start-meeting",
-            "Buttons",
-            "start-meeting",
-            3,
         ),
         (
             "mac-voice-filter",
@@ -664,8 +589,6 @@ fn live_knobs_pick_heading_gap_edit_and_reset() {
     for (scene, v2, group, heading) in [
         ("mac-settings", false, "audio", "header"),
         ("mac-settings-rows-knobs", true, "shortcut", "header"),
-        ("meetings-settings", false, "call-start", "header"),
-        ("meetings-settings", true, "call-start", "header"),
         ("mac-voice-filter", false, "effect", "header"),
         ("mac-voice-filter", true, "effect", "header"),
     ] {
@@ -707,8 +630,6 @@ fn live_knobs_pick_view_title_gap_edit_and_reset() {
             "shortcut/header",
             "microphone/header",
         ),
-        ("meetings-settings", false, "meetings", "call-start/header"),
-        ("meetings-settings", true, "meetings", "call-start/header"),
         (
             "mac-voice-filter",
             false,
@@ -757,13 +678,6 @@ fn live_knobs_preview_title_gap_drag_in_groups_and_filtered_results() {
             "",
             "output-content/agent-card",
             "clean-up-output/header",
-        ),
-        ("meetings", "", "meetings-search", "detail-title"),
-        (
-            "meetings",
-            "meetings-view/segment1",
-            "content/meetings",
-            "call-start/header",
         ),
         ("capture", "", "shortcuts/header", "shortcuts/card"),
         ("voice-filter", "", "fun-hex-microphone", "effect/header"),

@@ -80,7 +80,6 @@ const PANES: &[(&str, Pane)] = &[
     // leaves the window where it was.
     ("modes", Pane::Modes),
     ("history", Pane::History),
-    ("meetings", Pane::Meetings),
     #[cfg(hex_capture)]
     ("annotate", Pane::Annotate),
     #[cfg(hex_capture)]
@@ -131,9 +130,6 @@ pub(crate) fn labs_link(scheme: &str, feature: crate::labs::Feature) -> String {
 /// Opens the window's page for `target`; the caller brings the window forward.
 pub(crate) fn open(ui: &mut Ui, target: Target, tx: &mut Tx) {
     match target {
-        Target::Labs(link) if link.lab.as_deref() == Some("meetings") => {
-            open(ui, Target::Settings("meetings".into()), tx);
-        }
         Target::Labs(link) => super::labs::reveal(ui, &link, tx),
         Target::Settings(name) => {
             let pane = PANES
@@ -178,8 +174,8 @@ mod tests {
         assert_eq!(read("hex://labs/live-text"), Some(Ok(lab("live-text"))));
         assert_eq!(read("hex://labs/Live-Text/"), Some(Ok(lab("live-text"))));
         assert_eq!(
-            parse("hex-test://labs/meetings", "hex-test"),
-            Some(Ok(lab("meetings")))
+            parse("hex-test://labs/live-text", "hex-test"),
+            Some(Ok(lab("live-text")))
         );
     }
 
@@ -195,9 +191,9 @@ mod tests {
         );
         assert_eq!(read("hex://labs?tab=discover"), labs(LabsLink::default()));
         assert_eq!(
-            read("hex://labs?category=Meetings"),
+            read("hex://labs?category=Annotate"),
             labs(LabsLink {
-                category: Some("meetings".into()),
+                category: Some("annotate".into()),
                 ..LabsLink::default()
             })
         );

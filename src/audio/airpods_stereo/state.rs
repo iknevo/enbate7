@@ -127,7 +127,7 @@ pub struct DesiredState {
     pub away: bool,
     /// Release once idle even while other audio plays (dictation is quiet).
     pub release_while_idle: bool,
-    /// A dictation or meeting is capturing now: every release waits.
+    /// A dictation or capture is under way: every release waits.
     pub recording: bool,
     /// Enbate7's current Bluetooth microphone, when it is one Enbate7 can upgrade.
     pub target: Option<HeadsetTarget>,

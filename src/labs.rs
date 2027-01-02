@@ -219,18 +219,9 @@ static CLIPBOARD_PHRASE_TEXT: LazyLock<RwLock<String>> =
 static DICTATION_STYLE_CHOICE: LazyLock<RwLock<DictationStyle>> =
     LazyLock::new(|| RwLock::new(DictationStyle::Polished));
 
-/// The app or output a meeting's computer audio records, read only while
-/// `Feature::MeetingAudioSource` is on.
-static MEETING_AUDIO_SOURCE_CHOICE: LazyLock<RwLock<crate::meeting::audio_source::SourceChoice>> =
-    LazyLock::new(|| RwLock::new(crate::meeting::audio_source::SourceChoice::All));
-
 /// The microphone Labs › Backup microphone records from, or System default
 /// while `None`.
 static BACKUP_MICROPHONE_DEVICE: RwLock<Option<String>> = RwLock::new(None);
-
-/// Normalized watched names or topics for Labs › Meeting radar.
-static MEETING_RADAR_TERMS: LazyLock<RwLock<Vec<String>>> =
-    LazyLock::new(|| RwLock::new(Vec::new()));
 
 pub(super) fn ensure_loaded() {
     if LOADED.load(Ordering::Acquire) {
@@ -334,21 +325,6 @@ fn store_dictation_style_choice(style: DictationStyle) {
         .unwrap_or_else(|error| error.into_inner()) = style;
 }
 
-/// Records the app or output a meeting's computer audio records; a malformed
-/// saved value never reaches here (it loads as all computer audio).
-fn store_meeting_audio_source_choice(choice: crate::meeting::audio_source::SourceChoice) {
-    *MEETING_AUDIO_SOURCE_CHOICE
-        .write()
-        .unwrap_or_else(|error| error.into_inner()) = choice;
-}
-
-/// Records normalized watch terms for Labs › Meeting radar.
-fn store_meeting_radar_terms(terms: &[String]) {
-    *MEETING_RADAR_TERMS
-        .write()
-        .unwrap_or_else(|error| error.into_inner()) = crate::meeting::radar::normalize_terms(terms);
-}
-
 fn store_all(settings: &LabsSettings) {
     let policy = crate::policy::Policy::current();
     let reaches = |feature: Feature| {
@@ -383,8 +359,6 @@ fn store_all(settings: &LabsSettings) {
     SIGNATURE_SAME_LINE.store(settings.signature_same_line, Ordering::Release);
     store_clipboard_phrase_text(&settings.clipboard_phrase_text);
     store_dictation_style_choice(settings.dictation_style_choice);
-    store_meeting_audio_source_choice(settings.meeting_audio_source_choice.clone());
-    store_meeting_radar_terms(&settings.meeting_radar_terms);
     *BACKUP_MICROPHONE_DEVICE
         .write()
         .unwrap_or_else(|error| error.into_inner()) = settings.backup_microphone_device.clone();
@@ -426,8 +400,6 @@ pub(crate) fn apply(settings: &LabsSettings) {
     // Labs › Pause from menu bar: turning it off resumes at once, without
     // waiting for the menu to refresh; the menu row hides itself there.
     crate::shortcut_pause::reconcile(pause_menu());
-    // Labs › Meeting radar: turning it off immediately restores call audio.
-    crate::meeting::radar::reconcile_lab(meeting_radar());
     #[cfg(target_os = "macos")]
     {
         crate::dictation::audio::notify_policy_changed();
@@ -472,8 +444,6 @@ pub fn log_launch() {
     tracing::info!(
         live_text = live_text(),
         live_typing = live_typing(),
-        live_chapters = crate::app_settings::meeting_live_chapters(),
-        speaker_names = crate::app_settings::meeting_speaker_names(),
         typed_text = typed_text(),
         clean_up_what_i_say = crate::app_settings::clean_up_what_i_say(),
         screen_vocabulary = crate::app_settings::screen_vocabulary(),
@@ -493,17 +463,9 @@ mod tests {
 
     #[test]
     fn graduated_features_answer_by_name() {
-        let error = resolve("meetings", |_| true).unwrap_err().to_string();
-        assert!(error.contains("graduated"), "{error}");
-        assert_eq!(Feature::from_name("meetings"), None);
         let error = resolve("custom-models", |_| true).unwrap_err().to_string();
         assert!(error.contains("graduated"), "{error}");
         assert_eq!(Feature::from_name("custom-models"), None);
-        let error = resolve("meeting-platform-icons", |_| true)
-            .unwrap_err()
-            .to_string();
-        assert!(error.contains("graduated"), "{error}");
-        assert_eq!(Feature::from_name("meeting-platform-icons"), None);
         // Yearly stats is part of Dictation stats now.
         let error = resolve("yearly-stats", |_| true).unwrap_err().to_string();
         assert!(error.contains("history-stats"), "{error}");
@@ -513,14 +475,8 @@ mod tests {
             "clean-up-what-i-say-v2",
             "screen-vocabulary",
             "learn-from-corrections",
-            "speaker-names",
-            "live-chapters",
-            "transcript-edits",
-            "meeting-import",
             "failure-notices",
             "confirm-long-cancels",
-            "meeting-indicator-display",
-            "calendar-select-all",
             "paste-last-picker",
         ] {
             let error = resolve(name, |_| true).unwrap_err().to_string();
@@ -750,41 +706,6 @@ mod tests {
     }
 
     #[test]
-    fn meeting_retranscribe_is_a_meetings_lab_for_everyone_off_by_default() {
-        let feature = Feature::MeetingRetranscribe;
-        assert_eq!(feature.name(), "meeting-retranscribe");
-        assert_eq!(feature.settings_key(), "labs.meeting_retranscribe");
-        assert_eq!(feature.group(), Group::Meetings);
-        assert_eq!(feature.audience(), Audience::Everyone);
-        assert_eq!(feature.oses(), &[Os::Macos, Os::Windows, Os::Linux]);
-        assert!(!feature.on(&AppSettings::default()));
-        assert_eq!(feature.title(), "Transcribe meetings again");
-        assert_eq!(
-            Feature::for_settings_key("labs.meeting_retranscribe"),
-            Some(feature)
-        );
-    }
-
-    #[test]
-    fn speaker_diarization_is_a_meetings_lab_for_everyone_on_every_os_off_by_default() {
-        let feature = Feature::SpeakerDiarization;
-        assert_eq!(feature.name(), "speaker-diarization");
-        assert_eq!(feature.settings_key(), "labs.speaker_diarization");
-        assert_eq!(feature.group(), Group::Meetings);
-        assert_eq!(feature.audience(), Audience::Everyone);
-        assert_eq!(feature.oses(), &[Os::Macos, Os::Windows, Os::Linux]);
-        assert_eq!(feature.added(), 20261210);
-        assert!(!feature.on(&AppSettings::default()));
-        assert!(feature.on_this_os());
-        assert_eq!(feature.title(), "Speaker diarization");
-        assert_eq!(Feature::from_name("speaker-diarization"), Some(feature));
-        assert_eq!(
-            Feature::for_settings_key("labs.speaker_diarization"),
-            Some(feature)
-        );
-    }
-
-    #[test]
     fn keep_cancelled_words_is_a_macos_history_lab_for_everyone_off_by_default() {
         let feature = Feature::KeepCancelledWords;
         assert_eq!(feature.name(), "keep-cancelled-words");
@@ -813,24 +734,6 @@ mod tests {
         assert!(!feature.on(&AppSettings::default()));
         assert_eq!(feature.on_this_os(), cfg!(target_os = "macos"));
         assert_eq!(Feature::from_name("middle-mouse-dictation"), Some(feature));
-    }
-
-    #[test]
-    fn the_hide_meeting_menu_bar_timer_lab_is_a_macos_meetings_lab_off_by_default() {
-        let feature = Feature::HideMeetingMenuBarTimer;
-        assert_eq!(feature.name(), "hide-meeting-menu-bar-timer");
-        assert_eq!(feature.settings_key(), "labs.hide_meeting_menu_bar_timer");
-        assert_eq!(feature.title(), "Hide meeting timer in menu bar");
-        assert_eq!(feature.group(), Group::Meetings);
-        assert_eq!(feature.audience(), Audience::Everyone);
-        assert_eq!(feature.oses(), &[Os::Macos]);
-        assert_eq!(feature.added(), 20261130);
-        assert!(!feature.on(&AppSettings::default()));
-        assert_eq!(feature.on_this_os(), cfg!(target_os = "macos"));
-        assert_eq!(
-            Feature::from_name("hide-meeting-menu-bar-timer"),
-            Some(feature)
-        );
     }
 
     #[test]
@@ -864,23 +767,6 @@ mod tests {
     }
 
     #[test]
-    fn the_meeting_radar_lab_is_a_dev_macos_meetings_lab_off_by_default() {
-        let feature = Feature::MeetingRadar;
-        assert_eq!(feature.name(), "meeting-radar");
-        assert_eq!(feature.settings_key(), "labs.meeting_radar");
-        assert_eq!(feature.extra_settings_keys(), &["labs.meeting_radar_terms"]);
-        assert_eq!(feature.title(), "Meeting radar");
-        assert_eq!(feature.group(), Group::Meetings);
-        assert_eq!(feature.audience(), Audience::Dev);
-        assert_eq!(feature.oses(), &[Os::Macos]);
-        assert_eq!(feature.added(), 20261201);
-        assert!(!feature.on(&AppSettings::default()));
-        assert_eq!(feature.on_this_os(), cfg!(target_os = "macos"));
-        assert!(resolve(feature.name(), |f| f.audience().reaches(false)).is_err());
-        assert_eq!(Feature::from_name("meeting-radar"), Some(feature));
-    }
-
-    #[test]
     fn the_voice_remote_lab_is_a_dev_macos_dictation_lab_off_by_default() {
         let feature = Feature::VoiceRemote;
         assert_eq!(feature.name(), "voice-remote");
@@ -894,52 +780,6 @@ mod tests {
         assert_eq!(feature.on_this_os(), cfg!(target_os = "macos"));
         assert!(resolve(feature.name(), |f| f.audience().reaches(false)).is_err());
         assert_eq!(Feature::from_name("voice-remote"), Some(feature));
-    }
-
-    #[test]
-    fn the_meeting_microphone_mute_lab_is_a_macos_meetings_lab_off_by_default() {
-        let feature = Feature::MeetingMicrophoneMute;
-        assert_eq!(feature.name(), "meeting-microphone-mute");
-        assert_eq!(feature.group(), Group::Meetings);
-        assert_eq!(feature.audience(), Audience::Everyone);
-        assert_eq!(feature.oses(), &[Os::Macos]);
-        assert_eq!(feature.added(), 20261124);
-        assert!(!feature.on(&AppSettings::default()));
-        assert_eq!(feature.on_this_os(), cfg!(target_os = "macos"));
-        assert_eq!(Feature::from_name("meeting-microphone-mute"), Some(feature));
-    }
-
-    #[test]
-    fn the_choose_meeting_audio_lab_ships_on_every_os_and_is_off_by_default() {
-        let feature = Feature::MeetingAudioSource;
-        assert_eq!(feature.name(), "meeting-audio-source");
-        assert_eq!(feature.group(), Group::Meetings);
-        assert_eq!(feature.audience(), Audience::Everyone);
-        assert_eq!(feature.oses(), &[Os::Macos, Os::Windows, Os::Linux]);
-        assert_eq!(feature.added(), 20261124);
-        assert!(!feature.on(&AppSettings::default()));
-        assert!(feature.on_this_os());
-        assert_eq!(
-            Feature::from_name("meeting-audio-source"),
-            Some(feature),
-            "enbate7 labs on meeting-audio-source takes its CLI name"
-        );
-        assert_eq!(
-            feature.extra_settings_keys(),
-            ["labs.meeting_audio_source_choice"]
-        );
-    }
-
-    #[test]
-    fn the_stop_any_call_recording_lab_ships_on_every_os_and_is_off_by_default() {
-        let feature = Feature::StopAnyCallRecording;
-        assert_eq!(feature.name(), "stop-any-call-recording");
-        assert_eq!(feature.group(), Group::Meetings);
-        assert_eq!(feature.audience(), Audience::Everyone);
-        assert_eq!(feature.oses(), &[Os::Macos, Os::Windows, Os::Linux]);
-        assert!(!feature.on(&AppSettings::default()));
-        assert!(feature.on_this_os());
-        assert_eq!(Feature::from_name("stop-any-call-recording"), Some(feature));
     }
 
     #[test]
@@ -1109,37 +949,6 @@ mod tests {
     }
 
     #[test]
-    fn the_meeting_lifecycle_events_lab_is_a_meetings_lab_on_every_os_off_by_default() {
-        let feature = Feature::MeetingLifecycleEvents;
-        assert_eq!(feature.name(), "meeting-lifecycle-events");
-        assert_eq!(feature.settings_key(), "labs.meeting_lifecycle_events");
-        assert_eq!(feature.title(), "Meeting events for other apps");
-        assert_eq!(feature.group(), Group::Meetings);
-        assert_eq!(feature.audience(), Audience::Everyone);
-        assert_eq!(feature.oses(), &[Os::Macos, Os::Windows, Os::Linux]);
-        assert!(!feature.on(&AppSettings::default()));
-        assert_eq!(
-            Feature::from_name("meeting-lifecycle-events"),
-            Some(feature)
-        );
-    }
-
-    #[test]
-    fn the_meet_app_speaker_names_lab_is_a_windows_meetings_lab_off_by_default() {
-        let feature = Feature::MeetAppSpeakerNames;
-        assert_eq!(feature.name(), "meet-app-speaker-names");
-        assert_eq!(feature.settings_key(), "labs.meet_app_speaker_names");
-        assert_eq!(feature.title(), "Google Meet speaker names");
-        assert_eq!(feature.group(), Group::Meetings);
-        assert_eq!(feature.audience(), Audience::Everyone);
-        assert_eq!(feature.oses(), &[Os::Windows]);
-        assert_eq!(feature.added(), 20261203);
-        assert!(!feature.on(&AppSettings::default()));
-        assert_eq!(feature.on_this_os(), cfg!(target_os = "windows"));
-        assert_eq!(Feature::from_name("meet-app-speaker-names"), Some(feature));
-    }
-
-    #[test]
     fn the_classic_indicator_lab_ships_on_every_os_and_is_off_by_default() {
         let feature = Feature::ClassicIndicator;
         assert_eq!(feature.settings_key(), "labs.classic_indicator");
@@ -1156,22 +965,6 @@ mod tests {
             Feature::for_settings_key("labs.classic_indicator"),
             Some(feature)
         );
-    }
-
-    #[test]
-    fn the_meeting_shortcut_lab_ships_on_every_os_and_owns_meetings_hotkey() {
-        let feature = Feature::MeetingShortcut;
-        assert_eq!(feature.settings_key(), "labs.meeting_shortcut");
-        assert_eq!(feature.name(), "meeting-shortcut");
-        assert_eq!(feature.group(), Group::Meetings);
-        assert_eq!(feature.audience(), Audience::Everyone);
-        assert_eq!(feature.oses(), &[Os::Macos, Os::Windows, Os::Linux]);
-        assert_eq!(feature.added(), 20261202);
-        assert_eq!(feature.extra_settings_keys(), ["meetings.hotkey"]);
-        assert!(!feature.on(&AppSettings::default()));
-        assert!(feature.on_this_os());
-        assert_eq!(Feature::from_name("meeting-shortcut"), Some(feature));
-        assert_eq!(Feature::for_settings_key("meetings.hotkey"), Some(feature));
     }
 
     #[test]

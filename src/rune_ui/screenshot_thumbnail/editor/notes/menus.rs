@@ -6,7 +6,7 @@ use super::super::style::Redaction;
 use super::super::topbar;
 use super::{Editor, Layout, METRICS, MORE, Mark, Paint, Popup, Tool, surface};
 use crate::desktop::i18n::{tr, tr_fill};
-use crate::rune_ui::meetings::MORE_ICON;
+use crate::rune_ui::icons;
 
 pub(super) fn trigger(p: Paint, s: &Editor) -> El {
     let warning = s.active_tool() == Tool::Redact
@@ -19,7 +19,7 @@ pub(super) fn trigger(p: Paint, s: &Editor) -> El {
     } else {
         tr("More")
     };
-    IconButton::new(&MORE_ICON)
+    IconButton::new(&icons::MORE)
         .variant(IconButtonVariant::Ghost)
         .control_size(ControlSize::Regular)
         .side(METRICS.row_h_compact)

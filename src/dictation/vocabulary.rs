@@ -180,8 +180,8 @@ pub(crate) fn focus(context: &ContextSnapshot) {
 }
 
 /// Runs `work` as a dictation's transcription on this thread: its runs hear
-/// with the focused mode's terms too. Meetings, captures, and other hosts'
-/// audio hear with the shared list alone.
+/// with the focused mode's terms too. Captures and other hosts' audio
+/// hear with the shared list alone.
 pub(crate) fn for_dictation<R>(work: impl FnOnce() -> R) -> R {
     struct Restore(bool);
     impl Drop for Restore {
@@ -201,8 +201,8 @@ pub(crate) fn dictating() -> bool {
 
 /// Runs one dictation's inference with the terms Labs › Words on screen
 /// read from its window. The terms belong to that run alone: a nested run
-/// restores the outside value, and a job with none clears it, so a meeting or
-/// a local API request never hears another capture's screen.
+/// restores the outside value, and a job with none clears it, so a
+/// local API request never hears another capture's screen.
 pub(crate) fn for_capture<R>(terms: &[String], work: impl FnOnce() -> R) -> R {
     struct Restore(Vec<String>);
     impl Drop for Restore {
@@ -1342,7 +1342,7 @@ mod tests {
                 entry("Qdrant", &[]),
             ]
         );
-        // A later job, such as a local API request or a meeting, hears none.
+        // A later job, such as a local API request, hears none.
         assert_eq!(
             for_dictation(transcription_entries),
             [entry("StaleTerm", &[]), entry("OpenCode", &["open code"])]

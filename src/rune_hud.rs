@@ -12,7 +12,7 @@
 //! The Sounds sheet draws its preview of the HUD with the same [`Painter`].
 
 pub(crate) mod classic;
-/// Where the HUD sits beside the meeting capsules and Annotate's surfaces.
+/// Where the HUD sits beside Annotate's surfaces.
 mod dock;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) mod dot_scope;
@@ -27,7 +27,7 @@ use painter::clear_pass;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "macos")]
-pub(crate) use macos::{activation_policy_changed, pointer_screen, screen_by_id, screen_number};
+pub(crate) use macos::{activation_policy_changed, pointer_screen, screen_by_id};
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) mod rehome;
 pub(crate) mod spring;
@@ -603,7 +603,7 @@ impl Hud {
             self.position = crate::app_settings::indicator_position();
         }
         // Its edge is the person's; the overlay dock moves it along that edge
-        // past the meeting capsules and Annotate's surfaces (`dock`).
+        // past Annotate's surfaces (`dock`).
         let position = self.position;
         if position == IndicatorPosition::Hidden {
             #[cfg(target_os = "macos")]
@@ -1008,7 +1008,7 @@ impl DotUniforms {
                 _ if glass_hud => [field_radius(layout, pose), 0.0, pose.level, 1.0],
                 _ => [field_radius(layout, pose), 0.0, 0.0, 0.0],
             },
-            ears: [pose.done, pose.fail, pose.shift - pill_dx, 0.0],
+            ears: [pose.done, pose.fail, -pill_dx, 0.0],
             glass: if glass_hud {
                 [
                     tuning.glass_rim,

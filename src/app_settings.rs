@@ -25,8 +25,6 @@ mod dictation_processing;
 mod extra_shortcuts;
 mod hotkeys;
 mod labs;
-mod meeting_folder;
-mod meetings;
 mod microphone_key;
 mod persistence;
 mod remote_transcription;
@@ -55,8 +53,6 @@ pub use dictation_processing::{
 pub use extra_shortcuts::*;
 pub use hotkeys::*;
 pub use labs::*;
-pub use meeting_folder::default_meeting_output_folder;
-pub use meetings::*;
 #[cfg_attr(not(target_os = "macos"), allow(unused_imports))]
 pub(crate) use microphone_key::{MicrophoneKey, MicrophoneKeyTap};
 pub(crate) use remote_transcription::valid_http_base_url;
@@ -93,30 +89,8 @@ static RECORDING_AUDIO_BEHAVIOR: AtomicU8 =
 static DOUBLE_TAP_LOCK: AtomicBool = AtomicBool::new(DEFAULT_DOUBLE_TAP_LOCK);
 static DOUBLE_TAP_ONLY: AtomicBool = AtomicBool::new(false);
 static SHORTCUT_TOGGLE: AtomicBool = AtomicBool::new(false);
-static MEETINGS_ENABLED: AtomicBool = AtomicBool::new(false);
 static PAUSE_BROWSER_MEDIA: AtomicBool = AtomicBool::new(false);
 static HEX_MICROPHONE_ENABLED: AtomicBool = AtomicBool::new(false);
-static MEETING_SUMMARIES: AtomicU8 = AtomicU8::new(MeetingSummaries::platform_default() as u8);
-static MEETING_INDICATOR_ENABLED: AtomicBool =
-    AtomicBool::new(meetings::DEFAULT_SHOW_RECORDING_INDICATOR);
-static MEETING_INDICATOR_CORNER: AtomicU8 = AtomicU8::new(MeetingIndicatorCorner::TopRight as u8);
-/// The display the recording capsule rests on (Labs › Indicator on any
-/// display): the OS's own name for it, `None` for the primary display.
-static MEETING_INDICATOR_DISPLAY: OnceLock<RwLock<Option<String>>> = OnceLock::new();
-/// [`MeetingRetention::encode`]d; [`RETENTION_UNSET`] until settings apply.
-static MEETING_RETENTION: AtomicU8 = AtomicU8::new(RETENTION_UNSET);
-/// [`MeetingRetention::encode`]d; [`RETENTION_UNSET`] until settings apply.
-static MEETING_AUDIO_RETENTION: AtomicU8 = AtomicU8::new(RETENTION_UNSET);
-static MEETING_SPEAKER_NAMES: AtomicBool = AtomicBool::new(meetings::DEFAULT_SPEAKER_NAMES);
-static MEETING_LIVE_CHAPTERS: AtomicBool = AtomicBool::new(meetings::DEFAULT_LIVE_CHAPTERS);
-static MEETING_STOP_WHEN_CALL_ENDS: AtomicBool = AtomicBool::new(false);
-static MEETING_DESCRIPTIVE_FILENAMES: AtomicBool = AtomicBool::new(false);
-static MEETING_NOTES_FILE: AtomicBool = AtomicBool::new(false);
-const RETENTION_UNSET: u8 = u8::MAX;
-static MEETING_OUTPUT_FOLDER: OnceLock<RwLock<Option<PathBuf>>> = OnceLock::new();
-static MEETING_PROVIDERS: OnceLock<RwLock<Vec<MeetingProviderChoice>>> = OnceLock::new();
-static MEETING_DEFAULT_POLICY: AtomicU8 = AtomicU8::new(MeetingPolicy::Ask as u8);
-static CALENDAR_SETTINGS: OnceLock<RwLock<CalendarSettings>> = OnceLock::new();
 static MICROPHONE_POLICY: AtomicU8 = AtomicU8::new(0);
 static CUSTOM_TRANSFORMATIONS_SELECTED: AtomicBool = AtomicBool::new(false);
 static INDICATOR_POSITION: AtomicU8 = AtomicU8::new(0);
@@ -370,7 +344,6 @@ pub struct AppSettings {
         deserialize_with = "typing_speed::deserialize"
     )]
     pub typing_wpm: u32,
-    pub meetings: MeetingSettings,
     #[cfg(hex_capture)]
     pub capture: CaptureSettings,
     /// Capture settings from a build with captures, kept as they were.
@@ -440,9 +413,6 @@ const MIGRATIONS: &[&str] = &[
     #[cfg(hex_capture)]
     ANNOTATE_DEFAULT_MIGRATION,
     ANOMALY_IDENTITY_MIGRATION,
-    MEETING_RETENTION_DEFAULT_MIGRATION,
-    MEETING_SUMMARIES_MIGRATION,
-    MEETING_LABS_SETTINGS_MIGRATION,
     labs::YEARLY_STATS_MERGE_MIGRATION,
     labs::CAPTURE_LAB_MERGE_MIGRATION,
     screenshots::CAPTURE_INTRO_SEEN_MIGRATION,
@@ -463,16 +433,6 @@ const SCRAWL_IMPORT_MIGRATION: &str = "scrawl-capture-settings";
 /// Scrawl's router settings were read into `capture.routing` once: its own migration, as it came after the first import.
 #[cfg(hex_capture)]
 const SCRAWL_ROUTING_IMPORT_MIGRATION: &str = "scrawl-routing-settings";
-/// Meeting retention first saved `forever` as its default; that default is
-/// now unchosen (7 days for new meetings, older ones kept).
-const MEETING_RETENTION_DEFAULT_MIGRATION: &str = "meeting-retention-default";
-/// Summarize with Apple Intelligence and Summarize with OpenCode became one
-/// choice, `meetings.summaries`.
-const MEETING_SUMMARIES_MIGRATION: &str = "meeting-summaries-choice";
-/// Stop when the call ends, Descriptive meeting file names, Separate
-/// notes file, and Expire meeting audio separately became Meetings ›
-/// Settings rows: their switches were read into `meetings.*` once.
-const MEETING_LABS_SETTINGS_MIGRATION: &str = "meeting-labs-settings";
 
 fn deserialize_retired_value<'de, D>(
     deserializer: D,
@@ -531,7 +491,6 @@ impl Default for AppSettings {
             retired_voice_action: None,
             history_retention: crate::history::HistoryRetention::default(),
             typing_wpm: DEFAULT_TYPING_WPM,
-            meetings: MeetingSettings::default(),
             #[cfg(hex_capture)]
             capture: CaptureSettings::default(),
             #[cfg(not(hex_capture))]
@@ -871,8 +830,6 @@ impl AppSettings {
             self.shortcut_mode == crate::dictation::ShortcutMode::Toggle,
             Ordering::Relaxed,
         );
-        MEETINGS_ENABLED.store(self.meetings.available(), Ordering::Release);
-        crate::meeting::watcher::wake();
         crate::labs::apply(&self.labs);
         #[cfg(target_os = "macos")]
         crate::translate::configure(self);
@@ -895,48 +852,6 @@ impl AppSettings {
             self.experimental.hex_microphone_comfort_noise,
             self.experimental.hex_microphone_strength,
         );
-        MEETING_SUMMARIES.store(self.meetings.summaries as u8, Ordering::Release);
-        crate::meeting::generator::set_summary_model(self.meetings.opencode_model.as_deref());
-        MEETING_INDICATOR_ENABLED.store(self.meetings.show_recording_indicator, Ordering::Release);
-        MEETING_INDICATOR_CORNER.store(
-            self.meetings.recording_indicator_corner as u8,
-            Ordering::Release,
-        );
-        *MEETING_INDICATOR_DISPLAY
-            .get_or_init(Default::default)
-            .write()
-            .unwrap_or_else(|error| error.into_inner()) =
-            self.meetings.recording_indicator_display.clone();
-        MEETING_RETENTION.store(
-            MeetingRetention::encode(self.meetings.retention),
-            Ordering::Release,
-        );
-        MEETING_AUDIO_RETENTION.store(
-            MeetingRetention::encode(self.meetings.audio_retention),
-            Ordering::Release,
-        );
-        MEETING_SPEAKER_NAMES.store(self.meetings.speaker_names, Ordering::Release);
-        MEETING_LIVE_CHAPTERS.store(self.meetings.live_chapters, Ordering::Release);
-        MEETING_STOP_WHEN_CALL_ENDS.store(self.meetings.stop_when_call_ends, Ordering::Release);
-        MEETING_DESCRIPTIVE_FILENAMES.store(
-            self.meetings.export.descriptive_filenames,
-            Ordering::Release,
-        );
-        MEETING_NOTES_FILE.store(self.meetings.export.notes_file, Ordering::Release);
-        *MEETING_OUTPUT_FOLDER
-            .get_or_init(Default::default)
-            .write()
-            .unwrap_or_else(|error| error.into_inner()) =
-            Some(self.meetings.resolved_output_folder());
-        *MEETING_PROVIDERS
-            .get_or_init(Default::default)
-            .write()
-            .unwrap_or_else(|error| error.into_inner()) = self.meetings.providers.clone();
-        MEETING_DEFAULT_POLICY.store(self.meetings.default_policy as u8, Ordering::Release);
-        *CALENDAR_SETTINGS
-            .get_or_init(Default::default)
-            .write()
-            .unwrap_or_else(|error| error.into_inner()) = self.meetings.calendar.clone();
         *HOTKEYS
             .get_or_init(Default::default)
             .write()
@@ -1029,15 +944,6 @@ impl AppSettings {
             self.switch_english_to_streaming_model(installed);
             self.migrations.push(STREAMING_ENGLISH_MIGRATION.into());
         }
-        if !self.has_migration(MEETING_RETENTION_DEFAULT_MIGRATION) {
-            if self.meetings.retention == Some(MeetingRetention::Forever) {
-                self.meetings.retention = None;
-            }
-            self.migrations
-                .push(MEETING_RETENTION_DEFAULT_MIGRATION.into());
-        }
-        self.migrate_meeting_summaries();
-        self.migrate_meeting_labs();
         self.migrate_yearly_stats_lab();
         self.migrate_capture_lab();
         self.migrate_capture_intro();
@@ -1071,42 +977,6 @@ impl AppSettings {
                 mode.post_processing.leave_opencode();
             }
         }
-    }
-
-    /// The two retired summary switches become `meetings.summaries` once.
-    pub(super) fn migrate_meeting_summaries(&mut self) {
-        if !self.has_migration(MEETING_SUMMARIES_MIGRATION) {
-            self.meetings.summaries = MeetingSummaries::from_retired(
-                self.meetings
-                    .summarize_with_apple_intelligence
-                    .unwrap_or(true),
-                self.meetings.summarize_with_opencode.unwrap_or(false),
-            );
-            self.migrations.push(MEETING_SUMMARIES_MIGRATION.into());
-        }
-        self.meetings.summarize_with_apple_intelligence = None;
-        self.meetings.summarize_with_opencode = None;
-    }
-
-    /// The four meeting labs that became Meetings › Settings rows carry
-    /// their switches over once; a separate audio retention stays only if
-    /// its lab was on, since it applied only then.
-    pub(super) fn migrate_meeting_labs(&mut self) {
-        if !self.has_migration(MEETING_LABS_SETTINGS_MIGRATION) {
-            let labs = &self.labs;
-            self.meetings.stop_when_call_ends |= labs.stop_when_call_ends == Some(true);
-            self.meetings.export.descriptive_filenames |=
-                labs.meeting_descriptive_filenames == Some(true);
-            self.meetings.export.notes_file |= labs.meeting_notes_file == Some(true);
-            if labs.expire_meeting_audio != Some(true) {
-                self.meetings.audio_retention = None;
-            }
-            self.migrations.push(MEETING_LABS_SETTINGS_MIGRATION.into());
-        }
-        self.labs.stop_when_call_ends = None;
-        self.labs.meeting_descriptive_filenames = None;
-        self.labs.meeting_notes_file = None;
-        self.labs.expire_meeting_audio = None;
     }
 
     fn has_migration(&self, id: &str) -> bool {
@@ -1211,24 +1081,6 @@ impl AppSettings {
             .as_ref()
             .filter(|binding| binding.key.is_some())
             .filter(|binding| !self.hotkey_in_use(HotkeySlot::ModelSwitch, binding))
-    }
-
-    /// Labs › Meeting shortcut's binding while it takes effect: Meetings and
-    /// the lab on (and unlocked), bound with a key, and sharing no key with
-    /// another active shortcut. Otherwise nothing matches, suppresses, or
-    /// registers it.
-    pub fn active_meeting_hotkey(&self) -> Option<&HotkeyBinding> {
-        if !self.meetings.enabled
-            || crate::policy::Policy::current().locks(crate::policy::Lock::Meetings)
-            || !crate::labs::Feature::MeetingShortcut.saved_on(self)
-        {
-            return None;
-        }
-        self.meetings
-            .hotkey
-            .as_ref()
-            .filter(|binding| binding.key.is_some())
-            .filter(|binding| !self.hotkey_in_use(HotkeySlot::Meeting, binding))
     }
 
     /// Labs › Transform typed text's binding while it takes effect: Linux,
@@ -1527,113 +1379,6 @@ mod tests {
         let reloaded = AppSettings::load_from(&dir.path).unwrap();
         assert_eq!(reloaded.screenshots.timer_seconds, 0);
         assert_eq!(reloaded.screenshots.for_still().timer_seconds, 0);
-    }
-
-    /// The two retired summary switches become one choice once; On this Mac
-    /// wins over the old OpenCode fallback.
-    #[test]
-    fn retired_summary_switches_become_one_choice_once() {
-        let migrated = |meetings: &str| {
-            let mut settings: AppSettings =
-                serde_json::from_str(&format!(r#"{{"meetings":{meetings}}}"#)).unwrap();
-            settings.apply_one_time_migrations_with(|_| true);
-            assert!(settings.has_migration(MEETING_SUMMARIES_MIGRATION));
-            let written = serde_json::to_value(&settings).unwrap();
-            assert!(written["meetings"].get("summarize_with_opencode").is_none());
-            assert!(
-                written["meetings"]
-                    .get("summarize_with_apple_intelligence")
-                    .is_none()
-            );
-            settings.meetings.summaries
-        };
-        let mac = |or: MeetingSummaries| {
-            if cfg!(target_os = "macos") {
-                MeetingSummaries::Mac
-            } else {
-                or
-            }
-        };
-        use MeetingSummaries::{Off, OpenCode};
-        assert_eq!(migrated("{}"), mac(Off));
-        assert_eq!(
-            migrated(
-                r#"{"summarize_with_apple_intelligence":true,"summarize_with_opencode":true}"#
-            ),
-            mac(OpenCode)
-        );
-        assert_eq!(
-            migrated(
-                r#"{"summarize_with_apple_intelligence":false,"summarize_with_opencode":true}"#
-            ),
-            OpenCode
-        );
-        assert_eq!(
-            migrated(r#"{"summarize_with_opencode":true}"#),
-            mac(OpenCode)
-        );
-        assert_eq!(
-            migrated(r#"{"summarize_with_apple_intelligence":false}"#),
-            Off
-        );
-
-        // Later choices stick.
-        let mut settings: AppSettings = serde_json::from_str(
-            r#"{"meetings":{"summaries":"off","summarize_with_opencode":true},"migrations":["meeting-summaries-choice"]}"#,
-        )
-        .unwrap();
-        settings.apply_one_time_migrations_with(|_| true);
-        assert_eq!(settings.meetings.summaries, Off);
-        assert!(AppSettings::default().has_migration(MEETING_SUMMARIES_MIGRATION));
-    }
-
-    /// The meeting labs that became Meetings › Settings rows carry their
-    /// switches over once; audio retention stays only with its lab on.
-    #[test]
-    fn retired_meeting_labs_become_meeting_settings_once() {
-        let migrated = |json: &str| {
-            let mut settings: AppSettings = serde_json::from_str(json).unwrap();
-            settings.apply_one_time_migrations_with(|_| true);
-            assert!(settings.has_migration(MEETING_LABS_SETTINGS_MIGRATION));
-            let written = serde_json::to_value(&settings).unwrap();
-            for retired in [
-                "stop_when_call_ends",
-                "meeting_descriptive_filenames",
-                "meeting_notes_file",
-                "expire_meeting_audio",
-            ] {
-                assert!(written["labs"].get(retired).is_none(), "{retired}");
-            }
-            settings.meetings
-        };
-        let all_on = migrated(
-            r#"{"labs":{"stop_when_call_ends":true,"meeting_descriptive_filenames":true,"meeting_notes_file":true,"expire_meeting_audio":true},"meetings":{"audio_retention":"week"}}"#,
-        );
-        assert!(all_on.stop_when_call_ends);
-        assert!(all_on.export.descriptive_filenames);
-        assert!(all_on.export.notes_file);
-        assert_eq!(all_on.audio_retention, Some(MeetingRetention::Week));
-
-        let lab_off = migrated(
-            r#"{"labs":{"expire_meeting_audio":false},"meetings":{"audio_retention":"week"}}"#,
-        );
-        assert!(!lab_off.stop_when_call_ends);
-        assert!(!lab_off.export.descriptive_filenames);
-        assert!(!lab_off.export.notes_file);
-        assert_eq!(lab_off.audio_retention, None);
-
-        // Later choices stick.
-        let mut settings: AppSettings = serde_json::from_str(
-            r#"{"labs":{"stop_when_call_ends":true},"meetings":{"audio_retention":"day"},"migrations":["meeting-labs-settings"]}"#,
-        )
-        .unwrap();
-        settings.apply_one_time_migrations_with(|_| true);
-        assert!(!settings.meetings.stop_when_call_ends);
-        assert_eq!(
-            settings.meetings.audio_retention,
-            Some(MeetingRetention::Day)
-        );
-        assert!(AppSettings::default().has_migration(MEETING_LABS_SETTINGS_MIGRATION));
     }
 
     /// The retired Screenshots and Screen recording labs are one Capture lab
@@ -2428,177 +2173,7 @@ mod tests {
                 .post_processing
                 .enabled
         );
-        assert!(!settings.meetings.enabled);
-        assert_eq!(settings.meetings.output_folder, None);
-        assert_eq!(
-            settings.meetings.summaries,
-            MeetingSummaries::platform_default()
-        );
-        assert!(settings.meetings.show_recording_indicator);
-        assert_eq!(
-            settings.meetings.recording_indicator_corner,
-            MeetingIndicatorCorner::TopRight
-        );
-        assert!(
-            settings
-                .meetings
-                .resolved_output_folder()
-                .ends_with("Enbate7 Meetings")
-        );
         assert!(settings.text_replacements.is_empty());
-    }
-
-    #[test]
-    fn calendar_reminders_stay_off_until_connected_and_survive_older_files() {
-        let older: AppSettings =
-            serde_json::from_str(r#"{"meetings":{"enabled":true,"providers":[]}}"#).unwrap();
-        assert_eq!(older.meetings.calendar, CalendarSettings::default());
-        assert!(!older.meetings.calendar.connected);
-        assert!(!older.meetings.calendar.reminders_active());
-        assert_eq!(
-            older.meetings.calendar.lead(),
-            std::time::Duration::from_secs(60)
-        );
-
-        let partial: AppSettings =
-            serde_json::from_str(r#"{"meetings":{"calendar":{"connected":true}}}"#).unwrap();
-        assert!(partial.meetings.calendar.reminders_active());
-        assert!(partial.meetings.calendar.includes("any-calendar"));
-
-        let mut calendar = partial.meetings.calendar.clone();
-        calendar.excluded_calendars.push("work".into());
-        calendar.lead_minutes = 5;
-        let written = serde_json::to_value(&calendar).unwrap();
-        let reread: CalendarSettings = serde_json::from_value(written).unwrap();
-        assert_eq!(reread, calendar);
-        assert!(!reread.includes("work"));
-        assert_eq!(reread.lead(), std::time::Duration::from_secs(300));
-
-        // A hand-edited lead time outside the choices falls back to a minute.
-        let odd: CalendarSettings = serde_json::from_str(r#"{"lead_minutes":7}"#).unwrap();
-        assert_eq!(odd.lead(), std::time::Duration::from_secs(60));
-    }
-
-    #[test]
-    fn meeting_providers_ask_by_default_and_legacy_never_offer_entries_stay_never() {
-        let fresh: AppSettings = serde_json::from_str(r#"{"meetings":{"enabled":true}}"#).unwrap();
-        assert!(fresh.meetings.providers.is_empty());
-
-        let legacy: AppSettings = serde_json::from_str(
-            r#"{"meetings":{"never_offer":[{"key":"example.com","label":"example.com"}]}}"#,
-        )
-        .unwrap();
-        assert_eq!(
-            legacy.meetings.providers,
-            vec![MeetingProviderChoice {
-                key: "example.com".into(),
-                label: "example.com".into(),
-                policy: MeetingPolicy::NeverOffer,
-            }]
-        );
-
-        let mut meetings = legacy.meetings.clone();
-        assert!(set_meeting_provider(
-            &mut meetings,
-            MeetingProviderChoice {
-                key: "com.tinyspeck.slackmacgap".into(),
-                label: "Slack huddles".into(),
-                policy: MeetingPolicy::AlwaysRecord,
-            }
-        ));
-        let written = serde_json::to_value(&meetings).unwrap();
-        assert!(written.get("never_offer").is_none());
-        assert_eq!(written["providers"][0]["policy"], "never_offer");
-        assert_eq!(written["providers"][1]["policy"], "always_record");
-        let reread: MeetingSettings = serde_json::from_value(written).unwrap();
-        assert_eq!(reread, meetings);
-        // Choosing Ask again keeps the row, so Settings still lists the site.
-        let mut asked = reread.clone();
-        assert!(set_meeting_provider(
-            &mut asked,
-            MeetingProviderChoice {
-                policy: MeetingPolicy::Ask,
-                ..reread.providers[0].clone()
-            }
-        ));
-        assert_eq!(asked.providers.len(), 2);
-        assert_eq!(asked.providers[0].policy, MeetingPolicy::Ask);
-    }
-
-    #[test]
-    fn meeting_hotkey_gates_on_meetings_and_lab_and_round_trips() {
-        let bare: AppSettings = serde_json::from_str(r#"{"meetings":{"enabled":true}}"#).unwrap();
-        assert_eq!(bare.meetings.hotkey, None);
-        assert_eq!(bare.active_meeting_hotkey(), None);
-
-        let chord = HotkeyBinding {
-            modifiers: HotkeyModifiers::control_option(),
-            key: Some(HotkeyKey {
-                code: 46,
-                label: "M".into(),
-            }),
-        };
-        let mut settings = AppSettings::default();
-        settings.meetings.hotkey = Some(chord.clone());
-        assert_eq!(
-            settings.active_meeting_hotkey(),
-            None,
-            "inactive while Meetings and Labs › Meeting shortcut are off"
-        );
-        assert!(!settings.hotkey_in_use(HotkeySlot::PasteLast, &chord));
-
-        settings.meetings.enabled = true;
-        assert_eq!(
-            settings.active_meeting_hotkey(),
-            None,
-            "inactive while Labs › Meeting shortcut is off"
-        );
-        assert!(!settings.hotkey_in_use(HotkeySlot::PasteLast, &chord));
-
-        settings.labs.meeting_shortcut = true;
-        assert_eq!(settings.active_meeting_hotkey(), Some(&chord));
-        assert_eq!(settings.runtime_hotkeys().meeting, Some(chord.runtime()));
-        assert!(settings.hotkey_in_use(HotkeySlot::PasteLast, &chord));
-
-        settings.meetings.enabled = false;
-        assert_eq!(
-            settings.active_meeting_hotkey(),
-            None,
-            "inactive when Meetings turns off"
-        );
-
-        settings.meetings.enabled = true;
-        settings.meetings.hotkey = Some(HotkeyBinding {
-            modifiers: HotkeyModifiers::control_option(),
-            key: None,
-        });
-        assert_eq!(
-            settings.active_meeting_hotkey(),
-            None,
-            "a modifier-only binding never activates"
-        );
-
-        settings.meetings.hotkey = Some(chord.clone());
-        let decoded: AppSettings =
-            serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
-        assert_eq!(decoded.meetings.hotkey, Some(chord));
-        assert!(decoded.labs.meeting_shortcut);
-    }
-
-    #[test]
-    fn existing_meeting_settings_summarize_by_default() {
-        let settings: AppSettings =
-            serde_json::from_str(r#"{"meetings":{"enabled":true}}"#).unwrap();
-        assert!(settings.meetings.enabled);
-        assert_eq!(
-            settings.meetings.summaries,
-            MeetingSummaries::platform_default()
-        );
-        assert!(settings.meetings.show_recording_indicator);
-        assert_eq!(
-            settings.meetings.recording_indicator_corner,
-            MeetingIndicatorCorner::TopRight
-        );
     }
 
     fn english(model: TranscriptionModelId) -> String {
@@ -2778,18 +2353,14 @@ mod tests {
             "sound_effects": false,
             "history_retention": null,
             "show_dock_icon": "sometimes",
-            "meetings": {"enabled": true, "retention": "quarterly", "audio_retention": "never"},
             "recording_duck_volume": 7.0
         }"#;
         fs::write(&dir.path, file).unwrap();
         let settings = AppSettings::load_from(&dir.path).unwrap();
         let defaults = AppSettings::default();
         assert!(!settings.sound_effects);
-        assert!(settings.meetings.enabled);
         assert_eq!(settings.history_retention, defaults.history_retention);
         assert_eq!(settings.show_dock_icon, defaults.show_dock_icon);
-        assert_eq!(settings.meetings.retention, None);
-        assert_eq!(settings.meetings.audio_retention, None);
         assert_eq!(
             settings.recording_duck_volume,
             defaults.recording_duck_volume
@@ -2798,32 +2369,6 @@ mod tests {
             fs::read_to_string(&dir.path).unwrap(),
             file,
             "not rewritten"
-        );
-
-        // `null` reads as unchosen, and unchosen is never written as `null`,
-        // which earlier versions can't read.
-        fs::write(
-            &dir.path,
-            r#"{"meetings": {"retention": null, "audio_retention": null}}"#,
-        )
-        .unwrap();
-        let settings = AppSettings::load_from(&dir.path).unwrap();
-        assert_eq!(settings.meetings.retention, None);
-        assert_eq!(settings.meetings.audio_retention, None);
-        let saved = serde_json::to_value(AppSettings::default()).unwrap();
-        assert!(saved["meetings"].get("retention").is_none());
-        assert!(saved["meetings"].get("audio_retention").is_none());
-
-        // A chosen audio retention survives a save and load.
-        fs::write(
-            &dir.path,
-            r#"{"meetings": {"audio_retention": "week"}, "migrations": ["meeting-labs-settings"]}"#,
-        )
-        .unwrap();
-        let settings = AppSettings::load_from(&dir.path).unwrap();
-        assert_eq!(
-            settings.meetings.audio_retention,
-            Some(crate::app_settings::MeetingRetention::Week)
         );
 
         // Even malformed JSON defaults in memory and stays in place.

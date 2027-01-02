@@ -8,7 +8,6 @@ pub enum Group {
     /// Paste, formatting, and spoken punctuation.
     Output,
     History,
-    Meetings,
     Annotate,
     Shortcuts,
     Models,
@@ -16,11 +15,10 @@ pub enum Group {
 
 impl Group {
     /// In the order Labs lists them.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 6] = [
         Self::Dictation,
         Self::Output,
         Self::History,
-        Self::Meetings,
         Self::Annotate,
         Self::Shortcuts,
         Self::Models,
@@ -33,7 +31,6 @@ impl Group {
             Self::Dictation => "dictation",
             Self::Output => "output",
             Self::History => "history",
-            Self::Meetings => "meetings",
             Self::Annotate => "annotate",
             Self::Shortcuts => "shortcuts",
             Self::Models => "models",
@@ -46,7 +43,6 @@ impl Group {
             Self::Dictation => "Dictation",
             Self::Output => "Output",
             Self::History => "History",
-            Self::Meetings => "Meetings",
             Self::Annotate => "Annotate",
             Self::Shortcuts => "Shortcuts",
             Self::Models => "Models",

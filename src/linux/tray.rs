@@ -361,16 +361,6 @@ fn perform(host: &HostHandle, published: &Published, command: TrayCommand) {
                 DesktopAction::StartListening
             }))
         }
-        TrayCommand::RecordMeeting => {
-            crate::meeting::runtime::request(crate::meeting::MeetingRequest::Start { title: None })
-                .map_err(|error| color_eyre::eyre::eyre!(error))
-        }
-        TrayCommand::StopMeeting => {
-            crate::meeting::runtime::request(crate::meeting::MeetingRequest::Stop)
-                .map_err(|error| color_eyre::eyre::eyre!(error))
-        }
-        TrayCommand::CopyLastMeeting => crate::meeting::runtime::copy_last_transcript()
-            .map_err(|error| color_eyre::eyre::eyre!(error)),
         TrayCommand::RecordScreen => {
             #[cfg(hex_capture)]
             {
@@ -447,7 +437,6 @@ pub(crate) fn view(snapshot: &HostSnapshot, dictation_audio: Option<bool>) -> Tr
     let desktop = &snapshot.desktop;
     TrayView {
         remote: crate::desktop::tray_menu::remote_menu_entry_for(&snapshot.settings),
-        meetings: crate::meeting::runtime::tray_state(),
         dictation_audio,
         screen_recording: screen_recording(&snapshot.settings),
         ..TrayView::new(

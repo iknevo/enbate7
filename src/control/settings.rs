@@ -158,7 +158,7 @@ pub fn list(settings: &AppSettings) -> Vec<SettingValue> {
     keys().map(|key| value_of(key, &json)).collect()
 }
 
-/// One setting, or every setting under a prefix such as `meetings`.
+/// One setting, or every setting under a prefix such as `labs`.
 pub fn get(settings: &AppSettings, name: &str) -> Result<Vec<SettingValue>, ControlError> {
     if name == RECOGNITION_HINTS {
         return Ok(vec![recognition_hints(settings)]);
@@ -182,18 +182,6 @@ fn unknown(name: &str) -> ControlError {
             "Settings search no longer needs a lab. Use Cmd+K (Ctrl+K off macOS) in the Enbate7 window.",
         );
     }
-    if name == "labs.transcript_edits" {
-        return ControlError::new(
-            "unknown-setting",
-            "Select lines on finished meeting transcripts no longer needs a lab.",
-        );
-    }
-    if name == "labs.meeting_import" {
-        return ControlError::new(
-            "unknown-setting",
-            "Import audio… in Meetings on macOS no longer needs a lab.",
-        );
-    }
     if name == "labs.failure_notices" {
         return ControlError::new(
             "unknown-setting",
@@ -204,18 +192,6 @@ fn unknown(name: &str) -> ControlError {
         return ControlError::new(
             "unknown-setting",
             "Confirm long cancels is always on now: after 5 seconds, cancelling a dictation takes two presses.",
-        );
-    }
-    if name == "labs.meeting_indicator_display" {
-        return ControlError::new(
-            "unknown-setting",
-            "Indicator on any display no longer needs a lab: a meeting capsule can be thrown to any display on macOS and Windows.",
-        );
-    }
-    if name == "labs.calendar_bulk_select" {
-        return ControlError::new(
-            "unknown-setting",
-            "Select all no longer needs a lab: it is in the Calendars menu in Meetings settings on macOS.",
         );
     }
     if name == "labs.paste_last_picker" {
@@ -374,13 +350,6 @@ pub fn apply(
     let mut effects = Vec::new();
     let message = format!("Set {name}");
     match key.key {
-        "meetings.summaries"
-            if candidate.meetings.summaries == crate::app_settings::MeetingSummaries::OpenCode
-                && crate::policy::Policy::current()
-                    .locks(crate::policy::Lock::OpenCodeProcessing) =>
-        {
-            return Err(managed(name, crate::policy::Lock::OpenCodeProcessing));
-        }
         // Remote dictation lives in Labs; Console and both OpenCode backends also
         // need OpenCode processing, while Custom API stays choosable under that lock.
         "remote_transcription.backend" => {
@@ -760,17 +729,6 @@ fn parse(key: &Key, raw: &str, shortcuts: &ShortcutRules) -> Result<Value, Contr
                 .map(Value::from)
                 .map_err(|why| invalid(name, &why))
         }
-        Kind::Json if name == "labs.meeting_radar_terms" => {
-            let terms = if trimmed.starts_with('[') {
-                let parsed: Vec<String> = serde_json::from_str(trimmed)
-                    .map_err(|error| invalid(name, &error.to_string()))?;
-                crate::meeting::radar::normalize_terms(&parsed)
-            } else {
-                crate::meeting::radar::parse_terms_input(trimmed)
-            };
-            serde_json::to_value(terms)
-                .map_err(|error| ControlError::new("internal", error.to_string()))
-        }
         Kind::Json => serde_json::from_str(raw).map_err(|error| invalid(name, &error.to_string())),
         Kind::Shortcut(_) => {
             let binding =
@@ -792,10 +750,9 @@ mod tests {
     fn a_managed_setting_is_refused() {
         use crate::policy::{Lock, Policy};
         let policy = Policy::default()
-            .with(Lock::Meetings)
             .with(Lock::Annotate)
             .with(Lock::OpenCodeProcessing);
-        for name in ["meetings.enabled", "capture.enabled"] {
+        for name in ["capture.enabled", "labs.capture"] {
             let error = unavailable_under(name, policy).expect(name);
             assert_eq!(error.code, "managed");
             assert!(error.message.contains("managed by your organization"));
@@ -1209,13 +1166,6 @@ mod tests {
                 sounds_like: vec!["roon".into()],
                 note: String::new(),
             }],
-            meetings: crate::app_settings::MeetingSettings {
-                retention: Some(crate::app_settings::MeetingRetention::Day),
-                audio_retention: Some(crate::app_settings::MeetingRetention::Day),
-                opencode_model: Some("anthropic/claude-haiku".into()),
-                recording_indicator_display: Some(r"\\.\DISPLAY2".into()),
-                ..Default::default()
-            },
             ..Default::default()
         };
         let json = serde_json::to_value(settings).unwrap();
@@ -2028,52 +1978,14 @@ mod tests {
     }
 
     #[test]
-    fn meeting_shortcut_cli_sets_clears_and_refuses_modifier_only_bindings() {
-        let settings = AppSettings::default();
-        assert_eq!(
-            get(&settings, "meetings.hotkey").unwrap()[0].value,
-            Value::Null
-        );
-        let enabled = apply(&settings, "labs.meeting_shortcut", "on", &rules())
-            .unwrap()
-            .settings;
-        assert!(enabled.labs.meeting_shortcut);
-        let bound = apply(&enabled, "meetings.hotkey", "ctrl+shift+m", &rules())
-            .unwrap()
-            .settings;
-        assert!(
-            bound
-                .meetings
-                .hotkey
-                .as_ref()
-                .is_some_and(|b| b.key.is_some())
-        );
-        let cleared = apply(&bound, "meetings.hotkey", "none", &rules())
-            .unwrap()
-            .settings;
-        assert_eq!(cleared.meetings.hotkey, None);
-        let host_rules = ShortcutRules {
-            rule: crate::rune_ui::shortcut_rules().rule,
-            ..rules()
-        };
-        assert_eq!(
-            apply(&enabled, "meetings.hotkey", "ctrl+shift", &host_rules)
-                .unwrap_err()
-                .code,
-            "invalid-value",
-            "modifier-only meeting shortcut is refused"
-        );
-    }
-
-    #[test]
     fn settings_read_by_key_and_prefix() {
         let settings = AppSettings::default();
         let all = list(&settings);
         assert_eq!(all.len(), keys().count());
-        let calendar = get(&settings, "meetings.calendar").unwrap();
-        assert_eq!(calendar.len(), 4);
-        let lead = get(&settings, "meetings.calendar.lead_minutes").unwrap();
-        assert_eq!(lead[0].value, Value::String("1".into()));
+        let use_for = get(&settings, "remote_transcription.use_for").unwrap();
+        assert_eq!(use_for.len(), 2);
+        let timer = get(&settings, "screenshots.timer_seconds").unwrap();
+        assert_eq!(timer[0].value, Value::String("2".into()));
         assert_eq!(get(&settings, "nope").unwrap_err().code, "unknown-setting");
         let retention = get(&settings, "history_retention").unwrap();
         assert_eq!(retention[0].value, Value::String("week".into()));
@@ -2148,8 +2060,8 @@ mod tests {
             ("sound_effects", "maybe"),
             ("sound_effect_volume", "2"),
             ("shortcut_mode", "tap"),
-            ("meetings.calendar.lead_minutes", "3"),
-            ("meetings.output_folder", "relative/path"),
+            ("labs.keep_microphone_open_seconds", "3"),
+            ("screenshots.folder", "relative/path"),
             ("labs.caps_lock_light", "fast"),
             ("labs.appearance_theme", "sepia"),
             ("dictation_processing.modes", "[{"),
@@ -2175,8 +2087,8 @@ mod tests {
             change.settings.shortcut_mode,
             crate::dictation::ShortcutMode::Toggle
         );
-        let change = apply(&settings, "meetings.calendar.lead_minutes", "5", &rules()).unwrap();
-        assert_eq!(change.settings.meetings.calendar.lead_minutes, 5);
+        let change = apply(&settings, "labs.unload_idle_minutes", "30", &rules()).unwrap();
+        assert_eq!(change.settings.labs.unload_idle_minutes, 30);
         let change = apply(&settings, "labs.caps_lock_light", "slow_blink", &rules()).unwrap();
         assert_eq!(
             change.settings.labs.caps_lock_light,
@@ -2230,69 +2142,11 @@ mod tests {
         );
         let change = apply(&settings, "ui_language", "none", &rules()).unwrap();
         assert_eq!(change.settings.ui_language, None);
-        let change = apply(
-            &settings,
-            "meetings.opencode_model",
-            "anthropic/claude-haiku",
-            &rules(),
-        )
-        .unwrap();
-        assert_eq!(
-            change.settings.meetings.opencode_model.as_deref(),
-            Some("anthropic/claude-haiku")
-        );
-        assert_eq!(
-            get(&change.settings, "meetings.opencode_model").unwrap()[0].value,
-            "anthropic/claude-haiku"
-        );
-        let cleared = apply(
-            &change.settings,
-            "meetings.opencode_model",
-            "none",
-            &rules(),
-        )
-        .unwrap();
-        assert_eq!(cleared.settings.meetings.opencode_model, None);
-        assert!(
-            get(&cleared.settings, "meetings.opencode_model").unwrap()[0]
-                .value
-                .is_null()
-        );
-        let change = apply(&settings, "meetings.summaries", "opencode", &rules()).unwrap();
-        assert_eq!(
-            change.settings.meetings.summaries,
-            crate::app_settings::MeetingSummaries::OpenCode
-        );
-        assert_eq!(
-            get(&change.settings, "meetings.summaries").unwrap()[0].value,
-            "opencode"
-        );
-        let retired = apply(
-            &settings,
-            "meetings.summarize_with_opencode",
-            "on",
-            &rules(),
-        )
-        .unwrap_err();
-        assert!(retired.message.contains("meetings.summaries opencode"));
         let mut saved = settings.clone();
         saved.microphone = Some("USB Mic".into());
         let change = apply(&saved, "microphone", "system-default", &rules()).unwrap();
         assert_eq!(change.settings.microphone, None);
         let history = apply(&settings, "history_retention", "month", &rules()).unwrap();
-        let change = apply(&settings, "meetings.audio_retention", "week", &rules()).unwrap();
-        assert_eq!(
-            change.settings.meetings.audio_retention,
-            Some(crate::app_settings::MeetingRetention::Week)
-        );
-        let cleared = apply(
-            &change.settings,
-            "meetings.audio_retention",
-            "none",
-            &rules(),
-        )
-        .unwrap();
-        assert_eq!(cleared.settings.meetings.audio_retention, None);
         assert_eq!(
             history.settings.history_retention,
             crate::history::HistoryRetention::Month
@@ -2496,20 +2350,6 @@ mod tests {
         assert_eq!(change.settings.sound_effect_volume, 0.25);
     }
 
-    /// The key's help is a constant, so it can't be formatted from the
-    /// grace; this keeps it saying it.
-    #[test]
-    fn stop_when_call_ends_copy_names_the_grace() {
-        let grace = format!(
-            " {} s ",
-            crate::meeting::detection::AUTO_STOP_GRACE.as_secs()
-        );
-        let key = keys()
-            .find(|key| key.key == "meetings.stop_when_call_ends")
-            .unwrap();
-        assert!(key.about.contains(&grace), "{}", key.about);
-    }
-
     #[test]
     fn number_choices_offer_exactly_what_settings_accept() {
         let choices = |name: &str| {
@@ -2522,10 +2362,6 @@ mod tests {
                 .map(|choice| choice.parse::<u32>().unwrap())
                 .collect::<Vec<_>>()
         };
-        assert_eq!(
-            choices("meetings.calendar.lead_minutes"),
-            crate::app_settings::CALENDAR_LEAD_MINUTES.map(u32::from)
-        );
         assert_eq!(
             choices("labs.unload_idle_minutes"),
             crate::app_settings::UNLOAD_IDLE_MINUTES
@@ -2786,48 +2622,6 @@ mod tests {
                 "{raw}"
             );
         }
-    }
-
-    #[test]
-    fn meeting_radar_terms_accepts_json_or_comma_list_and_normalizes() {
-        let change = apply(
-            &AppSettings::default(),
-            "labs.meeting_radar_terms",
-            r#"[" Alex ", "Phoenix", "alex"]"#,
-            &rules(),
-        )
-        .unwrap();
-        assert_eq!(
-            change.settings.labs.meeting_radar_terms,
-            vec!["Alex", "Phoenix"]
-        );
-
-        let change = apply(
-            &change.settings,
-            "labs.meeting_radar_terms",
-            "Sam,  Phoenix , sam",
-            &rules(),
-        )
-        .unwrap();
-        assert_eq!(
-            change.settings.labs.meeting_radar_terms,
-            vec!["Sam", "Phoenix"]
-        );
-        assert_eq!(
-            get(&change.settings, "labs.meeting_radar_terms").unwrap()[0].value,
-            serde_json::json!(["Sam", "Phoenix"])
-        );
-        assert_eq!(
-            apply(
-                &change.settings,
-                "labs.meeting_radar_terms",
-                "[123]",
-                &rules()
-            )
-            .unwrap_err()
-            .code,
-            "invalid-value"
-        );
     }
 
     #[test]

@@ -49,7 +49,6 @@ pub(super) fn icon(group: Group) -> &'static Icon {
         Group::Dictation => &MIC,
         Group::Output => &PASTE,
         Group::History => Pane::History.icon(),
-        Group::Meetings => Pane::Meetings.icon(),
         Group::Annotate => &CAMERA,
         Group::Shortcuts => &KEYBOARD,
         Group::Models => &ZAP,

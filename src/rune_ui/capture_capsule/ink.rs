@@ -793,8 +793,7 @@ fn draw_surface(drawing: bool, scale: f32, space: crate::capture_host::InkSpace)
 }
 
 /// The capsule's pill's top in screen points, `pill_y` down its panel: from
-/// where the panel was last placed, which drops below a meeting capsule in
-/// its way.
+/// where the panel was last placed.
 #[cfg(target_os = "linux")]
 fn pill_top(pill_y: f32) -> f32 {
     crate::capture_host::capsule_margin().unwrap_or(super::PANEL_MARGIN) + pill_y
@@ -986,7 +985,7 @@ pub(crate) mod tests {
     }
 
     /// The hole the pen is clicked off through follows the panel as placed,
-    /// so a capsule dropped below a meeting capsule stays clickable.
+    /// so a capsule placed lower stays clickable.
     #[cfg(target_os = "linux")]
     #[test]
     fn the_pens_hole_follows_the_placed_capsule() {

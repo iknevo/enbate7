@@ -437,7 +437,7 @@ mod tests {
             None
         };
 
-        // Lab off, meeting (`allow_direct = false`), or unarmed (`Dialing`/`Parked`) never hijacks!
+        // Lab off, no direct stream (`allow_direct = false`), or unarmed (`Dialing`/`Parked`) never hijacks!
         assert_eq!(
             resolve_airpods_choice(
                 false,

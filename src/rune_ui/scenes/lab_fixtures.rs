@@ -19,9 +19,7 @@ pub(super) fn shortcuts(ui: &mut Ui, query: &str) {
     settings.labs.keyboard_shortcuts = true;
     settings.labs.caps_lock_dictation = true;
     settings.labs.cancel_any_mode = true;
-    settings.labs.meeting_shortcut = true;
     settings.labs.model_switch_shortcut = true;
-    settings.meetings.hotkey = None;
     settings.raw_dictation_hotkey = None;
     shortcut_mode::Trigger::HoldOrDoubleTap.apply(settings);
     #[cfg(target_os = "macos")]
