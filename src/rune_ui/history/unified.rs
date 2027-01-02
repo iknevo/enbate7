@@ -588,8 +588,7 @@ fn rows<'a>(ui: &'a Ui) -> Vec<Entry<'a>> {
     rows_with_counts(ui).0
 }
 /// A capture row's card: its kind, its picture, its words, and how it was
-/// made, with the actions its file has (Open in Editor on macOS, Open on Linux
-/// and Windows, Copy, Show in Finder, Move to Trash — confirming when
+/// made, with the actions its file has (Open, Copy, Show in Finder, Move to Trash — confirming when
 /// `confirm_delete` is on).
 fn file_detail(ui: &Ui, p: Paint, entry: &Listed) -> El {
     use crate::rune_ui::list_detail as ld;
@@ -604,17 +603,6 @@ fn file_detail(ui: &Ui, p: Paint, entry: &Listed) -> El {
             .is_some_and(|(armed, _)| *armed == id);
     let mut actions = Vec::new();
     if !armed {
-        #[cfg(target_os = "macos")]
-        if matches!(entry, Listed::Annotated(_)) {
-            actions.push(ld::ghost_icon(
-                p,
-                "file-open",
-                ld::EDIT_ICON,
-                tr("Open in Editor"),
-                move |ui: &mut Ui, _| captures::open(ui, id),
-            ));
-        }
-        #[cfg(not(target_os = "macos"))]
         if captures::open_target(entry).is_some() {
             actions.push(ld::ghost_icon(
                 p,

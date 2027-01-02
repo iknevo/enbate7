@@ -181,7 +181,7 @@ impl Picker {
                 }),
                 Choice::Open(id) => {
                     if let Some(bundle) = recent::capture_bundle(&id) {
-                        crate::rune_ui::paste_picker::open_in_editor(&bundle);
+                        crate::rune_ui::paste_picker::open(&bundle);
                     }
                     Ok(())
                 }

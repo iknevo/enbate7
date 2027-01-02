@@ -12,10 +12,10 @@ use rune_kit::{Button, ButtonVariant, ScrollBar, SegmentedControl};
 
 use crate::desktop::i18n::{event_age_at, tr, tr_fill};
 use crate::paste::recent::{Entry, Id};
+use crate::rune_ui::captures::duration_label;
 use crate::rune_ui::controls::{METRICS, Paint, PushSize};
 use crate::rune_ui::list_detail::scroll_style;
 use crate::rune_ui::lists::{Tone, tone_tag};
-use crate::rune_ui::screenshot_thumbnail::editor::clip::duration_label;
 
 use super::super::wheel;
 use super::list::{Day, kind};
@@ -238,7 +238,7 @@ fn cancelled(p: Paint) -> El {
 
 /// A capture's picture, whole and never cropped: as wide as the
 /// inspector's text, or narrower when that would make it too tall. A press
-/// opens it in the editor.
+/// opens it in its default app.
 fn picture<S: 'static>(
     p: Paint,
     entry: &Entry,
@@ -260,7 +260,7 @@ fn picture<S: 'static>(
     let mut frame = el()
         .key("paste-picture")
         .role("button")
-        .label(tr("Open in Editor"))
+        .label(tr("Open"))
         .size(w, h)
         .radius(p.k.radius.md)
         .fill(c.layer_01)
@@ -312,7 +312,7 @@ fn actions<S: 'static>(
     let id = entry.row.id.clone();
     let open = matches!(id, Id::Capture(_)).then(|| {
         let id = id.clone();
-        Button::new(tr("Open in Editor"))
+        Button::new(tr("Open"))
             .variant(ButtonVariant::Neutral)
             .on_press(move |s: &mut S, tx: &mut Tx| act(s, Act::Open(id.clone()), tx))
             .build_push(p.k)

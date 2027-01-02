@@ -227,18 +227,6 @@ pub(super) fn delete(
         .is_ok()
 }
 
-/// Legacy history also calls this for annotation bundles.
-pub(crate) fn trash(path: PathBuf) {
-    spawn("hex-card-trash", move || {
-        with_pool(move || {
-            if !move_to_trash(&path) {
-                tracing::warn!("could not trash the capture");
-                crate::feedback::play(crate::feedback::Tone::Error);
-            }
-        });
-    });
-}
-
 fn move_to_trash(path: &Path) -> bool {
     #[cfg(target_os = "macos")]
     let moved = crate::screenshots::save::trash(path).is_ok();

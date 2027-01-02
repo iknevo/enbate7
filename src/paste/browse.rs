@@ -285,7 +285,7 @@ impl State {
             None => {}
         }
     }
-    /// Open in Editor: a capture leaves for its editor, and nothing pastes.
+    /// Open: a capture opens in its default app, and nothing pastes.
     fn open_capture(&mut self, epoch: u64, id: Id) {
         if matches!(id, Id::Capture(_)) && self.position(epoch, &id).is_some() {
             self.finish(Choice::Open(id));
@@ -536,7 +536,7 @@ mod tests {
         .into()
     }
 
-    /// A click selects and a click on the selection pastes; Open in Editor
+    /// A click selects and a click on the selection pastes; Open
     /// sends a capture to its editor without pasting, and does nothing for
     /// a dictation.
     #[test]

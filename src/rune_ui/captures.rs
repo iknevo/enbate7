@@ -1,8 +1,7 @@
 //! Capture rows shared with unified History: the shots and recordings the
 //! capture history saved in the last 30 days, and Annotate's annotations and
-//! replays from the captures folder. A row opens in the editor on macOS and,
-//! on Linux and Windows, its movie or picture in the default app; it carries
-//! its file out on a drag, and offers Copy, Reveal, and Move to Trash.
+//! replays from the captures folder. A row opens its movie or picture in the
+//! default app; it carries its file out on a drag, and offers Copy, Reveal, and Move to Trash.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -16,8 +15,6 @@ use super::controls::Paint;
 use super::list_detail as ld;
 use crate::desktop::i18n::tr;
 use crate::history::annotations::Annotation;
-#[cfg(any(target_os = "macos", test))]
-use crate::history::captures::CaptureWord;
 use crate::history::captures::{self, CaptureEntry, CaptureKind};
 
 pub(super) static FINDER_ICON: &Icon = &rune_theme_opencode::icons::FOLDER;
@@ -313,14 +310,19 @@ fn fixture_thumbnail(w: u32, h: u32, [r, g, b]: [u8; 3]) -> Vec<u8> {
     rgba
 }
 
+/// A movie's length as `0:13`, its part seconds rounded up.
+pub(super) fn duration_label(ms: u64) -> String {
+    let seconds = ms.div_ceil(1000);
+    format!("{}:{:02}", seconds / 60, seconds % 60)
+}
+
 /// What a row says under its title: the kind, and a recording's length or
 /// a shot's size, or that an annotation's movie has expired.
 pub(super) fn meta(entry: &Listed) -> String {
-    let duration = super::screenshot_thumbnail::editor::clip::duration_label;
     match entry {
         Listed::Saved(entry) => {
             let detail = match entry.kind {
-                CaptureKind::Recording => duration(entry.duration_ms),
+                CaptureKind::Recording => duration_label(entry.duration_ms),
                 CaptureKind::Shot => format!("{} × {}", entry.size[0], entry.size[1]),
             };
             format!("{} · {detail}", tr(entry.kind.label()))
@@ -332,52 +334,38 @@ pub(super) fn meta(entry: &Listed) -> String {
             format!(
                 "{} · {}",
                 tr("Annotation"),
-                duration(annotation.duration_ms)
+                duration_label(annotation.duration_ms)
             )
         }
         Listed::Annotated(_) => tr("Annotation").to_owned(),
     }
 }
 
-/// Opens entry `id` in the editor: a shot with the words said over it, a
-/// recording or an annotation's movie to trim, or the picture of an
-/// annotation whose movie expired. Linux and Windows open the same file in
-/// its default app.
+/// Opens entry `id`'s movie or picture in its default app.
 pub(super) fn open(ui: &mut Ui, id: u64) {
-    let Some(entry) = ui.captures.entry(id) else {
-        return;
-    };
-    #[cfg(target_os = "macos")]
-    match entry {
-        Listed::Saved(entry) => {
-            use super::screenshot_thumbnail::editor;
-            match entry.kind {
-                CaptureKind::Shot => editor::open_with(entry.file.clone(), entry.words.clone()),
-                CaptureKind::Recording => editor::open_recording(
-                    entry.file.clone(),
-                    editor_words(&entry.words, &entry.timed, entry.duration_ms),
-                ),
-            }
-        }
-        Listed::Annotated(annotation) => open_annotation(annotation),
-    }
-    // Linux and Windows have no editor yet, so the row opens its movie or
-    // picture in the default app rather than doing nothing.
-    #[cfg(not(target_os = "macos"))]
-    {
-        if let Some(path) = open_target(entry)
-            && let Err(error) = rune::open_path(path)
-        {
-            tracing::warn!(%error, "could not open the capture");
-            crate::feedback::play(crate::feedback::Tone::Error);
-        }
+    if let Some(entry) = ui.captures.entry(id) {
+        open_entry(entry);
     }
 }
 
-/// What a click opens where there is no editor: a saved shot or recording's
-/// file, or an annotation's movie, else its picture once the movie expired.
+/// Opens an annotation's movie, or its picture once the movie has expired,
+/// in its default app. Safe from any thread.
+#[cfg(target_os = "macos")]
+pub(super) fn open_annotation(annotation: &Annotation) {
+    open_entry(&Listed::Annotated(annotation.clone()));
+}
+
+fn open_entry(entry: &Listed) {
+    if let Some(path) = open_target(entry)
+        && let Err(error) = rune::open_path(path)
+    {
+        tracing::warn!(%error, "could not open the capture");
+        crate::feedback::play(crate::feedback::Tone::Error);
+    }
+}
+
+/// What a click opens: a saved shot or recording's file, or an annotation's movie, else its picture once the movie expired.
 /// An annotation with neither opens nothing rather than its package folder.
-#[cfg(any(not(target_os = "macos"), test))]
 pub(super) fn open_target(entry: &Listed) -> Option<&Path> {
     match entry {
         Listed::Saved(saved) => Some(saved.file.as_path()),
@@ -386,58 +374,6 @@ pub(super) fn open_target(entry: &Listed) -> Option<&Path> {
             .as_deref()
             .or(annotation.picture.as_deref()),
     }
-}
-
-/// Opens an annotation in the editor: its movie to trim, or its picture
-/// once the movie has expired. Safe from any thread.
-#[cfg(target_os = "macos")]
-pub(super) fn open_annotation(annotation: &Annotation) {
-    use super::screenshot_thumbnail::editor;
-    if let Some(movie) = &annotation.movie {
-        editor::open_recording(
-            movie.clone(),
-            editor_words(&annotation.words, &annotation.timed, annotation.duration_ms),
-        );
-    } else if let Some(picture) = &annotation.picture {
-        editor::open_with(picture.clone(), annotation.words.clone());
-    }
-}
-
-#[cfg(target_os = "macos")]
-fn editor_words(
-    text: &str,
-    timed: &[CaptureWord],
-    duration_ms: u64,
-) -> Vec<super::screenshot_thumbnail::editor::clip::Word> {
-    words_for_editor(text, timed, duration_ms)
-        .into_iter()
-        .map(|word| super::screenshot_thumbnail::editor::clip::Word {
-            t0: word.t0,
-            t1: word.t1,
-            text: word.text,
-        })
-        .collect()
-}
-
-/// An entry's words for the editor: its own when the model timed them, else
-/// its text spread over its length as estimated times, the way the words path
-/// fills them for a model that gives none (GigaAM v3). A capture already
-/// written without times still opens with its words instead of reading
-/// "Nothing was said".
-#[cfg(any(target_os = "macos", test))]
-fn words_for_editor(text: &str, timed: &[CaptureWord], duration_ms: u64) -> Vec<CaptureWord> {
-    if !timed.is_empty() {
-        return timed.to_vec();
-    }
-    scrawl_capture::transcribe::spread_words(text, 0, duration_ms)
-        .1
-        .into_iter()
-        .map(|word| CaptureWord {
-            t0: word.t0,
-            t1: word.t1,
-            text: word.text,
-        })
-        .collect()
 }
 
 /// Copies entry `id` as its card or Annotate would; its Copy shows a check
@@ -590,7 +526,32 @@ pub(super) fn trash(ui: &mut Ui, id: u64) {
     };
     ui.captures.entries_version = ui.captures.entries_version.wrapping_add(1);
     if !ui.captures.fixture {
-        super::screenshot_thumbnail::files::trash(path);
+        move_to_trash(path);
+    }
+}
+
+/// Moves a capture to the Trash on a thread of its own, and out of the lists
+/// it was read into.
+fn move_to_trash(path: PathBuf) {
+    let spawned = std::thread::Builder::new()
+        .name("hex-card-trash".into())
+        .spawn(move || {
+            #[cfg(target_os = "macos")]
+            let moved =
+                objc2::rc::autoreleasepool(|_| crate::desktop::files::move_to_trash(&path).is_ok());
+            #[cfg(not(target_os = "macos"))]
+            let moved = crate::desktop::files::move_to_trash(&path).is_ok();
+            if moved {
+                captures::forget(&path);
+                #[cfg(hex_capture)]
+                crate::history::annotations::forget(&path);
+            } else {
+                tracing::warn!("could not trash the capture");
+                crate::feedback::play(crate::feedback::Tone::Error);
+            }
+        });
+    if let Err(error) = spawned {
+        tracing::warn!(%error, "could not start hex-card-trash");
     }
 }
 
@@ -621,35 +582,13 @@ pub(super) fn copy_action(ui: &Ui, p: Paint, id: u64, in_row: bool) -> El {
 mod tests {
     use super::*;
 
-    /// A capture whose model gave no word times still opens in the editor
-    /// with its words spread over its length, rather than "Nothing was said".
     #[test]
-    fn an_untimed_capture_gets_its_words_spread_over_its_length() {
-        let spread = words_for_editor("make it blue", &[], 4_000);
-        assert_eq!(
-            spread
-                .iter()
-                .map(|word| word.text.as_str())
-                .collect::<Vec<_>>(),
-            ["make", "it", "blue"]
-        );
-        assert_eq!((spread[0].t0, spread[2].t1), (0, 4_000));
-
-        assert!(words_for_editor("   ", &[], 4_000).is_empty(), "silence");
-
-        let timed = vec![CaptureWord {
-            t0: 100,
-            t1: 300,
-            text: "make".into(),
-        }];
-        assert_eq!(
-            words_for_editor("make it blue", &timed, 4_000),
-            timed,
-            "a model's own times stay"
-        );
+    fn a_movie_s_length_rounds_its_part_seconds_up() {
+        assert_eq!(duration_label(12_400), "0:13");
+        assert_eq!(duration_label(725_000), "12:05");
     }
 
-    /// Without an editor, a click opens an annotation's movie, else its
+    /// A click opens an annotation's movie, else its
     /// picture, and never its package folder.
     #[test]
     fn a_click_opens_the_movie_then_the_picture_never_the_package() {
