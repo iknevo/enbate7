@@ -332,8 +332,7 @@ fn detach_from_console() {
 }
 
 /// Moves the long-lived GUI process's working directory out of its install
-/// folder (`versions\<version>`) so self-updates can prune old version
-/// directories without hitting `ERROR_SHARING_VIOLATION`.
+/// folder, which Windows would otherwise not let anyone move or remove.
 fn leave_install_working_directory() {
     let Ok(exe) = std::env::current_exe() else {
         return;
