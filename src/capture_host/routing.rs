@@ -205,7 +205,7 @@ pub fn router() -> Router {
     } else {
         settings
             .routing
-            .effective_config_with(None, |name| std::env::var(name).ok())
+            .effective_config_with(|name| std::env::var(name).ok())
     };
     let dirs = crate::app_paths::support_dir()
         .map(|support| {

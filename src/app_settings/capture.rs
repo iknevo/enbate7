@@ -88,35 +88,12 @@ impl CaptureRouting {
 
     /// Runtime router configuration: `HEX_AGENT_HOST` / `HEX_AGENT_OPENCODE`
     /// override everything, falling back silently to `SCRAWL_AGENT_HOST` /
-    /// `SCRAWL_AGENT_OPENCODE`, then Enbate7's own `capture.routing` settings, and
-    /// finally legacy `~/.config/scrawl/config.json` only when Enbate7's own
-    /// `agent_host` isn't set.
-    pub fn effective_config(&self) -> scrawl_capture::RouterConfig {
-        if cfg!(test) {
-            return self.0.clone();
-        }
-        let legacy = (!crate::app_paths::is_enbate7()
-            && std::env::var_os("HEX_APPLICATION_SUPPORT_DIR").is_none())
-        .then(scrawl_capture::handoff::default_config_path);
-        self.effective_config_with(legacy.as_deref(), |name| std::env::var(name).ok())
-    }
-
+    /// `SCRAWL_AGENT_OPENCODE`, then Enbate7's own `capture.routing` settings.
     pub fn effective_config_with(
         &self,
-        legacy_config: Option<&std::path::Path>,
         get_env: impl Fn(&str) -> Option<String>,
     ) -> scrawl_capture::RouterConfig {
         let mut config = self.0.clone();
-        if config.agent_host.is_none()
-            && let Some(path) = legacy_config
-        {
-            let (legacy_host, legacy_opencode) =
-                scrawl_capture::handoff::legacy_agent_config_from(path);
-            config.agent_host = legacy_host;
-            if config.agent_opencode.is_none() {
-                config.agent_opencode = legacy_opencode;
-            }
-        }
         config.apply_agent_env_with(get_env);
         config
     }
@@ -140,27 +117,13 @@ impl CaptureSettings {
 
     /// The folders Enbate7 itself wrote captures to: where new ones go, and
     /// with no chosen folder the default of earlier versions.
-    pub fn owned_annotation_roots(&self) -> Vec<PathBuf> {
+    pub fn annotation_roots(&self) -> Vec<PathBuf> {
         let former = self
             .folder
             .is_none()
             .then(crate::app_paths::former_annotations_dir)
             .flatten();
         std::iter::once(self.captures_dir()).chain(former).collect()
-    }
-
-    /// Only discovery gets the old default as well. A custom data root (a
-    /// fixture or a test build) must never enumerate the user's library.
-    pub fn annotation_roots(&self) -> Vec<PathBuf> {
-        let mut roots = self.owned_annotation_roots();
-        if self.folder.is_none()
-            && !cfg!(test)
-            && !crate::app_paths::is_enbate7()
-            && std::env::var_os("HEX_APPLICATION_SUPPORT_DIR").is_none()
-        {
-            roots.push(scrawl_capture::handoff::builtin_captures_dir());
-        }
-        roots
     }
 
     pub fn retention(&self) -> scrawl_capture::retention::Policy {
@@ -245,7 +208,7 @@ fn hex_annotation_location_respects_the_hex_data_root_and_an_explicit_folder() {
     let mut settings = CaptureSettings::default();
     let owned = crate::app_paths::annotations_dir().unwrap();
     assert_eq!(settings.captures_dir(), owned);
-    assert_eq!(settings.annotation_roots(), [owned]); // no implicit legacy search in tests
+    assert_eq!(settings.annotation_roots(), [owned]);
     let chosen = std::env::temp_dir().join("chosen");
     settings.folder = Some(chosen.clone());
     assert_eq!(settings.captures_dir(), chosen);
@@ -265,35 +228,17 @@ fn a_retired_capsule_flow_still_loads() {
 
 #[cfg(all(test, hex_capture))]
 #[test]
-fn effective_routing_prefers_hex_env_then_scrawl_env_then_hex_settings_then_legacy_file() {
-    let dir = std::env::temp_dir().join(format!(
-        "hex-legacy-agent-{}",
-        scrawl_capture::pipeline::make_bundle_id()
-    ));
-    std::fs::create_dir_all(&dir).unwrap();
-    let legacy = dir.join("config.json");
-    std::fs::write(
-        &legacy,
-        r#"{"agentHost":"legacy-box","agentOpencode":"~/legacy/opencode"}"#,
-    )
-    .unwrap();
-
-    // 1. Unset in Enbate7 settings -> reads legacy ~/.config/scrawl/config.json silently.
-    let empty = CaptureRouting::default();
-    let resolved = empty.effective_config_with(Some(&legacy), |_| None);
-    assert_eq!(resolved.agent_host(), Some("legacy-box"));
-    assert_eq!(resolved.agent_opencode(), "~/legacy/opencode");
-
-    // 2. Set in Enbate7 settings -> ignores legacy ~/.config/scrawl/config.json completely.
+fn effective_routing_prefers_hex_env_then_scrawl_env_then_hex_settings() {
+    // 1. Without env vars, Enbate7's own settings.
     let mut hex_owned = CaptureRouting::default();
     hex_owned.update(|cfg| cfg.agent_host = Some("hex-settings-box".into()));
-    let resolved = hex_owned.effective_config_with(Some(&legacy), |_| None);
+    let resolved = hex_owned.effective_config_with(|_| None);
     assert_eq!(resolved.agent_host(), Some("hex-settings-box"));
     assert_eq!(resolved.configured_agent_opencode(), None);
     assert_eq!(resolved.agent_opencode(), "opencode");
 
-    // 3. SCRAWL_AGENT_* env vars silently override saved settings when HEX_AGENT_* are unset.
-    let resolved = hex_owned.effective_config_with(Some(&legacy), |name| match name {
+    // 2. SCRAWL_AGENT_* env vars silently override saved settings when HEX_AGENT_* are unset.
+    let resolved = hex_owned.effective_config_with(|name| match name {
         "SCRAWL_AGENT_HOST" => Some("scrawl-env-box".into()),
         "SCRAWL_AGENT_OPENCODE" => Some("~/scrawl-env/opencode".into()),
         _ => None,
@@ -301,8 +246,8 @@ fn effective_routing_prefers_hex_env_then_scrawl_env_then_hex_settings_then_lega
     assert_eq!(resolved.agent_host(), Some("scrawl-env-box"));
     assert_eq!(resolved.agent_opencode(), "~/scrawl-env/opencode");
 
-    // 4. HEX_AGENT_* env vars take highest precedence over SCRAWL_AGENT_* and saved settings.
-    let resolved = hex_owned.effective_config_with(Some(&legacy), |name| match name {
+    // 3. HEX_AGENT_* env vars take highest precedence over SCRAWL_AGENT_* and saved settings.
+    let resolved = hex_owned.effective_config_with(|name| match name {
         "HEX_AGENT_HOST" => Some("hex-env-box".into()),
         "SCRAWL_AGENT_HOST" => Some("scrawl-env-box".into()),
         "HEX_AGENT_OPENCODE" => Some("~/hex-env/opencode".into()),
@@ -311,6 +256,4 @@ fn effective_routing_prefers_hex_env_then_scrawl_env_then_hex_settings_then_lega
     });
     assert_eq!(resolved.agent_host(), Some("hex-env-box"));
     assert_eq!(resolved.agent_opencode(), "~/hex-env/opencode");
-
-    std::fs::remove_dir_all(dir).unwrap();
 }

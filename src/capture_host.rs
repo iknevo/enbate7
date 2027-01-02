@@ -1371,7 +1371,7 @@ impl CaptureHost {
                         continue;
                     }
                     let settings = crate::app_settings::capture_settings();
-                    for captures in settings.owned_annotation_roots() {
+                    for captures in settings.annotation_roots() {
                         if captures.is_dir() {
                             scrawl_capture::retention::clean_annotations(
                                 &captures,
