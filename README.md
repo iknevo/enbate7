@@ -124,6 +124,12 @@ HEX_NO_APPLE_INTELLIGENCE=1 ENBATE7_LOCAL_SIGNING=1 \
 The app is then at `target/app/Enbate7.app`. `ENBATE7_LOCAL_SIGNING=1` signs it with a certificate made for your
 Mac, so your permissions survive the next build.
 
+## Release notes
+
+[RELEASE_NOTES.md](RELEASE_NOTES.md) is where each version's changes are written.
+A release is refused without them, and they appear on its GitHub page and in the
+app. [site/README.md](site/README.md) has the steps for a release.
+
 ## Licence
 
 MIT; see [LICENSE](LICENSE) and

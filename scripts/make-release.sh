@@ -7,7 +7,8 @@
 # tag. Publishes nothing.
 #
 # Start both runs with "release" checked: they use no shared cache, which could
-# hold something other than this commit's code. Any other run is refused.
+# hold something other than this commit's code. Any other run is refused, and so
+# is a version that RELEASE_NOTES.md says nothing about.
 #
 #   scripts/make-release.sh <windows run id> <linux run id>
 #
@@ -17,10 +18,12 @@
 # off this Mac (scripts/signing-key.sh), as of the release key.
 set -eu
 
-[ "$#" = 2 ] || { sed -n '2,17p' "$0" >&2; exit 1; }
+[ "$#" = 2 ] || { sed -n '2,18p' "$0" >&2; exit 1; }
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$root"
 [ -z "$(git status --porcelain)" ] || { echo "Commit your changes first." >&2; exit 1; }
+version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+scripts/release-notes.sh "$version" > /dev/null
 commit=$(git rev-parse HEAD)
 for run in "$1" "$2"; do
   built=$(gh run view "$run" -R iknevo/enbate7 --json headSha,conclusion -q '.conclusion + " " + .headSha')
@@ -32,8 +35,6 @@ for run in "$1" "$2"; do
     exit 1
   }
 done
-
-version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM

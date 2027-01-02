@@ -19,13 +19,15 @@ to build it; [docs/README.md](docs/README.md) lists the notes on the code.
 - Enbate7 was called Oolha up to 3.10. What an installed copy already uses keeps
   that name: the app ID, the data folder and the signing keys. Everything else
   says Enbate7, which `code_shape_tests.rs` checks.
+- For anything a user would notice, add a bullet under `## Next` at the top of
+  [RELEASE_NOTES.md](RELEASE_NOTES.md), in the form that file describes.
 - Keep `LICENSE` and `THIRD_PARTY_NOTICES.md`: the MIT licence requires them.
 
 ## Checking a change
 
 ```sh
-scripts/check                   # format, lint, code shape and every test
-scripts/check rune_ui::output   # format, then only the matching tests
+scripts/check                   # format, lint, code shape, notes and every test
+scripts/check rune_ui::output   # no lint, and only the matching tests
 cargo run -- app -- --snap /tmp/output.png --scene output-english --theme dark
 ```
 

@@ -5,6 +5,9 @@
 # install commands never get ahead of the release they download. A published
 # version is never replaced: raise the version in Cargo.toml for a new one.
 #
+# The release says what RELEASE_NOTES.md lists for its version, which the app
+# shows too. A version without notes is refused before anything is public.
+#
 #   scripts/publish-release.sh          the apps and the site
 #   scripts/publish-release.sh --site   only the site, scripts and texts
 set -eu
@@ -17,6 +20,7 @@ files="$root/dist/release"
 case "${1:-}" in
   '')
     message="Enbate7 $version"
+    notes=$("$root/scripts/release-notes.sh" "$version")
     (cd "$files" && shasum -a 256 -c SHA256SUMS)
     [ "$(wc -l < "$files/SHA256SUMS")" -eq 3 ] || { echo "SHA256SUMS should list three files." >&2; exit 1; }
     # An installed Enbate7 refuses an update without these.
@@ -36,7 +40,7 @@ case "${1:-}" in
     fi
     ;;
   --site) message="Update the site" ;;
-  *) sed -n '2,9p' "$0" >&2; exit 1 ;;
+  *) sed -n '2,12p' "$0" >&2; exit 1 ;;
 esac
 
 work=$(mktemp -d)
@@ -57,8 +61,11 @@ if ! git diff --cached --quiet; then
     commit --quiet --no-verify -m "$message"
 fi
 if [ "${1:-}" != --site ]; then
+  printf '%s\n\n%s\n' "$notes" \
+    "Install or update with the command on [Enbate7's site](https://iknevo.github.io/enbate7/). Windows and Linux are early." \
+    > "$work/notes.md"
   gh release create "v$version" -R "$repo" --target "$commit" --title "Enbate7 $version" \
-    --notes "Install or update with the command on [Enbate7's site](https://iknevo.github.io/enbate7/). Windows and Linux are early." \
+    --notes-file "$work/notes.md" \
     "$files/Enbate7-macos-arm64.zip" "$files/Enbate7-windows-x64.zip" \
     "$files/enbate7-linux-x64.tar.gz" "$files/SHA256SUMS" \
     "$files/Enbate7-windows-x64.zip.sig" "$files/enbate7-linux-x64.tar.gz.sig"

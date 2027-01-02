@@ -1,17 +1,19 @@
 name: Check Enbate7
 
 # What every pull request and every push to main runs: scripts/check on macOS
-# (format, code shape, lint and every test), and the lint on Linux and Windows,
-# which is enough to see that Enbate7 still compiles there. The Linux tests are
-# slow and some still fail, so they run only when this is started by hand. The
-# apps themselves are built by "Build Enbate7".
+# (format, code shape, release notes, lint and every test), the first three of
+# those again in a short job that answers sooner, and the lint on Linux and
+# Windows, which is enough to see that Enbate7 still compiles there. The Linux
+# tests are slow and some still fail, so they run only when this is started by
+# hand. The apps themselves are built by "Build Enbate7". A change to the site or
+# to documents alone runs nothing, except RELEASE_NOTES.md, which is checked.
 on:
   workflow_dispatch:
   pull_request:
-    paths-ignore: ["site/**", "**/*.md"]
+    paths: ["**", "!site/**", "!**/*.md", "RELEASE_NOTES.md"]
   push:
     branches: [main]
-    paths-ignore: ["site/**", "**/*.md"]
+    paths: ["**", "!site/**", "!**/*.md", "RELEASE_NOTES.md"]
 
 permissions:
   contents: read
@@ -43,6 +45,8 @@ jobs:
           components: rustfmt
       - run: cargo fmt --all --check
       - run: python3 scripts/code-shape.py --check
+      # Here the script also runs with Linux's own awk and tr.
+      - run: scripts/release-notes.sh check
 
   macos:
     name: macOS
