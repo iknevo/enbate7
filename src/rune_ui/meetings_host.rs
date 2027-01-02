@@ -68,16 +68,16 @@ impl LocalMeetings {
                 // A file is selected in its folder; a recording folder opens
                 // itself.
                 if target.is_markdown() {
-                    crate::meeting::reveal(target.path());
+                    crate::desktop::files::reveal(target.path());
                 } else {
-                    crate::meeting::open_folder(target.path());
+                    crate::desktop::files::open_folder(target.path());
                 }
                 Ok(())
             }
             MeetingRequest::RevealFolder => {
                 let folder = crate::app_settings::meeting_output_folder();
                 std::fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
-                crate::meeting::open_folder(&folder);
+                crate::desktop::files::open_folder(&folder);
                 Ok(())
             }
             MeetingRequest::ChooseFolder => {

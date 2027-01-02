@@ -881,19 +881,19 @@ fn parses_release_commands_and_rejects_invalid_limits_and_times() {
         "18446744073709551615d",
     ] {
         assert!(
-            crate::meeting::query::parse_time(invalid, NOW, false).is_err(),
+            crate::local_time::parse_time(invalid, NOW, false).is_err(),
             "{invalid}"
         );
     }
-    let start = crate::meeting::query::parse_time("2026-10-20", NOW, false).unwrap();
-    let end = crate::meeting::query::parse_time("2026-10-20", NOW, true).unwrap();
+    let start = crate::local_time::parse_time("2026-10-20", NOW, false).unwrap();
+    let end = crate::local_time::parse_time("2026-10-20", NOW, true).unwrap();
     let range = TimeRange::parse(Some("2026-10-20"), Some("2026-10-20"), NOW).unwrap();
     assert!(range.contains(start));
     assert!(range.contains(end - 1));
     assert!(!range.contains(end));
-    let second = crate::meeting::query::parse_time("2026-10-20T12:00:00Z", NOW, false).unwrap();
+    let second = crate::local_time::parse_time("2026-10-20T12:00:00Z", NOW, false).unwrap();
     assert_eq!(
-        crate::meeting::query::parse_time("2026-10-20T12:00:00.123456Z", NOW, false).unwrap(),
+        crate::local_time::parse_time("2026-10-20T12:00:00.123456Z", NOW, false).unwrap(),
         second + 123
     );
 }

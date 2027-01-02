@@ -55,7 +55,7 @@ pub(super) fn meeting_menu(
         } => MeetingMenu {
             status: Some(tr("Stopping…").into()),
             button_title: button_timer(
-                &crate::meeting::format_duration(started.elapsed().as_millis() as u64),
+                &crate::local_time::format_duration(started.elapsed().as_millis() as u64),
                 crate::labs::hide_meeting_menu_bar_timer(),
             ),
             recording: true,
@@ -71,7 +71,7 @@ pub(super) fn meeting_menu(
             warning,
             ..
         } => {
-            let elapsed = crate::meeting::format_duration(started.elapsed().as_millis() as u64);
+            let elapsed = crate::local_time::format_duration(started.elapsed().as_millis() as u64);
             let mut status = format!("{} · {} · {elapsed}", tr("Recording"), menu_title(title));
             // Labs › Mute the microphone while recording says so in place of
             // the silence warning, which the microphone's own track no longer
@@ -97,7 +97,7 @@ pub(super) fn meeting_menu(
                     .map(|chapter| {
                         format!(
                             "{} · {}",
-                            crate::meeting::format_duration(chapter.start_ms),
+                            crate::local_time::format_duration(chapter.start_ms),
                             menu_title(&chapter.title)
                         )
                     })

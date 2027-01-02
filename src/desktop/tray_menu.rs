@@ -388,7 +388,7 @@ mod tray {
         if let Err(error) = std::fs::create_dir_all(&folder) {
             tracing::warn!(%error, "could not create the recordings folder");
         }
-        crate::meeting::open_folder(&folder);
+        crate::desktop::files::open_folder(&folder);
     }
 }
 

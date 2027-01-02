@@ -43,6 +43,8 @@ mod stream;
 #[cfg(any(target_os = "macos", test))]
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod stream_clock;
+#[cfg(target_os = "macos")]
+pub(crate) mod system_audio;
 pub(crate) mod system_idle;
 mod transport;
 #[cfg_attr(any(target_os = "linux", target_os = "windows"), allow(dead_code))]

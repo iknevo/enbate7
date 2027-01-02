@@ -165,7 +165,7 @@ pub(super) fn human_capture_detail(detail: &crate::control::ScrawlCaptureDetail)
 
 /// `2026-10-26 14:02` in local time where Enbate7 knows it.
 pub(super) fn local_minute(ms: u64) -> String {
-    let iso = crate::meeting::query::iso_local(ms);
+    let iso = crate::local_time::iso_local(ms);
     iso.get(..16)
         .map_or(iso.clone(), |minute| minute.replace('T', " "))
 }

@@ -109,7 +109,7 @@ impl Sample {
                 } else {
                     format!("2026-10-{:02}", 49 - day)
                 };
-                days[day] = crate::meeting::query::parse_time(&date, 0, false).unwrap();
+                days[day] = crate::local_time::parse_time(&date, 0, false).unwrap();
             }
             let duration_ms = EVERYDAY[asset].2 * 1000;
             let id = rows.len() as u64 + 1;

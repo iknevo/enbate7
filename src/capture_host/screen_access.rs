@@ -13,6 +13,25 @@ use std::time::{Duration, Instant};
 
 use scrawl_capture::permissions::{Permission, Status};
 
+unsafe extern "C" {
+    fn CGPreflightScreenCaptureAccess() -> bool;
+    fn CGRequestScreenCaptureAccess() -> bool;
+}
+
+/// Whether macOS currently allows Screen Recording, as this process first
+/// read it.
+pub(crate) fn screen_recording_permitted() -> bool {
+    // SAFETY: A CoreGraphics query without arguments or side effects.
+    unsafe { CGPreflightScreenCaptureAccess() }
+}
+
+/// Asks macOS to list Enbate7 under Screen & System Audio Recording. The system
+/// prompts at most once; later requests return the current state.
+pub(crate) fn request_screen_recording() -> bool {
+    // SAFETY: A CoreGraphics request without arguments.
+    unsafe { CGRequestScreenCaptureAccess() }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ScreenAccess {
     #[default]
@@ -64,7 +83,7 @@ pub fn screen_access_watched() -> ScreenAccess {
 }
 
 fn cached_read(fresh_for: Duration) -> ScreenAccess {
-    if crate::meeting::screen_recording_permitted() {
+    if screen_recording_permitted() {
         return ScreenAccess::Allowed;
     }
     let mut cached = CACHED.lock().unwrap_or_else(|e| e.into_inner());
@@ -144,7 +163,7 @@ pub fn invalidate_screen_access() {
 
 /// Reads it now, blocking for up to the helper's 5 s. Off the UI thread.
 pub fn screen_access_now() -> ScreenAccess {
-    if crate::meeting::screen_recording_permitted() {
+    if screen_recording_permitted() {
         return ScreenAccess::Allowed;
     }
     let generation = next_generation(&mut CACHED.lock().unwrap_or_else(|e| e.into_inner()));

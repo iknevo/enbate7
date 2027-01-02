@@ -10,12 +10,14 @@ use serde::{Deserialize, Serialize};
 
 use crate::app_settings::AppSettings;
 use crate::dictation::vocabulary::VocabularyEntry;
+use crate::history::search::{TextHit, search_texts};
 use crate::history::stats::HistoryStats;
 use crate::history::{HistoryEntry, HistoryKind, HistoryRetention, recordings};
+use crate::local_time::TimeRange;
 use crate::meeting::Labels;
 use crate::meeting::query::{
-    ChapterView, Library, ListQuery, Meeting, OffsetRange, SearchMatches, SearchQuery, TextHit,
-    TimeRange, TranscriptSource, search_texts,
+    ChapterView, Library, ListQuery, Meeting, OffsetRange, SearchMatches, SearchQuery,
+    TranscriptSource,
 };
 
 mod subtitles;
@@ -620,7 +622,7 @@ pub fn history(args: &HistoryArgs) -> Result<()> {
         write!(
             out,
             "{} · {}",
-            crate::meeting::query::iso_local(row.timestamp_ms),
+            crate::local_time::iso_local(row.timestamp_ms),
             row.application.unwrap_or("Unknown app")
         )?;
         if let Some(mode) = row.mode {

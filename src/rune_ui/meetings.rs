@@ -735,7 +735,7 @@ fn elapsed_group(p: Paint, active: Option<&Meeting>) -> El {
         .center_y()
         .child(pulsing_dot(p.danger()))
         .children(active.map(|meeting| {
-            text(crate::meeting::format_duration(meeting.duration_ms))
+            text(crate::local_time::format_duration(meeting.duration_ms))
                 .key("elapsed")
                 .font(p.clock())
                 .color(p.muted())

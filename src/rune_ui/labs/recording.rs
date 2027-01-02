@@ -276,7 +276,7 @@ fn open_folder(ui: &mut Ui, folder: &Path) {
             }
             if ui.live() {
                 #[cfg(target_os = "macos")]
-                crate::meeting::open_folder(folder);
+                crate::desktop::files::open_folder(folder);
                 #[cfg(not(target_os = "macos"))]
                 if let Err(error) = scrawl_capture::handoff::open_path(folder) {
                     folder_state(ui).error = Some(error.to_string());

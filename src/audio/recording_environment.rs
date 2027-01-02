@@ -351,12 +351,12 @@ enum AudioBehaviorGuard {
 /// macOS dialog, and a dialog must never open while you dictate.
 fn browser_pause_allowed(
     enabled: bool,
-    authorization: crate::meeting::SystemAudioAuthorization,
+    authorization: crate::audio::system_audio::SystemAudioAuthorization,
 ) -> bool {
     enabled
         && matches!(
             authorization,
-            crate::meeting::SystemAudioAuthorization::Granted
+            crate::audio::system_audio::SystemAudioAuthorization::Granted
         )
 }
 
@@ -405,7 +405,7 @@ impl AudioBehaviorGuard {
                 }
                 let browser = browser_pause_allowed(
                     app_settings::pause_browser_media(),
-                    crate::meeting::system_audio_authorization(),
+                    crate::audio::system_audio::system_audio_authorization(),
                 )
                 .then(|| browser_media::pause(&mut NativeBrowserAudio::for_pause()))
                 .flatten();
@@ -682,7 +682,9 @@ mod tests {
 
     #[test]
     fn the_browser_pauses_only_with_system_audio_granted() {
-        use crate::meeting::SystemAudioAuthorization::{Denied, Granted, NotDetermined, Unknown};
+        use crate::audio::system_audio::SystemAudioAuthorization::{
+            Denied, Granted, NotDetermined, Unknown,
+        };
         assert!(browser_pause_allowed(true, Granted));
         for authorization in [Denied, NotDetermined, Unknown] {
             assert!(!browser_pause_allowed(true, authorization));

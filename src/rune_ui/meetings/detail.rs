@@ -283,7 +283,7 @@ pub(super) fn chapters(p: Paint, meeting: &Meeting, copied: &dyn Fn(&str) -> boo
                 .key(format!("chapter{index}"))
                 .gap(12.0)
                 .child(
-                    text(crate::meeting::format_duration(chapter.start_ms))
+                    text(crate::local_time::format_duration(chapter.start_ms))
                         .key("clock")
                         .font(p.tabular(p.description()))
                         .color(p.muted())
@@ -596,7 +596,7 @@ pub(super) fn turn_line(p: Paint, index: usize, turn: &Turn, imported: bool) -> 
                             .color(p.muted()),
                     )
                     .child(
-                        text(crate::meeting::format_duration(turn.start_ms))
+                        text(crate::local_time::format_duration(turn.start_ms))
                             .key("clock")
                             .font(p.tabular(p.meta()))
                             .color(p.muted()),

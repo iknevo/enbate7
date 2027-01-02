@@ -31,7 +31,7 @@ fn command(
     let (path, metadata) = absolute(file)?;
     let started_at_ms = match started_at {
         Some(text) => Some(
-            crate::meeting::query::parse_time(text, now_ms, false)
+            crate::local_time::parse_time(text, now_ms, false)
                 .map_err(|error| ControlReply::error("invalid-value", format!("{error:#}")))?,
         ),
         // A file from a device whose clock runs fast must not read as a

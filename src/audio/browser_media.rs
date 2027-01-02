@@ -312,7 +312,7 @@ impl BrowserTap {
         };
         // SAFETY: Reading the UUID of a live description.
         let tap_uid = unsafe { description.UUID() }.UUIDString();
-        source.aggregate = crate::meeting::create_tap_aggregate(
+        source.aggregate = crate::audio::system_audio::create_tap_aggregate(
             &tap_uid,
             "Enbate7 Browser Level",
             &format!("anomaly.hex.browser-tap.{}", std::process::id()),

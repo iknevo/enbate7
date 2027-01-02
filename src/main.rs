@@ -62,6 +62,7 @@ mod labs;
 #[cfg(target_os = "linux")]
 mod linux;
 mod local_api;
+mod local_time;
 #[cfg(target_os = "macos")]
 mod macos_rune;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]

@@ -588,9 +588,9 @@ impl MacHost {
                 }
             }
             PermissionKind::SystemAudio => {
-                crate::meeting::reset_system_audio_request();
-                if !crate::meeting::system_audio_ready()
-                    && !crate::meeting::request_system_audio_access()
+                crate::audio::system_audio::reset_system_audio_request();
+                if !crate::audio::system_audio::system_audio_ready()
+                    && !crate::audio::system_audio::request_system_audio_access()
                 {
                     crate::desktop::permission_guide::show(PermissionKind::SystemAudio);
                 }
@@ -598,8 +598,8 @@ impl MacHost {
             PermissionKind::ScreenRecording => {
                 #[cfg(hex_capture)]
                 crate::capture_host::invalidate_screen_access();
-                if !crate::meeting::screen_recording_permitted() {
-                    let _ = crate::meeting::request_screen_recording();
+                if !crate::capture_host::screen_recording_permitted() {
+                    let _ = crate::capture_host::request_screen_recording();
                     crate::desktop::permission_guide::show(PermissionKind::ScreenRecording);
                 }
             }
@@ -664,9 +664,9 @@ impl MacHost {
                 // `open -R` selects the exported Markdown in Finder; a
                 // recording folder opens itself.
                 if target.is_markdown() {
-                    crate::meeting::reveal(target.path());
+                    crate::desktop::files::reveal(target.path());
                 } else {
-                    crate::meeting::open_folder(target.path());
+                    crate::desktop::files::open_folder(target.path());
                 }
                 Ok(())
             }
@@ -674,7 +674,7 @@ impl MacHost {
                 let folder = crate::app_settings::meeting_output_folder();
                 match std::fs::create_dir_all(&folder) {
                     Ok(()) => {
-                        crate::meeting::open_folder(&folder);
+                        crate::desktop::files::open_folder(&folder);
                         self.folder_error = None;
                     }
                     Err(error) => self.folder_error = Some(error.to_string()),
@@ -746,7 +746,7 @@ impl NativeHost for MacHost {
                 self.note_permission_asked(PermissionKind::SystemAudio);
                 // macOS prompts once; after that the switch is in System
                 // Settings, with the guide beside it.
-                if !crate::meeting::request_system_audio_access() {
+                if !crate::audio::system_audio::request_system_audio_access() {
                     crate::desktop::permission_guide::show(PermissionKind::SystemAudio);
                 }
             }
@@ -867,7 +867,7 @@ impl NativeHost for MacHost {
         let permissions = crate::desktop::onboarding::status_with_transcription_model(
             state.permissions.transcription_model,
         );
-        let system_audio = crate::meeting::system_audio_ready();
+        let system_audio = crate::audio::system_audio::system_audio_ready();
         changed |= update(&mut state.permissions, permissions);
         changed |= update(&mut state.system_audio, system_audio);
         // Below 27.3 there is no marker to read or clear, so neither the stat
@@ -1292,7 +1292,7 @@ impl ScrawlHost {
                 let folder = crate::app_settings::capture_settings().captures_dir();
                 match std::fs::create_dir_all(&folder) {
                     Ok(()) => {
-                        crate::meeting::open_folder(&folder);
+                        crate::desktop::files::open_folder(&folder);
                         self.folder_error = None;
                     }
                     Err(error) => self.folder_error = Some(error.to_string()),

@@ -87,7 +87,7 @@ impl CaptureMenuState {
         active_clip_elapsed_ms: Option<u64>,
         settings: &AppSettings,
     ) -> Self {
-        let elapsed = active_clip_elapsed_ms.map(crate::meeting::format_duration);
+        let elapsed = active_clip_elapsed_ms.map(crate::local_time::format_duration);
         let active_shown = elapsed.is_some();
         let active_status = elapsed
             .as_deref()
@@ -476,7 +476,7 @@ fn apply_row(item: &NSMenuItem, row: &CaptureRow) {
 
 /// The active screen clip's elapsed time formatted as `mm:ss`, or `None`.
 pub(super) fn active_clip_elapsed() -> Option<String> {
-    active_clip_elapsed_ms().map(crate::meeting::format_duration)
+    active_clip_elapsed_ms().map(crate::local_time::format_duration)
 }
 
 fn active_clip_elapsed_ms() -> Option<u64> {

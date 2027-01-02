@@ -723,7 +723,7 @@ pub fn remove_installed(model: &ModelDefinition) -> Result<()> {
     if in_place(&path) {
         return super::found_models::forget_catalog(model);
     }
-    remove_files_with(&model_files(model)?, crate::meeting::move_to_trash)
+    remove_files_with(&model_files(model)?, crate::desktop::files::move_to_trash)
 }
 
 /// Deletes the unfinished downloads of `model`'s files, unless a download owns
@@ -752,7 +752,7 @@ pub fn discard_partial(model: &ModelDefinition) -> Result<()> {
 }
 
 pub(crate) fn remove_installed_at(path: &Path) -> Result<()> {
-    remove_installed_at_with(path, crate::meeting::move_to_trash)
+    remove_installed_at_with(path, crate::desktop::files::move_to_trash)
 }
 
 /// `remove_installed_at` with the Trash handed in, so a test reads every file

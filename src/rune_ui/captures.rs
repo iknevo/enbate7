@@ -533,7 +533,7 @@ pub(super) fn reveal_label() -> &'static str {
 /// folder on Linux.
 pub(super) fn reveal(ui: &mut Ui, id: u64) {
     if let Some(entry) = ui.captures.entry(id) {
-        crate::meeting::reveal(entry.file());
+        crate::desktop::files::reveal(entry.file());
     }
 }
 

@@ -16,8 +16,8 @@ use super::controls::{
 use super::{Menu, Modal, Pane, Ui, icons};
 use crate::app_settings::{MeetingPolicy, MeetingProviderChoice};
 use crate::calendar::CallProvider;
-use crate::calendar::date::{LocalDate, local_date};
 use crate::desktop::i18n::{tr, tr_fill, tr_named};
+use crate::local_time::{LocalDate, local_date};
 use crate::meeting::seen_calls::{self, SeenCall};
 use rune::{El, col, el, row, text};
 

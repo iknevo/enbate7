@@ -1342,7 +1342,7 @@ impl CaptureHost {
     fn retention_trasher(path: &Path) -> anyhow::Result<()> {
         #[cfg(target_os = "linux")]
         {
-            crate::meeting::move_to_trash(path).map_err(|error| anyhow::anyhow!("{error:#}"))
+            crate::desktop::files::move_to_trash(path).map_err(|error| anyhow::anyhow!("{error:#}"))
         }
         #[cfg(not(target_os = "linux"))]
         {

@@ -26,6 +26,7 @@ pub(crate) mod paste_source;
 mod persistence;
 pub mod playback;
 pub mod recordings;
+pub mod search;
 pub mod stats;
 #[cfg(hex_capture)]
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
