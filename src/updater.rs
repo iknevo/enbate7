@@ -740,6 +740,12 @@ impl Updater {
     }
 }
 
+/// Whether this Enbate7 is a debug build or the update check's, neither of which
+/// was ever released.
+pub fn is_test_build() -> bool {
+    cfg!(debug_assertions) || enbate7::TEST.is_some()
+}
+
 /// Why this launch has no updater, if it has none.
 fn disabled(method: &Method) -> Option<DesktopUpdateStatus> {
     // A debug build is somebody working on Enbate7.

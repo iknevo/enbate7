@@ -682,6 +682,40 @@ fn enbate7_says_what_an_update_changes() {
     assert!(rt.find("sidebar-update-notes").is_none());
 }
 
+/// The version opens its own release's page, in a released Enbate7 only.
+#[test]
+fn enbate7s_version_links_to_its_release() {
+    let mut rt = runtime("mac-settings");
+    rt.state.pared_down = true;
+    let local = BuildKind::Local {
+        version: "4.4.0",
+        commit: None,
+    };
+    for (kind, released) in [
+        (BuildKind::Release, true),
+        (BuildKind::Test, false),
+        (local, false),
+    ] {
+        rt.state.build_preview = Some(kind);
+        rt.invalidate();
+        settle(&mut rt);
+        assert_eq!(rt.find("release-notes").is_some(), released);
+        assert_eq!(rt.find("version").is_some(), !released);
+        assert!(rt.find("build-badge").is_none());
+        let url = sidebar::release_notes_url(&rt.state);
+        let page = "https://github.com/iknevo/enbate7/releases/tag/v0.0.0";
+        assert_eq!(url.as_deref(), released.then_some(page));
+        if released {
+            let link = accessibility_tests::node(&rt, "release-notes");
+            assert_eq!(link["name"], "Release notes");
+            assert_eq!(link["role"], "link");
+            assert!(texts(&rt).iter().any(|text| text == "Enbate7 0.0.0"));
+            tap(&mut rt, "release-notes");
+            assert!(rt.state.error.is_none());
+        }
+    }
+}
+
 /// Each stage of the local model's download says what it is and offers the one
 /// thing to do about it, and choosing it says the text stays here.
 #[test]
