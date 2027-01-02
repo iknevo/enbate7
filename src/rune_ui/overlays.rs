@@ -10,8 +10,6 @@ pub(crate) enum Modal {
     HistoryStats,
     /// History's Fix a word (Enbate7).
     FixWord,
-    #[cfg(hex_capture)]
-    RoutingRules,
 }
 
 /// The one anchored menu or popover that is open.

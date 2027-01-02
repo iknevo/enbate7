@@ -129,8 +129,7 @@ fn run_hand_off(how: HandOff, bundle: &Path) -> anyhow::Result<()> {
             // turn Ctrl+V into another shortcut (Ctrl+Shift+V pastes plain
             // text, without the image). A click on Paste finds them up.
             crate::windows::paste::wait_for_conflicting_modifiers();
-            super::routing::router()
-                .run(|| scrawl_capture::handoff::paste_bundle_image_and_text(bundle))
+            scrawl_capture::handoff::paste_bundle_image_and_text(bundle)
         }
         HandOff::Inspect => inspect(bundle),
     }
@@ -171,10 +170,8 @@ pub(crate) fn copy_to_clipboard(bundle: &Path) -> anyhow::Result<()> {
     #[cfg(target_os = "linux")]
     let copied =
         summary(bundle).and_then(|summary| with_linux_paster(|paster| paster.copy(&summary)));
-    // Inside the router so a copy names the folder as an OpenCode in WSL sees it too.
     #[cfg(target_os = "windows")]
-    let copied =
-        super::routing::router().run(|| scrawl_capture::handoff::copy_bundle_to_clipboard(bundle));
+    let copied = scrawl_capture::handoff::copy_bundle_to_clipboard(bundle);
     if let Err(error) = &copied {
         tracing::warn!(error = format!("{error:#}"), "could not copy the capture");
     }

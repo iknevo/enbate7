@@ -8,7 +8,7 @@
 //!
 //! `enbate7 capture replay` exports the last 15 s into `<bundle>/recording.mp4`
 //! and feeds it through the normal Annotate bundle pipeline (`capture.json`,
-//! `scrawl.json`, keyframes, `contact-sheet.png`, clipboard copy, and router).
+//! `scrawl.json`, keyframes, `contact-sheet.png`, and clipboard copy).
 //! Holding `capture.replay_hotkey` freezes the 15 s clip at the moment of the
 //! press and records voice narration until release.
 
@@ -36,7 +36,7 @@ use anyhow::bail;
 #[cfg(any(target_os = "macos", test))]
 use scrawl_capture::audio::{GapSpan, RecordedAudio};
 #[cfg(target_os = "macos")]
-use scrawl_capture::capture::{Movie, RouteContext, ScreenRecording};
+use scrawl_capture::capture::{Movie, ScreenRecording, frontmost_app_info};
 #[cfg(target_os = "macos")]
 use scrawl_capture::helper::{self, FrameTimes};
 #[cfg(target_os = "macos")]
@@ -48,7 +48,7 @@ use super::{AudioTimeline, FinishJob, SharedOutcomes};
 #[cfg(target_os = "macos")]
 use super::{
     CaptureAudio, CaptureEnd, ChosenTranscriber, End, Sealed, Stage, TargetKind, Written,
-    hex_engine_config, lock, new_bundle_dir, remove_bundle, routing,
+    hex_engine_config, lock, new_bundle_dir, remove_bundle,
 };
 use crate::audio::CaptureInstant;
 use crate::control::ControlReply;
@@ -229,7 +229,6 @@ struct NarratingReplay {
     duration_secs: f64,
     collector: NarrationCollector,
     ticket: Receiver<Result<ExportTicket, String>>,
-    route_context: RouteContext,
     frontmost: Option<(i32, String, Option<String>)>,
     _quiet: Option<super::Quiet>,
 }
@@ -445,8 +444,7 @@ impl Controller {
                 }
             };
             let export_wall = SystemTime::now();
-            let (frontmost, route_context) = capture_frontmost_context();
-            let prepared_look = routing::look(route_context.clone());
+            let frontmost = frontmost_app_info();
 
             {
                 let mut out = lock(outcomes);
@@ -462,22 +460,16 @@ impl Controller {
                 export_wall,
                 duration_secs,
                 ticket: Some(ticket),
-                route_context,
                 frontmost,
             });
-            let (give_look, look) = mpsc::sync_channel(1);
             let job = FinishJob {
                 bundle: bundle.clone(),
                 capture: sealed,
                 audio: Some(RecordedAudio::default()),
-                look,
                 hud_finish: None,
             };
             match jobs.try_send(job) {
                 Ok(()) => {
-                    if let Some(look) = prepared_look {
-                        let _ = give_look.send(look);
-                    }
                     tracing::info!(bundle = %bundle.display(), "15 s replay queued for finishing");
                     Ok(bundle)
                 }
@@ -564,7 +556,7 @@ impl Controller {
         // microphone sink attach succeed so refused presses never flicker mute.
         let quiet = make_quiet();
         let export_wall = SystemTime::now();
-        let (frontmost, route_context) = capture_frontmost_context();
+        let frontmost = frontmost_app_info();
 
         {
             let mut out = lock(outcomes);
@@ -581,7 +573,6 @@ impl Controller {
             duration_secs,
             collector,
             ticket,
-            route_context,
             frontmost,
             _quiet: quiet,
         });
@@ -609,37 +600,22 @@ impl Controller {
             lock(outcomes).settle(active.bundle, CaptureEnd::Cancelled);
             return;
         };
-        let (_, stop_context) = capture_frontmost_context();
-        let route_context =
-            if stop_context.front_bundle_id.is_some() || stop_context.app_pid.is_some() {
-                stop_context
-            } else {
-                active.route_context
-            };
-        let prepared_look = routing::look(route_context.clone());
         let sealed = Box::new(SealedReplay {
             bundle: active.bundle.clone(),
             export_at: active.press_at,
             export_wall: active.export_wall,
             duration_secs: active.duration_secs,
             ticket: Some(active.ticket),
-            route_context,
             frontmost: active.frontmost,
         });
-        let (give_look, look) = mpsc::sync_channel(1);
         let job = FinishJob {
             bundle: active.bundle.clone(),
             capture: sealed,
             audio: Some(recorded),
-            look,
             hud_finish: None,
         };
         match jobs.try_send(job) {
-            Ok(()) => {
-                if let Some(look) = prepared_look {
-                    let _ = give_look.send(look);
-                }
-            }
+            Ok(()) => {}
             Err(mpsc::TrySendError::Full(job) | mpsc::TrySendError::Disconnected(job)) => {
                 job.capture.cancel();
                 lock(outcomes).settle(active.bundle, CaptureEnd::Cancelled);
@@ -850,17 +826,6 @@ fn send_exclusions_update(
 }
 
 #[cfg(target_os = "macos")]
-fn capture_frontmost_context() -> (Option<(i32, String, Option<String>)>, RouteContext) {
-    let front = scrawl_capture::capture::frontmost_app_info();
-    let route = RouteContext {
-        front_bundle_id: front.as_ref().and_then(|(_, _, b)| b.clone()),
-        captured_bundle_id: front.as_ref().and_then(|(_, _, b)| b.clone()),
-        app_pid: front.as_ref().map(|(pid, _, _)| *pid),
-    };
-    (front, route)
-}
-
-#[cfg(target_os = "macos")]
 fn start_worker(initial: Exclusions) -> Result<WorkerHandle, String> {
     let (commands_tx, commands_rx) = mpsc::sync_channel(WORKER_QUEUE_CAP);
     let thread = thread::Builder::new()
@@ -1015,7 +980,6 @@ struct SealedReplay {
     export_wall: SystemTime,
     duration_secs: f64,
     ticket: Option<Receiver<Result<ExportTicket, String>>>,
-    route_context: RouteContext,
     frontmost: Option<(i32, String, Option<String>)>,
 }
 
@@ -1044,10 +1008,6 @@ impl Sealed for SealedReplay {
             }
         }
         result
-    }
-
-    fn route_context(&self) -> Option<RouteContext> {
-        Some(self.route_context.clone())
     }
 }
 

@@ -318,7 +318,6 @@ mod tests {
             .filter(|feature| feature.group() == Group::Annotate)
             .collect();
         assert!(annotate_features.contains(&Feature::CopyCaptureZip));
-        assert!(annotate_features.contains(&Feature::AnnotateAgentTools));
         assert!(annotate_features.contains(&Feature::AnnotateReplay));
         assert!(annotate_features.contains(&Feature::AnnotatePointerScreen));
         assert!(annotate_features.contains(&Feature::GnomeAnnotate));
@@ -371,52 +370,6 @@ mod tests {
         }
         #[cfg(hex_capture)]
         assert_eq!(written.capture.enabled, saved.capture.enabled);
-    }
-
-    /// An organization's DisableAnnotate lock reaches the agent tools lab: the
-    /// card reads managed, `enbate7 labs on` and `enbate7 settings set` refuse, the
-    /// gate reads off, and the saved switch is never rewritten.
-    #[test]
-    fn the_annotate_lock_holds_agent_tools_off_and_keeps_its_switch_saved() {
-        use crate::labs::Feature;
-        let feature = Feature::AnnotateAgentTools;
-        assert_eq!(Policy::default().labs_lock(feature), None);
-        let annotate = Policy::default().with(Lock::Annotate);
-        assert_eq!(
-            annotate.labs_lock(feature),
-            Some(Lock::Annotate),
-            "the card shows it managed"
-        );
-        assert_eq!(
-            annotate.setting_lock("labs.annotate_agent_tools"),
-            Some(Lock::Annotate)
-        );
-        assert!(
-            !crate::labs::annotate_agent_tools_under(annotate),
-            "the gate reads off under the lock"
-        );
-        #[cfg(target_os = "linux")]
-        {
-            let _forced = Policy::forced_for_test(annotate);
-            assert_eq!(feature.managed(), Some(Lock::Annotate));
-            assert!(
-                !crate::labs::annotate_agent_tools(),
-                "the process gate reads off under the forced lock"
-            );
-        }
-
-        let mut saved = AppSettings::default();
-        saved.labs.annotate_agent_tools = true;
-        let mut loaded = saved.clone();
-        annotate.enforce(&mut loaded);
-        assert!(
-            !loaded.labs.annotate_agent_tools,
-            "the locked lab reads off"
-        );
-        // The lock never rewrites the saved switch.
-        let mut written = loaded.clone();
-        annotate.keep_saved(&mut written, &saved);
-        assert!(written.labs.annotate_agent_tools);
     }
 
     #[test]

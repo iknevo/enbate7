@@ -37,7 +37,7 @@ mod prompt_rewrite;
 mod short_rewrite;
 mod transformations;
 
-pub(super) use fixtures::{fixture, fixture_call_catalog, fixture_catalog};
+pub(super) use fixtures::{fixture, fixture_catalog};
 
 const LIST_WIDTH: f32 = 240.0;
 const FIELD_WIDTH: f32 = 280.0;
@@ -403,37 +403,6 @@ impl ModesPane {
         };
         let application = applications.iter().find(|a| a.name == name)?;
         self.icon(&application.path)
-    }
-
-    /// The icon for an application by its bundle ID (macOS) or executable,
-    /// once the catalog lists it.
-    pub(super) fn app_icon(&self, id: &str) -> Option<rune::Pixels> {
-        let Applications::Loaded(applications) = &self.applications else {
-            return None;
-        };
-        self.icon(&crate::application_catalog::find(applications, id)?.path)
-    }
-
-    /// The display name for an application by its bundle ID or executable.
-    #[cfg(hex_capture)]
-    pub(super) fn app_name(&self, id: &str) -> Option<&str> {
-        let Applications::Loaded(applications) = &self.applications else {
-            return None;
-        };
-        Some(
-            crate::application_catalog::find(applications, id)?
-                .name
-                .as_str(),
-        )
-    }
-
-    /// Installed applications once loaded, or empty while loading.
-    #[cfg(hex_capture)]
-    pub(super) fn loaded_applications(&self) -> &[InstalledApplication] {
-        match &self.applications {
-            Applications::Loaded(applications) => applications,
-            _ => &[],
-        }
     }
 
     pub(super) fn ensure_applications(&mut self) {

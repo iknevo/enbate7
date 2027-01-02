@@ -473,24 +473,12 @@ fn enbate7_fixes_a_word_from_an_annotation() {
 fn enbate7_never_offers_to_send_an_annotation() {
     let mut rt = runtime("mac-annotate");
     rt.state.capture_folds.how_it_works = true;
-    for enbate7 in [false, true] {
-        rt.state.history.words = enbate7;
-        rt.update(|_, _| {});
-        settle(&mut rt);
-        let shown = texts(&rt).join(" | ");
-        assert!(shown.contains("ready to paste"), "{shown}");
-        assert_eq!(shown.contains("Auto-send rules"), !enbate7, "{shown}");
-        assert_eq!(shown.contains("Send to…"), !enbate7, "{shown}");
-        let labs: Vec<_> = labs::search_entries(&rt.state)
-            .map(|lab| lab.english)
-            .collect();
-        for lab in [
-            "Agent tools for captures",
-            "Suggest the last session",
-            "Repeat the last send",
-        ] {
-            assert_eq!(labs.contains(&lab), !enbate7, "{lab}");
-        }
+    rt.update(|_, _| {});
+    settle(&mut rt);
+    let shown = texts(&rt).join(" | ");
+    assert!(shown.contains("ready to paste"), "{shown}");
+    for sending in ["Auto-send", "Send to…", "Suggested", "session"] {
+        assert!(!shown.contains(sending), "{sending}: {shown}");
     }
 }
 

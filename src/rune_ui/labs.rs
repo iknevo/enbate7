@@ -540,21 +540,7 @@ fn shown(ui: &Ui) -> Vec<Row> {
     rows(ui)
         .into_iter()
         .filter(|row| row.lab.audience().reaches(crate::dev_build::is_dev_build()))
-        .filter(|row| !(ui.history.words && sends_annotations(&row.lab)))
         .collect()
-}
-
-/// The labs for sending annotations to a coding agent, which Enbate7 leaves out.
-fn sends_annotations(lab: &Lab) -> bool {
-    matches!(
-        lab,
-        Lab::Feature(
-            Feature::AnnotateAgentTools
-                | Feature::AnnotateLastSession
-                | Feature::AnnotateRepeatSend
-                | Feature::AnnotateArrowSuggestions
-        )
-    )
 }
 
 /// Search only the cards the current store can reveal. This also covers
@@ -819,8 +805,6 @@ fn rows(ui: &Ui) -> Vec<Row> {
             #[cfg(hex_capture)]
             if ui.platform.scrawl.is_some() {
                 rows.push(row(Feature::AnnotateShortcutPastes, Some(&KEYBOARD)));
-                // Enbate7's session tap hands the open suggestions their arrow keys.
-                rows.push(row(Feature::AnnotateArrowSuggestions, Some(&KEYBOARD)));
             }
         }
     }
@@ -1021,15 +1005,6 @@ fn rows(ui: &Ui) -> Vec<Row> {
         // Every Annotate-group feature carries Lock::Annotate in its managed()
         // check, so `row` locks them under DisableAnnotate automatically.
         rows.push(row(Feature::CopyCaptureZip, Some(&FOLDER)));
-        rows.push(row(Feature::AnnotateAgentTools, Some(&TERMINAL)));
-        rows.push(row(
-            Feature::AnnotateLastSession,
-            Some(&super::sidebar::SCRAWL_ICON),
-        ));
-        rows.push(row(
-            Feature::AnnotateRepeatSend,
-            Some(&super::sidebar::SCRAWL_ICON),
-        ));
         let locked = crate::policy::Policy::current().locks(crate::policy::Lock::Annotate);
         rows.push(Row {
             lab: Lab::Annotate,

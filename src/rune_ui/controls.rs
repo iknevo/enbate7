@@ -128,7 +128,7 @@ pub(super) const METRICS: Metrics = Metrics {
 pub(super) enum ModalWidth {
     /// Sounds, Dictation stats.
     Narrow = 460,
-    /// Auto-send rules.
+    /// Fix a word.
     Medium = 560,
     /// Shortcut mode, Vocabulary.
     Wide = 640,

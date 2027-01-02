@@ -49,11 +49,6 @@ pub(crate) fn open_paste_history() {
     });
 }
 
-#[cfg(hex_capture)]
-pub(crate) fn open_routing_rules() {
-    with_window(|window| show(window, Destination::RoutingRules));
-}
-
 pub(super) fn bring_forward(window: &rune::AppHandle<Ui>) {
     // An open window always shows the Dock icon: hiding it
     // would deactivate Enbate7 and drop the window behind other apps.

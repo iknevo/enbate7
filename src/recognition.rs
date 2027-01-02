@@ -943,8 +943,7 @@ pub fn listen(
                     let _ = capture_shortcut.reset();
                 }
             }
-            // Escape closes the capsule's picker or open list (never an
-            // Undo: that is a click). It never ends a dictation or a
+            // Escape closes the capsule's picker. It never ends a dictation or a
             // recording capture: it may be meant for the app in front (#786).
             #[cfg(hex_capture)]
             if input_event.is_escape_down()

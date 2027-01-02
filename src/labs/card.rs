@@ -85,11 +85,7 @@ impl Feature {
             Self::KeepCancelledWords => "Keep cancelled words",
             Self::VocabularyFiles => "Vocabulary files",
             Self::VocabularyMenu => "Vocabulary menu",
-            Self::AnnotateAgentTools => "Agent tools for captures",
             Self::AnnotateShortcutPastes => "Shortcut pastes a capture",
-            Self::AnnotateLastSession => "Suggest the last session",
-            Self::AnnotateRepeatSend => "Repeat the last send",
-            Self::AnnotateArrowSuggestions => "Arrow keys pick a session",
             Self::Signature => "Signature",
             Self::DictationStyle => "Dictation style",
             Self::HudHeight => "HUD height",
@@ -352,20 +348,8 @@ impl Feature {
             Self::VocabularyMenu => {
                 "Add terms to Vocabulary from the menu bar, or open the Vocabulary sheet"
             }
-            Self::AnnotateAgentTools => {
-                "Adds enbate7 annotate zoom, inspect, frames, and skill so coding agents can read a capture closely"
-            }
             Self::AnnotateShortcutPastes => {
                 "Press the Annotate shortcut again to paste a finished capture when its capsule shows Paste"
-            }
-            Self::AnnotateLastSession => {
-                "Suggests the session your last capture of the same site, terminal folder, or app went to"
-            }
-            Self::AnnotateArrowSuggestions => {
-                "Opens a finished capture's top five sessions so the arrow keys and Return send it"
-            }
-            Self::AnnotateRepeatSend => {
-                "Sends a capture to the session you picked for the same site, terminal folder, or app in the last five minutes"
             }
             Self::Signature => {
                 "Add a line to the end of each dictation, such as \"Sent from Enbate7\""

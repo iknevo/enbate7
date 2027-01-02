@@ -61,30 +61,6 @@ pub fn annotate_shortcut_pastes() -> bool {
     feature_on(Feature::AnnotateShortcutPastes)
 }
 
-/// Labs › Suggest the last session: a hand pick is remembered per site,
-/// terminal folder or app and leads the next capture's suggestions (read
-/// where a capture's route is judged and where a pick is sent).
-#[cfg_attr(not(hex_capture), allow(dead_code))]
-pub fn annotate_last_session() -> bool {
-    feature_on(Feature::AnnotateLastSession)
-}
-
-/// Labs › Repeat the last send: a capture made minutes after a
-/// hand pick for the same site, terminal folder or app is sent there after
-/// the Undo countdown (read where a capture's route is judged and answered).
-#[cfg_attr(not(hex_capture), allow(dead_code))]
-pub fn annotate_repeat_send() -> bool {
-    feature_on(Feature::AnnotateRepeatSend)
-}
-
-/// Labs › Arrow keys pick a session: a finished capture opens its top
-/// sessions and takes the arrow keys, Return and Escape for them (macOS;
-/// read on every poll of the capsule).
-#[cfg_attr(not(hex_capture), allow(dead_code))]
-pub fn annotate_arrow_suggestions() -> bool {
-    feature_on(Feature::AnnotateArrowSuggestions)
-}
-
 /// A kept dictation recording may be copied from History and the menu bar or
 /// tray as a file on the clipboard (read as each Copy audio runs and each
 /// menu or tray opens). It needs Labs › Keep recordings, which owns every
@@ -805,21 +781,6 @@ pub fn yolo_mode_apps() -> Option<Vec<String>> {
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn keep_cancelled_words() -> bool {
     feature_on(Feature::KeepCancelledWords)
-}
-
-/// Labs › Agent tools for captures: `enbate7 annotate inspect`, `zoom`, `frames`,
-/// and `skill` read a capture bundle in the CLI process (read by each of those
-/// commands, in a process that never applied settings). An Annotate lock holds
-/// it off even with its saved switch on.
-pub fn annotate_agent_tools() -> bool {
-    annotate_agent_tools_under(crate::policy::Policy::current())
-}
-
-/// [`annotate_agent_tools`] under an explicit policy, so its managed lock is
-/// read where the gate is tested.
-pub(crate) fn annotate_agent_tools_under(policy: crate::policy::Policy) -> bool {
-    feature_on(Feature::AnnotateAgentTools)
-        && policy.labs_lock(Feature::AnnotateAgentTools).is_none()
 }
 
 /// Labs › Transcribe dropped audio: a file with one of this build's

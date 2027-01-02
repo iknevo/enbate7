@@ -1,7 +1,9 @@
-//! Fixed Annotate keys: drawing with Shift and leaving drawing mode.
+//! Fixed Annotate keys: drawing with Shift, leaving drawing mode, and
+//! pasting a finished capture.
 
 use super::super::{Entry, Ui};
 use super::keys;
+use crate::labs::Feature;
 
 const GROUP: &str = "Annotate";
 
@@ -29,6 +31,16 @@ pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
             "",
             keys::parts(&["Esc"]),
             "escape esc stop drawing keep recording exit ink",
+        ));
+    }
+    if !keys::is_linux(ui) && keys::lab_on(ui, Feature::AnnotateShortcutPastes) {
+        rows.push(Entry::new(
+            "shortcuts-annotate-paste",
+            GROUP,
+            "Paste when the capsule shows Paste",
+            "Tap again",
+            keys::annotate_keys(ui),
+            "shortcut pastes capture paste capsule annotate again clipboard",
         ));
     }
 }

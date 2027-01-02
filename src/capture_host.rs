@@ -63,7 +63,6 @@ use scrawl_capture::hosted_input::{HostInput, HostedInput, Modifiers};
 use scrawl_capture::model::WordTiming;
 use scrawl_capture::transcribe::Transcriber;
 
-pub(crate) mod annotate_read;
 mod capsule_keys;
 mod collector;
 use collector::collect;
@@ -96,7 +95,6 @@ mod permissions;
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 mod portable_delivery;
 mod replay;
-pub(crate) mod routing;
 #[cfg(target_os = "macos")]
 mod screen_access;
 mod sink;
@@ -157,9 +155,7 @@ pub fn allow_own_window_in_capture(window: Option<u32>) {
     own_windows::allow_own_window_in_capture(window);
 }
 
-pub use library::{
-    explain as explain_capture, list as list_captures, send as send_capture, show as show_capture,
-};
+pub use library::{list as list_captures, show as show_capture};
 #[cfg_attr(not(target_os = "macos"), allow(unused_imports))]
 pub use permissions::{
     AskedBy, CaptureNeed, NeedState, allow as allow_permission, on_missing,
@@ -168,12 +164,6 @@ pub use permissions::{
 #[cfg(target_os = "macos")]
 pub use permissions::{report_screenshots as report_screenshot_permission, report_text_permission};
 pub use replay::available as replay_available;
-#[cfg(target_os = "macos")]
-pub use routing::send_image;
-pub use routing::{
-    AutoSendBy, CaptureRoute, RouteAnswer, RouteDelivery, RouteDest, RuleMatch, SEND_HOLD,
-    jev_available, recent_sessions,
-};
 #[cfg(target_os = "macos")]
 pub use screen_access::*;
 #[cfg(target_os = "macos")]
@@ -360,7 +350,7 @@ pub enum CaptureCommand {
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     StartShift(CaptureTarget),
     /// A screen recording: delivered to the screenshots card on macOS or
-    /// `portable_delivery::written` elsewhere, never copied or routed.
+    /// `portable_delivery::written` elsewhere, never copied.
     Clip(CaptureTarget),
     /// Looks for a cabled iPhone off the listener's thread ([`CaptureSnapshot::phone`]).
     FindPhone,
@@ -368,16 +358,6 @@ pub enum CaptureCommand {
     Discard,
     /// Drops the recording capture and starts `target` atomically.
     Switch(CaptureTarget),
-    /// Sends `snapshot().last` to `to` (taking back any prior send); `always` saves a rule.
-    Send { to: String, always: bool },
-    /// Saves a routing rule chosen from the post-send `Always…` configurator.
-    SaveRule(scrawl_capture::RuleKind, String, String),
-    /// Takes back the newest capture's send: one OpenCode took is
-    /// withdrawn unless the session already acted on it.
-    Undo,
-    /// The pointer is on the capsule (`true`) or left it: a rule's send
-    /// still waiting out its Undo window pauses while it is there.
-    Hold(bool),
     /// Copies the capsule's written capture to the clipboard again after a
     /// failed initial copy.
     Copy(PathBuf),
@@ -396,10 +376,6 @@ pub enum CaptureCommand {
 
 /// A started capture.
 trait Recording: Send {
-    /// Preparation belongs to this recording, never to a later foreground app.
-    fn route_context(&self) -> Option<scrawl_capture::capture::RouteContext> {
-        None
-    }
     /// Stops recording and removes the bundle.
     fn cancel(self: Box<Self>);
     /// Stops recording the screen, its windows, and input now, keeping what
@@ -426,11 +402,6 @@ trait Sealed: Send {
     /// bundle. `None` (a recording with no microphone) keeps no audio and
     /// transcribes nothing.
     fn finish(self: Box<Self>, audio: Option<RecordedAudio>) -> anyhow::Result<Written>;
-    /// The apps in front when it stopped, for routing; `None` when it isn't
-    /// routed.
-    fn route_context(&self) -> Option<scrawl_capture::capture::RouteContext> {
-        None
-    }
 }
 
 /// What a written capture reports.
@@ -457,9 +428,6 @@ impl CaptureEngine for scrawl_capture::capture::Engine {
 }
 
 impl Recording for scrawl_capture::capture::Capture {
-    fn route_context(&self) -> Option<scrawl_capture::capture::RouteContext> {
-        Some(scrawl_capture::capture::Capture::route_context(self))
-    }
     fn cancel(self: Box<Self>) {
         scrawl_capture::capture::Capture::cancel(*self);
     }
@@ -503,10 +471,6 @@ impl Sealed for scrawl_capture::capture::SealedCapture {
             transcript_pending: finished.transcript_pending,
             deferred_transcript: finished.deferred_transcript,
         })
-    }
-
-    fn route_context(&self) -> Option<scrawl_capture::capture::RouteContext> {
-        Some(scrawl_capture::capture::SealedCapture::route_context(self).clone())
     }
 }
 
@@ -650,8 +614,7 @@ impl Host for HexHost {
 /// The engine's settings, from Enbate7 rather than `~/.config/scrawl`. The
 /// captures folder, retention, and transcriber are Enbate7's `capture.*`
 /// settings, applied by [`CaptureHost`]; the rest are Scrawl's defaults,
-/// chosen here: auto-crop on (it applies to display captures), and the
-/// `agentContext` summary format off.
+/// chosen here: auto-crop on (it applies to display captures).
 struct HexConfig;
 
 impl ConfigSource for HexConfig {
@@ -669,9 +632,6 @@ fn hex_engine_config() -> EngineConfig {
             .into_owned(),
     );
     config.autocrop = Some(serde_json::Value::Bool(true));
-    config
-        .experiments
-        .insert(scrawl_capture::handoff::AGENT_CONTEXT.into(), false);
     config
 }
 
@@ -971,9 +931,6 @@ struct FinishJob {
     bundle: PathBuf,
     capture: Box<dyn Sealed>,
     audio: Option<RecordedAudio>,
-    /// What the router saw when it stopped, handed over once the job was
-    /// queued; the sender is dropped without one when captures aren't sent.
-    look: Receiver<routing::Look>,
     /// HUD effects data to validate into `effects.json` before delivery.
     hud_finish: Option<hud::HudFinish>,
 }
@@ -997,11 +954,6 @@ pub struct CaptureHost {
     finisher: Option<(SyncSender<FinishJob>, JoinHandle<()>)>,
     /// Which features may start or steer a capture.
     features: Features,
-    /// The `capture-route` thread, only while Annotate is on.
-    routes: Option<routing::Routes>,
-    /// The live routing sender shared with `capture-finish`; `None` while
-    /// Annotate is off, so recording-only hosts never route.
-    route_jobs: Arc<Mutex<Option<SyncSender<routing::Job>>>>,
     /// Collectors of ended captures, until they exit.
     ended: Vec<JoinHandle<()>>,
     /// A `capture-phone` thread is looking for an iPhone.
@@ -1107,7 +1059,7 @@ impl CaptureHost {
         allow(dead_code)
     )]
     fn with(engine: Arc<dyn CaptureEngine>, captures_dir: Option<PathBuf>) -> Result<Self> {
-        let mut host = Self::with_outcomes(
+        Self::with_outcomes(
             engine,
             captures_dir,
             SharedOutcomes::default(),
@@ -1115,9 +1067,7 @@ impl CaptureHost {
                 annotate: true,
                 recording: true,
             },
-        )?;
-        host.start_routes()?;
-        Ok(host)
+        )
     }
 
     fn with_outcomes(
@@ -1130,14 +1080,12 @@ impl CaptureHost {
         *LIVE_OUTCOMES
             .lock()
             .unwrap_or_else(|error| error.into_inner()) = Arc::downgrade(&outcomes);
-        let route_jobs = Arc::new(Mutex::new(None));
         let (jobs, queued) = mpsc::sync_channel(MAX_FINISHING);
         let finisher = {
             let outcomes = outcomes.clone();
-            let route_jobs = route_jobs.clone();
             thread::Builder::new()
                 .name("capture-finish".into())
-                .spawn(move || delivery::finish_captures(queued, outcomes, &route_jobs))?
+                .spawn(move || delivery::finish_captures(queued, outcomes))?
         };
         Ok(Self {
             engine,
@@ -1148,8 +1096,6 @@ impl CaptureHost {
             outcomes,
             finisher: Some((jobs, finisher)),
             features,
-            routes: None,
-            route_jobs,
             ended: Vec::new(),
             looking: Arc::default(),
             environment: None,
@@ -1488,30 +1434,6 @@ impl CaptureHost {
                 }
                 self.switch(now, audio, target)
             }
-            CaptureCommand::Send { to, always } => {
-                if let Err(reply) = self.require_annotate() {
-                    return reply;
-                }
-                Ok(self.route(routing::Job::Send { to, always }))
-            }
-            CaptureCommand::SaveRule(kind, key, target) => {
-                if let Err(reply) = self.require_annotate() {
-                    return reply;
-                }
-                Ok(self.route(routing::Job::SaveRule { kind, key, target }))
-            }
-            CaptureCommand::Undo => {
-                if let Err(reply) = self.require_annotate() {
-                    return reply;
-                }
-                Ok(self.route(routing::Job::Undo))
-            }
-            CaptureCommand::Hold(on) => {
-                if let Err(reply) = self.require_annotate() {
-                    return reply;
-                }
-                Ok(self.route(routing::Job::Hold(on)))
-            }
             CaptureCommand::Copy(bundle) => {
                 if let Err(reply) = self.require_annotate() {
                     return reply;
@@ -1590,9 +1512,6 @@ impl CaptureHost {
         if let Some((jobs, finisher)) = self.finisher.take() {
             drop(jobs);
             join_by(finisher, deadline, "capture-finish");
-        }
-        if self.routes.is_some() {
-            self.stop_routes(deadline);
         }
         if let Some((nudge, retention)) = self.retention.take() {
             // Dropping the nudge disconnects the thread at once. Give it a
@@ -1956,15 +1875,6 @@ impl CaptureHost {
             .ok_or_else(|| eyre!("no written capture"))?;
         let started = spawn_hand_off(how, bundle, self.outcomes.clone())?;
         Ok(self.report(started, None))
-    }
-
-    /// Hands the capsule's route command to the `capture-route` thread,
-    /// which acts on the newest capture.
-    fn route(&self, job: routing::Job) -> ControlReply {
-        if !self.routes.as_ref().is_some_and(|routes| routes.send(job)) {
-            return ControlReply::error("busy", "the capture router is not taking requests");
-        }
-        self.report(true, None)
     }
 
     fn report(&self, changed: bool, ended: Option<PathBuf>) -> ControlReply {
@@ -2356,7 +2266,7 @@ impl LiveInput {
 pub enum ShortcutActivity {
     Free,
     /// The capsule takes the press ([`CapsuleKey::Shortcut`]): its picker
-    /// records what it's on, and its suggestions open the search.
+    /// records what it's on.
     Capsule,
     Recording {
         elapsed: Duration,
@@ -2481,7 +2391,7 @@ pub enum ShortcutAction {
     Cancel,
     Finish,
     /// The capsule takes the press ([`CapsuleKey::Shortcut`]): the picker
-    /// records what it is on, the suggestions open the search.
+    /// records what it is on.
     Pick,
     #[cfg(target_os = "macos")]
     ReplayBegin,
@@ -2638,11 +2548,10 @@ impl CaptureShortcut {
     }
 
     /// Whether Enbate7's tap keeps Escape from the app for captures: only for
-    /// this press before it records, and for the capsule's picker. (An open
-    /// list takes Escape at the session tap.) A recording capture never
-    /// takes it, and a send's Undo is a click.
+    /// this press before it records, and for the capsule's picker. A
+    /// recording capture never takes it.
     pub fn takes_escape(&self) -> bool {
-        self.armed() || wants_escape() || drawing() || self.replay.takes_escape()
+        self.armed() || picking() || drawing() || self.replay.takes_escape()
     }
 
     /// Forgets a held key whose release the listener will not see, as while
@@ -2664,19 +2573,8 @@ impl CaptureShortcut {
 }
 
 pub use capsule_keys::{
-    CapsuleKey, CapsuleKeyGrab, CapsuleKeys, EditKey, TextStep, capsule_key, picking, suggesting,
-    take_keys,
+    CapsuleKey, CapsuleKeyGrab, CapsuleKeys, capsule_key, picking, suggesting, take_keys,
 };
-// Only the macOS/Windows key taps read these.
-#[cfg_attr(target_os = "linux", allow(unused_imports))]
-pub use capsule_keys::{list_open, popover_open};
-// The Windows hook is the only reader of `takes_text`.
-#[cfg_attr(not(target_os = "windows"), allow(unused_imports))]
-pub use capsule_keys::takes_text;
-#[cfg_attr(not(target_os = "macos"), allow(unused_imports))]
-pub use capsule_keys::{ListTap, list_key, wants_escape};
-
-// The key grab and its state live in `capsule_keys`.
 
 /// Waits for `thread` until `deadline`, then leaves it running.
 fn join_by(thread: JoinHandle<()>, deadline: Instant, name: &str) {
@@ -3504,6 +3402,8 @@ mod tests {
 
     #[test]
     fn controls_are_idempotent_and_stop_writes_a_hex_annotation() {
+        // Paste Last lists an annotation finished while Annotate is on.
+        crate::app_settings::set_capture_on(true);
         let dir = temp_dir("control");
         let audio = FakeTimeline::default();
         let engine = FakeEngine::new(Arc::new(FakeTranscriber));
@@ -3798,7 +3698,6 @@ mod tests {
             Some(Default::default()),
             "display captures crop with Scrawl's defaults"
         );
-        assert!(!config.experiment(scrawl_capture::handoff::AGENT_CONTEXT));
         assert_eq!(config.transcriber, None);
     }
 
@@ -4600,35 +4499,6 @@ mod tests {
     }
 
     #[test]
-    fn route_commands_wait_for_a_routed_capture() {
-        let dir = temp_dir("route");
-        let audio = FakeTimeline::default();
-        let mut host = CaptureHost::with(
-            FakeEngine::new(Arc::new(FakeTranscriber)),
-            Some(dir.clone()),
-        )
-        .unwrap();
-        let commands = [
-            CaptureCommand::Send {
-                to: "ses_a".into(),
-                always: true,
-            },
-            CaptureCommand::Undo,
-        ];
-        for command in commands {
-            assert!(report(host.command(command, &audio)).changed);
-        }
-        host.shutdown(&audio);
-        let snapshot = lock(&host.outcomes).snapshot();
-        assert_eq!(snapshot.last, None);
-        assert!(matches!(
-            host.command(CaptureCommand::Undo, &audio),
-            ControlReply::Error { code, .. } if code == "busy"
-        ));
-        fs::remove_dir_all(dir).ok();
-    }
-
-    #[test]
     fn the_first_click_or_scroll_means_work_started() {
         let live = LiveInput(Arc::default());
         let outcomes = SharedOutcomes::default();
@@ -4844,17 +4714,14 @@ mod tests {
             take_keys(CapsuleKeys::Picker, move |key| sent.send((1, key)).unwrap())
         };
         let second = take_keys(CapsuleKeys::Picker, move |key| sent.send((2, key)).unwrap());
-        assert!(picking() && wants_escape());
+        assert!(picking() && !suggesting());
         assert!(capsule_key(CapsuleKey::Shortcut));
         drop(first);
         assert!(capsule_key(CapsuleKey::Escape));
 
-        // Suggestions: the capture shortcut opens the search; never Escape,
-        // and no typing: it is the app's in front.
-        second.set(CapsuleKeys::Suggest {
-            cycle: false,
-            search: false,
-        });
+        // A finished capture: the capture shortcut pastes it, and Escape is
+        // the app's in front.
+        second.set(CapsuleKeys::Shortcut);
         let dir = temp_dir("grab-activity");
         let audio = FakeTimeline::default();
         let mut host = CaptureHost::with(
@@ -4862,195 +4729,32 @@ mod tests {
             Some(dir.clone()),
         )
         .unwrap();
-        assert!(suggesting() && !wants_escape() && !list_open());
+        assert!(suggesting() && !picking());
         assert_eq!(
             host.shortcut_activity(CaptureInstant::now(), &audio),
             ShortcutActivity::Capsule,
-            "compact/suggesting capsule claims the capture shortcut"
+            "a finished capsule claims the capture shortcut"
         );
         assert!(!capsule_key(CapsuleKey::Escape));
-        assert!(capsule_key(CapsuleKey::Press), "a press may fold them");
-        assert!(capsule_key(CapsuleKey::Shift(true)), "Shift shows the rule");
-        assert!(capsule_key(CapsuleKey::Shortcut), "the shortcut searches");
-        assert!(!capsule_key(CapsuleKey::Text("1".into())));
-        assert!(!capsule_key(CapsuleKey::Tab { shift: false }));
-        assert!(!capsule_key(CapsuleKey::Return { shift: false }));
-        // The pointer on them: text starts the search, and nothing else
-        // changes (Escape, Backspace, the arrows, a leading space are still
-        // the app's).
-        second.set(CapsuleKeys::Suggest {
-            cycle: false,
-            search: true,
-        });
-        assert!(suggesting());
-        assert!(capsule_key(CapsuleKey::Text("h".into())));
-        assert!(capsule_key(CapsuleKey::Text("É".into())));
-        assert!(!capsule_key(CapsuleKey::Text(" ".into())));
-        for key in [
-            CapsuleKey::Escape,
-            CapsuleKey::Edit(EditKey::Backspace(TextStep::Char)),
-            CapsuleKey::Edit(EditKey::SelectAll),
-            CapsuleKey::Edit(EditKey::Left {
-                step: TextStep::Char,
-                shift: false,
-            }),
-            CapsuleKey::Up,
-            CapsuleKey::Down,
-            CapsuleKey::Return { shift: false },
-            CapsuleKey::Tab { shift: false },
-        ] {
-            assert!(!capsule_key(key.clone()), "{key:?}");
-        }
-        // A toast appearing over another app never takes its Return or Tab.
-        second.set(CapsuleKeys::Suggest {
-            cycle: true,
-            search: false,
-        });
-        assert!(suggesting());
-        assert!(!capsule_key(CapsuleKey::Tab { shift: false }));
-        assert!(!capsule_key(CapsuleKey::Return { shift: false }));
-        second.set(CapsuleKeys::Suggest {
-            cycle: true,
-            search: true,
-        });
-        assert!(capsule_key(CapsuleKey::Tab { shift: false }));
-        assert!(capsule_key(CapsuleKey::Return { shift: false }));
-        assert!(!capsule_key(CapsuleKey::Return { shift: true }));
-        // Labs › Arrow keys pick a session: the arrows, Return and Escape
-        // too, but still no typing until the pointer is on them.
-        second.set(CapsuleKeys::Arrows { search: false });
-        assert!(suggesting());
-        for key in [
-            CapsuleKey::Up,
-            CapsuleKey::Down,
-            CapsuleKey::Return { shift: false },
-            CapsuleKey::Return { shift: true },
-            CapsuleKey::Escape,
-            CapsuleKey::Shortcut,
-        ] {
-            assert!(capsule_key(key.clone()), "{key:?}");
-        }
-        assert!(!capsule_key(CapsuleKey::Text("h".into())));
-        assert!(!capsule_key(CapsuleKey::Tab { shift: false }));
-        assert!(!capsule_key(CapsuleKey::Edit(EditKey::Backspace(
-            TextStep::Char
-        ))));
-        second.set(CapsuleKeys::List);
-        assert!(!suggesting());
-        assert!(list_open() && !wants_escape());
-        assert!(capsule_key(CapsuleKey::Text("ho".into())));
-        assert!(capsule_key(CapsuleKey::Press));
-        // The search lets the capture shortcut through: it records anew.
-        assert!(!capsule_key(CapsuleKey::Shortcut));
+        assert!(capsule_key(CapsuleKey::Shortcut), "the shortcut pastes");
+        drop(second);
+        assert!(!picking() && !suggesting());
         assert_eq!(
             host.shortcut_activity(CaptureInstant::now(), &audio),
             ShortcutActivity::Free,
-            "open search list lets the listener record anew"
+            "no capsule lets the listener record anew"
         );
         host.shutdown(&audio);
         fs::remove_dir_all(dir).ok();
-        drop(second);
-        assert!(!picking() && !list_open());
         assert!(!capsule_key(CapsuleKey::Escape));
         assert_eq!(
             keys.try_iter().collect::<Vec<_>>(),
             [
                 (2, CapsuleKey::Shortcut),
                 (2, CapsuleKey::Escape),
-                (2, CapsuleKey::Press),
-                (2, CapsuleKey::Shift(true)),
                 (2, CapsuleKey::Shortcut),
-                (2, CapsuleKey::Text("h".into())),
-                (2, CapsuleKey::Text("É".into())),
-                (2, CapsuleKey::Tab { shift: false }),
-                (2, CapsuleKey::Return { shift: false }),
-                (2, CapsuleKey::Up),
-                (2, CapsuleKey::Down),
-                (2, CapsuleKey::Return { shift: false }),
-                (2, CapsuleKey::Return { shift: true }),
-                (2, CapsuleKey::Escape),
-                (2, CapsuleKey::Shortcut),
-                (2, CapsuleKey::Text("ho".into())),
-                (2, CapsuleKey::Press),
             ]
         );
-    }
-
-    #[test]
-    fn the_open_list_reads_keys_and_leaves_command_chords_to_the_app() {
-        let (shift, option, command, control) = (1 << 17, 1 << 19, 1 << 20, 1 << 18);
-        let key = |key| ListTap::Key(key);
-        assert_eq!(list_key(53, 0, "\u{1b}"), key(CapsuleKey::Escape));
-        assert_eq!(
-            list_key(36, 0, "\r"),
-            key(CapsuleKey::Return { shift: false })
-        );
-        assert_eq!(
-            list_key(76, shift, "\u{3}"),
-            key(CapsuleKey::Return { shift: true })
-        );
-        assert_eq!(list_key(48, 0, "\t"), key(CapsuleKey::Tab { shift: false }));
-        assert_eq!(list_key(126, 0, ""), key(CapsuleKey::Up));
-        assert_eq!(list_key(125, 0, ""), key(CapsuleKey::Down));
-        assert_eq!(
-            list_key(51, 0, "\u{7f}"),
-            key(CapsuleKey::Edit(EditKey::Backspace(TextStep::Char)))
-        );
-        assert_eq!(
-            list_key(51, option, "\u{7f}"),
-            key(CapsuleKey::Edit(EditKey::Backspace(TextStep::Word)))
-        );
-        assert_eq!(
-            list_key(51, command, "\u{7f}"),
-            key(CapsuleKey::Edit(EditKey::Backspace(TextStep::Line)))
-        );
-        assert_eq!(
-            list_key(117, 0, "\u{f728}"),
-            key(CapsuleKey::Edit(EditKey::Delete(TextStep::Char)))
-        );
-        assert_eq!(
-            list_key(123, 0, ""),
-            key(CapsuleKey::Edit(EditKey::Left {
-                step: TextStep::Char,
-                shift: false,
-            }))
-        );
-        assert_eq!(
-            list_key(124, option | shift, ""),
-            key(CapsuleKey::Edit(EditKey::Right {
-                step: TextStep::Word,
-                shift: true,
-            }))
-        );
-        assert_eq!(
-            list_key(123, command, ""),
-            key(CapsuleKey::Edit(EditKey::Left {
-                step: TextStep::Line,
-                shift: false,
-            }))
-        );
-        assert_eq!(
-            list_key(115, 0, ""),
-            key(CapsuleKey::Edit(EditKey::Home { shift: false }))
-        );
-        assert_eq!(
-            list_key(119, shift, ""),
-            key(CapsuleKey::Edit(EditKey::End { shift: true }))
-        );
-        assert_eq!(
-            list_key(0, command, "a"),
-            key(CapsuleKey::Edit(EditKey::SelectAll))
-        );
-        // Digits are typed, never picks: session names have numbers.
-        assert_eq!(list_key(18, 0, "1"), key(CapsuleKey::Text("1".into())));
-        assert_eq!(list_key(19, shift, "@"), key(CapsuleKey::Text("@".into())));
-        assert_eq!(list_key(29, 0, "0"), key(CapsuleKey::Text("0".into())));
-        assert_eq!(list_key(18, option, "¡"), key(CapsuleKey::Text("¡".into())));
-        assert_eq!(list_key(4, shift, "H"), key(CapsuleKey::Text("H".into())));
-        assert_eq!(list_key(116, 0, ""), ListTap::Swallow);
-        assert_eq!(list_key(9, command, "v"), ListTap::Pass);
-        assert_eq!(list_key(0, command | shift, "a"), ListTap::Pass);
-        assert_eq!(list_key(53, control, "\u{1b}"), ListTap::Pass);
     }
 
     #[test]
@@ -5117,7 +4821,6 @@ mod tests {
                     deferred_transcript: None,
                 },
                 copy_error: None,
-                route: None,
             },
         );
         let done = watch.changed().unwrap();
@@ -5131,22 +4834,9 @@ mod tests {
         );
         let last = done.last.clone().unwrap();
         assert_eq!(
-            (last.bundle, last.stage, last.words, last.route),
-            (one.clone(), Stage::Done, Some(3), None)
+            (last.bundle, last.stage, last.words),
+            (one.clone(), Stage::Done, Some(3))
         );
-
-        // Only the newest capture's route shows.
-        outcomes.routed(&two, CaptureRoute::looking());
-        assert_eq!(watch.changed(), None);
-        outcomes.routed(&one, CaptureRoute::looking());
-        let routed = watch.changed().unwrap();
-        assert_eq!(
-            routed.last.clone().unwrap().route,
-            Some(CaptureRoute::looking())
-        );
-        outcomes.routed(&one, CaptureRoute::looking());
-        assert_eq!(watch.changed(), None);
-        let done = routed;
 
         // The engine's own Done and other late progress change nothing.
         outcomes.progress(&one, Stage::Done);

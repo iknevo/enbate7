@@ -231,20 +231,8 @@ impl Feature {
             Self::VocabularyMenu => {
                 "Add a Vocabulary submenu to the menu bar, right under Speech Model: add a term or open the Vocabulary sheet, with the last five saved terms listed (macOS)"
             }
-            Self::AnnotateAgentTools => {
-                "Adds enbate7 annotate zoom, inspect, frames, and skill so coding agents can read a capture closely"
-            }
             Self::AnnotateShortcutPastes => {
                 "While a finished capture's capsule shows Paste (no suggestion, no sessions, or OpenCode not running) and no list is open, the Annotate shortcut pastes the capture into the app in front as clicking Paste does; the next press records, and a capsule with a suggestion still opens the search (macOS and Windows)"
-            }
-            Self::AnnotateLastSession => {
-                "When you pick a session for a capture, Enbate7 remembers it for that site, terminal folder, or app, and the next capture of the same one within a day lists that session first as a suggestion. Nothing is sent on its own, a saved rule still decides first, and Undo forgets the pick. The picks stay on this computer in Enbate7's data folder"
-            }
-            Self::AnnotateRepeatSend => {
-                "After you pick a session for a capture, the next capture of the same site, terminal folder, or app within five minutes is sent to that session when the Undo countdown ends, marked Same as last. Each send keeps the run going for another five minutes. Undo takes the capture back and ends the run, and a saved rule still decides first. The picks stay on this computer in Enbate7's data folder"
-            }
-            Self::AnnotateArrowSuggestions => {
-                "When a capture finishes and Enbate7 has sessions to offer, the capsule opens with up to five of them, most likely first and the best one highlighted. Up and Down move the highlight, Return sends the capture there, Shift-Return also saves a rule, and Escape or a click elsewhere folds the list. While the list is open those keys go to Enbate7 and not to the app in front; everything else you type still reaches the app (macOS)"
             }
             Self::Signature => {
                 "Each normal dictation pastes with your signature on its own line at the end, and Paste Last and History keep the same text; not added to raw, printed, or API output"

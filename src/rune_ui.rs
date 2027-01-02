@@ -327,9 +327,6 @@ pub(crate) enum Destination {
     Models,
     Modes,
     History,
-    /// Annotate with the Auto-send rules sheet open.
-    #[cfg(hex_capture)]
-    RoutingRules,
 }
 
 /// Where `enbate7 window show` opens the window.
@@ -356,20 +353,13 @@ pub(crate) fn show(ui: &mut Ui, destination: Destination, tx: &mut Tx) {
             }
         }
         Destination::History => Pane::History,
-        #[cfg(hex_capture)]
-        Destination::RoutingRules => Pane::Annotate,
     };
     ui.close_dialogs();
     if pane.shown(ui) {
         ui.select_pane(pane, tx);
     }
-    match destination {
-        Destination::Models => picker::open(ui),
-        #[cfg(hex_capture)]
-        Destination::RoutingRules => {
-            scrawl::routing_rules::open(ui);
-        }
-        _ => {}
+    if destination == Destination::Models {
+        picker::open(ui);
     }
 }
 
@@ -562,8 +552,6 @@ pub(crate) struct Ui {
     found: found::FoundState,
     explainer: explainer::Explainer,
     sound_sets: sound_sets::SoundSets,
-    #[cfg(hex_capture)]
-    routing: scrawl::routing_rules::Routing,
     window_scale: window_lifecycle::WindowScale,
     tour: Option<onboarding::Tour>,
     /// The new first run over the tour (Labs).
@@ -701,8 +689,6 @@ impl Ui {
             found: found::FoundState::default(),
             explainer: explainer::Explainer::default(),
             sound_sets: sound_sets::SoundSets::default(),
-            #[cfg(hex_capture)]
-            routing: scrawl::routing_rules::Routing::default(),
             window_scale: window_lifecycle::WindowScale::default(),
             tour: None,
             first_run: None,
@@ -1054,8 +1040,6 @@ impl Ui {
             Modal::Vocabulary => vocabulary::on_close(self),
             Modal::FixWord => history::fix::on_close(self),
             Modal::HistoryStats => {}
-            #[cfg(hex_capture)]
-            Modal::RoutingRules => scrawl::routing_rules::on_close(self),
         }
     }
 
@@ -1168,12 +1152,6 @@ fn on_key(ui: &mut Ui, event: &rune::KeyEvent, tx: &mut Tx) -> bool {
         return true;
     }
     if let Some(modal) = ui.modal {
-        // A row's open menu or searchable picker inside Auto-send rules
-        // closes before the sheet itself.
-        #[cfg(hex_capture)]
-        if modal == Modal::RoutingRules && scrawl::routing_rules::close_picker(ui) {
-            return true;
-        }
         let inner_menu = modal == Modal::Picker && ui.open == Some(Menu::Pick("picker-language"));
         if inner_menu {
             ui.open = None;
@@ -1338,10 +1316,6 @@ fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
     changed |= general::poll_level(ui, clock, tx);
     changed |= explainer::poll(ui, clock, on_screen, tx);
     changed |= sound_sets::poll(ui, clock, tx);
-    #[cfg(hex_capture)]
-    {
-        changed |= scrawl::routing_rules::poll(ui, clock, on_screen);
-    }
     window_lifecycle::sync_window_scale(ui, tx);
     changed | settings::advance_capture(ui, clock, tx)
 }
@@ -1455,8 +1429,6 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
         Some(Modal::HistoryStats) => {
             layer.extend(history::stats_modal(ui, p, cx).into_iter().flatten());
         }
-        #[cfg(hex_capture)]
-        Some(Modal::RoutingRules) => layer.extend(scrawl::routing_rules::modal(ui, p)),
         None => {}
     }
     #[cfg(all(target_os = "macos", hex_capture))]

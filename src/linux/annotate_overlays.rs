@@ -11,15 +11,6 @@ pub(crate) fn on_xwayland() -> bool {
     on_xwayland_for(crate::labs::gnome_annotate())
 }
 
-/// Whether the capsule's layer surface takes the keyboard while its Send to
-/// search types: Enbate7 has no key tap on Wayland to feed it (#4339). Decided
-/// when the overlay is made, as its key policy is. X11, and Wayland without
-/// layer-shell (where the capsule can only float on XWayland, and Rune never
-/// shows an overlay that may take keys there), keep it keyless.
-pub(crate) fn capsule_takes_search_keys() -> bool {
-    crate::linux::session::LinuxSession::detect().is_wayland() && !without_layer_shell()
-}
-
 /// Whether the ink overlay can only ever show on XWayland here. Its input
 /// and key policy are fixed when it is made, so on such a session it takes
 /// the pointer in regions and no keys from the start: an XWayland window

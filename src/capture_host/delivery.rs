@@ -8,8 +8,7 @@
 
 #[cfg(target_os = "macos")]
 use std::path::PathBuf;
-use std::sync::Mutex;
-use std::sync::mpsc::{Receiver, SyncSender};
+use std::sync::mpsc::Receiver;
 #[cfg(target_os = "macos")]
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
@@ -19,7 +18,7 @@ use super::outcomes::{CaptureEnd, SharedOutcomes, lock};
 use super::paste_source;
 #[cfg(not(target_os = "macos"))]
 use super::portable_delivery;
-use super::{CaptureRoute, FinishJob, Written, copy_bundle, restrict_bundle, routing};
+use super::{FinishJob, Written, copy_bundle, restrict_bundle};
 use super::{hud, session_for_bundle, staging};
 
 /// Delivery completion callback: run once with the delivery result when a
@@ -71,23 +70,16 @@ fn notify_hud_delivery(
 }
 
 /// The `capture-finish` thread: writes stopped captures in order, one at a
-/// time, copies each to the clipboard, settles each outcome, and hands
-/// written ones to the `capture-route` thread.
-pub(super) fn finish_captures(
-    jobs: Receiver<FinishJob>,
-    outcomes: SharedOutcomes,
-    route_jobs: &Mutex<Option<SyncSender<routing::Job>>>,
-) {
+/// time, copies each to the clipboard, and settles each outcome.
+pub(super) fn finish_captures(jobs: Receiver<FinishJob>, outcomes: SharedOutcomes) {
     for FinishJob {
         bundle,
         capture,
         audio,
-        look,
         hud_finish,
     } in jobs
     {
         let finished = capture.finish(audio);
-        let look = look.recv().ok();
         restrict_bundle(&bundle);
         let clip = lock(&outcomes).is_clip(&bundle);
         let hud_session = session_for_bundle(&bundle);
@@ -154,7 +146,6 @@ pub(super) fn finish_captures(
                         CaptureEnd::Written {
                             audio: written,
                             copy_error: None,
-                            route: None,
                         },
                     );
                     portable_delivery::written(bundle);
@@ -170,25 +161,8 @@ pub(super) fn finish_captures(
                 );
                 super::english::write(&bundle);
                 let copy_error = copy_bundle(&bundle).err().map(|error| format!("{error:#}"));
-                // Routing exists only while Annotate is on; if it was
-                // turned off while this capture finished, leave it unrouted
-                // rather than starting or waking a router.
-                let jobs = route_jobs
-                    .lock()
-                    .unwrap_or_else(|error| error.into_inner())
-                    .clone();
-                let copied_only = !routing::offered();
                 #[cfg(target_os = "macos")]
-                let annotate_on =
-                    jobs.is_some() || (copied_only && crate::app_settings::capture_on());
-                let routed = look.is_some() && jobs.is_some();
-                let route = if copied_only {
-                    Some(routing::copied_only())
-                } else {
-                    routed.then(CaptureRoute::looking)
-                };
-                #[cfg(target_os = "macos")]
-                if annotate_on
+                if crate::app_settings::capture_on()
                     && let Err(error) = paste_source::mark_ready(&bundle, crate::history::now_ms())
                 {
                     tracing::warn!(%error, "capture written without Paste Last provenance");
@@ -198,18 +172,8 @@ pub(super) fn finish_captures(
                     CaptureEnd::Written {
                         audio: written,
                         copy_error,
-                        route,
                     },
                 );
-                if let (Some(look), Some(jobs)) = (look, jobs) {
-                    let job = routing::Job::Written {
-                        bundle: bundle.clone(),
-                        look,
-                    };
-                    if !routing::send(&jobs, job) {
-                        lock(&outcomes).routed(&bundle, routing::unrouted());
-                    }
-                }
             }
             Err(error) => {
                 if let Some(hud_finish) = hud_finish {
@@ -260,7 +224,6 @@ fn clip_completion(
             Ok(()) => CaptureEnd::Written {
                 audio: written,
                 copy_error: None,
-                route: None,
             },
             Err(error) => CaptureEnd::Failed(error),
         };
@@ -359,7 +322,7 @@ mod tests {
     #[cfg(not(windows))]
     #[test]
     fn a_failed_finish_refreshes_its_staging_recovery_window() {
-        use std::sync::mpsc;
+        use std::sync::{Mutex, mpsc};
         use std::time::SystemTime;
 
         use super::super::outcomes::{Feed, Outcomes};
@@ -382,22 +345,17 @@ mod tests {
             .unwrap();
 
         let outcomes = std::sync::Arc::new(Mutex::new(Outcomes::on(&TEST_FEED)));
-        let (look_tx, look) = mpsc::channel();
-        drop(look_tx);
         let (jobs_tx, jobs) = mpsc::sync_channel(1);
         jobs_tx
             .send(super::super::FinishJob {
                 bundle: bundle.clone(),
                 capture: Box::new(FailingCapture),
                 audio: None,
-                look,
                 hud_finish: None,
             })
             .unwrap();
         drop(jobs_tx);
-        let route_jobs = Mutex::new(None);
-
-        finish_captures(jobs, std::sync::Arc::clone(&outcomes), &route_jobs);
+        finish_captures(jobs, std::sync::Arc::clone(&outcomes));
 
         let modified = std::fs::metadata(&bundle).unwrap().modified().unwrap();
         assert!(

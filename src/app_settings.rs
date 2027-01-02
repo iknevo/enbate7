@@ -422,12 +422,6 @@ const ENBATE7_ENGLISH_MIGRATION: &str = "oolha-english-default";
 /// Enbate7 kept its Dock icon, and opened its window at every launch, by default;
 /// it now opens in the menu bar.
 const ENBATE7_MENU_BAR_MIGRATION: &str = "oolha-menu-bar-default";
-/// Scrawl's settings were read into `capture` once; left out of `MIGRATIONS` so new settings import them too.
-#[cfg(hex_capture)]
-const SCRAWL_IMPORT_MIGRATION: &str = "scrawl-capture-settings";
-/// Scrawl's router settings were read into `capture.routing` once: its own migration, as it came after the first import.
-#[cfg(hex_capture)]
-const SCRAWL_ROUTING_IMPORT_MIGRATION: &str = "scrawl-routing-settings";
 
 fn deserialize_retired_value<'de, D>(
     deserializer: D,
@@ -620,117 +614,9 @@ impl AppSettings {
 
     pub fn load() -> Result<Self> {
         let path = path()?;
-        #[cfg_attr(not(hex_capture), allow(unused_mut))]
-        let mut settings = Self::load_from(&path)?;
-        #[cfg(hex_capture)]
-        {
-            let base = settings.clone();
-            let read = |path: PathBuf| fs::read(path).ok();
-            let engine = read(scrawl_capture::handoff::default_config_path());
-            let mut imported = false;
-            if !settings.has_migration(SCRAWL_IMPORT_MIGRATION) {
-                settings.import_scrawl_settings(
-                    engine.as_deref(),
-                    crate::app_paths::data_dir()
-                        .and_then(|data| read(data.join("scrawl/config.json")))
-                        .as_deref(),
-                );
-                settings.migrations.push(SCRAWL_IMPORT_MIGRATION.into());
-                imported = true;
-            }
-            if !settings.has_migration(SCRAWL_ROUTING_IMPORT_MIGRATION) {
-                settings.import_scrawl_routing(engine.as_deref());
-                settings
-                    .migrations
-                    .push(SCRAWL_ROUTING_IMPORT_MIGRATION.into());
-                imported = true;
-            }
-            if imported
-                && path.exists()
-                && persistence::healthy_file(&path)
-                && let Err(error) = base.update(&settings).map(|saved| settings = saved)
-            {
-                tracing::warn!(%error, "could not record the Scrawl settings import");
-            }
-        }
+        let settings = Self::load_from(&path)?;
         settings.apply_runtime();
         Ok(settings)
-    }
-
-    /// Reads Scrawl's settings into `capture`, never writing Scrawl's
-    /// files: `engine` is `~/.config/scrawl/config.json` (transcriber,
-    /// captures folder, retention) and `app` is the app's shortcut file.
-    /// Missing or unreadable values keep Enbate7's defaults.
-    #[cfg(hex_capture)]
-    fn import_scrawl_settings(&mut self, engine: Option<&[u8]>, app: Option<&[u8]>) {
-        if let Some(config) = engine.and_then(|bytes| {
-            serde_json::from_slice::<serde_json::Value>(bytes)
-                .ok()
-                .filter(serde_json::Value::is_object)
-        }) {
-            if config
-                .get("transcriber")
-                .and_then(serde_json::Value::as_str)
-                == Some("apple")
-            {
-                self.capture.transcriber = CaptureTranscriber::Apple;
-            }
-            let home = crate::app_paths::home_dir();
-            if let Some(folder) = config
-                .get("capturesDir")
-                .or_else(|| config.get("captures_dir"))
-                .and_then(serde_json::Value::as_str)
-                .map(|dir| match (dir.strip_prefix("~/"), &home) {
-                    (Some(rest), Some(home)) => home.join(rest),
-                    _ => PathBuf::from(dir),
-                })
-                .filter(|dir| dir.is_absolute())
-            {
-                self.capture.folder = Some(folder);
-            }
-            if let Some(policy) = config
-                .get("retention")
-                .and_then(|value| serde_json::from_value(value.clone()).ok())
-            {
-                self.capture.set_retention(policy);
-            }
-        }
-        if let Some(binding) = app.and_then(scrawl_shortcut)
-            && !self.hotkey_in_use(HotkeySlot::Capture, &binding)
-        {
-            self.capture.hotkey = binding;
-        }
-    }
-
-    /// Reads the router's settings from Scrawl's `config.json` (`engine`):
-    /// its rules, `autoSend`, and the `smartRouting` and `jevRouting`
-    /// experiments, leniently as Scrawl reads them, leaving out the Jev key.
-    /// A missing or unreadable file keeps the defaults.
-    #[cfg(hex_capture)]
-    fn import_scrawl_routing(&mut self, engine: Option<&[u8]>) {
-        let Some(serde_json::Value::Object(root)) =
-            engine.and_then(|bytes| serde_json::from_slice(bytes).ok())
-        else {
-            return;
-        };
-        let mut warnings = Vec::new();
-        let own_host = self.capture.routing.config().agent_host.clone();
-        let own_opencode = self.capture.routing.config().agent_opencode.clone();
-        let mut imported = scrawl_capture::router_config_from_scrawl(&root, &mut warnings);
-        if own_host.is_some() {
-            imported.agent_host = own_host;
-        }
-        if own_opencode.is_some() {
-            imported.agent_opencode = own_opencode;
-        }
-        self.capture.routing = imported.into();
-        // A warning quotes the value it dropped, which may be the Jev key.
-        if !warnings.is_empty() {
-            tracing::info!(
-                count = warnings.len(),
-                "Scrawl routing settings were left out"
-            );
-        }
     }
 
     /// The saved `labs` switches, read without loading, normalizing, or
@@ -2768,16 +2654,6 @@ mod tests {
     }
 
     #[test]
-    fn disabled_apple_speech_selection_migrates_to_the_default_model() {
-        let mut settings: AppSettings =
-            serde_json::from_str(r#"{"transcription":{"model":"apple_speech","language":"de"}}"#)
-                .unwrap();
-
-        settings.migrate_disabled_transcription_model();
-        assert_eq!(settings.transcription, TranscriptionSelection::default());
-    }
-
-    #[test]
     fn legacy_global_replacements_migrate_into_every_mode() {
         let mut settings: AppSettings = serde_json::from_str(
             r#"{"text_replacements":[{"matched_phrase":"open code","output":"OpenCode"}]}"#,
@@ -3287,50 +3163,5 @@ mod tests {
                 ..Default::default()
             }
         );
-    }
-
-    #[cfg(hex_capture)]
-    #[test]
-    fn scrawls_routing_imports_without_its_jev_key() {
-        let engine = br#"{
-            "autoSend": false,
-            "jevApiKey": "not-a-real-key",
-            "experiments": { "smartRouting": true, "jevRouting": "on" },
-            "routing": {
-                "sites": { "http://localhost:5173": "~/code/site" },
-                "undoWindowSec": 120
-            }
-        }"#;
-        let mut settings = AppSettings::default();
-        settings.import_scrawl_routing(Some(engine));
-        let config = settings.capture.routing.config();
-        assert!(!config.send_captures);
-        assert!(config.smart_routing && config.jev_routing);
-        assert_eq!(config.undo_window_sec, Some(120));
-        assert_eq!(
-            config
-                .sites
-                .get("http://localhost:5173")
-                .map(String::as_str),
-            Some("~/code/site")
-        );
-        assert_eq!(config.jev_api_key, None);
-
-        let saved = serde_json::to_string(&settings).unwrap();
-        assert!(!saved.contains("not-a-real-key"));
-        let read: AppSettings = serde_json::from_str(&saved).unwrap();
-        assert_eq!(read.capture.routing, settings.capture.routing);
-
-        // A key typed into settings.json is dropped on read.
-        let typed = saved.replace("\"jevApiKey\":null", "\"jevApiKey\":\"x\"");
-        assert_ne!(typed, saved);
-        let read: AppSettings = serde_json::from_str(&typed).unwrap();
-        assert_eq!(read.capture.routing.config().jev_api_key, None);
-
-        // Nothing to read keeps the defaults.
-        let mut settings = AppSettings::default();
-        settings.import_scrawl_routing(None);
-        settings.import_scrawl_routing(Some(b"not json"));
-        assert_eq!(settings.capture.routing, CaptureRouting::default());
     }
 }

@@ -223,7 +223,6 @@ impl Request {
                     &dir,
                     &bundle,
                     scrawl_capture::capture::is_frontmost_terminal(),
-                    scrawl_capture::handoff::experiment(scrawl_capture::handoff::AGENT_CONTEXT),
                 )?;
                 paster.paste_capture(&payload, &self.target)?;
                 Ok(String::new())
@@ -414,7 +413,7 @@ mod tests {
         b_unmarked.transcript.text = "unmarked standalone capture".into();
         scrawl_capture::bundle::publish(&unmarked_legacy, &b_unmarked).unwrap();
 
-        // 2. Fresh `.hexannotation` receipt, destination update, and a full copy with `.hex-annotate-v1`.
+        // 2. Fresh `.hexannotation` receipt, and a full copy with `.hex-annotate-v1`.
         let fresh = hex_root.join("fresh.hexannotation");
         fs::create_dir_all(fresh.join("frames")).unwrap();
         rune::render::write_png(&fresh.join("contact-sheet.png"), 4, 4, &[255; 64]).unwrap();
@@ -424,19 +423,6 @@ mod tests {
         b_fresh.transcript.text = "fresh hex annotation".into();
         scrawl_capture::bundle::publish(&fresh, &b_fresh).unwrap();
         captures::mark_ready(&fresh, 25).unwrap();
-        // Routing records a destination after `mark_ready`: receipt must stay valid.
-        scrawl_capture::routing::record_destination(
-            &fresh,
-            &mut b_fresh,
-            scrawl_capture::model::Destination {
-                session: "ses_dest".into(),
-                title: "Dest".into(),
-                via: "chosen".into(),
-                url: None,
-                directory: None,
-            },
-        )
-        .unwrap();
 
         let copied_hex = hex_root.join("copied.hexannotation");
         fs::create_dir_all(&copied_hex).unwrap();
@@ -454,7 +440,7 @@ mod tests {
         );
         assert!(matches!(
             resolve(&history, Some(&scope), &rows[0].id, Version::Cleaned, 30),
-            Some(Output::Capture(dir, b)) if dir == fresh && b.destination.as_ref().is_some_and(|d| d.session == "ses_dest")
+            Some(Output::Capture(dir, b)) if dir == fresh && b.id == "fresh-1"
         ));
         assert!(matches!(
             resolve(&history, Some(&scope), &rows[2].id, Version::Cleaned, 30),

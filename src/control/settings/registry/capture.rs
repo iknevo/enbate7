@@ -45,21 +45,6 @@ pub const CAPTURE_KEYS: &[Key] = &[
         "Days a capture is kept; none keeps it",
     ),
     key(
-        "capture.routing",
-        Kind::Json,
-        "Where captures go among OpenCode sessions: router settings (autoSend, sites, apps, smartRouting, …) as a JSON object",
-    ),
-    optional(
-        "capture.routing.agent_host",
-        Kind::Text,
-        "SSH host running OpenCode when sessions live on another computer; none uses this computer",
-    ),
-    optional(
-        "capture.routing.agent_opencode",
-        Kind::Text,
-        "The `opencode` command on `capture.routing.agent_host`; none uses direct HTTP over SSH (falling back to `opencode`)",
-    ),
-    key(
         "capture.show_overlays_in_recordings",
         Kind::Bool,
         "Let screen recordings, captures included, show Enbate7's capsules, ink, and HUD (for demos)",

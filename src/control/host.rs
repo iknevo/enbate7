@@ -309,10 +309,7 @@ fn command(host: &dyn Host, command: ControlCommand) -> ControlReply {
         ))),
         command @ (ControlCommand::ScrawlCapture { .. }
         | ControlCommand::ScrawlCaptureList { .. }
-        | ControlCommand::ScrawlCaptureShow { .. }
-        | ControlCommand::ScrawlCaptureSend { .. }
-        | ControlCommand::ScrawlCaptureUndo
-        | ControlCommand::ScrawlCaptureRoute { .. }) => host.annotate(command),
+        | ControlCommand::ScrawlCaptureShow { .. }) => host.annotate(command),
     }
 }
 
@@ -1006,7 +1003,7 @@ mod tests {
         for command in [
             ControlCommand::LaunchAtLogin { enabled: None },
             ControlCommand::TypedText,
-            ControlCommand::ScrawlCaptureUndo,
+            ControlCommand::ScrawlCaptureList { limit: None },
             ControlCommand::Screenshot { pick: false },
         ] {
             assert_eq!(

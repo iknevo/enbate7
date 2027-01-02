@@ -37,8 +37,7 @@ fn choose(doc: &mut Doc, id: Id) {
     doc.body = match output.unwrap() {
         Output::Text(text) => text,
         Output::Capture(dir, bundle) => {
-            let payload =
-                crate::paste::capture::Payload::prepare(&dir, &bundle, false, false).unwrap();
+            let payload = crate::paste::capture::Payload::prepare(&dir, &bundle, false).unwrap();
             let mut attachments = 0;
             let mut summary = String::new();
             payload

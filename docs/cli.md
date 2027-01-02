@@ -67,10 +67,7 @@ hex
 ├── annotate (alias capture)       Annotate
 │   ├── start|stop|cancel|replay|status  record a capture, end or discard it, save the last 15 s, or report
 │   ├── list [--limit N]           the newest captures in the captures folder
-│   ├── show <capture>             one capture's words, files, and where it went
-│   ├── send <capture> [--to <session>] [--always]  send it to an OpenCode session
-│   ├── route <capture>            what routing sees and decides; sends nothing
-│   └── inspect|zoom|frames|skill  Labs: read a capture for a coding agent (off by default)
+│   └── show <capture>             one capture's words and files
 ├── screenshot [--pick]           Labs (macOS): capture the display under the pointer using After capture actions; print the saved path or confirm capture if no file was exported. --pick opens the picker, where the timer can be armed for one shot
 ├── labs [on|off <feature>]       list Labs features or turn one on/off; edits settings.json
 │   └── link <feature>             macOS: print hex://labs/<feature>, the link that opens Enbate7's Labs page on that lab's group
@@ -352,14 +349,14 @@ values are never logged.
 
 `annotate` (or its old name `capture`) drives Annotate
 in every macOS, Linux, and Windows build; with `capture.enabled` off it refuses with
-`feature-off`. On Linux, `list`, `show`, `route`, and `send` run in the
+`feature-off`. On Linux, `list` and `show` run in the
 `hex` process itself and `start`, `stop`, and `cancel` are handed to the
 running Enbate7's listener, as is `status`. On Windows every `annotate` command
 goes to the running Enbate7. `capture stop` replies at once with the bundle
 path while the words and files are written in the background; `capture replay`
 (macOS 27+, Dev Lab `annotate-replay` on) exports the rolling 15 s
 `SCClipBufferingOutput` display buffer to `<bundle>/recording.mp4` and replies
-with the bundle path while keyframes, clipboard copy, and routing finish on the
+with the bundle path while keyframes and the clipboard copy finish on the
 same queue (`unsupported` outside macOS 27+, `feature-off` while
 `labs.annotate_replay` is off); `capture status`
 lists bundles still writing and the last outcome (`last`: `bundle`, `stage`
@@ -371,42 +368,9 @@ are still writing is refused with `busy`. Every action is idempotent.
 
 `<capture>` is a bundle name (`<id>.hexannotation` or `<id>.scrawl`, the extension
 optional), a path, or `latest` (newest readable completed package, not a paste receipt).
-`show` reads [both formats](hex-annotation.md) in place. `send` on legacy originals
-is refused rather than modifying them. `list`, `show`, and `route` read the captures
-folder without needing the listener; `send` needs Annotate on and a listening
-Enbate7. `send` with `--to` takes a session ID; for the newest capture it also
-takes a name its route lists, and it acts as the capsule's pick, so the
-capsule's Undo follows it. Without `--to` it goes where the capture's route
-(its rule, or its first guess) or its last send says. `--always`, for the
-newest capture only, also saves a rule sending its site or app there, as the
-capsule's ⇧⏎ does. Its reply says what became of it (`Sent to …`,
-`Queued for …` when OpenCode didn't answer, which Enbate7 retries). `route` is
-what routing sees and decides (`--explain` is accepted). Enbate7 only copies
-annotations, so it refuses `--ask-jev`, which would send the words to Jev. An unknown capture is refused with `not-found`.
-
-`inspect`, `zoom`, `frames`, and `skill` are Labs › Agent tools for captures
-(`labs.annotate_agent_tools`, off by default; `enbate7 labs on
-annotate-agent-tools`). They run in the `hex` process on every OS, with Enbate7
-closed: they only read the bundle and decode its video, never starting a
-capture, sending one, or writing a setting. `frames` extracts with `ffmpeg`
-from PATH when one is installed, as the engine's own `extract_frames_range`
-does. While the lab is off they refuse
-with that switch's name. `inspect [<capture>]` prints `summary.md`; `--marks`
-prints one line per mark (`#2 ✎② 0:09 circled · m2`), or `No marks`; `--json`
-prints `annotation.json` (or legacy `scrawl.json`) pretty, or with `--marks` the marks as a JSON array.
-`zoom [<capture>] (--at <M:SS|secs|phrase> | --mark <n|id> [--frame N])
-[--span secs] [--frames N] [--full] [--json]` writes a dense sheet of frames around
-that moment into `<bundle>/zoom/` and prints its path, `0:09.500 → 0:11.500,
-12 frames: #1 0:09.500, …`, and `Said: “…”` when anything was said over the
-window; for a mark it prints the mark's line first. `--frames 1` shows the moment itself
-(a mark's start) rather than the window's start. `frames [<capture>]
---from <M:SS|secs> --to <M:SS|secs> [--fps 4] [--json]` writes one PNG per frame into
-`<bundle>/zoom/range-*/`, clamped to the recording's length and at most 240
-frames a call, and prints each path. With `--json`, `zoom` prints one object
-(`path`, `from_ms`, `to_ms`, `cells` of `index`/`time_ms`/`time`, `said`, and
-`mark` as `inspect --marks --json` gives it or `null`) and `frames` prints
-`from_ms`, `to_ms`, `fps`, and `paths`; without it the text is unchanged. `skill` prints the
-[`hex-annotate`](../skills/hex-annotate/SKILL.md) skill this Enbate7 ships.
+`show` reads [both formats](hex-annotation.md) in place. `list` and `show` read
+the captures folder without needing the listener. An unknown capture is refused
+with `not-found`.
 
 ## Exit codes
 
@@ -488,7 +452,6 @@ history-clear | check-for-updates | launch-at-login {enabled?}
 vocabulary-list | vocabulary-add {term, sounds_like} | vocabulary-remove {term}
 scrawl-capture {action}                          action: start | stop | cancel | status; Annotate
 scrawl-capture-list {limit?} | scrawl-capture-show {capture}
-scrawl-capture-send {capture, to?, always?} | scrawl-capture-route {capture, ask_jev}
 ```
 
 Optional fields may be left out. `enbate7 start` and `enbate7 logs` are local and have
@@ -515,13 +478,12 @@ Replies are tagged by `status`:
   "finishing": ["…/captures/1792933491953.scrawl"], "last": null}
 {"version": 7, "status": "scrawl-captures", "captures": [{"id": "1792933491953.scrawl",
   "bundle": "…", "created_at_ms": 1792933491953, "duration_ms": 4000, "mode": "window",
-  "app": "Brave", "words": 12, "sent_to": {"session": "ses_…", "title": "Enbate7"},
+  "app": "Brave", "words": 12, "sent_to": null,
   "queued": false}]}
 {"version": 7, "status": "scrawl-capture-detail", "id": "…", "…": "the list's fields",
   "window_title": "…", "transcript": "…", "note": null, "missing_transcript": null,
   "marks": 2, "keyframes": 3, "video": "…/video.mp4", "audio": null,
   "contact_sheet": "…/contact-sheet.jpg"}
-{"version": 7, "status": "scrawl-capture-route", "explanation": "Capture   …"}
 {"version": 7, "status": "transcript", "text": "Ship it."}
 ```
 
@@ -721,10 +683,7 @@ support this lab.
   `capture.enabled`, `capture.hotkey` (default `option+shift+s`),
   `capture.replay_hotkey` (reopen the last capture's capsule),
   `capture.transcriber`, `capture.folder`, `capture.media_days`,
-  `capture.bundle_days`, `capture.routing`,
-  `capture.routing.agent_host` (`enbate7 settings set capture.routing.agent_host <ssh-host>`
-  when OpenCode runs on another computer over SSH; `HEX_AGENT_HOST` overrides
-  at runtime), `capture.routing.agent_opencode` (`HEX_AGENT_OPENCODE`), and
+  `capture.bundle_days`, and
   `capture.show_overlays_in_recordings` (default off; on lets screen
   recordings, Enbate7's captures included, show its overlays). Capture shortcuts
   require a non-modifier key and must not collide with active dictation or

@@ -56,7 +56,6 @@ const GROUPS: &[&str] = &[
     "Screenshot thumbnails, history and pinned images",
     "Screenshot editor",
     "Paste Last picker",
-    "Sending an annotation",
     "In Enbate7",
     "Lists and dialogs",
     "Recording a shortcut",

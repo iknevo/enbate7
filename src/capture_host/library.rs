@@ -1,11 +1,10 @@
-//! The captures folder as `enbate7 capture list|show|send|route` read it. Reads
-//! and explanations run on the control thread, off the listener; a send goes
-//! through the `capture-route` thread so it orders with the capsule's.
+//! The captures folder as `enbate7 annotate list|show` read it. Reads
+//! run on the control thread, off the listener.
 
 use std::path::{Path, PathBuf};
 
+use scrawl_capture::delivery::PENDING;
 use scrawl_capture::bundle::{MANIFEST, manifest_name, read_manifest, resolve_bundle_dir_in};
-use scrawl_capture::delivery;
 use scrawl_capture::model::{CaptureMode, ScrawlBundle};
 
 use crate::control::{
@@ -82,49 +81,6 @@ pub fn show(capture: &str) -> Result<ControlReply, ControlError> {
     )))
 }
 
-pub fn send(capture: &str, to: Option<String>, always: bool) -> Result<ControlReply, ControlError> {
-    if !super::routing::offered() {
-        return Err(ControlError::new(
-            "unsupported",
-            "Enbate7 only copies annotations; paste one where you want it",
-        ));
-    }
-    let dir = resolve(capture)?;
-    if manifest_name(&dir) != Some(MANIFEST) {
-        return Err(ControlError::new(
-            "unsupported",
-            "Legacy annotations open read-only; sending would change the original",
-        ));
-    }
-    if load(&dir).is_none() {
-        return Err(unreadable(&dir));
-    }
-    let message = super::routing::send_bundle(dir, to, always)
-        .map_err(|message| ControlError::new("failed", message))?;
-    Ok(ControlReply::done(message))
-}
-
-/// Jev is a service on the internet, and the question holds the transcript, so
-/// it is refused where annotations are only copied.
-fn may_explain(ask_jev: bool, offered: bool) -> Result<(), ControlError> {
-    if ask_jev && !offered {
-        return Err(ControlError::new(
-            "unsupported",
-            "Enbate7 never sends an annotation; leave out --ask-jev",
-        ));
-    }
-    Ok(())
-}
-
-pub fn explain(capture: &str, ask_jev: bool) -> Result<ControlReply, ControlError> {
-    may_explain(ask_jev, super::routing::offered())?;
-    let dir = resolve(capture)?;
-    super::routing::router()
-        .run(|| scrawl_capture::routing::explain_bundle(&dir, None, ask_jev))
-        .map(|explanation| ControlReply::ScrawlCaptureRoute { explanation })
-        .map_err(|error| ControlError::new("failed", format!("{error:#}")))
-}
-
 /// A bundle name, path, or `latest`, inside the captures folder or not.
 pub(super) fn resolve(capture: &str) -> Result<PathBuf, ControlError> {
     let roots = crate::app_settings::capture_settings().annotation_roots();
@@ -190,20 +146,13 @@ fn summary(dir: &Path, bundle: &ScrawlBundle) -> ScrawlCaptureSummary {
                 session: dest.session.clone(),
                 title: dest.title.clone(),
             }),
-        queued: dir.join(delivery::PENDING).exists(),
+        queued: dir.join(PENDING).exists(),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn asking_jev_is_refused_where_annotations_are_only_copied() {
-        assert!(may_explain(true, false).is_err());
-        assert!(may_explain(true, true).is_ok());
-        assert!(may_explain(false, false).is_ok());
-    }
 
     #[test]
     fn hex_annotation_cli_resolves_both_packages_but_lists_a_copied_identity_once() {
@@ -257,7 +206,7 @@ mod tests {
             "destination":{{"session":"ses_1","title":"Enbate7","via":"chosen"}}}}"#
         );
         std::fs::write(dir.join("scrawl.json"), manifest).unwrap();
-        std::fs::write(dir.join(delivery::PENDING), "{}").unwrap();
+        std::fs::write(dir.join(PENDING), "{}").unwrap();
 
         let resolved = resolve(dir.to_str().unwrap()).unwrap();
         let bundle = load(&resolved).expect("the manifest reads");

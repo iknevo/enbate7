@@ -74,7 +74,7 @@ pub(crate) use request::{Request, ShortcutTarget};
 pub(crate) use wake::wake_pump;
 pub(crate) use window::bring_window_forward;
 #[cfg(hex_capture)]
-pub(crate) use window::{open_paste_history, open_routing_rules};
+pub(crate) use window::open_paste_history;
 
 #[cfg(test)]
 use wake::{pump_interval, pump_pace_interval};

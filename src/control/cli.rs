@@ -7,7 +7,6 @@
 //! heard no speech. Nothing here launches Enbate7 except `start` and `restart`.
 
 use std::io::Write;
-pub(crate) mod annotate_read;
 mod completions;
 mod embedded;
 mod human;
@@ -828,21 +827,6 @@ pub enum CaptureCommand {
         #[command(flatten)]
         output: Output,
     },
-    /// Send a capture to an OpenCode session.
-    Send {
-        /// A bundle name, path, or `latest`.
-        capture: String,
-        /// A session ID, or for the newest capture a session its route
-        /// lists by name. Without it, where its route or last send says.
-        #[arg(long)]
-        to: Option<String>,
-        /// Also save a rule that always sends this capture's site or app
-        /// there (the newest routed capture only).
-        #[arg(long)]
-        always: bool,
-        #[command(flatten)]
-        output: Output,
-    },
     /// Turn the pen on or off while a recording runs (as the capsule's pen),
     /// or start one that draws. Bind it in your desktop's keyboard shortcuts
     /// when it has no shortcuts portal.
@@ -851,59 +835,16 @@ pub enum CaptureCommand {
         #[command(flatten)]
         output: Output,
     },
-    /// Take back the newest send while it can be undone (as the capsule's
-    /// Undo).
-    Undo {
-        #[command(flatten)]
-        output: Output,
-    },
-    /// What routing sees for a capture or a page URL, and what it decides. Sends nothing.
-    Route {
-        /// A bundle name, path, or `latest`.
-        #[arg(required_unless_present = "url")]
-        capture: Option<String>,
-        /// Explain this page URL instead of a capture, without recording anything
-        /// (`http://myapp.localhost:1355/board`).
-        #[arg(long, value_name = "URL", conflicts_with = "capture")]
-        url: Option<String>,
-        /// Accepted for Scrawl's spelling; `route` only ever explains.
-        #[arg(long, hide = true)]
-        explain: bool,
-        /// Ask Jev again now (one call); `--url` never asks.
-        #[arg(long)]
-        ask_jev: bool,
-        #[command(flatten)]
-        output: Output,
-    },
-    /// Print a capture's summary, its marks, or its manifest, for a coding agent
-    /// (Labs › Agent tools for captures).
-    Inspect(annotate_read::Inspect),
-    /// A dense sheet of frames around a moment or a mark, for a coding agent
-    /// (Labs › Agent tools for captures).
-    Zoom(annotate_read::Zoom),
-    /// Extract frames across a time range, one PNG each, for a coding agent
-    /// (Labs › Agent tools for captures).
-    Frames(annotate_read::Frames),
-    /// Print the skill that teaches a coding agent to read captures
-    /// (Labs › Agent tools for captures).
-    Skill,
 }
 
 /// Runs `enbate7 capture`: on macOS through the running Enbate7; on Linux the
-/// folder reads (`list`, `show`, `route`, `send`) run here, and the
-/// recording commands go to the running Enbate7's listener; on Windows every
-/// command goes to the running Enbate7. The agent reads (`inspect`, `zoom`,
-/// `frames`, and `skill`) run here, in the CLI process, on every OS. A build
-/// without the capture engine answers `unsupported`.
+/// folder reads (`list`, `show`) run here, and the recording commands go to
+/// the running Enbate7's listener; on Windows every command goes to the
+/// running Enbate7. A build without the capture engine answers
+/// `unsupported`.
 pub fn capture(command: CaptureCommand) -> u8 {
     use crate::control::{ControlCommand as C, ScrawlCaptureAction as A};
-    // The reads run here, on every OS: they only touch bundle files and the
-    // video decoder, so Enbate7 needn't be running.
     let (command, output) = match command {
-        CaptureCommand::Inspect(args) => return annotate_read::inspect(args),
-        CaptureCommand::Zoom(args) => return annotate_read::zoom(args),
-        CaptureCommand::Frames(args) => return annotate_read::frames(args),
-        CaptureCommand::Skill => return annotate_read::skill(),
         #[cfg(target_os = "linux")]
         CaptureCommand::Start {
             area: Some(area),
@@ -928,36 +869,6 @@ pub fn capture(command: CaptureCommand) -> u8 {
         CaptureCommand::Replay { output } => (C::ScrawlCapture { action: A::Replay }, output),
         CaptureCommand::List { limit, output } => (C::ScrawlCaptureList { limit }, output),
         CaptureCommand::Show { capture, output } => (C::ScrawlCaptureShow { capture }, output),
-        CaptureCommand::Send {
-            capture,
-            to,
-            always,
-            output,
-        } => (
-            C::ScrawlCaptureSend {
-                capture,
-                to,
-                always,
-            },
-            output,
-        ),
-        CaptureCommand::Route {
-            capture,
-            url,
-            explain: _,
-            ask_jev,
-            output,
-        } => match (capture, url) {
-            (Some(capture), _) => (C::ScrawlCaptureRoute { capture, ask_jev }, output),
-            (None, Some(url)) => return explain_route_url(&url, output),
-            (None, None) => {
-                return print(
-                    ControlReply::error("invalid", "route needs a capture or --url"),
-                    output,
-                );
-            }
-        },
-        CaptureCommand::Undo { output } => (C::ScrawlCaptureUndo, output),
         #[cfg(target_os = "linux")]
         CaptureCommand::Draw { output } => {
             return print(crate::linux::service::capture_draw(), output);
@@ -978,45 +889,10 @@ pub fn capture(command: CaptureCommand) -> u8 {
         let reply = match command {
             C::ScrawlCaptureList { limit } => crate::capture_host::list_captures(limit),
             C::ScrawlCaptureShow { capture } => crate::capture_host::show_capture(&capture),
-            // The running Enbate7's router sends, so its Undo can take it back.
-            C::ScrawlCaptureSend {
-                capture,
-                to,
-                always,
-            } => Ok(crate::linux::service::capture_send(capture, to, always)),
-            C::ScrawlCaptureUndo => Ok(crate::linux::service::capture_undo()),
-            C::ScrawlCaptureRoute { capture, ask_jev } => {
-                crate::capture_host::explain_capture(&capture, ask_jev)
-            }
             C::ScrawlCapture { action } => Ok(crate::linux::service::capture(action)),
             _ => unreachable!("only capture commands"),
         };
         print(reply.unwrap_or_else(ControlReply::from), output)
-    }
-}
-
-/// `enbate7 annotate route --url`: the dry run runs here, on every OS, and never needs Enbate7
-/// running or a capture.
-fn explain_route_url(url: &str, output: Output) -> u8 {
-    match crate::capture_host::routing::explain_url(url) {
-        Ok(explanation) => {
-            if output.json {
-                let body = serde_json::json!({
-                    "version": CONTROL_VERSION,
-                    "urlRoute": explanation,
-                });
-                return match serde_json::to_string_pretty(&body) {
-                    Ok(json) => {
-                        println!("{json}");
-                        0
-                    }
-                    Err(error) => fail(&error.to_string()),
-                };
-            }
-            print!("{}", explanation.text());
-            0
-        }
-        Err(error) => print(ControlReply::error("invalid", format!("{error:#}")), output),
     }
 }
 

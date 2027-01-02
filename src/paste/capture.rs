@@ -33,12 +33,7 @@ impl Payload {
     /// Annotate's Paste uses the rich summary with the sheet, independent of
     /// the *copy* preference. Do not generate a zip, reactivate an app, or
     /// consult the send queue. Prepare every part before taking the board.
-    pub(crate) fn prepare(
-        directory: &Path,
-        bundle: &ScrawlBundle,
-        terminal: bool,
-        agent_context: bool,
-    ) -> Result<Self> {
+    pub(crate) fn prepare(directory: &Path, bundle: &ScrawlBundle, terminal: bool) -> Result<Self> {
         let sheet = if bundle.keyframes.is_empty() {
             None
         } else {
@@ -58,11 +53,7 @@ impl Payload {
         };
         Ok(Self {
             sheet,
-            summary: scrawl_capture::sketch::summary_markdown_with(
-                bundle,
-                directory,
-                agent_context,
-            ),
+            summary: scrawl_capture::sketch::summary_markdown(bundle, directory),
         })
     }
 

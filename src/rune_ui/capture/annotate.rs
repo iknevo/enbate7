@@ -86,7 +86,7 @@ pub(super) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
             .into(),
         );
         let steps = if open {
-            scrawl::how_it_works_steps(p, false, ui.history.words)
+            scrawl::how_it_works_steps(p, false)
         } else {
             Vec::new()
         };

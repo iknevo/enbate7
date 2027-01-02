@@ -431,25 +431,10 @@ pub struct LabsSettings {
     /// codes, for every model; each model reads the ones it supports, and
     /// none of them leaves Auto as it was.
     pub auto_languages: Vec<String>,
-    /// `enbate7 annotate inspect`, `zoom`, `frames`, and `skill` read a capture
-    /// bundle for a coding agent (Labs › Agent tools for captures).
-    pub annotate_agent_tools: bool,
     /// Pressing the Annotate shortcut while a finished capsule shows Paste,
     /// with no list open, pastes as clicking Paste does (macOS and Windows;
     /// Labs › Shortcut pastes a capture).
     pub annotate_shortcut_pastes: bool,
-    /// A capture's suggestions lead with the session the last capture of the
-    /// same site, terminal folder or app was sent to by hand (Labs › Suggest
-    /// the last session).
-    pub annotate_last_session: bool,
-    /// A capture made within five minutes of a hand pick for the same site,
-    /// terminal folder or app is sent to that session after the Undo
-    /// countdown (Labs › Repeat the last send).
-    pub annotate_repeat_send: bool,
-    /// A finished capture opens its top five sessions, best first, and the
-    /// arrow keys, Return and Escape work them (macOS; Labs › Arrow keys
-    /// pick a session).
-    pub annotate_arrow_suggestions: bool,
     /// Holding Shift alone while a screen recording runs draws short-lived
     /// ink as the pointer moves over the recorded area, without a click
     /// (macOS; Labs › Draw with Shift alone).
@@ -777,11 +762,7 @@ impl Default for LabsSettings {
             keyboard_shortcuts: false,
             refined_navigation: false,
             auto_languages: Vec::new(),
-            annotate_agent_tools: false,
             annotate_shortcut_pastes: false,
-            annotate_last_session: false,
-            annotate_repeat_send: false,
-            annotate_arrow_suggestions: false,
             recording_shift_ink: false,
             api_processing: false,
             api_timestamps: false,
