@@ -729,42 +729,15 @@ pub fn finalize_capture_bundle_for_config(
         })
         .flatten();
     let agent_context = engine_cfg.map(|cfg| cfg.experiment(handoff::AGENT_CONTEXT));
-    let wants_context =
-        transcriber.is_some_and(|transcriber| transcriber.wants_annotation_context());
     let mut finished = None;
-    let mut context_predecoded = Vec::new();
-    let annotation_context = if wants_context {
-        finished = movie.take().and_then(capture::Movie::wait);
-        let rendered = crate::annotated_context::render(
-            &frames,
-            &strokes,
-            &events,
-            &flags,
-            &target,
-            duration_ms,
-            crop_settings.as_ref(),
-            &activity,
-            finished
-                .as_ref()
-                .map(|(path, offset_ms)| (path.as_path(), *offset_ms)),
-        );
-        context_predecoded = rendered.predecoded;
-        Some(transcribe::AnnotationContext {
-            duration_ms,
-            frames: rendered.frames,
-        })
-    } else {
-        None
-    };
     let ((transcript, transcribe_ms), (predecoded, prepared)) = std::thread::scope(|scope| {
         let transcribe_handle = scope.spawn(|| {
             let t0 = std::time::Instant::now();
             let tr = match transcriber {
-                Some(transcriber) => transcribe::transcribe_with_context(
+                Some(transcriber) => transcribe::transcribe_with(
                     has_wav.then_some(wav_path.as_path()),
                     recorded_audio.as_ref(),
                     transcriber,
-                    annotation_context.as_ref(),
                 ),
                 None => transcribe::transcribe(
                     has_wav.then_some(wav_path.as_path()),
@@ -774,12 +747,8 @@ pub fn finalize_capture_bundle_for_config(
             (tr, t0.elapsed().as_millis() as u64)
         });
         // Only what reads the movie waits for it to finish.
-        if finished.is_none() {
-            finished = movie.take().and_then(capture::Movie::wait);
-        }
-        let pre = if wants_context {
-            (std::mem::take(&mut context_predecoded), None)
-        } else if let Some((ref movie, video_offset_ms)) = finished
+        finished = movie.take().and_then(capture::Movie::wait);
+        let pre = if let Some((ref movie, video_offset_ms)) = finished
             && !frames.is_empty()
         {
             let mut preview_marks = marks_of(&strokes);

@@ -963,34 +963,6 @@ pub(super) const SCENES: &[Scene] = &[
     ("linux-capture-intro", |ui| {
         capture::intro::scene_portable(ui, platform::Os::Linux)
     }),
-    ("mac-picker-console", |ui| {
-        *ui = mac_fixture();
-        picker::remote::fixture(ui);
-        ui.open_modal(Modal::RemoteDictation);
-    }),
-    ("mac-picker-console-device", |ui| {
-        *ui = mac_fixture();
-        picker::remote::fixture_device(ui);
-        ui.open_modal(Modal::RemoteDictation);
-    }),
-    ("mac-general-console", |ui| {
-        *ui = mac_fixture();
-        picker::remote::fixture(ui);
-    }),
-    ("linux-picker-console", |ui| {
-        *ui = portal_fixture();
-        picker::remote::fixture(ui);
-        ui.open_modal(Modal::RemoteDictation);
-    }),
-    ("mac-picker-remote-custom", |ui| {
-        *ui = mac_fixture();
-        picker::remote::fixture_custom(ui);
-        ui.open_modal(Modal::RemoteDictation);
-    }),
-    (
-        "mac-picker-remote-opencode-remote",
-        picker::remote::fixture_opencode_remote_scene,
-    ),
     // Labs › Screenshots' card while on (macOS only: elsewhere the lab has
     // no row).
     ("mac-labs-screenshots", |ui| {

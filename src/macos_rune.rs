@@ -322,8 +322,7 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
         .flatten();
     // A file that only awaits its pinned check is here, and macOS runs it as
     // it is: setup is not what an upgrade needs to reopen, but a missing
-    // permission still is. Remote dictation runs no local model, so setup is ready
-    // without one; the microphone and Accessibility still gate it.
+    // permission still is.
     let setup_ready = runtime::launch_ready(&settings);
     crate::desktop::onboarding::recheck_after_identity_change(&mut settings, setup_ready);
     let onboarding_completed = crate::desktop::onboarding::completion_recorded();
@@ -835,7 +834,6 @@ impl Pump {
                     &published.preparation,
                 );
             }
-            crate::macos_rune::status_item::update_console(&published.settings);
             crate::macos_rune::status_item::update_paste_last(&published.settings);
             crate::macos_rune::status_item::update_software(&published.update_status);
             crate::macos_rune::status_item::update_pause();
@@ -865,10 +863,6 @@ impl Pump {
             if let Some(published) = &self.last_published {
                 crate::macos_rune::status_item::update_annotate(&published.settings);
                 crate::macos_rune::status_item::update_capture_menu(&published.settings);
-                // Signing in or out and the Remote dictation card's model change
-                // saved settings without the local model menu, so the row
-                // follows the file while the menu is open.
-                crate::macos_rune::status_item::update_console(&published.settings);
             }
             self.open_menu_at = now + MENU_REFRESH;
         }
@@ -919,11 +913,6 @@ impl Pump {
             }
             StatusItemAction::SelectModel(model) => {
                 let _ = self.runtime.send(Request::SelectInstalledModel(model));
-            }
-            // The remote row opens Settings/Models; it never switches the
-            // backend on its own.
-            StatusItemAction::SelectConsoleModel => {
-                show(&self.window, Destination::RemoteDictation);
             }
             StatusItemAction::CancelModelPreparation => {
                 let _ = self.runtime.send(Request::CancelModel);

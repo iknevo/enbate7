@@ -1,75 +1,18 @@
 //! Finishing a Windows capture: a shortcut's clip becomes the job its output
-//! stage reads, and a client's `/dictations` clip goes to the backend its start
-//! pinned, whose pin also decides whether its recording streams locally.
+//! stage reads, and a client's `/dictations` clip goes to the engine.
 
 use std::sync::mpsc::{self, SyncSender, TrySendError};
 
 use super::*;
 use crate::dictation::Finish;
-use crate::transcription::remote::RemoteCapture;
-use crate::transcription::remote_worker::{RemotePending, RemoteWorker};
 
 /// Logs a failed dictation or paste with the sound set's error sound.
 pub(super) fn fail(events: &EventLog, error: impl Into<String>) -> Result<()> {
     crate::feedback::play(crate::feedback::Tone::Error);
     let error = error.into();
     tracing::warn!(error = %error, "dictation failed");
-    if error.starts_with("Remote transcription") {
-        crate::rune_ui::live_text::show_failure(&error);
-    }
     events.dictation(DictationPhase::Failed(error), "")?;
     Ok(())
-}
-
-/// The serial remote worker. The output stage starts it with
-/// the first remote job, and the listener stops it before joining that stage,
-/// so a shutdown never waits on a network call. Starting and stopping share
-/// one lock, so a job still building its request when the listener stops
-/// cannot start a worker the join no longer stops.
-#[derive(Clone, Default)]
-pub(super) struct RemoteSlot(Arc<Mutex<RemoteState>>);
-
-#[derive(Default)]
-struct RemoteState {
-    worker: Option<RemoteWorker>,
-    /// The listener has begun shutting down: no worker may start or take work.
-    stopping: bool,
-}
-
-impl RemoteSlot {
-    fn submit(
-        &self,
-        request: crate::transcription::remote::RemoteRequest,
-    ) -> Result<RemotePending, String> {
-        let mut state = self.0.lock().unwrap_or_else(|error| error.into_inner());
-        if state.stopping {
-            return Err(crate::transcription::remote::failure(
-                "remote transcription worker stopped",
-            ));
-        }
-        if state.worker.is_none() {
-            state.worker =
-                Some(RemoteWorker::start().map_err(crate::transcription::remote::failure)?);
-        }
-        state
-            .worker
-            .as_ref()
-            .expect("the remote worker was just started")
-            .submit(request)
-    }
-
-    pub(super) fn stop(&self) {
-        let worker = {
-            let mut state = self.0.lock().unwrap_or_else(|error| error.into_inner());
-            state.stopping = true;
-            state.worker.take()
-        };
-        // Joining no longer depends on this lock: a submit that lost the race
-        // sees `stopping` and never starts a replacement.
-        if let Some(mut worker) = worker {
-            worker.shutdown();
-        }
-    }
 }
 
 /// Starts a client's dictation, which counts at once (no hold threshold),
@@ -112,67 +55,31 @@ pub(super) fn end_service_capture(
     }
 }
 
-/// A remote capture pinned at the press: the output stage builds its request,
-/// which collects the capture's screenshot context, encodes the clip, and
-/// submits it to the remote worker, and then waits for its text.
-pub(super) struct RemoteSubmission {
-    capture: RemoteCapture,
-    samples: Vec<f32>,
-    remote: RemoteSlot,
-}
-
-impl PendingTranscription for RemoteSubmission {
-    fn wait(self: Box<Self>) -> Result<crate::transcription::engine::Transcribed, String> {
-        let Self {
-            capture,
-            samples,
-            remote,
-        } = *self;
-        let request = capture.request(samples, crate::dictation::attachment::FINISH_WAIT_CAP)?;
-        remote.submit(request)?.wait()
-    }
-}
-
 /// Finishes a client's `/dictations` capture: its exact end, with no release
-/// tail. The clip goes to the backend its start pinned — the one serial remote
-/// worker the shortcut path uses, or the local engine — and its text answers
-/// through the listener's service reply channel from a detached thread, so no
-/// network wait holds the loop. A refused local clip answers at once.
+/// tail. Its text answers through the listener's service reply channel from a
+/// detached thread, so no wait holds the loop. A refused clip answers at once.
 pub(super) fn finish_service(
     capture: &mut DictationCapture,
     id: u64,
     ended_at: CaptureInstant,
     engine: &TranscriptionEngine,
     service: &mut ServiceDictations,
-    remote_worker: &RemoteSlot,
     results: &mpsc::Sender<(u64, Result<String, String>)>,
 ) {
     match capture.finish_with_tail(ended_at, Duration::ZERO) {
         Finish::Discard => service.complete(id, Err("capture-discarded".into())),
         Finish::Transcribe(mut clip) => {
             service.transcribing(id, clip.duration_ms());
-            let transcript: Box<dyn PendingTranscription> = match service.take_finish_remote(id) {
-                Some(remote) => {
-                    // Remote keeps no local stream: its one request is built
-                    // and queued on the serial worker a hotkey capture uses.
-                    let _ = clip.take_stream();
-                    Box::new(RemoteSubmission {
-                        capture: remote,
-                        samples: clip.into_transcription_samples(),
-                        remote: remote_worker.clone(),
-                    })
+            let transcript = match engine.finish(
+                clip.take_stream(),
+                clip.take_pause_chunks(),
+                clip.into_transcription_samples(),
+            ) {
+                Ok(transcript) => transcript,
+                Err(error) => {
+                    service.complete(id, Err(format!("{error:#}")));
+                    return;
                 }
-                None => match engine.finish(
-                    clip.take_stream(),
-                    clip.take_pause_chunks(),
-                    clip.into_transcription_samples(),
-                ) {
-                    Ok(transcript) => Box::new(transcript),
-                    Err(error) => {
-                        service.complete(id, Err(format!("{error:#}")));
-                        return;
-                    }
-                },
             };
             let results = results.clone();
             thread::spawn(move || {
@@ -180,23 +87,6 @@ pub(super) fn finish_service(
                 let _ = results.send((id, result));
             });
         }
-    }
-}
-
-/// Streams a recording client's dictation on the local model unless its start
-/// pinned to remote. A remote capture is whole-clip, so it never loads, warms, or
-/// decodes the local model, and it publishes no live words.
-pub(super) fn stream_service_locally(
-    capture: &mut DictationCapture,
-    engine: &TranscriptionEngine,
-    service: &mut ServiceDictations,
-) {
-    if service.console_pinned() {
-        return;
-    }
-    capture.begin_stream(engine);
-    if let Some(partial) = capture.report_live_text() {
-        service.partial(&partial);
     }
 }
 
@@ -226,11 +116,8 @@ pub(super) fn submit_capture(
     ocr: crate::dictation::ocr_capture::OcrCapture,
     stop_phrase: Option<String>,
     return_to: Option<crate::windows::paste::CaptureWindow>,
-    remote: Option<RemoteCapture>,
-    remote_worker: &RemoteSlot,
 ) -> Result<Submitted> {
     let mut submitted = Submitted::default();
-    let remote_pinned = remote.is_some();
     let no_speech = |print: Option<PrintReply>| {
         if let Some(print) = print {
             print.send(PrintedTranscript::NoSpeech);
@@ -241,7 +128,7 @@ pub(super) fn submit_capture(
             no_speech(print);
             events.dictation(DictationPhase::Discarded, "")?
         }
-        Finish::Transcribe(clip) if clip.is_near_silent_for(remote_pinned) => {
+        Finish::Transcribe(clip) if clip.is_near_silent() => {
             submitted.digital_silence = clip.is_digital_silence();
             no_speech(print);
             events.dictation(DictationPhase::Discarded, "")?
@@ -256,9 +143,8 @@ pub(super) fn submit_capture(
                 stop_phrase,
                 return_to,
                 salvaged: false,
-                remote,
             };
-            match queue_clip(clip, job, engine, jobs, pending, remote_worker)? {
+            match queue_clip(clip, job, engine, jobs, pending)? {
                 Queued::Job => {
                     submitted.job = true;
                     events.dictation(DictationPhase::Transcribing, "")?
@@ -283,9 +169,8 @@ pub(super) enum Salvaged {
 
 /// A shortcut dictation whose microphone stopped delivering keeps the audio
 /// it heard before the loss (#3629), as on macOS: it is transcribed like any
-/// dictation on the backend its start pinned (never falling back to local for
-/// a remote pin), kept in History, and copied instead of pasted, because
-/// whatever disrupted the microphone may have taken focus.
+/// dictation, kept in History, and copied instead of pasted, because whatever
+/// disrupted the microphone may have taken focus.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn salvage_capture(
     capture: &mut DictationCapture,
@@ -298,12 +183,9 @@ pub(super) fn salvage_capture(
     by_shortcut: bool,
     reads_page: bool,
     return_to: Option<crate::windows::paste::CaptureWindow>,
-    remote_worker: &RemoteSlot,
-    remote: Option<RemoteCapture>,
 ) -> Result<Salvaged> {
-    let remote_pinned = remote.is_some();
     let clip = match capture.finish_with_tail(through, Duration::ZERO) {
-        Finish::Transcribe(clip) if !clip.is_near_silent_for(remote_pinned) => clip,
+        Finish::Transcribe(clip) if !clip.is_near_silent() => clip,
         _ => return Ok(Salvaged::Nothing),
     };
     let job = ClipJob {
@@ -315,9 +197,8 @@ pub(super) fn salvage_capture(
         stop_phrase: None,
         return_to,
         salvaged: true,
-        remote,
     };
-    match queue_clip(clip, job, engine, jobs, pending, remote_worker)? {
+    match queue_clip(clip, job, engine, jobs, pending)? {
         Queued::Job => {
             events.salvaged_dictation()?;
             Ok(Salvaged::Job)
@@ -339,7 +220,6 @@ struct ClipJob {
     stop_phrase: Option<String>,
     return_to: Option<crate::windows::paste::CaptureWindow>,
     salvaged: bool,
-    remote: Option<RemoteCapture>,
 }
 
 enum Queued {
@@ -353,7 +233,6 @@ fn queue_clip(
     engine: &TranscriptionEngine,
     jobs: &SyncSender<OutputJob>,
     pending: &mut usize,
-    remote_worker: &RemoteSlot,
 ) -> Result<Queued> {
     let audio_ms = clip.duration_ms();
     let mut stream = clip.take_stream();
@@ -370,23 +249,8 @@ fn queue_clip(
         ));
     }
     let recording = crate::history::Recording::keep(&samples);
-    let remote_model = RemoteCapture::model_label_of(job.remote.as_ref());
-    // Local finishes on submission. A remote capture's request is built and
-    // submitted by the output worker from its pinned capture and samples.
-    let transcript: Box<dyn PendingTranscription> = match job.remote {
-        Some(remote) => {
-            drop(stream);
-            drop(pause_chunks);
-            Box::new(RemoteSubmission {
-                capture: remote,
-                samples,
-                remote: remote_worker.clone(),
-            })
-        }
-        None => Box::new(engine.finish_with_ocr(stream, pause_chunks, samples, job.ocr)?),
-    };
+    let transcript = engine.finish_with_ocr(stream, pause_chunks, samples, job.ocr)?;
     let job = OutputJob::Dictation(Box::new(Job {
-        remote_model,
         context: job.context,
         transcript,
         audio_ms,

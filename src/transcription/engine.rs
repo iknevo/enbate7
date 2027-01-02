@@ -188,11 +188,6 @@ pub(crate) enum Command {
     /// reloads now, so the reload runs while the user speaks (#4546). A model
     /// that ran recently skips it, and a failed reload waits for the clip.
     Prewarm,
-    /// Parks a loaded model when nothing records, freeing its memory while
-    /// keeping its selection to reload on the next command.
-    Park,
-    /// Replaces the remembered selection of a parked model without loading it.
-    SetParkedSelection(crate::transcription::models::TranscriptionSelection),
     /// Work that needs the model itself, such as loading or switching it.
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     Run(Box<dyn FnOnce(&mut Model) + Send>),
@@ -254,8 +249,6 @@ pub enum Source {
     /// with the final tail chunk at release.
     Chunked,
     Offline,
-    /// A whole clip transcribed by a remote backend, never a local stream.
-    Remote,
     /// The stream could not be used; the reason is logged with the result.
     Fallback(String),
 }
@@ -266,7 +259,6 @@ impl Source {
             Self::Stream => "stream",
             Self::Chunked => "chunked",
             Self::Offline => "offline",
-            Self::Remote => "remote",
             Self::Fallback(_) => "fallback",
         }
     }
@@ -461,8 +453,6 @@ impl TranscriptionEngine {
             held: held.clone(),
             dictating: dictating.clone(),
             chunk_cache: None,
-            park_pending: false,
-            parked_selection_override: None,
         };
         let thread = thread::Builder::new()
             .name("transcription-engine".into())
@@ -803,22 +793,6 @@ impl TranscriptionEngine {
         }
     }
 
-    /// Parks a loaded model, freeing its memory while keeping its selection
-    /// to reload on the next command that needs it. Ignored while
-    /// recording.
-    pub fn park(&self) {
-        let _ = self.commands.send(Command::Park);
-    }
-
-    /// Updates the remembered selection for a parked engine without loading
-    /// now; on a loaded engine, remembers `selection` for the next park.
-    pub fn set_parked_selection(
-        &self,
-        selection: crate::transcription::models::TranscriptionSelection,
-    ) {
-        let _ = self.commands.send(Command::SetParkedSelection(selection));
-    }
-
     /// Runs `work` with the model on the engine thread and waits for its
     /// result. Preparation proves a selection loads through the one thread
     /// that owns the dictation model, so the listener's later reload finds
@@ -1087,11 +1061,6 @@ struct Worker {
     held: Held,
     dictating: Arc<AtomicBool>,
     chunk_cache: Option<pause_chunks::ChunkCache>,
-    /// A park requested while recording; retried once recording ends.
-    park_pending: bool,
-    /// Selection remembered for the next park when `SetParkedSelection`
-    /// arrives while the slot is still loaded, rather than dropping it.
-    parked_selection_override: Option<crate::transcription::models::TranscriptionSelection>,
 }
 
 /// How a live stream ended inside the worker.
@@ -1127,7 +1096,6 @@ impl Worker {
                     head_ignored,
                     screen_terms,
                 } => {
-                    self.park_pending = false;
                     self.chunk_cache = None;
                     self.dictating.store(true, Ordering::Release);
                     crate::dictation::vocabulary::for_dictation(|| {
@@ -1207,7 +1175,6 @@ impl Worker {
                 }
                 #[cfg(target_os = "macos")]
                 Command::Run(work) => {
-                    self.park_pending = false;
                     self.chunk_cache = None;
                     if let Some(model) = self.slot.model_mut() {
                         work(model);
@@ -1237,33 +1204,14 @@ impl Worker {
                         );
                     }
                 }
-                Command::Park => {
-                    if recording() {
-                        self.park_pending = true;
-                    } else {
-                        self.park_pending = false;
-                        self.park();
-                    }
-                }
-                Command::SetParkedSelection(selection) => {
-                    if matches!(self.slot, ModelSlot::Parked { .. }) {
-                        self.parked_selection_override = None;
-                        self.slot = ModelSlot::parked(selection);
-                    } else {
-                        self.parked_selection_override = Some(selection);
-                    }
-                }
                 #[cfg(not(target_os = "macos"))]
                 Command::Run(work) => {
-                    self.park_pending = false;
                     self.chunk_cache = None;
                     if let Some(model) = self.model() {
                         work(model);
                     }
                 }
                 Command::Reload { selection, reply } => {
-                    self.park_pending = false;
-                    self.parked_selection_override = None;
                     self.chunk_cache = None;
                     tracing::info!(model = ?selection.model, "replacing the speech model in place");
                     // Drop the running model first so its GPU memory is free
@@ -1286,14 +1234,6 @@ impl Worker {
                 Command::Shutdown => return,
                 // Stale input for a stream that already ended.
                 Command::Feed { .. } | Command::Cancel { .. } => {}
-            }
-            // A park requested while recording retries as soon as recording
-            // pauses, unless an explicit local command just ran above.
-            if self.park_pending && !recording() {
-                if self.slot.model().is_some() {
-                    self.park();
-                }
-                self.park_pending = false;
             }
             // Any command may load or switch the model. A parked engine has
             // no model, so it leaves the last word alone.
@@ -1583,7 +1523,6 @@ mod tests {
         assert_eq!(Source::Stream.label(), "stream");
         assert_eq!(Source::Chunked.label(), "chunked");
         assert_eq!(Source::Offline.label(), "offline");
-        assert_eq!(Source::Remote.label(), "remote");
         assert_eq!(Source::Fallback("x".into()).label(), "fallback");
     }
 

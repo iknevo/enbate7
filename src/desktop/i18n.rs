@@ -44,7 +44,6 @@ mod local_ocr;
 mod menu;
 mod middle_mouse;
 mod model_switch;
-mod models_dev;
 mod navigation;
 pub(crate) mod numbers;
 mod onboarding;
@@ -55,7 +54,6 @@ mod portuguese;
 mod recording_editor;
 mod recording_hud;
 mod recording_shift_ink;
-mod remote_transcription;
 mod rise_and_fall;
 mod routing;
 mod russian;
@@ -439,8 +437,6 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         translate_lab::TRANSLATIONS,
         local_ocr::TRANSLATIONS,
         recording_hud::TRANSLATIONS,
-        remote_transcription::TRANSLATIONS,
-        models_dev::TRANSLATIONS,
     ];
     TABLES.iter().flat_map(|table| table.iter())
 }
@@ -787,18 +783,6 @@ mod tests {
         include_str!("../rune_ui/labs.rs"),
         include_str!("../rune_ui/labs/group.rs"),
         include_str!("../rune_ui/labs/clipboard_phrase.rs"),
-        include_str!("../rune_ui/picker/remote/mod.rs"),
-        include_str!("../rune_ui/picker/remote/card.rs"),
-        include_str!("../rune_ui/picker/remote/console.rs"),
-        include_str!("../rune_ui/picker/remote/custom.rs"),
-        include_str!("../rune_ui/picker/remote/custom/rows.rs"),
-        include_str!("../rune_ui/picker/remote/opencode.rs"),
-        include_str!("../rune_ui/picker/remote/opencode_remote.rs"),
-        include_str!("../rune_ui/picker/remote/selection.rs"),
-        include_str!("../rune_ui/picker/remote/console_rows.rs"),
-        include_str!("../rune_ui/picker/remote/custom_fields.rs"),
-        include_str!("../rune_ui/picker/remote/model_rows.rs"),
-        include_str!("../rune_ui/picker/remote/search_picker.rs"),
         include_str!("../rune_ui/labs/hud_height.rs"),
         include_str!("../rune_ui/labs/live_text.rs"),
         include_str!("../rune_ui/labs/screenshots.rs"),

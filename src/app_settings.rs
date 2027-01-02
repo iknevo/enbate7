@@ -27,7 +27,6 @@ mod hotkeys;
 mod labs;
 mod microphone_key;
 mod persistence;
-mod remote_transcription;
 mod screenshot_exports;
 mod screenshots;
 #[cfg(target_os = "linux")]
@@ -55,8 +54,6 @@ pub use hotkeys::*;
 pub use labs::*;
 #[cfg_attr(not(target_os = "macos"), allow(unused_imports))]
 pub(crate) use microphone_key::{MicrophoneKey, MicrophoneKeyTap};
-pub(crate) use remote_transcription::valid_http_base_url;
-pub use remote_transcription::*;
 pub use screenshot_exports::*;
 pub use slots::{HotkeySlot, ShortcutRefusal, ShortcutValidationError, validate_shortcut};
 pub use typing_speed::{
@@ -324,8 +321,6 @@ pub struct AppSettings {
     /// Where the speech model runs (Linux and Windows).
     pub transcription_device: TranscriptionDevice,
     pub transcription_recents: Vec<TranscriptionSelection>,
-    /// General's Remote Dictation settings: backend, use_for, model choices, and context.
-    pub remote_transcription: RemoteTranscriptionSettings,
     pub keyboard_model_switching: KeyboardModelSwitching,
     pub dictation_processing: DictationProcessingSettings,
     /// Retired Voice Action settings, kept untouched in `settings.json`.
@@ -485,7 +480,6 @@ impl Default for AppSettings {
             learn_from_corrections: dictation_defaults::default_learn_from_corrections(),
             transcription_device: TranscriptionDevice::Auto,
             transcription_recents: Vec::new(),
-            remote_transcription: RemoteTranscriptionSettings::default(),
             keyboard_model_switching: KeyboardModelSwitching::default(),
             dictation_processing: DictationProcessingSettings::default(),
             retired_voice_action: None,
@@ -825,7 +819,6 @@ impl AppSettings {
         crate::labs::apply(&self.labs);
         #[cfg(target_os = "macos")]
         crate::translate::configure(self);
-        remote_transcription::apply_runtime(self);
         screenshots::apply_screenshots(self);
         #[cfg(hex_capture)]
         {

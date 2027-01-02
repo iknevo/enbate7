@@ -747,7 +747,6 @@ fn screen_recording_tray(settings: &AppSettings) -> Option<ScreenRecordingTray> 
 /// What the tray shows for what the runtime published.
 fn tray_view_for(published: &Published, dictation_audio: Option<bool>) -> TrayView {
     TrayView {
-        remote: crate::desktop::tray_menu::remote_menu_entry_for(&published.settings),
         dictation_audio,
         screen_recording: screen_recording_tray(&published.settings),
         ..TrayView::new(
@@ -966,12 +965,6 @@ fn create_tray(window: rune::AppHandle<Ui>) -> Result<rune::Tray> {
         rune::TrayEvent::Activate { .. } => window.open(),
         rune::TrayEvent::Menu(id) => match TrayCommand::from_id(&id) {
             Some(TrayCommand::Show) => window.open(),
-            Some(TrayCommand::OpenRemoteDictation) => {
-                window.open();
-                window.update(move |ui, tx| {
-                    crate::rune_ui::show(ui, crate::rune_ui::Destination::RemoteDictation, tx);
-                });
-            }
             Some(TrayCommand::Quit) => window.quit(),
             Some(TrayCommand::CopyLastDictationAudio) => {
                 if !crate::labs::copy_dictation_audio() {
@@ -1037,7 +1030,6 @@ fn create_tray(window: rune::AppHandle<Ui>) -> Result<rune::Tray> {
                         Request::Desktop(DesktopAction::CheckForUpdates)
                     }
                     TrayCommand::Show
-                    | TrayCommand::OpenRemoteDictation
                     | TrayCommand::Quit
                     | TrayCommand::CopyLastDictationAudio
                     | TrayCommand::RecordScreen

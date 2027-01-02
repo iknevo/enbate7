@@ -1,8 +1,8 @@
 //! Shared listener helpers extracted from `src/linux/dictation.rs` so the
 //! listener loop stays small and self-contained.
 
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -25,23 +25,11 @@ pub(super) const PENDING_RELEASE_TIMEOUT: Duration = Duration::from_millis(1_200
 pub(super) struct OutputWorker {
     pub(super) stop: Arc<AtomicBool>,
     pub(super) worker: Option<thread::JoinHandle<()>>,
-    /// The remote transcription worker it starts on first use. Shutting it down before
-    /// joining output keeps exit bounded: an HTTP exchange can outlast the
-    /// listener otherwise.
-    pub(super) remote: Arc<Mutex<Option<crate::transcription::remote_worker::RemoteWorker>>>,
 }
 
 impl OutputWorker {
     pub(super) fn shutdown(&mut self) -> Result<()> {
         self.stop.store(true, Ordering::Release);
-        let remote = self
-            .remote
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .take();
-        if let Some(mut remote) = remote {
-            remote.shutdown();
-        }
         if self
             .worker
             .take()
@@ -288,7 +276,6 @@ pub(super) struct Finishing {
     pub(super) released: Instant,
     /// Labs › Stop phrase: the words that ended this capture, when they did.
     pub(super) stop_phrase: Option<String>,
-    pub(super) remote: Option<crate::transcription::remote::RemoteCapture>,
 }
 
 /// Starts collecting a release's tail. A release that will be transcribed
@@ -317,7 +304,6 @@ pub(super) fn begin_finishing(
         by_shortcut: false,
         released: Instant::now(),
         stop_phrase: None,
-        remote: None,
     }
 }
 

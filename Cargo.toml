@@ -68,10 +68,6 @@ transcribe-cpp = { git = "https://github.com/anomalyco/transcribe.cpp", rev = "e
 transcribe-cpp-sys = { git = "https://github.com/anomalyco/transcribe.cpp", rev = "e5570b1e4584eacfb075d245366dc22a940e0f6e" }
 transcribe-cpp-types = { git = "https://github.com/anomalyco/transcribe.cpp", rev = "e5570b1e4584eacfb075d245366dc22a940e0f6e" }
 [dependencies]
-# The Transport trait in `opencode-ai` uses `bytes::Bytes` and `futures_core::Stream`;
-# both are already in Cargo.lock through Rune, so they add no crate.
-bytes = "1"
-futures-core = "0.3"
 clap = { version = "4.6.7", features = ["derive"] }
 clap_complete = { version = "4.6.11", default-features = false }
 color-eyre = "0.6.5"
@@ -90,8 +86,6 @@ oxc_allocator = "0.156.0"
 oxc_ast = "0.156.0"
 oxc_ast_visit = "0.156.0"
 oxc_parser = "0.156.0"
-# Remote Dictation custom API transports: the official Rust port of @opencode/ai.
-opencode-ai = { version = "0.1.1", default-features = false, features = ["openai", "openai-compatible", "openai-responses", "google", "deepgram", "elevenlabs", "assemblyai", "transcription"] }
 opuscule = "0.2.2"
 oxc_span = "0.156.0"
 regex = "1.13.1"
@@ -165,11 +159,11 @@ x11rb = { version = "0.14.0", features = ["xkb", "xtest", "randr"] }
 # no library to the link; the `wayland` feature's memmap path is unused.
 xkbcommon = { version = "=0.9.0", default-features = false }
 zbus = { version = "6.1.0", default-features = false, features = ["tokio", "proxy"] }
+tokio = { version = "1.54.1", features = ["macros", "rt", "rt-multi-thread", "sync", "time"] }
 
 # The desktop UI, and Annotate (Scrawl's capture engine), compiled into
 # every desktop build (`capture.enabled`).
 [target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))'.dependencies]
-tokio = { version = "1.54.1", features = ["rt", "rt-multi-thread", "time"] }
 anyhow = "1.0.104"
 # The capture capsule's motion-lint trace.
 rune-motion = { git = "https://github.com/anomalyco/rune.git", rev = "e63ebe867d439027cacc81372c9931802c8ef512" }

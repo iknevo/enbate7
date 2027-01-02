@@ -13,7 +13,7 @@ use crate::app_settings::AppSettings;
 use crate::control::{
     self, CaptureReport, CaptureSnapshot, CaptureState, ControlCall, ControlCommand, ControlError,
     ControlReply, ControlResponse, FeatureReport, ListenerReport, ModelReport, Pane,
-    PermissionReport, RemoteStatusReport, StatusReport, WindowReport, settings,
+    PermissionReport, StatusReport, WindowReport, settings,
 };
 use crate::desktop::host::{DesktopAction, DesktopUpdateStatus};
 use crate::desktop::onboarding::PermissionState;
@@ -175,12 +175,7 @@ impl Pump {
                 Some(reply_with(self.apply_settings(&values)))
             }
             ControlCommand::ModelList => Some(reply_with(load().map(|settings| {
-                let mut models = control::model_infos(&settings.transcription);
-                if crate::app_settings::remote_transcription_enabled(&settings) {
-                    for model in &mut models {
-                        model.selected = false;
-                    }
-                }
+                let models = control::model_infos(&settings.transcription);
                 ControlReply::Models { models }
             }))),
             ControlCommand::ModelUse { model, language } => {
@@ -850,17 +845,6 @@ fn status(
     let open = window.is_visible();
     let settings = &published.settings;
     let setup = crate::desktop::onboarding::status(&settings.transcription);
-    let remote_dictation = crate::app_settings::remote_transcription_enabled(settings);
-    let readiness = crate::app_settings::remote_readiness(settings);
-    let remote = crate::app_settings::remote_dictation_available(settings).then(|| {
-        let selected = &settings.remote_transcription;
-        RemoteStatusReport {
-            backend: selected.backend,
-            model: selected.model_label(),
-            readiness,
-            use_for: selected.use_for,
-        }
-    });
     Ok(ControlReply::Status(Box::new(StatusReport {
         app_version: crate::VERSION.into(),
         pid: std::process::id(),
@@ -898,11 +882,7 @@ fn status(
             ready: setup.ready(),
             microphone: permission(setup.microphone),
             accessibility: permission(setup.accessibility),
-            transcription_model: if remote_dictation {
-                readiness.is_ready()
-            } else {
-                setup.transcription_model
-            },
+            transcription_model: setup.transcription_model,
         },
         window: WindowReport {
             open,
@@ -911,7 +891,6 @@ fn status(
         update: control::update_label(&published.update_status).into(),
         labs: crate::labs::active_names(settings),
         capabilities: crate::rune_ui::capabilities(),
-        remote,
     })))
 }
 

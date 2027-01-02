@@ -145,9 +145,7 @@ enbate7 settings set sound_effects off   # every control command (docs/cli.md)
 journalctl --user -u oolha.service # diagnostics of the supervised process
 ```
 
-When Labs › Remote dictation is on, `enbate7 status` adds `Local model`,
-`Remote model`, and `Use remote` lines alongside the existing listener
-fields ([docs/cli.md](cli.md)). `enbate7 app` is the same as `hex`,
+`enbate7 app` is the same as `hex`,
 `enbate7 start` runs `enbate7 app --hidden` in the
 background and waits until Enbate7 answers, and `enbate7 stop` is the same as
 `enbate7 quit`; older desktop and autostart entries keep working after an update
@@ -683,45 +681,8 @@ whenever a session starts, so reopening it per paste would pop up constantly.
   older Sway, and unknown desktops return Unsupported. When the selected local
   model reads prompts, the OCR text joins the 500-character prompt budget with
   saved Vocabulary terms; it is recorded as `ocr_prompt` on the History entry
-  and never logged. OCR is strictly local-only: its text is never attached to
-  remote dictation requests, which carry only canonical hotwords and optional
-  Screenshot context. OCR failures fail open without blocking dictation. The
+  and never logged. OCR failures fail open without blocking dictation. The
   pinned OCR weights download on first use.
-- The Remote dictation dialog (from General's Remote dictation row) has a separate, default-off **Screenshot**
-  opt-in for one dictation, applied only when the selected remote model accepts
-  images (otherwise the request is audio-only). It captures only the focused window into
-  memory as a JPEG of at most 2 MiB, with a 1280-pixel long edge and the
-  attachment's two-second finish cap; no temporary file or clipboard entry
-  is produced, and no output/full-screen frame is captured. The user-approved
-  backend matrix is deliberately narrower than "Wayland": X11 uses
-  `_NET_ACTIVE_WINDOW` plus `XGetImage`; Sway 1.12+, river, wayfire, and labwc
-  use only their foreign-toplevel and image-copy protocols; KDE uses KWin's
-  `org.kde.KWin.ScreenShot2` active-window method.
-  Sway versions before 1.12 and compositors without those protocols return
-  Unsupported. GNOME on Wayland, Hyprland, niri, and unknown Wayland
-  desktops return Unsupported; GNOME's private Shell method is restricted to
-  trusted core components and can write a file or the clipboard, while the
-  generic portal has no non-interactive active-window target. None of these
-  paths opens a picker or falls back to a portal or a whole display. Any Empty,
-  Unsupported, PermissionDenied, TimedOut, or Failed result stops the remote
-  request instead of sending audio without the requested image. X11's and
-  Sway's backend budgets are 1.2 seconds and KDE's is 1.5 seconds, each below
-  the shared cap. Full Annotate captures use the remote backend only when
-  `remote_transcription.use_for.annotate` is on (and `DisableAnnotate` is
-  not set); when the selected model does not accept images they send
-  audio-only to the remote model, with no error and no silent local fallback.
-- Hotkey Remote Dictation always includes canonical Vocabulary terms pinned
-  at capture start from the active mode and shared Vocabulary; there is no
-  **Hotwords** switch. Linux has no Words on screen reader, so no screen terms
-  join. Local speech and Remote Dictation coexist: the language row and local
-  Speech model stay visible, and choosing a local model does not turn
-  `remote_transcription.use_for.dictation` off. Remote dictation skips Silero
-  VAD (keeping the pure-math LevelGate) and CleanupTagger; switching dictation
-  to remote parks the local engine to free VRAM and cancels in-flight local
-  preparation, while `/streams` lazily reloads it. Turning Labs ›
-  Remote dictation off returns all routing to local while preserving saved
-  remote settings. It does not change programmatic `/dictations` audio-only
-  hotwords.
 - KDE Plasma 6.7 authorizes that KWin method only for desktop entries that
   declare `X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2`.
   Packaged launchers and the direct installer's
@@ -730,18 +691,9 @@ whenever a session starts, so reopening it per paste would pop up constantly.
   declaration but remains compatible with it. The autostart entry does not
   need it.
 
-  Automated coverage uses synthetic frames, pure dispatch/error-mapping tests,
-  and headless UI scenes. In one physical Sway live session, Remote Dictation
-  Screenshot captured an XWayland window's BGR888 shm frame and reached OpenCode
-  Console with HTTP 200, covering the packed 24-bit BGR888 decode path. The X11,
-  Sway, and KWin capture backends themselves predate Remote Dictation (from local
-  OCR); signed-in Remote Screenshot has not been re-verified end-to-end on KWin or
-  X11 on this branch, and macOS and Windows Remote Screenshot remain live-unverified
-  on this branch (see [windows.md](windows.md) for the earlier WGC-only Windows
-  frame check and its limits). Limits: KWin 6.8, other wlroots compositors,
-  HiDPI and multi-output, and GNOME on Wayland (Unsupported). Two windows with
-  the same `(app_id, title)` still fail closed without a request; GNOME Wayland
-  returns Unsupported without a request or portal prompt.
+  Automated coverage uses synthetic frames and pure dispatch/error-mapping
+  tests. Two windows with the same `(app_id, title)` fail closed without a
+  capture; GNOME Wayland returns Unsupported without a portal prompt.
 - The overlay uses layer-shell. Without it (GNOME), only the HUD opens on
   XWayland as an override-redirect, click-through window that never takes
   focus. Annotate's capsule and ink take clicks, so a capture records with no

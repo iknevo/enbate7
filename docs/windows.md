@@ -189,10 +189,7 @@ init|check`, `annotate`, and `history`. They reach it through its local API (`lo
 `%APPDATA%\oolha` and the bearer-authenticated `POST /control`). Dictation commands go
 to the listener's own loop as a shortcut press would, and `annotate`
 start, stop, cancel, and status wait for its capture host. `history`
-works as on macOS. When Labs › Remote dictation is on, `enbate7 status` adds `Local model`,
-`Remote model`, and `Use remote` lines ([docs/cli.md](cli.md)); its JSON
-status includes the optional `remote` object at `CONTROL_VERSION = 7`.
-`enbate7 restart` quits, waits for the drain, and starts `enbate7 app --hidden` again.
+works as on macOS. `enbate7 restart` quits, waits for the drain, and starts `enbate7 app --hidden` again.
 
 ## Custom Transformations
 

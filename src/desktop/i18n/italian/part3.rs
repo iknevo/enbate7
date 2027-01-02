@@ -129,7 +129,6 @@ pub(super) const TRANSLATIONS: &[(&str, &str)] = &[
     ("General", "Generali"),
     ("Voice Filter", "Filtro vocale"),
     ("Recordings", "Registrazioni"),
-    ("Advanced", "Avanzate"),
     ("Output", "Output"),
     ("GPU", "GPU"),
     ("CPU", "CPU"),

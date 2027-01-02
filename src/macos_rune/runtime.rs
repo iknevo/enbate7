@@ -172,18 +172,10 @@ pub(super) fn same_model_and_language(
     left.model == right.model && left.language == right.language
 }
 
-/// Whether setup can carry on without the user. Remote dictation runs no local model,
-/// so it exempts only the model condition: the microphone and Accessibility
-/// still gate the shortcut and paste. A local selection also needs its model
-/// file. The launch window and the listener both decide with this.
+/// Whether setup can carry on without the user: the microphone, Accessibility,
+/// and the model file. The launch window and the listener both decide with
+/// this.
 pub(super) fn launch_ready(settings: &AppSettings) -> bool {
-    if crate::app_settings::remote_transcription_enabled(settings) {
-        return crate::desktop::onboarding::SetupStatus {
-            transcription_model: true,
-            ..crate::desktop::onboarding::status_with_transcription_model(false)
-        }
-        .ready();
-    }
     crate::desktop::onboarding::launch_ready(&settings.transcription)
 }
 
@@ -284,8 +276,6 @@ impl Runtime {
         match request {
             Request::ChooseModel { model, language } => {
                 self.manual_choice();
-                // Local and remote coexist: choosing a local model only
-                // updates the local selection, never the remote routing.
                 let selection = TranscriptionSelection { model, language };
                 self.start_preparation(selection, false);
             }
@@ -360,9 +350,7 @@ impl Runtime {
                 {
                     self.supersede_automatic();
                 }
-                let was_remote = crate::app_settings::remote_transcription_enabled(&self.settings);
                 self.settings = settings;
-                self.cancel_preparation_on_remote_enable(was_remote);
                 true
             }
             Ok(None) => false,
@@ -370,16 +358,6 @@ impl Runtime {
                 tracing::warn!(%error, "could not reload settings");
                 false
             }
-        }
-    }
-
-    /// Cancels local preparation when remote dictation becomes enabled:
-    /// the local engine parks and an in-flight local preparation is dropped.
-    fn cancel_preparation_on_remote_enable(&mut self, was_remote: bool) {
-        if !was_remote && crate::app_settings::remote_transcription_enabled(&self.settings) {
-            self.preparation.cancel();
-            self.automatic_preparation = None;
-            self.pending_swap = None;
         }
     }
 
@@ -394,21 +372,6 @@ impl Runtime {
     fn start_preparation(&mut self, selection: TranscriptionSelection, installed_only: bool) {
         self.pending_swap = None;
         self.preparation.start(selection, installed_only);
-    }
-
-    /// Starts an automatic (keyboard or app) preparation unless remote dictation is
-    /// selected: remote dictation runs no local model, so those switches neither load
-    /// one nor change the saved Local pair. Returns whether it started.
-    fn start_automatic_preparation(
-        &mut self,
-        selection: TranscriptionSelection,
-        installed_only: bool,
-    ) -> bool {
-        if crate::app_settings::remote_transcription_enabled(&self.settings) {
-            return false;
-        }
-        self.start_preparation(selection, installed_only);
-        true
     }
 
     fn supersede_automatic(&mut self) {
@@ -477,14 +440,8 @@ impl Runtime {
             if self.automatic_preparation == Some(AutomaticSwitch::App) {
                 self.app_switcher.cancel_applying();
             }
-            if self.start_automatic_preparation(selection, true) {
-                self.automatic_preparation = Some(AutomaticSwitch::Keyboard);
-            } else {
-                // Remote dictation runs no local model: settle the layout switch
-                // without loading one or replacing the saved pair.
-                self.keyboard_switcher.cancel_applying();
-                self.pending_swap = None;
-            }
+            self.start_preparation(selection, true);
+            self.automatic_preparation = Some(AutomaticSwitch::Keyboard);
         } else {
             // The debounced choice keeps the current model, but must
             // still prevent an older manual preparation replacing it.
@@ -541,11 +498,8 @@ impl Runtime {
         if self.automatic_preparation == Some(AutomaticSwitch::Keyboard) {
             self.keyboard_switcher.cancel_applying();
         }
-        if self.start_automatic_preparation(selection, true) {
-            self.automatic_preparation = Some(AutomaticSwitch::App);
-        } else {
-            self.app_switcher.cancel_applying();
-        }
+        self.start_preparation(selection, true);
+        self.automatic_preparation = Some(AutomaticSwitch::App);
         true
     }
 

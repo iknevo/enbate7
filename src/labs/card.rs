@@ -121,7 +121,6 @@ impl Feature {
             Self::LocalOcr => "Read text from screen",
             Self::KeyboardShortcuts => "Keyboard shortcuts",
             Self::RefinedNavigation => "Refined navigation",
-            Self::RemoteDictation => "Remote dictation",
         }
     }
 
@@ -456,9 +455,6 @@ impl Feature {
             Self::KeyboardShortcuts => "List available shortcuts. Requires New settings window.",
             Self::RefinedNavigation => {
                 "Underline rail in Labs, drill-in Settings, and anchored split dividers"
-            }
-            Self::RemoteDictation => {
-                "Add OpenCode Console, a Custom API, local OpenCode, or Remote OpenCode as a speech backend for Dictation and Annotate"
             }
         }
     }

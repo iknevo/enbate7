@@ -18,7 +18,6 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::app_settings::{RemoteReadiness, RemoteTranscriptionBackend, RemoteUseFor};
 use crate::dictation::vocabulary::{self, VocabularyEntry};
 
 /// The wire version of [`ControlRequest`] and [`ControlResponse`]. A change
@@ -501,8 +500,7 @@ impl PartialEq for PrintReply {
 impl Eq for PrintReply {}
 
 /// Waits up to `wait` for a printing stop's transcript, or until the reply
-/// arrives when there is no deadline (a remote request may take as long as
-/// its provider needs). A dropped reply means the dictation was cancelled or
+/// arrives when there is no deadline. A dropped reply means the dictation was cancelled or
 /// failed before it had text.
 pub fn await_printed(
     receiver: &Receiver<PrintedTranscript>,
@@ -665,19 +663,6 @@ pub struct StatusReport {
     /// A command for one it can't do answers `unsupported`.
     #[serde(default)]
     pub capabilities: std::collections::BTreeMap<String, bool>,
-    /// Remote Dictation state when Labs › Remote dictation is available.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub remote: Option<RemoteStatusReport>,
-}
-
-/// The selected remote backend, model, readiness, and explicit use_for routes
-/// when Labs › Remote dictation is available.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
-pub struct RemoteStatusReport {
-    pub backend: RemoteTranscriptionBackend,
-    pub model: Option<String>,
-    pub readiness: RemoteReadiness,
-    pub use_for: RemoteUseFor,
 }
 
 /// `StatusReport::update` for an updater status.
@@ -1512,8 +1497,7 @@ mod tests {
         assert!(check_flags(CaptureAction::Toggle, false, true, false).is_ok());
         assert!(check_flags(CaptureAction::Stop, false, true, false).is_err());
         // A printing start waits for the dictation, not for a paste. A
-        // printing stop has no deadline: a remote request may take as long
-        // as the provider needs.
+        // printing stop has no deadline.
         assert_eq!(
             ControlCommand::Dictation {
                 action: CaptureAction::Start,

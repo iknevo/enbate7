@@ -1144,15 +1144,10 @@ impl LinuxDesktopHost {
             self.supersede_automatic();
         }
         let was_valid = self.settings_valid;
-        let was_remote = crate::app_settings::remote_transcription_enabled(&self.settings);
         self.settings = settings;
         self.settings_valid = true;
-        if !was_remote && crate::app_settings::remote_transcription_enabled(&self.settings) {
-            self.cancel_transcription_preparation();
-            self.prepared_transcriber = None;
-        }
         self.apply_output_settings();
-        self.reconcile_adopted_listener(was_valid, was_remote);
+        self.reconcile_adopted_listener(was_valid);
     }
 
     fn capturing_hotkey(&self) -> bool {

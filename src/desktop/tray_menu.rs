@@ -3,11 +3,7 @@
 //! (status, Show Enbate7, Paste last dictation, the model picker, updates, Enable / Disable Enbate7, Quit Enbate7). Each tray maps a picked [`TrayCommand`]
 //! onto its own runtime.
 
-use crate::app_settings::{
-    AppSettings, RemoteReadiness, RemoteTranscriptionBackend, remote_dictation_available,
-    remote_readiness, remote_transcription_enabled,
-};
-use crate::desktop::i18n::tr;
+use crate::app_settings::AppSettings;
 use crate::transcription::models::{
     ModelDefinition, TranscriptionModelId, all_models, language_name,
 };
@@ -21,74 +17,21 @@ pub(crate) struct ModelMenuEntry {
     pub(crate) enabled: bool,
 }
 
-/// The tray's Remote dictation row: a remote backend has no
-/// `TranscriptionModelId`, so the menu names its backend, model, and
-/// readiness on its own.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct RemoteMenuEntry {
-    pub(crate) title: String,
-    pub(crate) selected: bool,
-    pub(crate) enabled: bool,
-}
-
-/// The Remote dictation row for `settings` and its current readiness. Checked
-/// while remote dictation is active; clicking opens the Remote dictation
-/// dialog without switching the backend.
-pub(crate) fn remote_menu_entry(
-    settings: &AppSettings,
-    readiness: RemoteReadiness,
-) -> RemoteMenuEntry {
-    let remote = &settings.remote_transcription;
-    let backend = match remote.backend {
-        RemoteTranscriptionBackend::Console => tr("Console"),
-        RemoteTranscriptionBackend::Custom => tr("Custom API"),
-        RemoteTranscriptionBackend::Opencode => tr("OpenCode"),
-        RemoteTranscriptionBackend::OpencodeRemote => tr("Remote OpenCode"),
-    };
-    let title = match remote.model_label() {
-        Some(model) => format!(
-            "{} · {model} ({backend}, {})",
-            tr("Remote dictation"),
-            tr(readiness.summary())
-        ),
-        None => format!(
-            "{} · {backend} ({})",
-            tr("Remote dictation"),
-            tr(readiness.summary())
-        ),
-    };
-    RemoteMenuEntry {
-        title,
-        selected: remote_transcription_enabled(settings),
-        enabled: true,
-    }
-}
-
-/// The Remote dictation row when Labs › Remote dictation is enabled,
-/// reading the saved session without network work.
-pub(crate) fn remote_menu_entry_for(settings: &AppSettings) -> Option<RemoteMenuEntry> {
-    remote_dictation_available(settings)
-        .then(|| remote_menu_entry(settings, remote_readiness(settings)))
-}
-
 /// The available models `installed` reports downloaded, each with its
-/// remembered language. None can be picked while one is `preparing`; while
-/// remote dictation runs, no local model is checked.
+/// remembered language. None can be picked while one is `preparing`.
 pub(crate) fn model_menu_entries(
     settings: &AppSettings,
     preparing: bool,
     installed: impl Fn(&ModelDefinition) -> bool,
 ) -> Vec<ModelMenuEntry> {
-    let remote = remote_transcription_enabled(settings);
     all_models()
         .into_iter()
         .filter(|model| model.available())
         .filter_map(|model| {
             let selection = settings.transcription_for_model(model.id);
             installed(&model).then(|| {
-                let saved = model.id == settings.transcription.model;
-                let selected = saved && !remote;
-                let enabled = !preparing && (!saved || remote);
+                let selected = model.id == settings.transcription.model;
+                let enabled = !preparing && !selected;
                 ModelMenuEntry {
                     model: model.id,
                     title: format!("{} · {}", model.name, language_name(&selection.language)),
@@ -105,7 +48,7 @@ pub(crate) use tray::*;
 
 #[cfg(not(target_os = "macos"))]
 mod tray {
-    use super::{ModelMenuEntry, RemoteMenuEntry};
+    use super::ModelMenuEntry;
     use crate::desktop::events::VoiceState;
     use crate::desktop::host::DesktopUpdateStatus;
     use crate::desktop::i18n::tr;
@@ -120,9 +63,6 @@ mod tray {
         /// on the clipboard.
         CopyLastDictationAudio,
         UseModel(TranscriptionModelId),
-        /// The Remote dictation row: opens the Remote dictation dialog, never
-        /// switches the backend on its own.
-        OpenRemoteDictation,
         /// The update item: restart into it, download it, or switch channel.
         Update,
         CheckForUpdates,
@@ -150,7 +90,6 @@ mod tray {
                 "screen-recording-record" => Self::RecordScreen,
                 "screen-recording-stop" => Self::StopScreenRecording,
                 "screen-recording-folder" => Self::OpenRecordingsFolder,
-                "remote-dictation" => Self::OpenRemoteDictation,
                 _ => Self::UseModel(id.strip_prefix("model:")?.parse().ok()?),
             })
         }
@@ -172,8 +111,6 @@ mod tray {
         /// How the last check for an update went, and whether one is running.
         pub(crate) update_check: Option<(&'static str, bool)>,
         pub(crate) models: Vec<ModelMenuEntry>,
-        /// The Remote dictation row while Labs › Remote dictation is available.
-        pub(crate) remote: Option<RemoteMenuEntry>,
         /// Labs › Copy dictation audio: `None` hides its item, `Some`
         /// lists it, enabled while a kept recording can be copied.
         pub(crate) dictation_audio: Option<bool>,
@@ -195,7 +132,6 @@ mod tray {
                 update: crate::updater::offer(update),
                 update_check: crate::updater::check_line(update),
                 models,
-                remote: None,
                 dictation_audio: None,
                 screen_recording: None,
             }
@@ -275,23 +211,20 @@ mod tray {
                     tr("Open recordings folder"),
                 ));
             }
-            if !self.models.is_empty() || self.remote.is_some() {
+            if !self.models.is_empty() {
                 menu.push(TrayItem::Separator);
-                let mut items = Vec::new();
-                if let Some(remote) = &self.remote {
-                    items.push(
-                        TrayItem::check("remote-dictation", remote.title.clone(), remote.selected)
-                            .enabled(remote.enabled),
-                    );
-                }
-                items.extend(self.models.iter().map(|entry| {
-                    TrayItem::check(
-                        format!("model:{}", entry.model.as_str()),
-                        entry.title.clone(),
-                        entry.selected,
-                    )
-                    .enabled(entry.enabled)
-                }));
+                let items: Vec<TrayItem> = self
+                    .models
+                    .iter()
+                    .map(|entry| {
+                        TrayItem::check(
+                            format!("model:{}", entry.model.as_str()),
+                            entry.title.clone(),
+                            entry.selected,
+                        )
+                        .enabled(entry.enabled)
+                    })
+                    .collect();
                 menu.push(TrayItem::submenu(tr("Speech model"), items));
             }
             menu.push(TrayItem::Separator);
@@ -372,7 +305,7 @@ mod tests {
     }
 
     #[test]
-    fn a_local_model_stays_clickable_while_remote_dictates() {
+    fn the_model_in_use_is_checked_and_not_clickable() {
         let mut settings = AppSettings::default();
         settings.remember_transcription(TranscriptionSelection::default());
         let installed = |model: &ModelDefinition| {
@@ -389,21 +322,6 @@ mod tests {
             .expect("the saved local model is installed");
         assert!(saved.selected, "Local checks the saved local model");
         assert!(!saved.enabled, "the saved local model is already in use");
-
-        settings.labs.remote_dictation = true;
-        settings.remote_transcription.backend =
-            crate::app_settings::RemoteTranscriptionBackend::Console;
-        settings.remote_transcription.use_for.dictation = true;
-        let console = model_menu_entries(&settings, false, installed);
-        let saved = console
-            .iter()
-            .find(|entry| entry.model == settings.transcription.model)
-            .expect("the saved local model is installed");
-        assert!(
-            console.iter().all(|entry| !entry.selected),
-            "remote dictation must not leave a local model checked"
-        );
-        assert!(saved.enabled, "the retained local model stays clickable");
         assert!(
             model_menu_entries(&settings, true, installed)
                 .iter()

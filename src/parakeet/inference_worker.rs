@@ -27,10 +27,8 @@ pub(super) fn run(
     events: &WakingSender<WorkerEvent>,
 ) {
     while let Ok(mut job) = jobs.recv() {
-        // Local inference holds the guard for the engine's whole run. A
-        // remote job is a network wait, and holding it there would keep
-        // Annotate from its own local model work.
-        let _busy = job.local_inference.then(DictationInference::begin);
+        // Inference holds the guard for the engine's whole run.
+        let _busy = DictationInference::begin();
         let _ = events.send(WorkerEvent::Stage {
             job_id: job.job_id,
             stage: DictationJobStage::Transcribing,
@@ -81,7 +79,6 @@ pub(super) fn run(
                     .send(ProcessorJob {
                         ticket: job.ticket,
                         job_id: job.job_id,
-                        remote_model: job.remote_model,
                         control: job.control,
                         target,
                         text,
@@ -120,7 +117,6 @@ pub(super) fn run(
                     .send(OutputJob::Completed {
                         ticket: job.ticket,
                         job_id: job.job_id,
-                        remote_model: job.remote_model,
                         control: job.control,
                         target,
                         result: Box::new(result),

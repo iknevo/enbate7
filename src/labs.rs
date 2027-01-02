@@ -99,13 +99,6 @@ impl Feature {
     /// stable build.
     pub fn shipped(self) -> bool {
         self.audience().reaches(crate::dev_build::is_dev_build())
-            && self.kept(crate::app_paths::is_enbate7())
-    }
-
-    /// Whether the app has it at all. Enbate7 never sends audio off the
-    /// computer, so it has no Remote dictation whatever its settings say.
-    const fn kept(self, enbate7: bool) -> bool {
-        !(enbate7 && matches!(self, Self::RemoteDictation))
     }
 
     /// The managed lock that holds this feature off, if any.
@@ -1152,13 +1145,6 @@ mod tests {
                 "{key}"
             );
         }
-    }
-
-    #[test]
-    fn enbate7_has_no_lab_that_sends_audio() {
-        assert!(!Feature::RemoteDictation.kept(true));
-        assert!(Feature::RemoteDictation.kept(false));
-        assert!(Feature::LiveText.kept(true));
     }
 
     #[test]

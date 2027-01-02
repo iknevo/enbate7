@@ -13,7 +13,6 @@ pub(super) const TRANSLATIONS: &[(&str, &str)] = &[
     ("Author's Egyptian Arabic test", "Test di arabo egiziano dell'autore"),
     ("Mandarin benchmark", "Benchmark mandarino"),
     ("Hebrew benchmark", "Benchmark ebraico"),
-    ("On device", "Sul dispositivo"),
     ("No timestamps", "Nessun timestamp"),
     ("Segment timestamps", "Timestamp per segmento"),
     ("Token timestamps", "Timestamp per token"),

@@ -374,15 +374,6 @@ impl Service {
         }
     }
 
-    /// The version the confirmed service reported on `/api/info`.
-    pub(crate) fn version(&self) -> Option<&str> {
-        self.version.as_deref()
-    }
-
-    pub(crate) fn password(&self) -> Option<&str> {
-        self.password.as_deref()
-    }
-
     /// One request. `directory` scopes it to an OpenCode workspace (created
     /// when first used). HTTP error statuses return normally; transport
     /// failures, cancellation and the deadline are errors. A scoped request
@@ -398,19 +389,6 @@ impl Service {
         cancelled: &AtomicBool,
     ) -> Result<Response> {
         self.request_scoped(method, path, body, directory, Some(deadline), cancelled)
-    }
-
-    /// One request with no overall deadline. Connecting still uses
-    /// [`CONNECT_DEADLINE`] and cancellation is checked while waiting.
-    pub(crate) fn request_unbounded(
-        &self,
-        method: &str,
-        path: &str,
-        body: Option<&[u8]>,
-        directory: Option<&Path>,
-        cancelled: &AtomicBool,
-    ) -> Result<Response> {
-        self.request_scoped(method, path, body, directory, None, cancelled)
     }
 
     fn request_scoped(

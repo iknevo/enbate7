@@ -275,8 +275,7 @@ hex of its blob>` `(not tested by Enbate7)`, and `model use` with that id checks
 in full and uses it where it is. `remove` deletes a downloaded catalog model
 (or Enbate7's copy of an import) as the picker's Delete does, and refuses the
 selected model; on a found file it only forgets it (see [Speech models](../README.md#speech-models)).
-While remote dictation is active, `model list` clears `selected` on the local
-entries so it does not star a local model. `model list --json` also gives each model `supports_language_detection`
+`model list --json` also gives each model `supports_language_detection`
 (it offers `auto`), `accepts_language_hint` (whether the selected language
 reaches transcription; `false` for models that transcribe every language they
 know whatever is selected), `realtime` (seconds of speech per second of
@@ -292,10 +291,7 @@ older Enbate7 reads without them.
 always run on the CPU. It isn't a GGUF, so it has no `architecture`.
 
 `model use` switches only to a downloaded model and checks it on disk; it never
-downloads or repairs one (`model install` does). It changes only the local
-`transcription` selection: choosing a local model never turns
-`remote_transcription.use_for.dictation` off, and local speech and Remote
-Dictation coexist. It keeps that model's own
+downloads or repairs one (`model install` does). It keeps that model's own
 remembered language, as the menu bar does; `--language`
 overrides only the language, and must be one the model supports.
 With Labs › Only my languages on, `--language` also takes a comma list such
@@ -573,29 +569,15 @@ model.backend       {"kind", "device", "crash_fallback"} for the model actually 
                     the CPU. macOS omits it (null)
 model.fallback      {"id", "name", "language", "reason": "missing" | "changed" | "labs-off"}, the
                     model Enbate7 runs while the saved one can't, or null
-remote              optional object when the Remote dictation lab is on: backend
-                    (console | custom | opencode | opencode_remote), model (selected label or null),
-                    readiness ({state:"ready"} | {state:"needs_setup", reason: "sign_in_required" |
-                    "model_missing" | "invalid_server_url" | "invalid_base_url"} | {state:"blocked",
-                    reason: "open_code_processing_disabled"}), and use_for ({dictation, annotate});
-                    absent when the lab is off
 permissions.*       ready | needs-request | needs-settings | needs-restart
 window.pane         settings | modes | history | …
 update              current | checking | available | unavailable
 ```
 
 `memory_footprint_bytes` is the physical footprint Activity Monitor shows.
-When `remote` is present, human `enbate7 status` labels the local line
-`Local model` (appending `, unloaded` when the installed local model has no
-backend loaded), adds `Remote model` with the model, backend, and readiness
-summary, and adds `Use remote` with the active routes (`dictation`,
-`annotate`, `dictation, annotate`, or `none`); without `remote`, the upstream `Model` line is
-unchanged. `permissions.transcription_model` is about the model Enbate7 runs, the
-fallback included, so a missing import with a downloaded fallback is ready;
-while remote dictation is active (lab on, backend allowed,
-`use_for.dictation` true), it instead reflects `remote_readiness(&settings).is_ready()`
-(Console sign-in and selected model, model fields, or a valid `http(s)`
-Remote OpenCode URL). `labs` lists the Labs features turned on; older Enbate7 omits it.
+`permissions.transcription_model` is about the model Enbate7 runs, the
+fallback included, so a missing import with a downloaded fallback is ready.
+`labs` lists the Labs features turned on; older Enbate7 omits it.
 
 ### Error codes
 
@@ -735,92 +717,6 @@ support this lab.
   Following the system, a Chinese locale with the Hant script or the TW, HK,
   or MO region shows Traditional Chinese; other Chinese locales show
   Simplified.
-- **Labs › Remote dictation** (`labs.remote_dictation`, CLI
-  `remote-dictation`) is left out of Enbate7, which never sends audio off the
-  computer: `enbate7 labs on` refuses it and a saved setting does nothing. In
-  the app this was forked from it gates the Remote dictation row and remote routing
-  (`remote_transcription.*` keys remain ordinary settings that can be read
-  and written with the lab off). Local speech (`transcription`) and remote
-  dictation coexist: General always shows the local Speech model and language
-  rows, and choosing a local model never turns `use_for.dictation` off.
-  Turning the lab off returns all dictation and Annotate routing to local while
-  preserving the saved remote backend, model selections, sign-in, and
-  `use_for` flags; turning it back on restores them.
-  - `remote_transcription.backend` takes `console` (default), `custom`,
-    `opencode`, or `opencode_remote`.
-  - `remote_transcription.use_for.dictation` and
-    `remote_transcription.use_for.annotate` (booleans, default false) choose
-    the routes explicitly. Listener dictation uses the selected remote backend
-    only when the lab is on, the backend is allowed by policy, and
-    `use_for.dictation` is true; full Annotate captures (including replay) use
-    it only when those conditions hold for `use_for.annotate` and
-    `DisableAnnotate` is not set. An unconfigured or signed-out active remote
-    route fails explicitly, never falling back to local.
-  - Annotate image input is optional: if the selected backend/model does not
-    accept images, Annotate sends audio-only to the remote model (no error and
-    no silent local fallback). `/transcriptions`, `/streams`,
-    drop-transcribe, `enbate7 transcribe`, Screenshots/standalone clips, phone
-    captures, and History's local Transcribe again always stay local.
-  - Remote dictation skips Silero VAD (keeping the pure-math LevelGate) and
-    CleanupTagger; switching dictation to remote parks the local engine to free
-    VRAM and cancels in-flight local preparation, while `/streams`
-    lazily reloads it when needed. `labs.local_ocr` is strictly
-    local-only and never adds OCR context to remote requests.
-  - OpenCode Console: `remote_transcription.console.provider_key`,
-    `remote_transcription.console.model_id`,
-    `remote_transcription.console.variant`, and
-    `remote_transcription.console.api` (`chat` or `transcription`).
-  - Custom API: `remote_transcription.custom.provider_id` (a bundled
-    models.dev v2 provider ID, `"custom"` for the manual Custom provider, or
-    `""` for the legacy manual slot), `remote_transcription.custom.protocol`
-    (`openai-chat`, `openai-responses`, `google-gemini`,
-    `openai-transcriptions`, `google-transcriptions`, `deepgram`,
-    `elevenlabs`, or `assemblyai`), `remote_transcription.custom.base_url`,
-    `remote_transcription.custom.model_id`,
-    `remote_transcription.custom.image_input` (default true),
-    `remote_transcription.custom.variant`, and
-    `remote_transcription.custom.extra_body` (Advanced JSON body, not accepted by
-    Deepgram). The dialog's provider/model picker uses Enbate7's static bundled models.dev v2 snapshot
-    (`src/models_dev/snapshot.json.gz`, offline only, regenerated by
-    maintainers with `scripts/update-models-dev.py`), and Advanced sits on
-    Card 1 above Card 2's Screenshot switch (Screenshot itself appears under
-    **Use remote for › Dictation** when `use_for.dictation` is on and the
-    model accepts images). API keys and custom headers are not settings or
-    control fields: they stay in the owner-only `remote-secrets.json` file,
-    isolated per provider (`api_key`/`headers` for the manual slot; per-provider
-    `provider_api_keys`/`provider_headers` entries for catalog provider IDs).
-  - OpenCode (local): `remote_transcription.opencode.provider_key`,
-    `remote_transcription.opencode.model_id`,
-    `remote_transcription.opencode.variant`, and
-    `remote_transcription.opencode.api`.
-  - Remote OpenCode: `remote_transcription.opencode_remote.base_url`
-    (`http://` or `https://`; loopback bypasses the proxy),
-    `remote_transcription.opencode_remote.provider_key`,
-    `remote_transcription.opencode_remote.model_id`,
-    `remote_transcription.opencode_remote.variant`, and
-    `remote_transcription.opencode_remote.api`;
-    `opencode_remote.image_input` is internal `settings.json` bookkeeping,
-    not a CLI key. Its
-    optional password is sent as Basic auth (`opencode:<password>`) and stays
-    as `opencode_remote_password` in the owner-only `remote-secrets.json`,
-    never in `settings.json` or `history.json`. Choosing Local or Remote in
-    the dialog's OpenCode Server row persists `backend` as `opencode` or
-    `opencode_remote`, and each slot keeps its own saved selection.
-  - `remote_transcription.include_screenshot` is the context switch (drawn
-    under **Use remote for › Dictation** on Card 2 when `use_for.dictation` is
-    on and the model accepts images); hotkey remote dictation always includes
-    canonical Vocabulary hotwords.
-  - Full dictation failure messages appear in the in-app multi-line failure
-    notice and the Settings status banner. `enbate7 logs` tails `live.ndjson`, `enbate7 logs --process`
-    tails `process.log`, and Linux services also log to `journalctl`;
-    passwords, tokens, and raw response bodies are never logged.
-  - `use_for.dictation` and `use_for.annotate` both default to false when
-    absent, keeping local speech active until explicitly enabled.
-    `DisableOpenCodeProcessing` locks the OpenCode Console, local OpenCode, and
-    Remote OpenCode backends (refusing those `backend` values as `managed`)
-    but leaves Custom API and local speech available; `DisableLabs` closes the
-    whole Lab and returns all routing to local; `DisableAnnotate` keeps Remote
-    Dictation available for dictation and turns the remote Annotate route off.
 - Annotate (`capture.enabled`, on by default) exposes `capture.*` keys:
   `capture.enabled`, `capture.hotkey` (default `option+shift+s`),
   `capture.replay_hotkey` (reopen the last capture's capsule),

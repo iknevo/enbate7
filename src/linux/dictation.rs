@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, TrySendError};
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, LazyLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -30,7 +30,6 @@ use crate::linux::paste::LinuxPaster;
 use crate::linux::rune_hud::LinuxIndicator;
 use crate::transcription::engine::{PendingTranscript, TranscriptionEngine};
 use crate::transcription::local_transcriber::LocalTranscriber;
-use crate::transcription::remote::{CaptureOrigin, RemoteCapture};
 
 const UPDATE_INTERVAL: Duration = Duration::from_millis(20);
 /// The service listener's longest wait while idle with the microphone
@@ -72,9 +71,7 @@ use shortcuts::{reregister, shortcuts};
 use typing::CaptureTyping;
 
 struct Job {
-    /// The remote model ID for History on a remote job; None for local.
-    remote_model: Option<String>,
-    transcript: JobTranscript,
+    transcript: PendingTranscript,
     context: crate::linux::context::PendingContext,
     audio_ms: u64,
     /// The language the model was asked for at submission.
@@ -99,16 +96,6 @@ struct Job {
     /// is copied, never pasted, since whatever stopped it may have taken
     /// focus (#3939).
     salvaged: bool,
-}
-
-/// A remote capture becomes a request only in the output worker, so
-/// attachments and the remote queue never hold the hotkey thread.
-enum JobTranscript {
-    Local(PendingTranscript),
-    Remote {
-        capture: Box<crate::transcription::remote::RemoteCapture>,
-        samples: Vec<f32>,
-    },
 }
 
 enum OutputJob {
@@ -159,18 +146,14 @@ pub(crate) fn run(
     // for this listener starts parked, as after an idle unload, until the
     // first dictation. A prepared model starts loaded; the idle timer unloads
     // it.
-    let remote_at_launch = crate::app_settings::remote_transcription_enabled(&settings);
     let transcriber = match transcriber {
-        _ if remote_at_launch => None,
         Some(transcriber) => Some(transcriber),
         None if crate::labs::unload_idle().is_some() => None,
         None => Some(LocalTranscriber::load(
             &crate::transcription::custom_models::runnable(&settings.transcription),
         )?),
     };
-    if !remote_at_launch {
-        crate::transcription::speech_detector::prewarm();
-    }
+    crate::transcription::speech_detector::prewarm();
     // The engine outlives the output worker, which waits on its transcripts.
     // Captures transcribe on it too, holding it weakly.
     let mut engine = match transcriber {
@@ -186,7 +169,6 @@ pub(crate) fn run(
     let mut output = OutputWorker {
         stop: Arc::new(AtomicBool::new(false)),
         worker: None,
-        remote: Arc::new(Mutex::new(None)),
     };
     crate::linux::airpods::reconcile_lab(crate::labs::Feature::AirPodsDirectCapture.on(&settings));
     // A missing microphone falls back to the default one. A released
@@ -220,7 +202,6 @@ pub(crate) fn run(
     let (jobs, job_receiver) = mpsc::sync_channel::<OutputJob>(2);
     let (result_sender, results) = mpsc::channel();
     let result_sender = WakingSender::new(result_sender, WAKE.clone());
-    let output_remote = output.remote.clone();
     let worker_stop = output.stop.clone();
     output.worker = Some(thread::spawn(move || {
         crate::linux::input::activity::start();
@@ -231,14 +212,9 @@ pub(crate) fn run(
                 break;
             }
             let result = match job {
-                OutputJob::Dictation(job) => output::process_job(
-                    job,
-                    &output_remote,
-                    &worker_stop,
-                    &mut paster,
-                    &output_settings,
-                    &mut last_dictation,
-                ),
+                OutputJob::Dictation(job) => {
+                    output::process_job(job, &mut paster, &output_settings, &mut last_dictation)
+                }
                 OutputJob::PasteLast => {
                     let result = output::paste_last(
                         &mut paster,
@@ -314,7 +290,6 @@ pub(crate) fn run(
     let mut next_settings: Option<AppSettings> = None;
     let mut model =
         crate::transcription::local_transcriber::ModelSwap::new(&settings.transcription);
-    let mut remote_enabled = remote_at_launch;
     let mut next_suspended: Option<bool> = None;
     // A press that arrived while the microphone was opening, or before its
     // stream's first chunk; recording starts at that chunk.
@@ -335,7 +310,6 @@ pub(crate) fn run(
     // without processing, or Labs › Terminal paste).
     let mut recording_flavour = crate::dictation::DictationFlavour::Normal;
     let mut recording_by_shortcut = false;
-    let mut recording_remote = None;
     let mut recording_ocr: Option<crate::dictation::ocr_capture::OcrCapture> = None;
     // Labs › Stop phrase: this capture's detector, fresh for every capture.
     let mut stop_phrase = crate::dictation::stop_phrase::Detector::new();
@@ -403,20 +377,12 @@ pub(crate) fn run(
                     selection,
                     transcriber,
                 } => {
-                    if crate::app_settings::remote_transcription_enabled(&settings) {
-                        engine.set_parked_selection(crate::transcription::custom_models::runnable(
-                            &selection,
-                        ));
-                    } else {
-                        model.offer(&selection, *transcriber);
-                    }
+                    model.offer(&selection, *transcriber);
                 }
                 ListenerUpdate::SuspendShortcuts(suspended) => next_suspended = Some(suspended),
             }
         }
-        if let Some(failed) = model.poll()
-            && !remote_enabled
-        {
+        if let Some(failed) = model.poll() {
             fail(&events, failed.error)?;
         }
         if !capture.is_recording() && !start_pending && finishing.is_none() && !service.is_active()
@@ -426,23 +392,7 @@ pub(crate) fn run(
             });
             if let Some(next) = next_settings.take() {
                 register |= shortcuts(&next) != shortcuts(&settings);
-                let was_remote = remote_enabled;
-                remote_enabled = crate::app_settings::remote_transcription_enabled(&next);
-                if remote_enabled {
-                    if !was_remote {
-                        engine.park();
-                    }
-                    model.cancel();
-                    let selection =
-                        crate::transcription::custom_models::runnable(&next.transcription);
-                    if selection
-                        != crate::transcription::custom_models::runnable(&settings.transcription)
-                    {
-                        engine.set_parked_selection(selection);
-                    }
-                } else {
-                    model.want(&next.transcription);
-                }
+                model.want(&next.transcription);
                 toggle = next.shortcut_mode == crate::dictation::ShortcutMode::Toggle;
                 paste_with_shift.store(next.paste_with_shift, Ordering::Relaxed);
                 if next.indicator_position != settings.indicator_position {
@@ -486,11 +436,10 @@ pub(crate) fn run(
                 }
             }
             // A GPU without room for two copies: the engine swaps in place.
-            if pending == 0 && !remote_enabled {
+            if pending == 0 {
                 model.start_reload(|selection| engine.reload(selection));
             }
             if pending == 0
-                && !remote_enabled
                 && let Some(next) = model.take_ready()
             {
                 let old =
@@ -555,7 +504,6 @@ pub(crate) fn run(
             let expired = pending_release.take().expect("pending release exists");
             start_pending = false;
             pending_pressed = None;
-            recording_remote = None;
             recording_ocr = None;
             typing::cancel(&mut active_typing);
             if let Some(print) = expired.print {
@@ -584,7 +532,6 @@ pub(crate) fn run(
                 flavour,
                 by_shortcut,
                 stop_phrase,
-                remote,
                 ..
             } = finishing.take().expect("a release is finishing");
             let silent = submit_capture(
@@ -602,7 +549,6 @@ pub(crate) fn run(
                 context,
                 ocr,
                 stop_phrase,
-                remote,
             )?;
             if silent
                 && reopen_silent_stream(
@@ -645,17 +591,6 @@ pub(crate) fn run(
                     .as_mut()
                     .is_some_and(|host| host.recording_since(&timeline).is_some());
             let effect = service.control(control, busy, now);
-            // The client's start pins the backend it will finish on, from this
-            // listener's settings, before any audio: the same choice a press
-            // makes, without the attachment context a person at a window
-            // would collect.
-            if effect == Effect::Start {
-                service.pin(RemoteCapture::start_for(
-                    CaptureOrigin::Programmatic,
-                    crate::app_settings::remote_transcription_enabled(&settings),
-                    &settings.remote_transcription,
-                ));
-            }
             match effect {
                 Effect::None => {}
                 Effect::Start if audio_ready && input.is_open() && clock.at(now).is_some() => {
@@ -683,39 +618,20 @@ pub(crate) fn run(
                         Finish::Discard => service.complete(id, Err("capture-discarded".into())),
                         Finish::Transcribe(mut clip) => {
                             service.transcribing(id, clip.duration_ms());
-                            if let Some(remote) = service.take_finish_remote(id) {
-                                // A remote capture keeps no local stream: its one request
-                                // is built and queued on the serial worker a
-                                // hotkey capture uses, and waited on here.
-                                let _ = clip.take_stream();
-                                let samples = clip.into_transcription_samples();
-                                let worker = output.remote.clone();
-                                let stop = output.stop.clone();
-                                let results = service_results.clone();
-                                thread::spawn(move || {
-                                    let result =
-                                        output::submit_remote(remote, samples, &worker, &stop)
-                                            .wait()
-                                            .map(|transcribed| transcribed.text);
-                                    let _ = results.send((id, result));
-                                });
-                            } else {
-                                match engine.finish(
-                                    clip.take_stream(),
-                                    clip.take_pause_chunks(),
-                                    clip.into_transcription_samples(),
-                                ) {
-                                    Ok(transcript) => {
-                                        let results = service_results.clone();
-                                        thread::spawn(move || {
-                                            let result = transcript
-                                                .wait()
-                                                .map(|transcribed| transcribed.text);
-                                            let _ = results.send((id, result));
-                                        });
-                                    }
-                                    Err(error) => service.complete(id, Err(format!("{error:#}"))),
+                            match engine.finish(
+                                clip.take_stream(),
+                                clip.take_pause_chunks(),
+                                clip.into_transcription_samples(),
+                            ) {
+                                Ok(transcript) => {
+                                    let results = service_results.clone();
+                                    thread::spawn(move || {
+                                        let result =
+                                            transcript.wait().map(|transcribed| transcribed.text);
+                                        let _ = results.send((id, result));
+                                    });
                                 }
+                                Err(error) => service.complete(id, Err(format!("{error:#}"))),
                             }
                         }
                     }
@@ -772,11 +688,8 @@ pub(crate) fn run(
                     crate::dictation::cleanup::prepare();
                     recording_flavour = flavour;
                     recording_by_shortcut = !command;
-                    recording_remote =
-                        crate::transcription::remote::RemoteCapture::start(&settings);
-                    recording_ocr = recording_remote
-                        .is_none()
-                        .then(crate::dictation::ocr_capture::OcrCapture::start_for_capture);
+                    recording_ocr =
+                        Some(crate::dictation::ocr_capture::OcrCapture::start_for_capture());
                     // Labs › Stop phrase: a new capture listens for the phrase
                     // from its own words.
                     stop_phrase = crate::dictation::stop_phrase::Detector::new();
@@ -794,17 +707,15 @@ pub(crate) fn run(
                         let pre_roll =
                             crate::dictation::hotkey_pre_roll(settings.recording_audio_behavior);
                         capture.start_at_press(pressed_at, pre_roll);
-                        if recording_remote.is_none() {
-                            typing::begin(
-                                &capture,
-                                toggle,
-                                wayland,
-                                &mut live_typing,
-                                &mut next_capture_id,
-                                &mut active_typing,
-                            );
-                            stream_when_due(&mut capture, &engine, toggle);
-                        }
+                        typing::begin(
+                            &capture,
+                            toggle,
+                            wayland,
+                            &mut live_typing,
+                            &mut next_capture_id,
+                            &mut active_typing,
+                        );
+                        stream_when_due(&mut capture, &engine, toggle);
                     } else {
                         // The microphone cannot capture yet: recording begins
                         // at its first fresh chunk.
@@ -840,7 +751,6 @@ pub(crate) fn run(
                     start_pending = false;
                     pending_release = None;
                     pending_pressed = None;
-                    recording_remote = None;
                     recording_ocr = None;
                     typing::cancel(&mut active_typing);
                     if action == HotkeyEvent::Cancel {
@@ -873,7 +783,6 @@ pub(crate) fn run(
                         print.take(),
                         finish_phrase,
                     );
-                    finished.remote = recording_remote.take();
                     finished.ocr = recording_ocr.take().unwrap_or_default();
                     finishing = Some(finished);
                 }
@@ -927,7 +836,6 @@ pub(crate) fn run(
                     }
                 }
                 HotkeyEvent::Cancel if capture.is_recording() => {
-                    recording_remote = None;
                     recording_ocr = None;
                     capture.cancel();
                     typing::cancel(&mut active_typing);
@@ -1072,7 +980,6 @@ pub(crate) fn run(
                         suppressor.restore();
                         service.lost(MICROPHONE_LOST);
                     } else if capture.is_recording() && finishing.is_none() {
-                        recording_remote = None;
                         recording_ocr = None;
                         capture.cancel();
                         typing::cancel(&mut active_typing);
@@ -1123,7 +1030,6 @@ pub(crate) fn run(
                     start_pending = false;
                     pending_pressed = None;
                     if let Some(rel) = pending_release.take() {
-                        recording_remote = None;
                         recording_ocr = None;
                         typing::cancel(&mut active_typing);
                         if let Some(print) = rel.print {
@@ -1193,7 +1099,6 @@ pub(crate) fn run(
                             rel.print,
                             rel.stop_phrase,
                         );
-                        finished.remote = recording_remote.take();
                         finished.ocr = recording_ocr.take().unwrap_or_default();
                         finishing = Some(finished);
                     }
@@ -1212,7 +1117,7 @@ pub(crate) fn run(
                 // A release in its tail never starts an input method: a
                 // short tap must stay inert even while its last audio lands.
                 // A client's dictation returns its text and types nothing.
-                if finishing.is_none() && !service.is_active() && recording_remote.is_none() {
+                if finishing.is_none() && !service.is_active() {
                     typing::begin(
                         &capture,
                         toggle,
@@ -1222,25 +1127,13 @@ pub(crate) fn run(
                         &mut active_typing,
                     );
                 }
-                // A remote capture never streams locally, even during its
-                // release tail after its pin moved into `finishing`. A
-                // remote-pinned client dictation never streams locally either.
-                let finishing_remote = finishing
-                    .as_ref()
-                    .is_some_and(|finish| finish.remote.is_some());
-                if recording_remote.is_none() && !finishing_remote && !service.console_pinned() {
-                    stream_when_due(&mut capture, &engine, toggle);
-                }
+                stream_when_due(&mut capture, &engine, toggle);
                 if let Some(partial) = capture.report_live_text() {
                     if let Some(typing) = &active_typing {
                         typing.session.preedit(&partial.stable, &partial.tentative);
                     }
                     // A client's dictation is the only capture while it records.
-                    // A remote-pinned one is whole-clip: it publishes no words
-                    // from a local stream it never opened.
-                    if !service.console_pinned() {
-                        service.partial(&partial);
-                    }
+                    service.partial(&partial);
                     // Labs › Stop phrase: a phrase the model committed, or
                     // words read twice in a row, end a hands-free capture as
                     // its shortcut's press would; the state machine refuses
@@ -1274,7 +1167,6 @@ pub(crate) fn run(
                 if discard_pending {
                     start_pending = false;
                     pending_pressed = None;
-                    recording_remote = None;
                     recording_ocr = None;
                     if let Some(rel) = pending_release.take()
                         && let Some(print) = rel.print
@@ -1326,12 +1218,8 @@ pub(crate) fn run(
                                 recording_flavour,
                                 recording_by_shortcut,
                                 reads_page,
-                                &mut recording_remote,
                             )?,
                             None => {
-                                // No audio worth keeping: drop the pinned
-                                // remote choice with the capture.
-                                recording_remote = None;
                                 recording_ocr = None;
                                 Salvaged::Nothing
                             }
@@ -1396,7 +1284,6 @@ pub(crate) fn run(
                 start_pending = false;
                 pending_pressed = None;
                 service_started_at = None;
-                recording_remote = None;
                 recording_ocr = None;
                 if let Some(rel) = pending_release.take()
                     && let Some(print) = rel.print
@@ -1599,7 +1486,6 @@ mod tests {
             Default::default(),
             Default::default(),
             None,
-            None,
         )
         .unwrap();
         assert!(silent);
@@ -1749,7 +1635,6 @@ mod tests {
             Default::default(),
             Default::default(),
             None,
-            None,
         )
         .unwrap();
         assert_eq!(pending, 1);
@@ -1800,7 +1685,6 @@ mod tests {
                 crate::dictation::DictationFlavour::Normal,
                 true,
                 false,
-                &mut None,
             )
             .unwrap()
         };
@@ -1871,7 +1755,6 @@ mod tests {
             Default::default(),
             Default::default(),
             None,
-            None,
         )
         .unwrap();
 
@@ -1910,7 +1793,6 @@ mod tests {
             &mut None,
             Default::default(),
             Default::default(),
-            None,
             None,
         )
         .unwrap();
@@ -2054,7 +1936,6 @@ mod tests {
             &mut None,
             None,
             Default::default(),
-            None,
             true,
         );
 
@@ -2070,7 +1951,6 @@ mod tests {
             let mut output = OutputWorker {
                 stop: stopped.clone(),
                 worker: None,
-                remote: Arc::new(Mutex::new(None)),
             };
             let (_jobs, receiver) = mpsc::channel::<()>();
             let stop = stopped.clone();

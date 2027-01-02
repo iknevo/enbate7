@@ -208,12 +208,6 @@ pub(crate) fn run_app(
                         show(Activation::default());
                         window.update(move |ui, tx| self::show(ui, destination(pane), tx));
                     }
-                    Control::ShowRemoteDictation => {
-                        show(Activation::default());
-                        window.update(move |ui, tx| {
-                            self::show(ui, Destination::RemoteDictation, tx);
-                        });
-                    }
                     Control::Hide => window.close(),
                     Control::OnboardingReset(answer) => {
                         show(Activation::default());
@@ -331,8 +325,6 @@ pub(crate) enum Destination {
     Settings,
     /// Settings with the transcription picker open.
     Models,
-    /// Settings with Remote dictation settings open.
-    RemoteDictation,
     Modes,
     History,
     /// Annotate with the Auto-send rules sheet open.
@@ -355,7 +347,7 @@ pub(crate) fn destination(pane: Option<crate::control::Pane>) -> Destination {
 /// Shows `destination` in the window (the caller opens it).
 pub(crate) fn show(ui: &mut Ui, destination: Destination, tx: &mut Tx) {
     let pane = match &destination {
-        Destination::Settings | Destination::Models | Destination::RemoteDictation => Pane::General,
+        Destination::Settings | Destination::Models => Pane::General,
         Destination::Modes => {
             if crate::labs::Feature::ModesEditor.on(&ui.settings) {
                 Pane::Modes
@@ -373,7 +365,6 @@ pub(crate) fn show(ui: &mut Ui, destination: Destination, tx: &mut Tx) {
     }
     match destination {
         Destination::Models => picker::open(ui),
-        Destination::RemoteDictation => picker::remote::open(ui),
         #[cfg(hex_capture)]
         Destination::RoutingRules => {
             scrawl::routing_rules::open(ui);
@@ -621,9 +612,6 @@ impl Ui {
             && crate::linux::session::LinuxSession::detect().is_wayland()
             && !crate::linux::paste::wayland_offers("zwp_input_method_manager_v2");
         #[cfg(target_os = "linux")]
-        let remote_screenshot_unsupported =
-            connect.is_some() && !crate::linux::context::automatic_window_screenshot_supported();
-        #[cfg(target_os = "linux")]
         let compositor_hotkeys = connect.is_some()
             && crate::linux::session::LinuxSession::detect().is_wayland()
             && crate::linux::paste::wayland_offers("xx_hotkey_manager_v1");
@@ -634,7 +622,6 @@ impl Ui {
             ui.platform.paste = paste;
             ui.platform.clipboard_unrestorable = clipboard_unrestorable;
             ui.platform.live_typing_unsupported = live_typing_unsupported;
-            ui.platform.remote_screenshot_unsupported = remote_screenshot_unsupported;
             ui.platform.compositor_hotkeys = compositor_hotkeys;
         }
         // A mouse-button shortcut went back to its default: say so once.
@@ -1062,7 +1049,6 @@ impl Ui {
         };
         match old {
             Modal::Picker => picker::on_close(self),
-            Modal::RemoteDictation => picker::remote::on_close(self),
             Modal::Explainer => {}
             Modal::SoundSets => sound_sets::on_close(self),
             Modal::Vocabulary => vocabulary::on_close(self),
@@ -1188,9 +1174,6 @@ fn on_key(ui: &mut Ui, event: &rune::KeyEvent, tx: &mut Tx) -> bool {
         if modal == Modal::RoutingRules && scrawl::routing_rules::close_picker(ui) {
             return true;
         }
-        if modal == Modal::RemoteDictation && picker::remote::close_overlay(ui) {
-            return true;
-        }
         let inner_menu = modal == Modal::Picker && ui.open == Some(Menu::Pick("picker-language"));
         if inner_menu {
             ui.open = None;
@@ -1288,7 +1271,6 @@ fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
     {
         changed |= labs::screenshots::poll(ui);
     }
-    changed |= picker::remote::poll(ui, tx);
     changed |= drop_transcribe::poll(ui);
     changed |= found::poll(ui);
     let login_unknown = ui.platform.login_item.is_none();
@@ -1466,7 +1448,6 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
     explainer::sync_reduced_motion(ui, cx);
     match ui.modal {
         Some(Modal::Picker) => layer.extend(picker::modal(ui, p)),
-        Some(Modal::RemoteDictation) => layer.extend(picker::remote::modal(ui, p)),
         Some(Modal::Explainer) => layer.extend(explainer::modal(ui, cx, p)),
         Some(Modal::SoundSets) => layer.extend(sound_sets::modal(ui, p)),
         Some(Modal::Vocabulary) => layer.extend(vocabulary::modal(ui, p)),

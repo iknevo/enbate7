@@ -356,7 +356,6 @@ pub(super) const TRANSLATIONS: &[(&str, &str)] = &[
     ("Hide Enbate7's icon from the menu bar. Shortcuts keep working. Open Enbate7 again from Finder or Spotlight for Settings.", "Verberg het symbool van Enbate7 in de menubalk. Sneltoetsen blijven werken. Open Enbate7 opnieuw via Finder of Spotlight voor Instellingen."),
     ("⌘Q closes Settings", "⌘Q sluit Instellingen"),
     ("⌘Q closes the Settings window instead of quitting Enbate7. Dictation keeps running; quit from the menu bar icon", "⌘Q sluit het venster Instellingen in plaats van Enbate7 te stoppen. Dictatie blijft actief; stop via het menubalksymbool"),
-    ("Model", "Model"),
     ("Sends the transcript to your OpenCode model", "Stuurt het transcript naar je OpenCode-model"),
     ("Turn on Apple Intelligence in System Settings", "Zet Apple Intelligence aan in Systeeminstellingen"),
     ("Keep recordings", "Opnamen bewaren"),

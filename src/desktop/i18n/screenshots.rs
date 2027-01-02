@@ -85,8 +85,6 @@ pub(super) fn entries(
             super::local_ocr::FRENCH,
             super::recording_hud::FRENCH,
             v11::FRENCH,
-            super::remote_transcription::FRENCH,
-            super::models_dev::FRENCH,
             super::capture_intro::FRENCH,
         ],
         Language::Portuguese => &[
@@ -149,8 +147,6 @@ pub(super) fn entries(
             super::local_ocr::PORTUGUESE,
             super::recording_hud::PORTUGUESE,
             v11::PORTUGUESE,
-            super::remote_transcription::PORTUGUESE,
-            super::models_dev::PORTUGUESE,
             super::capture_intro::PORTUGUESE,
         ],
         Language::Russian => &[
@@ -213,8 +209,6 @@ pub(super) fn entries(
             super::local_ocr::RUSSIAN,
             super::recording_hud::RUSSIAN,
             v11::RUSSIAN,
-            super::remote_transcription::RUSSIAN,
-            super::models_dev::RUSSIAN,
             super::capture_intro::RUSSIAN,
         ],
         Language::Hungarian => &[
@@ -277,8 +271,6 @@ pub(super) fn entries(
             super::local_ocr::HUNGARIAN,
             super::recording_hud::HUNGARIAN,
             v11::HUNGARIAN,
-            super::remote_transcription::HUNGARIAN,
-            super::models_dev::HUNGARIAN,
             super::capture_intro::HUNGARIAN,
         ],
         Language::Turkish => &[
@@ -302,8 +294,6 @@ pub(super) fn entries(
             super::last_session::TURKISH,
             super::model_switch::TURKISH,
             super::confirm_cancel::TURKISH,
-            super::remote_transcription::TURKISH,
-            super::models_dev::TURKISH,
             super::capture_intro::TURKISH,
             super::arabic_dialect::TURKISH,
             super::chinese_output::TURKISH,

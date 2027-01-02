@@ -49,9 +49,9 @@ pub(super) static LABS_ICON: Icon = Icon {
     body: r#"<path d="M6.25 2.5h3.5M6.75 2.5v4L3.2 12.3a.8.8 0 0 0 .7 1.2h8.2a.8.8 0 0 0 .7-1.2L9.25 6.5v-4M4.8 10h6.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>"#,
 };
 
+use live_text::live_text_note;
 #[cfg(test)]
 use live_text::live_text_note_for;
-use live_text::{live_text_note, remote_stream_note};
 
 /// The sidebar's panes: Annotate and Capture sit beside each other.
 pub(super) fn main_panes(ui: &Ui) -> Vec<Pane> {
@@ -670,16 +670,8 @@ fn rows(ui: &Ui) -> Vec<Row> {
         note: live_text_note(ui),
         ..live_text
     });
-    let faster = row(Feature::FasterLiveText, None);
-    rows.push(Row {
-        note: remote_stream_note(ui),
-        ..faster
-    });
-    let stop_phrase = row(Feature::StopPhrase, None);
-    rows.push(Row {
-        note: remote_stream_note(ui),
-        ..stop_phrase
-    });
+    rows.push(row(Feature::FasterLiveText, None));
+    rows.push(row(Feature::StopPhrase, None));
     if caps.os == super::platform::Os::Linux && ui.platform.wayland {
         let live_typing = row(Feature::LiveTyping, Some(&KEYBOARD));
         // An organization's lock and its note already say why the switch is
@@ -726,9 +718,6 @@ fn rows(ui: &Ui) -> Vec<Row> {
     // Dev builds list every shortcut the current settings and desktop have in
     // one read-only pane while New settings window is on.
     rows.push(row(Feature::KeyboardShortcuts, Some(&KEYBOARD)));
-    // General's speech model picker offers remote speech sources for
-    // dictation and Annotate screen recordings.
-    rows.push(row(Feature::RemoteDictation, Some(&GLOBE)));
     // Every OS's paster can leave a dictation on the clipboard; only macOS's
     // and Windows' can skip the paste.
     rows.push(row(Feature::KeepOnClipboard, None));
@@ -1127,13 +1116,6 @@ fn flip(ui: &mut Ui, lab: Lab) {
         // Both the featured card and its normal row toggle through `flip`.
         #[cfg(all(target_os = "macos", hex_capture))]
         Feature::LocalOcr if on => super::screen_recording::request(),
-        // Cancel any in-flight Console login or catalog poll when the lab
-        // turns off, and close any open Console picker menu.
-        Feature::RemoteDictation if !on => {
-            ui.close_modal_if(super::Modal::RemoteDictation);
-            super::picker::remote::close_overlay(ui);
-            super::picker::remote::deactivate(ui);
-        }
         _ => {}
     }
 }
@@ -1474,18 +1456,5 @@ mod tests {
             .expect("a note");
         assert!(note.contains(tr("Speech engine")), "{note:?}");
         assert!(note.to_lowercase().contains("gpu"), "{note:?}");
-    }
-
-    /// Turning off the Remote dictation lab closes its settings dialog.
-    #[test]
-    fn turning_off_remote_dictation_closes_its_settings_dialog() {
-        let mut settings = crate::app_settings::AppSettings::default();
-        settings.labs.remote_dictation = true;
-        let mut ui = Ui::with(settings, super::super::Service::Fixture(Vec::new()));
-        ui.open_modal(super::super::Modal::RemoteDictation);
-        flip(&mut ui, Lab::Feature(Feature::RemoteDictation));
-        assert!(!ui.settings.labs.remote_dictation);
-        assert!(!ui.is_modal(super::super::Modal::RemoteDictation));
-        assert!(ui.open.is_none());
     }
 }
