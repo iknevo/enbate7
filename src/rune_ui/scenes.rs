@@ -8,6 +8,7 @@ mod base_fixtures;
 mod knobs_preview;
 mod lab_fixtures;
 mod refined_nav;
+use self::base_fixtures::enbate7_update;
 pub(super) use self::base_fixtures::{fixture, mac_fixture, portal_fixture};
 use find_popover::sidebar::scene as sidebar_search;
 use lab_fixtures::{auto_languages, backup_microphone_lab, labs_with_some_on};
@@ -797,6 +798,8 @@ pub(super) const SCENES: &[Scene] = &[
         *ui = staged_update(Some(sidebar_update::MeetingHold::Finishing));
         ui.settings.labs.new_settings_window = true;
     }),
+    // A released Enbate7 with an update ready and what it changes.
+    ("enbate7-update-notes", enbate7_update),
     ("mac-update-checking", |ui| {
         *ui = mac_fixture();
         if let Some(view) = &mut ui.view {

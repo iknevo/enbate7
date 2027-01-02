@@ -567,9 +567,14 @@ fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
                 None => version,
             }
         }
-        // Enbate7's version and commit, with no page of notes to link to.
-        _ if ui.pared_down => line("version", &enbate7_version(), p.muted()),
-        _ => version_line(ui, p, line("version", &version_label(), p.muted())),
+        _ => {
+            let words = if ui.pared_down {
+                enbate7_version()
+            } else {
+                version_label()
+            };
+            version_line(ui, p, line("version", &words, p.muted()))
+        }
     };
     // The refresh button pins to the right edge of the item column, so the
     // version reads flush-left and the check flush-right, both on the same
@@ -730,11 +735,16 @@ fn built_with_opencode(p: Paint) -> Option<El> {
     )
 }
 
-/// The version itself links to what changed since this build.
-fn release_notes_url(ui: &Ui) -> Option<String> {
+/// The version itself links to what this release changed, or for a dev build to
+/// what changed since it.
+pub(super) fn release_notes_url(ui: &Ui) -> Option<String> {
     // A source or test build has no published notes for its code.
     if ui.build_preview.unwrap_or_else(build_kind) != BuildKind::Release {
         return None;
+    }
+    if ui.pared_down {
+        // As `enbate7_version` shows it.
+        return crate::updater::release_page(if cfg!(test) { "0.0.0" } else { crate::VERSION });
     }
     // Goldens pin the version, as the version label does.
     let version = if cfg!(test) {
@@ -745,7 +755,8 @@ fn release_notes_url(ui: &Ui) -> Option<String> {
     crate::updater::notes::release_notes_url(version)
 }
 
-/// Published releases can link to their notes; test builds keep their badge.
+/// Published releases can link to their notes; test builds keep their badge,
+/// except Enbate7's, which name their commit.
 fn version_line(ui: &Ui, p: Paint, version: El) -> El {
     if let Some(url) = release_notes_url(ui) {
         return version
@@ -764,7 +775,7 @@ fn version_line(ui: &Ui, p: Paint, version: El) -> El {
                 }
             });
     }
-    if ui.build_preview.unwrap_or_else(build_kind) != BuildKind::Test {
+    if ui.pared_down || ui.build_preview.unwrap_or_else(build_kind) != BuildKind::Test {
         return version;
     }
     let c = &p.k.c;
@@ -796,7 +807,7 @@ fn version_line(ui: &Ui, p: Paint, version: El) -> El {
         )
 }
 
-/// What kind of build this is, for the footer's badge. The scenes preview
+/// What kind of build this is, for the footer's badge and link. The scenes preview
 /// the others on a release build.
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum BuildKind {
@@ -814,7 +825,7 @@ fn build_kind() -> BuildKind {
             version: crate::VERSION,
             commit: option_env!("HEX_COMMIT"),
         }
-    } else if crate::app_paths::is_enbate7() {
+    } else if crate::app_paths::is_enbate7() && crate::updater::is_test_build() {
         BuildKind::Test
     } else {
         BuildKind::Release

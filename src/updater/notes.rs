@@ -4,6 +4,9 @@
 //! What's new and the sidebar's version link open the changelog since the
 //! running build (`?since=<running>`). Notes are a nicety: any failure leaves
 //! the update without them.
+//!
+//! Enbate7's own notes come with its release instead (`enbate7.rs`), and only
+//! [`plain_items`] and [`is_stable_version`] are shared with them.
 
 use std::path::Path;
 use std::time::Duration;
@@ -47,7 +50,7 @@ fn is_dev_version(version: &str) -> bool {
 }
 
 /// A plain `major.minor.patch`, with no suffix.
-fn is_stable_version(version: &str) -> bool {
+pub fn is_stable_version(version: &str) -> bool {
     fn digits(part: Option<&str>) -> bool {
         part.is_some_and(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
     }
@@ -69,6 +72,27 @@ pub fn release_notes_url(running: &str) -> Option<String> {
     }
 }
 
+/// `titles` as they are shown: plain text on one line, without empty or
+/// repeated ones, and no more or longer than the limits.
+pub fn plain_items<'a>(titles: impl IntoIterator<Item = &'a str>) -> Vec<String> {
+    let mut items: Vec<String> = Vec::new();
+    for title in titles {
+        let title: String = title
+            .chars()
+            .filter(|character| !character.is_control())
+            .take(MAX_TITLE)
+            .collect();
+        let title = title.trim();
+        if items.len() == MAX_ITEMS {
+            break;
+        }
+        if !title.is_empty() && !items.iter().any(|item| item == title) {
+            items.push(title.to_owned());
+        }
+    }
+    items
+}
+
 /// The changes from `offered` (newest first) back to, not including,
 /// `running`; every build's when `running` is older than the notes go.
 pub fn parse(text: &str, running: &str, offered: &str) -> Option<UpdateNotes> {
@@ -80,30 +104,14 @@ pub fn parse(text: &str, running: &str, offered: &str) -> Option<UpdateNotes> {
     let start = builds
         .iter()
         .position(|build| version(build) == Some(offered))?;
-    let mut items: Vec<String> = Vec::new();
-    for build in &builds[start..] {
-        if version(build) == Some(running) {
-            break;
-        }
-        let titles = build
-            .get("items")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(|item| item.get("title").and_then(Value::as_str));
-        for title in titles {
-            let title: String = title
-                .chars()
-                .filter(|character| !character.is_control())
-                .take(MAX_TITLE)
-                .collect();
-            if !title.is_empty() && !items.contains(&title) && items.len() < MAX_ITEMS {
-                items.push(title);
-            }
-        }
-    }
+    let titles = builds[start..]
+        .iter()
+        .take_while(|build| version(build) != Some(running))
+        .filter_map(|build| build.get("items")?.as_array())
+        .flatten()
+        .filter_map(|item| item.get("title")?.as_str());
     Some(UpdateNotes {
-        items,
+        items: plain_items(titles),
         url: if is_dev_version(running) {
             format!("{PAGE}?since={running}#{offered}")
         } else {

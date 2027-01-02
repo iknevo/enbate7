@@ -7,6 +7,10 @@
 //! made (`install.rs`), once Enbate7's own release key is found to have signed
 //! the file. For any other copy the update is a link to the page with the
 //! install command.
+//!
+//! The same answer says what the release changes, one line starting with `- `
+//! for each change. Those lines are shown with Restart to update. A release
+//! without them is still an update.
 
 use std::path::Path;
 use std::time::Duration;
@@ -15,7 +19,8 @@ use color_eyre::eyre::{Result, WrapErr, eyre};
 use serde_json::Value;
 
 use super::protocol::{Target, is_version_name};
-use super::{Available, Method, Phase, Shared, StagedUpdate, lock, transport};
+use super::{Available, Method, Phase, Shared, StagedUpdate, lock, notes, transport};
+use crate::desktop::host::UpdateNotes;
 
 /// The releases and the key that signs them, in a build for the update check in
 /// CI (`.github/workflows/installers.yml`). Such a build also restarts into an
@@ -37,6 +42,8 @@ const FILES: &str = match option_env!("ENBATE7_TEST_FILES") {
     Some(files) if TEST.is_some() => files,
     _ => "https://github.com/iknevo/enbate7/releases/download/",
 };
+/// Where every release has its own page.
+const PAGES: &str = "https://github.com/iknevo/enbate7/releases/tag/";
 /// The site's install commands.
 const SITE: &str = "https://iknevo.github.io/enbate7/#download";
 pub(super) const CHECK_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
@@ -55,6 +62,31 @@ struct Release {
     file: Option<Target>,
     /// Its signature by Enbate7's release key, which the Mac app doesn't need.
     signature: Option<Target>,
+    /// What it changes, as plain text from the network. Often empty.
+    changes: Vec<String>,
+}
+
+impl Release {
+    fn notes(&self) -> Option<UpdateNotes> {
+        let url = release_page(&self.version).filter(|_| !self.changes.is_empty())?;
+        Some(UpdateNotes {
+            items: self.changes.clone(),
+            url,
+        })
+    }
+}
+
+/// The page of `version`'s release, made from the version alone. None for a
+/// version that is not a plain `major.minor.patch`, which no release has.
+pub fn release_page(version: &str) -> Option<String> {
+    notes::is_stable_version(version).then(|| format!("{PAGES}v{version}"))
+}
+
+/// The lines of a release's description that start with `- `. Anything else in
+/// it is left out, and a description that can't be read has none.
+fn changes(body: &Value) -> Vec<String> {
+    let lines = body.as_str().unwrap_or_default().lines();
+    notes::plain_items(lines.filter_map(|line| line.trim().strip_prefix("- ")))
 }
 
 /// Reads GitHub's description of a release, taking `file` only from the
@@ -98,6 +130,7 @@ fn parse(text: &str, file: &str) -> Result<Release> {
         version: version.to_owned(),
         file: find(file)?,
         signature: find(&format!("{file}.sig"))?,
+        changes: changes(&release["body"]),
     })
 }
 
@@ -125,6 +158,7 @@ pub(super) fn check(
     let user_agent = format!("enbate7/{}", crate::VERSION);
     lock(&shared.core).last_check = Some(("stable".into(), std::time::Instant::now()));
     let release = parse(&cache.fetch(LATEST, &user_agent, updates, timeout)?, FILE)?;
+    let notes = release.notes();
     let offered = release.file.filter(|_| {
         let than = staged.map_or(crate::VERSION, |staged| &staged.version);
         newer(&release.version, than)
@@ -132,6 +166,8 @@ pub(super) fn check(
     tracing::info!(latest = %release.version, ?method, ?offered, "checked for a new Enbate7");
     let Some(file) = offered else {
         if staged.is_some() {
+            // An update that an earlier launch left waiting has no notes yet.
+            lock(&shared.core).add_notes(&release.version, notes);
             return Ok(Phase::Staged);
         }
         transport::prune(updates, None);
@@ -164,7 +200,7 @@ pub(super) fn check(
             .map(super::platform::Staged);
         let unpacked =
             unpacked.wrap_err_with(|| format!("could not stage Enbate7 {}", release.version))?;
-        let next = super::adopt(shared, unpacked, file.sha256, &release.version);
+        let next = super::adopt(shared, unpacked, file.sha256, &release.version, notes);
         if next.is_none() && restarts_by_itself() {
             lock(&shared.core).finish_check(Phase::Staged);
             lock(&shared.core).request_restart(None)?;
@@ -243,6 +279,84 @@ mod tests {
         assert_eq!(parse(&text, "Other.zip").unwrap().file, None);
     }
 
+    /// The release above with `body` as its description.
+    fn described(body: Value) -> String {
+        let url = format!("{FILES}v3.9.2/Enbate7.zip");
+        let text = release("v3.9.2", &url, &format!("sha256:{SHA}"));
+        let mut release: Value = serde_json::from_str(&text).unwrap();
+        release["body"] = body;
+        release.to_string()
+    }
+
+    #[test]
+    fn a_releases_bullets_are_its_notes() {
+        let long = "é".repeat(300);
+        let body = format!(
+            "- Press a word to fix it\r\n  - Quieter\u{7}start \r\n\r\n- Press a word to fix it\r\n\
+             - \r\n- \u{1b}\r\n-No space\r\n* A star\r\n- <b>Plain</b> [text](https://example.com)\r\n\
+             - {long}\r\n\r\nTo install, open the site - it has the command.\r\n"
+        );
+        let found = parse(&described(body.into()), "Enbate7.zip").unwrap();
+        let notes = found.notes().unwrap();
+        assert_eq!(
+            notes.items,
+            [
+                "Press a word to fix it",
+                "Quieterstart",
+                "<b>Plain</b> [text](https://example.com)",
+                &"é".repeat(200),
+            ]
+        );
+        assert_eq!(
+            notes.url,
+            "https://github.com/iknevo/enbate7/releases/tag/v3.9.2"
+        );
+
+        let many: String = (0..60).map(|n| format!("- Change {n}\n")).collect();
+        let found = parse(&described(many.into()), "Enbate7.zip").unwrap();
+        assert_eq!(found.changes.len(), 40);
+        assert_eq!(found.changes[39], "Change 39");
+    }
+
+    #[test]
+    fn a_release_without_bullets_is_still_an_update() {
+        let text = described(Value::Null);
+        let mut missing: Value = serde_json::from_str(&text).unwrap();
+        missing.as_object_mut().unwrap().remove("body");
+        let bodies = [
+            Value::Null,
+            42.into(),
+            serde_json::json!(["- One"]),
+            "".into(),
+            "To install, open the site.".into(),
+        ];
+        let texts = bodies.map(described).into_iter();
+        for text in texts.chain([missing.to_string()]) {
+            let found = parse(&text, "Enbate7.zip").unwrap();
+            assert_eq!(found.version, "3.9.2", "{text}");
+            assert!(found.file.is_some(), "{text}");
+            assert_eq!(found.notes(), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn only_a_plain_version_has_a_release_page() {
+        assert_eq!(
+            release_page("4.4.0").as_deref(),
+            Some("https://github.com/iknevo/enbate7/releases/tag/v4.4.0")
+        );
+        for version in [
+            "0.0.0-dev-local-abc1234",
+            "4.4",
+            "4.4.0-beta.1",
+            "+4.4.0",
+            "v4.4.0",
+            "",
+        ] {
+            assert_eq!(release_page(version), None, "{version}");
+        }
+    }
+
     #[test]
     fn a_file_from_elsewhere_or_without_its_sha256_is_refused() {
         let good = format!("{FILES}v3.9.2/Enbate7.zip");
@@ -255,10 +369,12 @@ mod tests {
             ("latest", &good, &digest),
             ("v../../x", &good, &digest),
         ] {
-            assert!(
-                parse(&release(tag, url, digest), "Enbate7.zip").is_err(),
-                "{tag} {url} {digest}"
-            );
+            let text = release(tag, url, digest);
+            assert!(parse(&text, "Enbate7.zip").is_err(), "{tag} {url} {digest}");
+            // Notes don't make up for it.
+            let mut noted: Value = serde_json::from_str(&text).unwrap();
+            noted["body"] = "- One".into();
+            assert!(parse(&noted.to_string(), "Enbate7.zip").is_err());
         }
         assert!(parse("<html>", "Enbate7.zip").is_err());
         assert!(parse("{}", "Enbate7.zip").is_err());

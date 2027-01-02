@@ -654,6 +654,114 @@ fn enbate7_checks_for_updates_from_the_sidebar() {
     assert!(rt.find("update-check").is_none());
 }
 
+/// Under Restart to update, what the update changes: a link to its page and the
+/// first three changes, or nothing when its release says nothing.
+#[test]
+fn enbate7_says_what_an_update_changes() {
+    let mut rt = runtime("enbate7-update-notes");
+    let mut notes = |items: &[&str]| {
+        let view = rt.state.view.as_mut().unwrap();
+        let shown = view.update_notes.as_mut().unwrap();
+        shown.items = items.iter().map(|item| item.to_string()).collect();
+        rt.invalidate();
+        settle(&mut rt);
+        assert!(rt.find("sidebar-update").is_some(), "Restart to update");
+        let link = rt.find("sidebar-update-notes/whats-new").is_some();
+        let changes = texts(&rt).into_iter().filter(|t| t.starts_with("· "));
+        (link, changes.collect::<Vec<_>>())
+    };
+    let (link, changes) = notes(&["One", "Two", "Three", "Four"]);
+    assert!(link);
+    assert_eq!(changes, ["· One", "· Two", "· Three"]);
+    assert_eq!(notes(&[]), (false, Vec::new()));
+
+    rt.state.view.as_mut().unwrap().update_notes = None;
+    rt.invalidate();
+    settle(&mut rt);
+    assert!(rt.find("sidebar-update").is_some());
+    assert!(rt.find("sidebar-update-notes").is_none());
+}
+
+/// Notes as long as a real release's take two lines at most, fit under the pages
+/// in the smallest window, and are read out whole.
+#[test]
+fn enbate7s_long_notes_fit_in_the_smallest_window() {
+    let mut rt = runtime("enbate7-update-notes");
+    let items = rt.state.view.as_ref().unwrap().update_notes.clone();
+    for size in [PANE_SIZE, MIN_WINDOW_SIZE] {
+        rt.set_viewport(size, 2.0);
+        rt.invalidate();
+        settle(&mut rt);
+        let elements = rt.elements();
+        let rect = |key: &str| {
+            let found = elements.iter().find(|e| e.key.as_deref() == Some(key));
+            found.unwrap_or_else(|| panic!("no {key}")).rect
+        };
+        let end = |key: &str| rect(key)[1] + rect(key)[3];
+        let pages = labs::main_panes(&rt.state);
+        let last = format!("{}-slot", pages.last().unwrap().key());
+        assert!(end(&last) <= rect("sidebar-update")[1], "{size:?}");
+        let mut above = end("whats-new");
+        for (index, item) in items.iter().flat_map(|notes| &notes.items).enumerate() {
+            let key = format!("item{index}");
+            let [_, top, _, height] = rect(&key);
+            let line = Paint::window(true, 2.0).meta().line_height;
+            assert_eq!(height, 2.0 * line, "{size:?} {key}");
+            assert!(top >= above + 6.0, "{size:?} {key}");
+            above = top + height;
+            let read = accessibility_tests::node(&rt, &key);
+            assert_eq!(read["name"], format!("· {item}"), "{read}");
+        }
+        assert!(above <= rect("release-notes")[1], "{size:?}");
+        assert!(end("release-notes") <= size.1, "{size:?}");
+    }
+
+    // The app Enbate7 came from keeps one line, read out whole as well.
+    rt.state.pared_down = false;
+    rt.invalidate();
+    settle(&mut rt);
+    let line = Paint::window(true, 2.0).meta().line_height;
+    let elements = rt.elements();
+    let first = elements.iter().find(|e| e.key.as_deref() == Some("item0"));
+    assert_eq!(first.unwrap().rect[3], line);
+    let read = accessibility_tests::node(&rt, "item0");
+    assert_eq!(read["name"], format!("· {}", items.unwrap().items[0]));
+}
+
+/// The version opens its own release's page, in a released Enbate7 only.
+#[test]
+fn enbate7s_version_links_to_its_release() {
+    let mut rt = runtime("mac-settings");
+    rt.state.pared_down = true;
+    let local = BuildKind::Local {
+        version: "4.4.0",
+        commit: None,
+    };
+    for (kind, released) in [
+        (BuildKind::Release, true),
+        (BuildKind::Test, false),
+        (local, false),
+    ] {
+        rt.state.build_preview = Some(kind);
+        rt.invalidate();
+        settle(&mut rt);
+        assert_eq!(rt.find("release-notes").is_some(), released);
+        assert_eq!(rt.find("version").is_some(), !released);
+        assert!(rt.find("build-badge").is_none());
+        let url = sidebar::release_notes_url(&rt.state);
+        let page = "https://github.com/iknevo/enbate7/releases/tag/v0.0.0";
+        assert_eq!(url.as_deref(), released.then_some(page));
+        if released {
+            let link = accessibility_tests::node(&rt, "release-notes");
+            assert_eq!(link["name"], "Release notes");
+            assert_eq!(link["role"], "link");
+            assert!(texts(&rt).iter().any(|text| text == "Enbate7 0.0.0"));
+            tap(&mut rt, "release-notes");
+            assert!(rt.state.error.is_none());
+        }
+    }
+}
+
 /// Each stage of the local model's download says what it is and offers the one
 /// thing to do about it, and choosing it says the text stays here.
 #[test]

@@ -40,6 +40,8 @@ mod transport;
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 mod waiting;
 
+pub(crate) use enbate7::release_page;
+
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
@@ -200,7 +202,7 @@ struct Core {
     /// The newest staged update. Checks continue while one waits, and a
     /// different current release replaces it before the restart.
     staged: Option<StagedUpdate>,
-    /// What the staged dev build changed, when the dev notes said.
+    /// What the staged update changes, when its release or the dev notes said.
     notes: Option<UpdateNotes>,
     /// The channel and start of the latest check.
     last_check: Option<(String, std::time::Instant)>,
@@ -373,8 +375,14 @@ impl Core {
     /// Adopts a newly staged release unless a quit is installing (or already
     /// installed) another. On discard, an older staged update stays
     /// installable (`Staged`), an installed one stays `Applied`, and nothing
-    /// staged yields `Idle`.
-    fn adopt_staged(&mut self, update: StagedUpdate, quitting: bool) -> AdoptOutcome {
+    /// staged yields `Idle`. `notes` are the new release's: they replace the
+    /// older one's when it is adopted, and go with it when it is discarded.
+    fn adopt_staged(
+        &mut self,
+        update: StagedUpdate,
+        notes: Option<UpdateNotes>,
+        quitting: bool,
+    ) -> AdoptOutcome {
         if quitting || matches!(self.phase, Phase::Applied | Phase::Disabled(_)) {
             let next = if matches!(self.phase, Phase::Applied) {
                 Phase::Applied
@@ -386,8 +394,17 @@ impl Core {
             return AdoptOutcome::Discarded(next);
         }
         self.staged = Some(update);
-        self.notes = None;
+        self.notes = notes;
         AdoptOutcome::Adopted
+    }
+
+    /// Takes `notes`, which are `version`'s, if that is the staged update and it
+    /// has none yet.
+    fn add_notes(&mut self, version: &str, notes: Option<UpdateNotes>) {
+        let staged = self.staged.as_ref();
+        if self.notes.is_none() && staged.is_some_and(|staged| staged.version == version) {
+            self.notes = notes;
+        }
     }
 
     fn finish_check(&mut self, next: Phase) {
@@ -644,7 +661,7 @@ impl Updater {
         .flatten()
     }
 
-    /// What the staged dev build changed, while Restart to update shows.
+    /// What the staged update changes, while Restart to update shows.
     pub fn notes(&self) -> Option<UpdateNotes> {
         lock(&self.shared.core).notes(self.shared.packaged)
     }
@@ -721,6 +738,12 @@ impl Updater {
     pub fn install_on_quit(&self) {
         lock(&self.shared.core).install_on_quit();
     }
+}
+
+/// Whether this Enbate7 is a debug build or the update check's, neither of which
+/// was ever released.
+pub fn is_test_build() -> bool {
+    cfg!(debug_assertions) || enbate7::TEST.is_some()
 }
 
 /// Why this launch has no updater, if it has none.
@@ -846,6 +869,8 @@ fn run(shared: &Shared, method: &Method) {
             Staged(update.folder),
             update.sha256,
             &update.version,
+            // The check below asks GitHub for its notes.
+            None,
         );
     }
     loop {
@@ -1045,7 +1070,7 @@ fn check(
             #[cfg(not(target_os = "windows"))]
             let staged = platform::stage(&file, &version);
             let staged = staged.wrap_err_with(|| format!("could not stage Enbate7 {version}"))?;
-            if let Some(next) = adopt(shared, staged, target.sha256, &version) {
+            if let Some(next) = adopt(shared, staged, target.sha256, &version, None) {
                 return Ok(next);
             }
             // Restart to update's final check quits right after; notes
@@ -1062,7 +1087,13 @@ fn check(
 /// the phase to go to when a quit is already installing another: it installs
 /// the staged update itself (`install_on_quit`) under the same lock, so a
 /// release that lands afterwards is discarded instead of replacing it.
-fn adopt(shared: &Shared, staged: Staged, sha256: String, version: &str) -> Option<Phase> {
+fn adopt(
+    shared: &Shared,
+    staged: Staged,
+    sha256: String,
+    version: &str,
+    notes: Option<UpdateNotes>,
+) -> Option<Phase> {
     #[cfg(target_os = "macos")]
     let kept = staged.clone();
     let outcome = lock(&shared.core).adopt_staged(
@@ -1071,6 +1102,7 @@ fn adopt(shared: &Shared, staged: Staged, sha256: String, version: &str) -> Opti
             sha256,
             version: version.to_owned(),
         },
+        notes,
         crate::desktop::process_exit::quitting(),
     );
     if let AdoptOutcome::Discarded(next) = outcome {
@@ -1092,14 +1124,7 @@ fn fetch_notes(shared: &Shared, channel: &str, user_agent: &str, updates: &Path,
         return;
     }
     let notes = notes::fetch(user_agent, &updates.join("notes"), crate::VERSION, version);
-    let mut core = lock(&shared.core);
-    if core
-        .staged
-        .as_ref()
-        .is_some_and(|staged| staged.version == version)
-    {
-        core.notes = notes;
-    }
+    lock(&shared.core).add_notes(version, notes);
 }
 
 /// Checks the manifest's `<target>-sig` file: Anomaly's release key signing
@@ -1583,7 +1608,7 @@ mod tests {
         {
             let mut core = lock(&updater.shared.core);
             assert!(matches!(
-                core.adopt_staged(staged_update("0.0.0-dev-41", 'b'), false),
+                core.adopt_staged(staged_update("0.0.0-dev-41", 'b'), None, false),
                 AdoptOutcome::Adopted
             ));
             core.finish_check(Phase::Staged);
@@ -1683,7 +1708,7 @@ mod tests {
         let mut core = Core::new(Phase::Downloading);
         core.staged = Some(staged_update("0.0.0-dev-41", 'b'));
         assert!(matches!(
-            core.adopt_staged(staged_update("0.0.0-dev-42", 'c'), true),
+            core.adopt_staged(staged_update("0.0.0-dev-42", 'c'), None, true),
             AdoptOutcome::Discarded(Phase::Staged)
         ));
         assert_eq!(
@@ -1696,16 +1721,86 @@ mod tests {
         let mut core = Core::new(Phase::Applied);
         core.staged = Some(staged_update("0.0.0-dev-41", 'b'));
         assert!(matches!(
-            core.adopt_staged(staged_update("0.0.0-dev-42", 'c'), true),
+            core.adopt_staged(staged_update("0.0.0-dev-42", 'c'), None, true),
             AdoptOutcome::Discarded(Phase::Applied)
         ));
 
         // Nothing staged: a plain Idle result, not a claim of installation.
         let mut core = Core::new(Phase::Downloading);
         assert!(matches!(
-            core.adopt_staged(staged_update("0.0.0-dev-42", 'c'), true),
+            core.adopt_staged(staged_update("0.0.0-dev-42", 'c'), None, true),
             AdoptOutcome::Discarded(Phase::Idle)
         ));
+    }
+
+    fn notes(version: &str, items: &[&str]) -> Option<UpdateNotes> {
+        Some(UpdateNotes {
+            items: items.iter().map(|item| item.to_string()).collect(),
+            url: release_page(version).unwrap(),
+        })
+    }
+
+    #[test]
+    fn the_notes_are_those_of_the_update_that_is_staged() {
+        let updater = Updater::idle_checking();
+        let core = || lock(&updater.shared.core);
+        let adopt = |version: &str, notes, quitting| {
+            core().adopt_staged(staged_update(version, 'b'), notes, quitting)
+        };
+        assert_eq!(updater.notes(), None);
+
+        // They appear with the update.
+        let first = notes("4.5.0", &["One", "Two"]);
+        adopt("4.5.0", first.clone(), false);
+        core().finish_check(Phase::Staged);
+        assert_eq!(updater.notes(), first);
+
+        // A newer release leaves them while it downloads, then brings its own.
+        core().begin_check();
+        core().begin_download();
+        assert_eq!(updater.notes(), first);
+        let second = notes("4.6.0", &["Three"]);
+        adopt("4.6.0", second.clone(), false);
+        assert_eq!(updater.notes(), second);
+
+        // One discarded because Enbate7 is quitting changes nothing.
+        adopt("4.7.0", notes("4.7.0", &["Four"]), true);
+        core().add_notes("4.7.0", notes("4.7.0", &["Four"]));
+        assert_eq!(updater.notes(), second);
+
+        // A release without notes takes the older one's away.
+        adopt("4.8.0", None, false);
+        core().finish_check(Phase::Staged);
+        assert_eq!(updater.status(), DesktopUpdateStatus::ReadyToRestart);
+        assert_eq!(updater.notes(), None);
+    }
+
+    #[test]
+    fn a_discarded_update_leaves_no_notes() {
+        let mut core = Core::new(Phase::Downloading);
+        let outcome =
+            core.adopt_staged(staged_update("4.5.0", 'b'), notes("4.5.0", &["One"]), true);
+        assert!(matches!(outcome, AdoptOutcome::Discarded(Phase::Idle)));
+        core.add_notes("4.5.0", notes("4.5.0", &["One"]));
+        assert_eq!(core.notes, None);
+    }
+
+    #[test]
+    fn an_update_from_an_earlier_launch_gets_its_notes_from_the_next_check() {
+        let mut core = Core::new(Phase::Checking {
+            confirmed_switch: None,
+        });
+        core.adopt_staged(staged_update("4.5.0", 'b'), None, false);
+        core.add_notes("4.4.0", notes("4.4.0", &["Another release's"]));
+        assert_eq!(core.notes(false), None);
+        core.add_notes("4.5.0", None);
+        assert_eq!(core.notes(false), None);
+        let found = notes("4.5.0", &["One"]);
+        core.add_notes("4.5.0", found.clone());
+        assert_eq!(core.notes(false), found);
+        // Later checks leave them as they are.
+        core.add_notes("4.5.0", None);
+        assert_eq!(core.notes(false), found);
     }
 
     #[test]
@@ -1772,7 +1867,7 @@ mod tests {
         ] {
             let mut core = Core::new(phase);
             assert!(matches!(
-                core.adopt_staged(staged_update("0.0.0-dev-42", 'c'), false),
+                core.adopt_staged(staged_update("0.0.0-dev-42", 'c'), None, false),
                 AdoptOutcome::Adopted
             ));
             assert_eq!(
@@ -1791,7 +1886,7 @@ mod tests {
         ] {
             let mut core = Core::new(phase);
             assert!(matches!(
-                core.adopt_staged(staged_update("0.0.0-dev-42", 'c'), quitting),
+                core.adopt_staged(staged_update("0.0.0-dev-42", 'c'), None, quitting),
                 AdoptOutcome::Discarded(_)
             ));
             assert!(core.staged.is_none());
