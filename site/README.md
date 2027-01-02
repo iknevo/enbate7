@@ -34,7 +34,8 @@ only once that runs: never edit the branch by hand. The latest release holds
 `Enbate7-macos-arm64.zip`, `Enbate7-windows-x64.zip`, `enbate7-linux-x64.tar.gz` and
 `SHA256SUMS`. To publish a new version:
 
-1. Raise `version` in `Cargo.toml`, commit and push.
+1. Raise `version` in `Cargo.toml`, rename `## Next` in `RELEASE_NOTES.md` to that
+   version, or add its heading and what changed, then commit and push.
 2. Run the **Build Enbate7** action for Windows and for Linux, both with
    `release` checked, then **Check the installers** with those two runs. They take
    about an hour, as they use no shared cache: what it holds would be signed too.
