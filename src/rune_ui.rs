@@ -52,6 +52,7 @@ pub(crate) mod deep_link;
 mod drop_transcribe;
 mod explainer;
 mod find_popover;
+mod fonts;
 mod found;
 mod found_choice;
 mod fun;
@@ -468,8 +469,8 @@ fn spec() -> AppSpec<Ui> {
         init: Ui::fixture_base,
         view,
         scenes: SCENES,
-        fonts: rune_theme_opencode::FONTS,
-        families: rune_theme_opencode::FAMILIES,
+        fonts: fonts::FONTS,
+        families: fonts::FAMILIES,
         setup: Some(setup),
         poll: Some(poll),
         on_key: Some(on_key),

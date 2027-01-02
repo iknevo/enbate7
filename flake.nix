@@ -76,8 +76,10 @@
           ];
 
           # Some desktop, X11 and Vulkan libraries are loaded with dlopen at
-          # runtime, so patchelf cannot record them as NEEDED entries.
+          # runtime, so patchelf cannot record them as NEEDED entries. Without
+          # fontconfig, Enbate7 finds none of the computer's fonts.
           runtimeLibraries = with pkgs; [
+            fontconfig
             libGL
             libXcomposite
             libXcursor

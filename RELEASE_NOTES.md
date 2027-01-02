@@ -8,6 +8,10 @@ words that matter first. The app shows only the first three of a version, so the
 most important change goes at the top. `scripts/release-notes.sh check` checks
 all of this.
 
+## Next
+
+- Arabic shows as letters, not empty boxes, on NixOS and on any Linux without an Arabic font
+
 ## 1.0.1
 
 - Installing on NixOS works again: the Nix build was missing the Arabic speech library
