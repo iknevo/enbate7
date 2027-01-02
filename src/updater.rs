@@ -527,7 +527,7 @@ impl Updater {
             Phase::Available { url } => url.clone(),
             _ => return,
         };
-        if let Err(error) = crate::desktop::opencode_catalog::open_url(&url) {
+        if let Err(error) = crate::desktop::links::open_url(&url) {
             tracing::warn!(%error, "could not open the Enbate7 download");
         }
     }

@@ -120,8 +120,8 @@ fn the_idle_footer_has_no_empty_status_line() {
     let rule = rect("footer-rule");
     assert_eq!((rule[0], rule[2]), (sidebar[0], sidebar[2]));
     let check = rect("update-check");
-    let credit = rect("built-with-opencode");
-    assert_eq!(check[1] + check[3], credit[1]);
+    let footer = rect("footer");
+    assert_eq!(check[1] + check[3], footer[1] + footer[3]);
 }
 
 #[test]
@@ -146,22 +146,6 @@ fn output_keeps_the_preview_readable_when_the_window_narrows() {
     }
 }
 
-#[test]
-fn a_static_output_example_does_not_request_another_frame() {
-    for reduced in [true, false] {
-        let mut rt = runtime("output", true, PANE_SIZE);
-        if reduced {
-            rt.set_system_reduced_motion(true);
-        } else {
-            tap(&mut rt, "edit-with-agent");
-            assert!(rt.state.output.prompt_copied);
-        }
-        settle(&mut rt);
-        // Let the previously scheduled example change come due.
-        rt.frame(10.0);
-        assert_eq!(rt.wake_deadline(), None);
-    }
-}
 #[test]
 fn system_text_scale_zooms_the_window_and_keeps_panes_unclipped() {
     use super::controls::MODAL;

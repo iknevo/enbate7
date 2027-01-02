@@ -39,7 +39,6 @@ mod hud_height;
 mod hungarian;
 mod italian;
 mod labs;
-mod last_session;
 mod local_ocr;
 mod menu;
 mod middle_mouse;
@@ -269,7 +268,7 @@ pub(crate) fn tr(english: &str) -> &str {
     if !crate::app_paths::is_enbate7() {
         return translated(english);
     }
-    // The rewrite is no longer OpenCode's alone.
+    // From when OpenCode wrote the text.
     match english {
         "Rewrite with OpenCode" => "Rewrite with AI",
         "Sends the transcript to your OpenCode model" => {
@@ -385,7 +384,6 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         middle_mouse::TRANSLATIONS,
         shortcut_paste::TRANSLATIONS,
         paste_inspector::TRANSLATIONS,
-        last_session::TRANSLATIONS,
         style::TRANSLATIONS,
         signature::TRANSLATIONS,
         clipboard_phrase::TRANSLATIONS,
@@ -759,7 +757,6 @@ mod tests {
     /// Every source that translates, on every OS.
     const SOURCES: &[&str] = &[
         include_str!("activity.rs"),
-        include_str!("opencode_catalog.rs"),
         include_str!("../recognition.rs"),
         include_str!("../rune_ui.rs"),
         include_str!("../rune_ui/drop_transcribe.rs"),

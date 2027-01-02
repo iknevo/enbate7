@@ -1,11 +1,11 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use color_eyre::eyre::{Result, eyre};
-use serde::{Deserialize, Serialize};
+use color_eyre::eyre::Result;
+#[cfg(test)]
+use color_eyre::eyre::eyre;
 
 use crate::app_settings::DictationStyle;
-use crate::desktop::opencode_service::Service;
 use crate::dictation::claude_code;
 use crate::dictation::context::{ContextSelector, ContextSnapshot};
 use crate::dictation::numbers::numbers_only;
@@ -13,28 +13,17 @@ use crate::dictation::text_replacements::ReplacementSet;
 use crate::dictation::vocabulary::VocabularyEntry;
 
 mod catalog;
-mod generation;
 mod processed;
 mod short_rewrite;
 mod voice_prompt;
 
-use self::catalog::{
-    AUTOMATIC_MODEL, OPENCODE_DEFAULT_MODEL, forget_ranked_candidates, ranked_candidates_for,
-};
 #[cfg(test)]
-use self::catalog::{
-    CACHED_RANKED_CANDIDATES, DefaultModelResponse, ModelCapabilities, ModelInfo, ModelVariant,
-    ModelsResponse, build_model_catalog, enbate7_catalog,
-};
+use self::catalog::enbate7_catalog;
 pub use self::catalog::{ModelCatalog, ModelChoice, load_model_catalog};
 pub use self::processed::{Processed, ProcessingObservation};
 use self::voice_prompt::voice_prompt_processed;
 #[cfg(test)]
 use self::voice_prompt::{voice_prompt_answer, voice_prompt_fallback, voice_prompt_request};
-
-use self::generation::{
-    Request, Response, generate_single_model, post_generation, remaining_generation_deadline,
-};
 
 const PROTOCOL_PROMPT: &str = "You transform dictated speech into replacement text. Return only the text that should be pasted. Do not add an explanation, label, alternative, or Markdown fence.\n\nNumbers: keep every number the speaker said. Never drop, merge, reorder, round, or reinterpret a number, and never add thousands separators or other formatting to a number that the transcript already writes in digits.\n\nLists: unless the profile instructions say otherwise, when the speaker enumerates items (for example \"point one ... point two ...\", \"first ... second ...\", or \"number one ... number two ...\"), keep every item and write them as a numbered list, one item per line (\"1. ...\", \"2. ...\"), without the spoken cue words.";
 
@@ -169,7 +158,7 @@ impl Profile {
         self
     }
 
-    /// Whether this profile runs the OpenCode rewrite.
+    /// Whether this profile runs the rewrite.
     #[cfg(test)]
     pub(crate) fn rewrites(&self) -> bool {
         self.ai_enabled
@@ -189,16 +178,7 @@ impl Profile {
         self.model = Some(Model {
             provider: provider.into(),
             id: id.into(),
-            variant: None,
         });
-        self
-    }
-
-    pub fn variant(mut self, variant: impl Into<String>) -> Self {
-        let Some(model) = &mut self.model else {
-            panic!("a processor profile variant requires a model");
-        };
-        model.variant = Some(variant.into());
         self
     }
 
@@ -244,7 +224,7 @@ impl Profile {
     }
 
     /// [`Self::configured`] under `policy`: a managed lock drops the
-    /// OpenCode rewrite or every transformation, leaving the mode saved as is.
+    /// rewrite or every transformation, leaving the mode saved as is.
     fn configured_under(
         name: impl Into<String>,
         replacements: ReplacementSet,
@@ -268,29 +248,19 @@ impl Profile {
             .and_then(|key| key.split_once('/'))
         {
             profile = profile.model(provider, model);
-            if let Some(variant) = settings
-                .variant
-                .as_deref()
-                .filter(|variant| !variant.is_empty())
-            {
-                profile = profile.variant(variant);
-            }
         }
         profile.skip_under_words = settings.skip_under_words;
-        if crate::app_paths::is_enbate7() && settings.claude_backup {
+        if settings.claude_backup {
             profile.backup = Some(crate::dictation::claude_code::default_model());
         }
         profile.deadline(Duration::from_secs(settings.deadline_seconds.max(1)))
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Model {
-    #[serde(rename = "providerID")]
     pub provider: String,
     pub id: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub variant: Option<String>,
 }
 
 #[derive(Clone)]
@@ -336,7 +306,8 @@ impl Profiles {
                 profiles = profiles.browser_host(host.clone(), profile.clone());
             }
         }
-        if crate::app_paths::is_enbate7() {
+        // A unit test never starts either ahead of the words.
+        if !cfg!(test) {
             use crate::dictation::local_model;
             local_model::want(
                 profiles
@@ -349,7 +320,7 @@ impl Profiles {
                     })
                     .map(|profile| instructions(&profile.prompt)),
             );
-            let Model { provider, id, .. } = writer(profiles.default.model.as_ref());
+            let Model { provider, id } = writer(profiles.default.model.as_ref());
             let claude = profiles.default.ai_enabled && provider == claude_code::PROVIDER;
             claude_code::want(claude.then(|| claude_code::Wanted {
                 model: id,
@@ -479,7 +450,7 @@ impl Profiles {
         let started = Instant::now();
         let mut written = None;
         let (_, observation) = with_backup(
-            profile.model.as_ref(),
+            &writer(profile.model.as_ref()),
             profile.backup.as_ref(),
             deadline,
             started,
@@ -498,7 +469,7 @@ impl Profiles {
         );
         tracing::info!(
             latency_ms = observation.latency_ms,
-            model = %model_label(&observation),
+            model = %observation.model.as_deref().unwrap_or_default(),
             parts = heard.len(),
             fallback = observation.fallback.as_deref().map(claude_code::for_log),
             "annotation rewrite finished"
@@ -664,7 +635,7 @@ impl Profiles {
         let numbers_only = numbers_only(&corrected);
         // Labs › Neutral voice replaces both the rewrite and the cleanup for
         // an opted-in mode, and outranks the voice prompt too, so a privacy
-        // dictation never reaches OpenCode.
+        // dictation never reaches a model elsewhere.
         if let Some(processed) = crate::dictation::neutral_voice::processed(
             &corrected,
             numbers_only,
@@ -755,7 +726,7 @@ impl Profiles {
         if !profile.ai_enabled {
             tracing::info!(
                 profile = profile.name,
-                "dictation post-processing skipped: the OpenCode rewrite is off for this mode"
+                "dictation post-processing skipped: the rewrite is off for this mode"
             );
         }
         // Labs › Paste short dictations fast: under the mode's cutoff a
@@ -776,7 +747,7 @@ impl Profiles {
             );
         }
         if !profile.ai_enabled || numbers_only || short {
-            // A mode with no OpenCode rewrite leaves the corrections alone
+            // A mode with no rewrite leaves the corrections alone
             // for one on-device pass; a mode that rewrites keeps its model.
             let (text, observation) = if profile.ai_enabled || source != Source::Dictation {
                 (corrected, None)
@@ -805,7 +776,7 @@ impl Profiles {
         let prompt = prompt(profile, &corrected, context, &vocabulary, source);
         let started = Instant::now();
         let (text, observation) = with_backup(
-            profile.model.as_ref(),
+            &writer(profile.model.as_ref()),
             profile.backup.as_ref(),
             profile.deadline,
             started,
@@ -814,14 +785,9 @@ impl Profiles {
                 generate_observed(&prompt, model, deadline, cancelled, &profile.name, started)
             },
         );
-        let text = text.map(|text| {
-            if crate::app_paths::is_enbate7() {
-                crate::dictation::vocabulary::correct_rewrite(&text, &vocabulary)
-            } else {
-                text
-            }
-        });
-        let model = model_label(&observation);
+        let text =
+            text.map(|text| crate::dictation::vocabulary::correct_rewrite(&text, &vocabulary));
+        let model = observation.model.as_deref().unwrap_or_default();
         match &observation.fallback {
             None => tracing::info!(
                 profile = profile.name,
@@ -838,7 +804,6 @@ impl Profiles {
             ),
         }
         if let Some(reason) = &observation.fallback
-            && crate::app_paths::is_enbate7()
             && is_dictation
             && !cancelled.load(std::sync::atomic::Ordering::Acquire)
         {
@@ -887,27 +852,17 @@ fn with_style(
     processed
 }
 
-/// One generation's text and the model that wrote it, when Enbate7 named one
-/// (`None` when OpenCode's own default model answered).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Generated {
-    pub text: String,
-    pub model: Option<Model>,
-}
-
 /// Runs `model`, then `backup` when that fails. Both share the deadline:
 /// the first gets half, so a stalled one still leaves time for the other.
 fn with_backup(
-    model: Option<&Model>,
+    model: &Model,
     backup: Option<&Model>,
     deadline: Duration,
     started: Instant,
     cancelled: &AtomicBool,
-    mut run: impl FnMut(Option<&Model>, Duration) -> (Option<String>, ProcessingObservation),
+    mut run: impl FnMut(&Model, Duration) -> (Option<String>, ProcessingObservation),
 ) -> (Option<String>, ProcessingObservation) {
-    let Some(backup) =
-        backup.filter(|backup| model.is_none_or(|model| model.provider != backup.provider))
-    else {
+    let Some(backup) = backup.filter(|backup| model.provider != backup.provider) else {
         return run(model, deadline);
     };
     let first = run(model, deadline / 2);
@@ -918,11 +873,11 @@ fn with_backup(
         return first;
     }
     tracing::warn!(
-        model = %model_label(&first.1),
+        model = %first.1.model.as_deref().unwrap_or_default(),
         reason = claude_code::for_log(&reason),
         "the rewrite failed; using the backup"
     );
-    let (text, mut observation) = run(Some(backup), deadline.saturating_sub(started.elapsed()));
+    let (text, mut observation) = run(backup, deadline.saturating_sub(started.elapsed()));
     observation.fallback = observation
         .fallback
         .map(|also| format!("{reason}; the backup also failed: {also}"));
@@ -934,7 +889,7 @@ fn with_backup(
 /// observation.
 fn generate_observed(
     prompt: &str,
-    model: Option<&Model>,
+    model: &Model,
     deadline: Duration,
     cancelled: &AtomicBool,
     profile_name: &str,
@@ -949,46 +904,32 @@ fn generate_observed(
 }
 
 /// The text and observation for one generation. The observation names the
-/// model that answered, or the one the request asked for when nothing did, so
-/// logs and retained events say which model rewrote the text.
+/// model that was asked, whether or not it answered, so logs and retained
+/// events say which one it was.
 fn observed(
-    result: Result<Generated>,
-    requested: Option<&Model>,
+    result: Result<String>,
+    model: &Model,
     profile_name: &str,
     elapsed: Duration,
 ) -> (Option<String>, ProcessingObservation) {
-    let (text, model, fallback) = match result {
+    let (text, fallback) = match result {
         Ok(generated) => {
-            let trimmed = generated.text.trim();
+            let trimmed = generated.trim();
             let text = (!trimmed.is_empty()).then(|| trimmed.to_owned());
             let fallback = text
                 .is_none()
                 .then(|| "processor returned empty text".to_owned());
-            (text, generated.model, fallback)
+            (text, fallback)
         }
-        Err(error) => (None, requested.cloned(), Some(error.to_string())),
+        Err(error) => (None, Some(error.to_string())),
     };
     let observation = ProcessingObservation {
         profile: profile_name.into(),
         latency_ms: elapsed.as_millis() as u64,
-        model: model
-            .as_ref()
-            .map(|model| format!("{}/{}", model.provider, model.id)),
+        model: Some(format!("{}/{}", model.provider, model.id)),
         fallback,
     };
     (text, observation)
-}
-
-/// What a processing log line names for the model that ran: the named model
-/// that answered, or on failure the one the request asked for; OpenCode's own
-/// default when no model was named and it answered; and Enbate7's automatic
-/// choice when no named model answered at all.
-fn model_label(observation: &ProcessingObservation) -> &str {
-    match observation.model.as_deref() {
-        Some(model) => model,
-        None if observation.fallback.is_some() => AUTOMATIC_MODEL,
-        None => OPENCODE_DEFAULT_MODEL,
-    }
 }
 
 /// The transcript ahead of mode corrections. Spoken formatting, spoken
@@ -1166,14 +1107,8 @@ fn vocabulary_lines(vocabulary: &[VocabularyEntry]) -> String {
     format!("Vocabulary (spell these exactly when the speaker means them): {terms}\n\n")
 }
 
-#[cfg(test)]
-fn generate(prompt: &str, model: Option<&Model>, deadline: Duration) -> Result<String> {
-    generate_cancellable(prompt, model, deadline, &AtomicBool::new(false))
-        .map(|generated| generated.text)
-}
-
-/// The model Enbate7 writes with when `model` is chosen: a saved choice from
-/// when OpenCode was offered gets the default.
+/// The model Enbate7 writes with when `model` is chosen: none, or one it
+/// doesn't know, gets the default.
 fn writer(model: Option<&Model>) -> Model {
     use crate::dictation::local_model;
     model
@@ -1184,166 +1119,51 @@ fn writer(model: Option<&Model>) -> Model {
         .unwrap_or_else(claude_code::default_model)
 }
 
+#[cfg(not(test))]
 fn generate_cancellable(
     prompt: &str,
-    model: Option<&Model>,
+    model: &Model,
     deadline: Duration,
     cancelled: &AtomicBool,
-) -> Result<Generated> {
-    if crate::app_paths::is_enbate7() {
-        use crate::dictation::local_model;
-        let chosen = writer(model);
-        let text = if chosen.provider == local_model::PROVIDER {
-            local_model::generate(prompt, deadline, cancelled)?
-        } else {
-            claude_code::generate(prompt, &chosen.id, deadline, cancelled)?
-        };
-        return Ok(Generated {
-            text,
-            model: Some(chosen),
-        });
+) -> Result<String> {
+    use crate::dictation::local_model;
+    if model.provider == local_model::PROVIDER {
+        local_model::generate(prompt, deadline, cancelled)
+    } else {
+        claude_code::generate(prompt, &model.id, deadline, cancelled)
     }
-    let started = Instant::now();
-    let service = generation_service(started, deadline, cancelled)?;
-    generate_with_candidates(
-        prompt,
-        model,
-        || {
-            ranked_candidates_for(
-                &service,
-                deadline.saturating_sub(started.elapsed()),
-                cancelled,
-            )
-        },
-        forget_ranked_candidates,
-        started,
-        deadline,
-        cancelled,
-        |data, remaining, cancelled| post_generation(&service, data, remaining, cancelled),
+}
+
+/// A unit test never starts Claude Code or loads Gemma: what it writes with
+/// is [`TEST_WRITER`], and with none every rewrite fails.
+#[cfg(test)]
+fn generate_cancellable(
+    _: &str,
+    model: &Model,
+    _: Duration,
+    cancelled: &AtomicBool,
+) -> Result<String> {
+    if cancelled.load(Ordering::Acquire) {
+        return Err(eyre!("the rewrite was cancelled"));
+    }
+    TEST_WRITER.get().map_or_else(
+        || Err(eyre!("no model in unit tests")),
+        |write| write(model),
     )
 }
 
-/// Finds the running OpenCode service, or why it can't answer. Service
-/// discovery spends the generation's own remaining budget, so a stalled
-/// OpenCode falls back by the deadline instead of adding its fixed lookup
-/// timeouts on top.
-fn generation_service(
-    started: Instant,
-    deadline: Duration,
-    cancelled: &AtomicBool,
-) -> Result<Service> {
-    let lock = crate::policy::Lock::OpenCodeProcessing;
-    if crate::policy::Policy::current().locks(lock) {
-        return Err(eyre!(lock.refusal()));
-    }
-    let service = crate::desktop::opencode_service::find_cancellable(
-        remaining_generation_deadline(started, deadline)?,
-        cancelled,
-    );
-    if cancelled.load(Ordering::Acquire) {
-        return Err(eyre!("OpenCode generation was cancelled"));
-    }
-    remaining_generation_deadline(started, deadline)?;
-    service.map_err(|missing| eyre!(missing.message()))
-}
+#[cfg(test)]
+type TestWriter = fn(&Model) -> Result<String>;
 
-#[allow(clippy::too_many_arguments)]
-fn generate_with_candidates(
-    prompt: &str,
-    model: Option<&Model>,
-    candidates: impl FnOnce() -> Vec<Model>,
-    forget_candidates: impl FnMut(),
-    started: Instant,
-    deadline: Duration,
-    cancelled: &AtomicBool,
-    post: impl FnMut(&str, Duration, &AtomicBool) -> Result<Response>,
-) -> Result<Generated> {
-    if model.is_none() {
-        let candidates = candidates();
-        if !candidates.is_empty() {
-            return generate_with_ranked_candidates(
-                prompt,
-                &candidates,
-                forget_candidates,
-                started,
-                deadline,
-                cancelled,
-                post,
-            );
-        }
-    }
-    let text = generate_single_model(prompt, model, started, deadline, cancelled, post)?;
-    Ok(Generated {
-        text,
-        model: model.cloned(),
-    })
-}
-
-/// Walks the ranked models in order. Any failure forgets the cached list so
-/// the next generation reads OpenCode's catalog again, and when every ranked
-/// model fails, OpenCode's own default model answers instead (#1123).
-fn generate_with_ranked_candidates(
-    prompt: &str,
-    candidates: &[Model],
-    mut forget_candidates: impl FnMut(),
-    started: Instant,
-    deadline: Duration,
-    cancelled: &AtomicBool,
-    mut post: impl FnMut(&str, Duration, &AtomicBool) -> Result<Response>,
-) -> Result<Generated> {
-    let mut last_error = None;
-    for candidate in candidates {
-        let remaining = remaining_generation_deadline(started, deadline)?;
-        let data = serde_json::to_string(&Request {
-            prompt,
-            model: Some(candidate),
-        })?;
-        let response = match post(&data, remaining, cancelled) {
-            Ok(response) => response,
-            Err(error) => {
-                forget_candidates();
-                return Err(error);
-            }
-        };
-        match response {
-            Response::Success { data } => {
-                return Ok(Generated {
-                    text: data.text,
-                    model: Some(candidate.clone()),
-                });
-            }
-            Response::Error { message } => {
-                forget_candidates();
-                tracing::warn!(
-                    provider = %candidate.provider,
-                    model = %candidate.id,
-                    %message,
-                    "ranked OpenCode model failed; trying the next one"
-                );
-                last_error = Some(message);
-            }
-        }
-    }
-    tracing::warn!("every ranked OpenCode model failed; asking OpenCode's default model");
-    match generate_single_model(prompt, None, started, deadline, cancelled, &mut post) {
-        Ok(text) => Ok(Generated { text, model: None }),
-        Err(error) => Err(match last_error {
-            Some(message) => eyre!(
-                "OpenCode generation failed: {message}; OpenCode's default model also failed: {error:#}"
-            ),
-            None => error,
-        }),
-    }
+#[cfg(test)]
+thread_local! {
+    static TEST_WRITER: std::cell::Cell<Option<TestWriter>> = const { std::cell::Cell::new(None) };
 }
 
 #[cfg(test)]
 mod tests {
-    use super::generation::{ResponseData, retryable_generation_error, wait_for_generation_retry};
     use super::*;
     use crate::dictation::caret_text::CaretText;
-    use std::net::TcpListener;
-    use std::thread;
-
     use url::Url;
 
     /// The notice names the reason once, with one full stop.
@@ -1509,52 +1329,47 @@ mod tests {
         let model = |provider: &str| Model {
             provider: provider.into(),
             id: "m".into(),
-            variant: None,
         };
-        let (opencode, claude) = (model("opencode"), model("claude-code"));
+        let (gemma, claude) = (model("local"), model("claude-code"));
         let run = |chosen: &Model, backup: Option<&Model>, fails: &[&str]| {
             let mut asked = Vec::new();
             let (text, seen) = with_backup(
-                Some(chosen),
+                chosen,
                 backup,
                 Duration::from_secs(20),
                 Instant::now(),
                 &AtomicBool::new(false),
                 |model, deadline| {
-                    let model = model.unwrap();
                     asked.push((model.provider.clone(), deadline));
                     let result = if fails.contains(&model.provider.as_str()) {
                         Err(eyre!("{} is down", model.provider))
                     } else {
-                        Ok(Generated {
-                            text: "English".into(),
-                            model: Some(model.clone()),
-                        })
+                        Ok("English".into())
                     };
-                    observed(result, Some(model), "Global", Duration::ZERO)
+                    observed(result, model, "Global", Duration::ZERO)
                 },
             );
             (text, seen, asked)
         };
-        let (text, seen, asked) = run(&opencode, Some(&claude), &["opencode"]);
+        let (text, seen, asked) = run(&gemma, Some(&claude), &["local"]);
         assert_eq!(text.as_deref(), Some("English"));
         assert_eq!(seen.model.as_deref(), Some("claude-code/m"));
         assert_eq!(seen.fallback, None);
-        assert_eq!(asked[0], ("opencode".into(), Duration::from_secs(10)));
+        assert_eq!(asked[0], ("local".into(), Duration::from_secs(10)));
         assert!(asked[1].1 > Duration::from_secs(10), "{asked:?}");
 
-        assert_eq!(run(&opencode, Some(&claude), &[]).2.len(), 1);
+        assert_eq!(run(&gemma, Some(&claude), &[]).2.len(), 1);
         // Off, or already Claude's: one try with all the time.
-        for (chosen, backup) in [(&opencode, None), (&claude, Some(&claude))] {
-            let (text, _, asked) = run(chosen, backup, &["opencode", "claude-code"]);
+        for (chosen, backup) in [(&gemma, None), (&claude, Some(&claude))] {
+            let (text, _, asked) = run(chosen, backup, &["local", "claude-code"]);
             assert_eq!(text, None);
             assert_eq!(asked.len(), 1);
             assert_eq!(asked[0].1, Duration::from_secs(20));
         }
-        let (_, seen, _) = run(&opencode, Some(&claude), &["opencode", "claude-code"]);
+        let (_, seen, _) = run(&gemma, Some(&claude), &["local", "claude-code"]);
         assert_eq!(
             seen.fallback.as_deref(),
-            Some("opencode is down; the backup also failed: claude-code is down")
+            Some("local is down; the backup also failed: claude-code is down")
         );
     }
 
@@ -1563,12 +1378,11 @@ mod tests {
         let first = Model {
             provider: "local".into(),
             id: "m".into(),
-            variant: None,
         };
         let mut reason = None;
         let log = claude_code::logged(|| {
             let (_, seen) = with_backup(
-                Some(&first),
+                &first,
                 Some(&claude_code::default_model()),
                 Duration::from_secs(20),
                 Instant::now(),
@@ -1636,16 +1450,11 @@ mod tests {
             key: key.into(),
             name: key.into(),
             provider: key.split_once('/').unwrap().0.into(),
-            variants: Vec::new(),
         };
         let claude = || vec![choice("claude-code/sonnet")];
         let local = || vec![choice("local/gemma-4-e4b")];
         let keys = |claude, local| -> Vec<String> {
             let catalog = enbate7_catalog(claude, local).unwrap();
-            assert!(
-                !catalog.automatic_default(),
-                "a model runs only when chosen"
-            );
             catalog.models.into_iter().map(|model| model.key).collect()
         };
         assert_eq!(
@@ -1654,172 +1463,6 @@ mod tests {
         );
         assert_eq!(keys(Vec::new(), local()), ["local/gemma-4-e4b"]);
         assert!(enbate7_catalog(Vec::new(), Vec::new()).is_none());
-    }
-
-    #[test]
-    fn model_catalog_uses_wire_catalog_ids_and_preserves_aliases() {
-        let wire_models = ["rewrite-fast", "rewrite-careful", "rewrite-fast"].map(|id| {
-            serde_json::json!({
-                "id": id,
-                "modelID": "shared-deployment",
-                "providerID": "example",
-                "name": id,
-                "enabled": true,
-                "status": "active",
-                "capabilities": { "tools": false, "input": ["text"], "output": ["text"] },
-                "variants": [{ "id": "high" }],
-                "time": { "released": 0 },
-                "cost": [],
-                "limit": { "context": 10000, "output": 1000 }
-            })
-        });
-        let models: ModelsResponse =
-            serde_json::from_value(serde_json::json!({ "data": wire_models })).unwrap();
-        let mut default: DefaultModelResponse =
-            serde_json::from_value(serde_json::json!({ "data": wire_models[1] })).unwrap();
-        let default_model = default.data.as_mut().unwrap();
-        default_model.name = "Default display name".into();
-        default_model.variants.clear();
-        let catalog = build_model_catalog(models.data, default.data);
-
-        assert_eq!(catalog.models.len(), 2);
-        assert_eq!(
-            catalog.default_name.as_deref(),
-            Some("Default display name")
-        );
-        assert_eq!(
-            catalog.default_key.as_deref(),
-            Some("example/rewrite-careful")
-        );
-        assert!(!catalog.automatic_default());
-        for (choice, expected_id) in catalog
-            .models
-            .iter()
-            .zip(["rewrite-fast", "rewrite-careful"])
-        {
-            assert_eq!(choice.key, format!("example/{expected_id}"));
-            assert_eq!(choice.name, expected_id);
-            assert_eq!(choice.variants, ["high"]);
-            let (provider, id) = choice.key.split_once('/').unwrap();
-            let model = Model {
-                provider: provider.into(),
-                id: id.into(),
-                variant: Some("high".into()),
-            };
-            let request = serde_json::to_value(Request {
-                prompt: "Rewrite this.",
-                model: Some(&model),
-            })
-            .unwrap();
-            assert_eq!(
-                request["model"],
-                serde_json::json!({
-                    "providerID": "example", "id": expected_id, "variant": "high"
-                })
-            );
-        }
-
-        let mut missing_catalog_id = wire_models[0].clone();
-        missing_catalog_id.as_object_mut().unwrap().remove("id");
-        assert!(serde_json::from_value::<ModelInfo>(missing_catalog_id).is_err());
-    }
-
-    #[test]
-    fn model_catalog_keeps_an_available_default_missing_from_the_model_list() {
-        let default: DefaultModelResponse = serde_json::from_value(serde_json::json!({
-            "data": {
-                "id": "rewrite-default",
-                "modelID": "shared-deployment",
-                "providerID": "example",
-                "name": "Example Rewrite",
-                "enabled": true,
-                "status": "beta",
-                "capabilities": { "tools": false, "input": ["text"], "output": ["text"] },
-                "variants": [{ "id": "high" }],
-                "time": { "released": 0 },
-                "cost": [],
-                "limit": { "context": 10000, "output": 1000 }
-            }
-        }))
-        .unwrap();
-        let model = default.data.unwrap();
-        let catalog = build_model_catalog(Vec::new(), Some(model.clone()));
-
-        assert_eq!(catalog.models.len(), 1);
-        assert_eq!(catalog.models[0].key, "example/rewrite-default");
-        assert_eq!(catalog.models[0].variants, ["high"]);
-        assert_eq!(
-            catalog.default_key.as_deref(),
-            Some("example/rewrite-default")
-        );
-        assert_eq!(catalog.default_name.as_deref(), Some("Example Rewrite"));
-
-        for unavailable in [
-            ModelInfo {
-                enabled: false,
-                ..model.clone()
-            },
-            ModelInfo {
-                capabilities: ModelCapabilities {
-                    output: vec!["image".into()],
-                },
-                ..model
-            },
-        ] {
-            let catalog = build_model_catalog(Vec::new(), Some(unavailable));
-            assert!(catalog.models.is_empty());
-            assert_eq!(
-                catalog.default_key.as_deref(),
-                Some("example/rewrite-default")
-            );
-            assert_eq!(catalog.default_name.as_deref(), Some("Example Rewrite"));
-        }
-    }
-
-    #[test]
-    fn model_catalog_keeps_available_text_models_regardless_of_release_status() {
-        let wire_models: Vec<_> = [
-            ("active", "active", true, "text"),
-            ("alpha", "alpha", true, "text"),
-            ("beta", "beta", true, "text"),
-            ("deprecated", "deprecated", true, "text"),
-            ("disabled", "active", false, "text"),
-            ("image", "active", true, "image"),
-        ]
-        .into_iter()
-        .map(|(id, status, enabled, output)| {
-            serde_json::json!({
-                "id": id,
-                "modelID": id,
-                "providerID": "example",
-                "name": id,
-                "enabled": enabled,
-                "status": status,
-                "capabilities": { "tools": false, "input": ["text"], "output": [output] },
-                "variants": [],
-                "time": { "released": 0 },
-                "cost": [],
-                "limit": { "context": 10000, "output": 1000 }
-            })
-        })
-        .collect();
-        let models: ModelsResponse =
-            serde_json::from_value(serde_json::json!({ "data": wire_models })).unwrap();
-        let catalog = build_model_catalog(models.data, None);
-
-        assert_eq!(
-            catalog
-                .models
-                .iter()
-                .map(|choice| choice.key.as_str())
-                .collect::<Vec<_>>(),
-            [
-                "example/active",
-                "example/alpha",
-                "example/beta",
-                "example/deprecated"
-            ]
-        );
     }
 
     #[test]
@@ -2843,7 +2486,7 @@ mod tests {
     }
 
     /// Labs › Paste short dictations fast: under the mode's cutoff
-    /// the corrected text pastes with no OpenCode request (#3206).
+    /// the corrected text pastes with no request to a model (#3206).
     #[test]
     fn a_dictation_under_the_cutoff_skips_the_rewrite() {
         let mode = crate::app_settings::DictationMode {
@@ -2894,722 +2537,89 @@ mod tests {
         );
     }
 
+    /// A processing observation names the model that was asked, so the log
+    /// line and the retained event say which one it was.
     #[test]
-    fn only_model_unavailability_is_retried() {
-        assert!(retryable_generation_error(
-            "Model unavailable: example/rewrite-model"
-        ));
-        assert!(retryable_generation_error(
-            "Model not found: example/rewrite-model"
-        ));
-        assert!(!retryable_generation_error("Provider request failed"));
-        assert!(!retryable_generation_error("processor returned empty text"));
-    }
+    fn a_processing_observation_names_the_model_that_was_asked() {
+        let model = claude_code::default_model();
+        let seen = |result| observed(result, &model, "Chat", Duration::from_millis(120));
 
-    /// A request naming no model is asked once more when OpenCode's own
-    /// default is briefly missing while an idle workspace boots (#3048).
-    #[test]
-    fn opencode_default_model_not_found_at_startup_is_retried_once() {
-        let mut posts = 0;
-        let text = generate_single_model(
-            "Rewrite.",
-            None,
-            Instant::now(),
-            Duration::from_secs(5),
-            &AtomicBool::new(false),
-            |_, _, _| {
-                posts += 1;
-                Ok(if posts == 1 {
-                    Response::Error {
-                        message: "Model not found: opencode-go/claude-haiku-5-5".into(),
-                    }
-                } else {
-                    Response::Success {
-                        data: ResponseData {
-                            text: "rewritten".into(),
-                        },
-                    }
-                })
-            },
-        )
-        .unwrap();
-        assert_eq!(text, "rewritten");
-        assert_eq!(posts, 2);
-    }
-
-    /// A chosen model OpenCode reports missing while its provider still loads
-    /// is asked once more, and answers (#2849).
-    #[test]
-    fn a_chosen_model_not_found_at_startup_is_retried_once() {
-        let chosen = Model {
-            provider: "example".into(),
-            id: "rewrite-model".into(),
-            variant: None,
-        };
-        let mut posts = 0;
-        let text = generate_single_model(
-            "Rewrite.",
-            Some(&chosen),
-            Instant::now(),
-            Duration::from_secs(5),
-            &AtomicBool::new(false),
-            |_, _, _| {
-                posts += 1;
-                Ok(if posts == 1 {
-                    Response::Error {
-                        message: "Model not found: example/rewrite-model".into(),
-                    }
-                } else {
-                    Response::Success {
-                        data: ResponseData {
-                            text: "rewritten".into(),
-                        },
-                    }
-                })
-            },
-        )
-        .unwrap();
-        assert_eq!(text, "rewritten");
-        assert_eq!(posts, 2);
-    }
-
-    /// A chosen model is the only one
-    /// asked, and its failure is reported rather than another provider tried.
-    #[test]
-    fn a_chosen_model_is_asked_alone_and_never_falls_back() {
-        let chosen = Model {
-            provider: "openai".into(),
-            id: "gpt-5".into(),
-            variant: None,
-        };
-        let mut posted = Vec::new();
-        let error = generate_with_candidates(
-            "Summarize.",
-            Some(&chosen),
-            || -> Vec<Model> { panic!("a chosen model never reads the ranked candidates") },
-            || panic!("a chosen model never forgets the ranked candidates"),
-            Instant::now(),
-            Duration::from_secs(5),
-            &AtomicBool::new(false),
-            |data, _, _| {
-                posted.push(data.to_owned());
-                Ok(Response::Error {
-                    message: "Provider request failed".into(),
-                })
-            },
-        )
-        .unwrap_err();
-        assert!(
-            error.to_string().contains("Provider request failed"),
-            "{error}"
-        );
-        assert_eq!(posted.len(), 1);
-        assert!(
-            posted[0].contains(r#""providerID":"openai""#),
-            "{}",
-            posted[0]
-        );
-    }
-
-    #[test]
-    fn generation_retry_wait_observes_cancellation() {
-        let cancelled = AtomicBool::new(true);
-        let started = Instant::now();
-
-        let error = wait_for_generation_retry(started, Duration::from_secs(30), &cancelled)
-            .expect_err("cancelled retry unexpectedly waited");
-
-        assert!(error.to_string().contains("was cancelled"));
-        assert!(started.elapsed() < Duration::from_secs(1));
-    }
-
-    /// A rewrite with no time left, or one already cancelled, stops before
-    /// asking for a service; nothing may add a fixed lookup timeout on top.
-    #[test]
-    fn a_generation_without_time_or_after_cancellation_fails_promptly() {
-        let started = Instant::now();
-        let error = generate_cancellable(
-            "Rewrite this.",
-            None,
-            Duration::ZERO,
-            &AtomicBool::new(false),
-        )
-        .unwrap_err();
-        assert!(error.to_string().contains("exceeded"), "{error}");
-        let error = generate_cancellable(
-            "Rewrite this.",
-            None,
-            Duration::from_secs(1),
-            &AtomicBool::new(true),
-        )
-        .unwrap_err();
-        assert!(error.to_string().contains("cancelled"), "{error}");
-        assert!(
-            started.elapsed() < Duration::from_secs(1),
-            "{:?}",
-            started.elapsed()
-        );
-    }
-
-    #[test]
-    fn a_cancelled_catalog_lookup_returns_nothing_and_caches_nothing() {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let url = format!("http://{}/", listener.local_addr().unwrap());
-        let service = crate::desktop::opencode_service::tests::fixture(&url);
-        let started = Instant::now();
-        assert!(
-            ranked_candidates_for(&service, Duration::from_secs(30), &AtomicBool::new(true))
-                .is_empty()
-        );
-        assert!(
-            started.elapsed() < Duration::from_secs(1),
-            "{:?}",
-            started.elapsed()
-        );
-        let cached = CACHED_RANKED_CANDIDATES.lock().unwrap();
-        assert!(
-            !cached
-                .as_ref()
-                .is_some_and(|(cached, _)| *cached == service),
-            "a cancelled catalog lookup must not cache its result"
-        );
-    }
-
-    /// A catalog read before OpenCode lists its providers has no ranked
-    /// model; the next generation must read the catalog again instead of
-    /// reusing that empty list until Enbate7 restarts (#3050).
-    #[test]
-    fn an_empty_catalog_is_read_again_by_the_next_generation() {
-        let loaded = r#"{"data":[{"id":"gemini-3.1-flash-lite","providerID":"google","name":"Gemini 3.1 Flash Lite","enabled":true,"capabilities":{"output":["text"]},"variants":[]}]}"#;
-        let (url, server) = crate::desktop::opencode_service::tests::serve(vec![
-            ("GET /api/model".into(), 200, r#"{"data":[]}"#.into()),
-            ("GET /api/model".into(), 200, loaded.into()),
-        ]);
-        let service = crate::desktop::opencode_service::tests::fixture(&url);
-        let cancelled = AtomicBool::new(false);
-
-        assert!(ranked_candidates_for(&service, Duration::from_secs(5), &cancelled).is_empty());
-        let candidates = ranked_candidates_for(&service, Duration::from_secs(5), &cancelled);
-
-        assert_eq!(
-            candidates
-                .first()
-                .map(|model| (model.provider.as_str(), model.id.as_str())),
-            Some(("google", "gemini-3.1-flash-lite"))
-        );
-        assert_eq!(server.join().unwrap().len(), 2);
-    }
-
-    /// The service fixture answering each `(path, status, body)` POST in order.
-    fn generation_server(
-        routes: Vec<(&'static str, u16, &'static str)>,
-    ) -> (Service, thread::JoinHandle<Vec<Vec<u8>>>) {
-        let (url, server) = crate::desktop::opencode_service::tests::serve(
-            routes
-                .into_iter()
-                .map(|(path, status, body)| (format!("POST {path}"), status, body.to_owned()))
-                .collect(),
-        );
-        let server = thread::spawn(move || {
-            server
-                .join()
-                .unwrap()
-                .into_iter()
-                .map(|(_, body)| body)
-                .collect()
-        });
-        (
-            crate::desktop::opencode_service::tests::fixture(&url),
-            server,
-        )
-    }
-
-    #[test]
-    fn generation_falls_back_to_legacy_routes_only_when_newer_ones_are_missing() {
-        let success = r#"{"data":{"text":"fixture result"}}"#;
-        let unavailable = r#"{"_tag":"InvalidRequestError","message":"Model unavailable: x"}"#;
-        for (routes, expected) in [
-            (
-                vec![
-                    ("/api/experimental/generate/text", 404, ""),
-                    ("/api/experimental/generate", 404, ""),
-                    ("/api/generate", 200, success),
-                ],
-                Ok("fixture result"),
-            ),
-            (
-                vec![
-                    ("/api/experimental/generate/text", 404, ""),
-                    ("/api/experimental/generate", 200, success),
-                ],
-                Ok("fixture result"),
-            ),
-            (
-                vec![("/api/experimental/generate/text", 400, unavailable)],
-                Err("Model unavailable: x"),
-            ),
-            (
-                vec![(
-                    "/api/experimental/generate/text",
-                    404,
-                    r#"{"_tag":"NotFoundError","message":"Model not found: github-copilot/gpt-5.4-nano"}"#,
-                )],
-                Err("Model not found: github-copilot/gpt-5.4-nano"),
-            ),
-            (
-                vec![
-                    (
-                        "/api/experimental/generate/text",
-                        404,
-                        r#"{"error":"Not Found"}"#,
-                    ),
-                    ("/api/experimental/generate", 404, ""),
-                    ("/api/generate", 404, ""),
-                ],
-                Err("does not serve a generation route"),
-            ),
-        ] {
-            let requests = routes.len();
-            let (service, server) = generation_server(routes);
-            let result = post_generation(
-                &service,
-                "{}",
-                Duration::from_secs(5),
-                &AtomicBool::new(false),
-            );
-            match (result, expected) {
-                (Ok(Response::Success { data }), Ok(text)) => assert_eq!(data.text, text),
-                (Ok(Response::Error { message }), Err(text)) => assert_eq!(message, text),
-                (Err(error), Err(text)) => assert!(error.to_string().contains(text), "{error}"),
-                (result, expected) => {
-                    panic!(
-                        "unexpected outcome for {expected:?}: {:?}",
-                        result.map(|_| ())
-                    )
-                }
-            }
-            assert_eq!(server.join().unwrap().len(), requests);
-        }
-    }
-
-    #[test]
-    fn model_catalog_ranks_recommended_models_and_selects_top_available_default_with_variant() {
-        let model_info = |provider: &str, id: &str, name: &str, variants: &[&str]| ModelInfo {
-            id: id.into(),
-            provider_id: provider.into(),
-            name: name.into(),
-            enabled: true,
-            capabilities: ModelCapabilities {
-                output: vec!["text".into()],
-            },
-            variants: variants
-                .iter()
-                .map(|v| ModelVariant { id: (*v).into() })
-                .collect(),
-        };
-        let heavy_default = model_info("example", "heavy-agent", "Heavy Agent", &["high"]);
-        let models = vec![
-            model_info("example", "unranked-a", "Unranked A", &[]),
-            model_info(
-                "openai",
-                "gpt-5.4-nano",
-                "GPT-5.4 Nano",
-                &["none", "low", "medium"],
-            ),
-            model_info(
-                "anthropic",
-                "claude-haiku-4-5-20251001",
-                "Claude Haiku 4.5",
-                &[],
-            ),
-            model_info(
-                "google",
-                "gemini-3.1-flash-lite",
-                "Gemini 3.1 Flash Lite",
-                &["minimal", "low", "high"],
-            ),
-        ];
-
-        let catalog = build_model_catalog(models.clone(), Some(heavy_default.clone()));
-        assert_eq!(
-            catalog.default_key.as_deref(),
-            Some("google/gemini-3.1-flash-lite")
-        );
-        assert_eq!(
-            catalog.default_name.as_deref(),
-            Some("Gemini 3.1 Flash Lite")
-        );
-        assert!(catalog.automatic_default());
-        assert_eq!(catalog.default_variant.as_deref(), Some("minimal"));
-        assert_eq!(
-            catalog
-                .models
-                .iter()
-                .map(|choice| choice.key.as_str())
-                .collect::<Vec<_>>(),
-            [
-                "google/gemini-3.1-flash-lite",
-                "anthropic/claude-haiku-4-5-20251001",
-                "openai/gpt-5.4-nano",
-                "example/unranked-a",
-                "example/heavy-agent",
-            ]
-        );
-
-        // Removing the #1 recommendation falls back to #2 (`claude-haiku-4-5`), then #3 (`gpt-5.4-nano` with `none`).
-        let without_gemini: Vec<_> = models
-            .iter()
-            .filter(|m| m.id != "gemini-3.1-flash-lite")
-            .cloned()
-            .collect();
-        let catalog2 = build_model_catalog(without_gemini.clone(), Some(heavy_default.clone()));
-        assert_eq!(
-            catalog2.default_key.as_deref(),
-            Some("anthropic/claude-haiku-4-5-20251001")
-        );
-        assert_eq!(catalog2.default_variant, None);
-
-        let only_nano: Vec<_> = without_gemini
-            .into_iter()
-            .filter(|m| !m.id.starts_with("claude-haiku-4-5"))
-            .collect();
-        let catalog3 = build_model_catalog(only_nano, Some(heavy_default));
-        assert_eq!(catalog3.default_key.as_deref(), Some("openai/gpt-5.4-nano"));
-        assert_eq!(catalog3.default_variant.as_deref(), Some("none"));
-    }
-
-    fn model_choice(provider: &str, id: &str, name: &str, variants: &[&str]) -> ModelInfo {
-        ModelInfo {
-            id: id.into(),
-            provider_id: provider.into(),
-            name: name.into(),
-            enabled: true,
-            capabilities: ModelCapabilities {
-                output: vec!["text".into()],
-            },
-            variants: variants
-                .iter()
-                .map(|v| ModelVariant { id: (*v).into() })
-                .collect(),
-        }
-    }
-
-    #[test]
-    fn model_catalog_ranks_a_direct_provider_over_its_agent_harness() {
-        let models = vec![
-            model_choice(
-                "claude-agent",
-                "claude-haiku-4-5-20251001",
-                "Claude Haiku 4.5",
-                &[],
-            ),
-            model_choice(
-                "anthropic",
-                "claude-haiku-4-5-20251001",
-                "Claude Haiku 4.5",
-                &[],
-            ),
-        ];
-        let catalog = build_model_catalog(models, None);
-
-        assert_eq!(
-            catalog.default_key.as_deref(),
-            Some("anthropic/claude-haiku-4-5-20251001")
-        );
-        assert_eq!(
-            catalog
-                .ranked_candidates(None)
-                .iter()
-                .map(|model| (model.provider.as_str(), model.id.as_str()))
-                .collect::<Vec<_>>(),
-            [("anthropic", "claude-haiku-4-5-20251001")]
-        );
-        assert!(
-            catalog
-                .models
-                .iter()
-                .any(|choice| choice.key == "claude-agent/claude-haiku-4-5-20251001"),
-            "the agent harness stays explicitly selectable: {:?}",
-            catalog
-                .models
-                .iter()
-                .map(|choice| choice.key.as_str())
-                .collect::<Vec<_>>()
-        );
-    }
-
-    #[test]
-    fn agent_harness_models_never_rank_and_fall_back_to_the_default_model() {
-        let harness = model_choice(
-            "claude-agent",
-            "claude-haiku-4-5-20251001",
-            "Claude Haiku 4.5",
-            &[],
-        );
-        let direct = model_choice("openai", "gpt-5.4-nano", "GPT-5.4 Nano", &[]);
-        let opencode_default = model_choice("example", "default-model", "Default Model", &[]);
-
-        let catalog = build_model_catalog(
-            vec![harness.clone(), direct],
-            Some(opencode_default.clone()),
-        );
-        assert_eq!(catalog.default_key.as_deref(), Some("openai/gpt-5.4-nano"));
-        assert_eq!(
-            catalog
-                .ranked_candidates(None)
-                .iter()
-                .map(|model| model.provider.as_str())
-                .collect::<Vec<_>>(),
-            ["openai"]
-        );
-
-        let only_harness = build_model_catalog(vec![harness], Some(opencode_default));
-        assert!(only_harness.ranked_candidates(None).is_empty());
-        assert_eq!(
-            only_harness.default_key.as_deref(),
-            Some("example/default-model")
-        );
-        assert!(
-            only_harness
-                .models
-                .iter()
-                .any(|choice| choice.key == "claude-agent/claude-haiku-4-5-20251001")
-        );
-    }
-
-    #[test]
-    fn ranked_generation_walks_candidates_until_one_succeeds() {
-        let candidates = vec![
-            Model {
-                provider: "google".into(),
-                id: "gemini-3.1-flash-lite".into(),
-                variant: Some("minimal".into()),
-            },
-            Model {
-                provider: "anthropic".into(),
-                id: "claude-haiku-4-5".into(),
-                variant: None,
-            },
-            Model {
-                provider: "openai".into(),
-                id: "gpt-5.4-nano".into(),
-                variant: Some("none".into()),
-            },
-        ];
-        let (service, server) = generation_server(vec![
-            (
-                "/api/experimental/generate/text",
-                400,
-                r#"{"message":"Model unavailable: google/gemini-3.1-flash-lite"}"#,
-            ),
-            (
-                "/api/experimental/generate/text",
-                200,
-                r#"{"data":{"text":"resolved from second ranked model"}}"#,
-            ),
-        ]);
-        let mut forgotten = 0;
-        let output = generate_with_ranked_candidates(
-            "Make this concise.",
-            &candidates,
-            || forgotten += 1,
-            Instant::now(),
-            Duration::from_secs(5),
-            &AtomicBool::new(false),
-            |data, remaining, cancelled| post_generation(&service, data, remaining, cancelled),
-        )
-        .unwrap();
-        assert_eq!(output.text, "resolved from second ranked model");
-        assert_eq!(output.model.as_ref(), Some(&candidates[1]));
-        assert_eq!(forgotten, 1, "a failed candidate drops the cached list");
-        let requests = server.join().unwrap();
-        assert_eq!(requests.len(), 2);
-        let first: serde_json::Value = serde_json::from_slice(&requests[0]).unwrap();
-        let second: serde_json::Value = serde_json::from_slice(&requests[1]).unwrap();
-        assert_eq!(
-            first["model"],
-            serde_json::json!({
-                "providerID": "google",
-                "id": "gemini-3.1-flash-lite",
-                "variant": "minimal"
-            })
-        );
-        assert_eq!(
-            second["model"],
-            serde_json::json!({
-                "providerID": "anthropic",
-                "id": "claude-haiku-4-5"
-            })
-        );
-    }
-
-    /// A processing observation names the model that answered, so the log
-    /// line and the retained event say which one rewrote the text.
-    #[test]
-    fn a_processing_observation_names_the_model_that_answered() {
-        let model = Model {
-            provider: "anthropic".into(),
-            id: "claude-haiku-4-5".into(),
-            variant: None,
-        };
-
-        let (text, observation) = observed(
-            Ok(Generated {
-                text: "  rewritten  ".into(),
-                model: Some(model.clone()),
-            }),
-            None,
-            "Chat",
-            Duration::from_millis(120),
-        );
+        let (text, observation) = seen(Ok("  rewritten  ".into()));
         assert_eq!(text.as_deref(), Some("rewritten"));
-        assert_eq!(
-            observation.model.as_deref(),
-            Some("anthropic/claude-haiku-4-5")
-        );
+        assert_eq!(observation.model.as_deref(), Some("claude-code/sonnet"));
         assert_eq!(observation.fallback, None);
         assert_eq!(observation.latency_ms, 120);
 
-        // OpenCode's own default answered: there is no model to name.
-        let (_, observation) = observed(
-            Ok(Generated {
-                text: "rewritten".into(),
-                model: None,
-            }),
-            None,
-            "Chat",
-            Duration::ZERO,
-        );
-        assert_eq!(observation.model, None);
-
-        // Nothing answered: the observation still names the model asked for.
-        let (text, observation) =
-            observed(Err(eyre!("boom")), Some(&model), "Chat", Duration::ZERO);
+        let (text, observation) = seen(Err(eyre!("boom")));
         assert_eq!(text, None);
-        assert_eq!(
-            observation.model.as_deref(),
-            Some("anthropic/claude-haiku-4-5")
-        );
+        assert_eq!(observation.model.as_deref(), Some("claude-code/sonnet"));
         assert_eq!(observation.fallback.as_deref(), Some("boom"));
 
-        // An empty answer still names the model that made it.
-        let (text, observation) = observed(
-            Ok(Generated {
-                text: "   ".into(),
-                model: Some(model),
-            }),
-            None,
-            "Chat",
-            Duration::ZERO,
-        );
+        let (text, observation) = seen(Ok("   ".into()));
         assert_eq!(text, None);
-        assert_eq!(
-            observation.model.as_deref(),
-            Some("anthropic/claude-haiku-4-5")
-        );
+        assert_eq!(observation.model.as_deref(), Some("claude-code/sonnet"));
         assert_eq!(
             observation.fallback.as_deref(),
             Some("processor returned empty text")
         );
     }
 
-    /// A failure with no named model leaves the observation without one, so
-    /// the log line must not claim OpenCode's default model ran.
+    /// What the chosen model wrote is pasted with the vocabulary's spelling.
+    /// When it fails, Claude writes it, and with that off the words heard do.
     #[test]
-    fn a_processing_log_line_names_the_model_or_its_automatic_choice() {
-        let model = Model {
-            provider: "anthropic".into(),
-            id: "claude-haiku-4-5".into(),
-            variant: None,
-        };
-        let answered = |model| {
-            observed(
-                Ok(Generated {
-                    text: "rewritten".into(),
-                    model,
-                }),
+    fn a_rewrite_pastes_the_model_then_the_backup_then_the_words_heard() {
+        let run = |backup: bool, write: TestWriter| {
+            let mode = crate::app_settings::DictationMode {
+                post_processing: PostProcessingSettings {
+                    enabled: true,
+                    model: Some(crate::dictation::local_model::KEY.into()),
+                    claude_backup: backup,
+                    ..PostProcessingSettings::default()
+                },
+                vocabulary: vec![VocabularyEntry {
+                    term: "Qdrant".into(),
+                    sounds_like: vec!["quadrant db".into()],
+                    ..VocabularyEntry::default()
+                }],
+                ..Default::default()
+            };
+            TEST_WRITER.set(Some(write));
+            let processed = Profiles::new(Profile::from_mode(&mode)).process_cancellable_inner(
+                "heard words",
+                "en",
+                &context("Zed", None),
+                &AtomicBool::new(false),
+                Source::Dictation,
                 None,
-                "Chat",
-                Duration::ZERO,
-            )
-            .1
+                false,
+                DictationLabs::default(),
+            );
+            TEST_WRITER.set(None);
+            let seen = processed.observation.unwrap();
+            (processed.text, seen.model.unwrap(), seen.fallback)
+        };
+        let gemma_fails: TestWriter = |model| {
+            if model.provider == claude_code::PROVIDER {
+                Ok("Claude wrote this.".into())
+            } else {
+                Err(eyre!("Gemma stopped"))
+            }
         };
 
-        assert_eq!(
-            model_label(&answered(Some(model.clone()))),
-            "anthropic/claude-haiku-4-5"
-        );
-        let failed = observed(Err(eyre!("boom")), Some(&model), "Chat", Duration::ZERO).1;
-        assert_eq!(model_label(&failed), "anthropic/claude-haiku-4-5");
-        assert_eq!(model_label(&answered(None)), "opencode default");
-        let automatic = observed(
-            Err(eyre!("OpenCode isn't running")),
-            None,
-            "Chat",
-            Duration::ZERO,
-        )
-        .1;
-        assert_eq!(model_label(&automatic), "automatic");
-    }
+        let (text, model, fallback) = run(true, |_| Ok("Open quadrant db.".into()));
+        assert_eq!(text, "Open Qdrant.");
+        assert_eq!(model, crate::dictation::local_model::KEY);
+        assert_eq!(fallback, None);
 
-    /// A ranked list read while OpenCode was still loading can name models
-    /// that left its catalog (#1123): every one failing forgets the list and
-    /// asks OpenCode's own default model instead.
-    #[test]
-    fn stale_ranked_models_fall_back_to_the_default_model() {
-        let candidates = vec![Model {
-            provider: "github-copilot".into(),
-            id: "gpt-5.4-nano".into(),
-            variant: None,
-        }];
-        let mut forgotten = 0;
-        let mut posted = Vec::new();
-        let output = generate_with_ranked_candidates(
-            "Summarize.",
-            &candidates,
-            || forgotten += 1,
-            Instant::now(),
-            Duration::from_secs(5),
-            &AtomicBool::new(false),
-            |data, _, _| {
-                posted.push(serde_json::from_str::<serde_json::Value>(data).unwrap());
-                Ok(if posted.len() == 1 {
-                    Response::Error {
-                        message: "Model not found: github-copilot/gpt-5.4-nano".into(),
-                    }
-                } else {
-                    Response::Success {
-                        data: ResponseData {
-                            text: "from the default".into(),
-                        },
-                    }
-                })
-            },
-        )
-        .unwrap();
-        assert_eq!(output.text, "from the default");
-        assert_eq!(output.model, None);
-        assert_eq!(forgotten, 1);
-        assert_eq!(posted.len(), 2);
-        assert!(posted[1].get("model").is_none(), "{}", posted[1]);
-    }
+        let (text, model, fallback) = run(true, gemma_fails);
+        assert_eq!(text, "Claude wrote this.");
+        assert_eq!(model, claude_code::DEFAULT_KEY);
+        assert_eq!(fallback, None);
 
-    #[test]
-    #[ignore = "requires a running OpenCode service"]
-    fn live_catalog() {
-        let catalog = load_model_catalog()
-            .unwrap()
-            .expect("OpenCode should be running");
-        println!("{}", catalog.models.len());
-    }
-
-    #[test]
-    #[ignore = "requires a running OpenCode service and a configured model"]
-    fn live_generation_returns_text_without_creating_a_session() {
-        assert_eq!(
-            generate("Reply with exactly: test", None, Duration::from_secs(30)).unwrap(),
-            "test"
-        );
+        let (text, model, fallback) = run(false, gemma_fails);
+        assert_eq!(text, "heard words");
+        assert_eq!(model, crate::dictation::local_model::KEY);
+        assert_eq!(fallback.as_deref(), Some("Gemma stopped"));
     }
 
     #[test]

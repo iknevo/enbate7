@@ -815,7 +815,7 @@ fn check_scenes_stop_asking_for_frames(shard: usize, shards: usize) {
             moving.extend(
                 rt.elements()
                     .into_iter()
-                    .filter(|e| e.moving && !matches!(e.key.as_deref(), Some("dot")) && !spark(e))
+                    .filter(|e| e.moving && !matches!(e.key.as_deref(), Some("dot")))
                     .map(|e| format!("{scene}: {}", e.path)),
             );
         }
@@ -1151,11 +1151,11 @@ fn switching_panes_is_instant() {
         !panel.iter().any(|e| e.key.as_deref() == Some("labs-store")),
         "Labs left at once"
     );
-    // The examples animate independently. Rune's scrollbar also has its
-    // own visibility: even at rest its unpainted hit strips aren't opaque.
+    // Rune's scrollbar has its own visibility: even at rest its unpainted
+    // hit strips aren't opaque.
     let content = panel
         .iter()
-        .filter(|e| !spark(e) && !e.path.split('/').any(|part| part == "scroll-bar"));
+        .filter(|e| !e.path.split('/').any(|part| part == "scroll-bar"));
     for element in content {
         assert!(
             element.opacity >= 0.999 && !element.moving,
@@ -1163,14 +1163,6 @@ fn switching_panes_is_instant() {
             element.path
         );
     }
-}
-
-/// A frame of Output's turning spark or a word of its cycling examples,
-/// which move on their own.
-fn spark(e: &rune::ElementInfo) -> bool {
-    e.key
-        .as_deref()
-        .is_some_and(|key| key.starts_with("spark") || key.starts_with("example"))
 }
 
 fn element(rt: &Runtime<Ui>, key: &str) -> rune::ElementInfo {
@@ -1369,51 +1361,8 @@ fn segments_and_switch_tracks_hover_at_once() {
     }
 }
 
-/// An unset model on a catalog with a ranked pick is Enbate7's own automatic
-/// choice, not OpenCode's default; with no ranked model it really is
-/// OpenCode's default.
 #[test]
-fn an_unset_model_says_automatic_only_while_hex_ranks_a_model() {
-    let mut rt = runtime("modes", true, PANE_SIZE);
-    rt.state.settings.dictation_processing.modes[0]
-        .post_processing
-        .model = None;
-    rt.invalidate();
-    settle(&mut rt);
-    let shown = texts(&rt);
-    assert!(shown.iter().any(|text| text == "Automatic"), "{shown:?}");
-    assert!(!shown.iter().any(|text| text == "Default"), "{shown:?}");
-
-    rt.state.models.open_picker();
-    rt.invalidate();
-    settle(&mut rt);
-    assert_eq!(
-        element(&rt, "model-picker-option-0").label.as_deref(),
-        Some("Automatic")
-    );
-
-    let mut rt = runtime("modes", true, PANE_SIZE);
-    rt.state.models = models::Models::fixture_unranked();
-    rt.state.settings.dictation_processing.modes[0]
-        .post_processing
-        .model = None;
-    rt.invalidate();
-    settle(&mut rt);
-    let shown = texts(&rt);
-    assert!(shown.iter().any(|text| text == "Default"), "{shown:?}");
-    assert!(!shown.iter().any(|text| text == "Automatic"), "{shown:?}");
-
-    rt.state.models.open_picker();
-    rt.invalidate();
-    settle(&mut rt);
-    assert_eq!(
-        element(&rt, "model-picker-option-0").label.as_deref(),
-        Some("Use OpenCode default")
-    );
-}
-
-#[test]
-fn choosing_an_opencode_model_saves_it() {
+fn choosing_a_model_saves_it() {
     let mut rt = runtime("modes", true, PANE_SIZE);
     rt.state.models.open_picker();
     rt.invalidate();
@@ -1424,7 +1373,7 @@ fn choosing_an_opencode_model_saves_it() {
             .post_processing
             .model
             .as_deref(),
-        Some("anthropic/claude-sonnet-4-5")
+        Some("claude-code/haiku")
     );
     assert!(!rt.state.models.picker.is_open());
     tap(&mut rt, "model-value");
@@ -1433,9 +1382,9 @@ fn choosing_an_opencode_model_saves_it() {
     assert_eq!(
         rt.state.settings.dictation_processing.modes[0]
             .post_processing
-            .model,
-        None,
-        "back to the automatic model"
+            .model
+            .as_deref(),
+        Some("claude-code/sonnet")
     );
 }
 
@@ -1479,7 +1428,7 @@ fn arrow_keys_move_the_search_highlight_and_enter_picks_it() {
             .post_processing
             .model
             .as_deref(),
-        Some("anthropic/claude-sonnet-4-5")
+        Some("claude-code/haiku")
     );
     assert!(!rt.state.models.picker.is_open());
 
@@ -1494,42 +1443,6 @@ fn arrow_keys_move_the_search_highlight_and_enter_picks_it() {
         rt.state.settings.dictation_processing.modes[0]
             .applications
             .contains(&"Zed".to_string())
-    );
-}
-
-#[test]
-fn opencode_missing_offers_setup_instead_of_models() {
-    let mut rt = runtime("modes", true, PANE_SIZE);
-    rt.state.models = models::Models::fixture_not_running();
-    rt.state.settings.dictation_processing.modes[0]
-        .post_processing
-        .enabled = false;
-    rt.invalidate();
-    settle(&mut rt);
-    assert!(rt.find("opencode-unavailable").is_some());
-    assert!(rt.find("open-opencode-setup").is_some());
-    assert!(rt.find("opencode-model").is_none());
-}
-
-#[test]
-fn unavailable_opencode_is_explained_beside_each_switch() {
-    let beside = |rt: &Runtime<Ui>, row: &str| {
-        rt.elements()
-            .into_iter()
-            .filter(|e| e.path.contains(row) && e.path.ends_with("/description"))
-            .filter_map(|e| e.text)
-            .collect::<Vec<_>>()
-    };
-    let rt = runtime("modes-opencode-not-running", true, PANE_SIZE);
-    assert!(rt.find("processing-toggle").is_some());
-    assert_eq!(
-        beside(&rt, "processing-enabled"),
-        ["OpenCode isn't running"]
-    );
-    assert!(
-        texts(&rt)
-            .iter()
-            .any(|text| text == "Install or start OpenCode to transform dictated text.")
     );
 }
 
@@ -1949,29 +1862,6 @@ fn history_stats_strip_fits_the_smallest_window_in_russian() {
             "strip-{key} stays inside the strip: {cell:?} in {strip:?}"
         );
     }
-}
-
-/// The agent card's request field fits beside its actions in the smallest
-/// window: a long translation wraps inside the card instead of running
-/// under Open file and Copy agent prompt.
-#[test]
-fn output_agent_card_keeps_a_long_request_beside_its_actions() {
-    let mut rt = runtime("output", true, MIN_WINDOW_SIZE);
-    // The examples cycle in a shuffled order; pin the default order so the
-    // first example shows.
-    rt.state.output.order = Default::default();
-    crate::desktop::i18n::apply(Some("hu"));
-    rt.invalidate();
-    settle(&mut rt);
-    let (actions, _) = rt.presented("actions").expect("the agent card's actions");
-    for key in ["example-title", "example-request"] {
-        let (rect, _) = rt.presented(key).unwrap_or_else(|| panic!("{key} draws"));
-        assert!(
-            rect[0] + rect[2] <= actions[0],
-            "{key} ends before the actions: {rect:?} before {actions:?}"
-        );
-    }
-    crate::desktop::i18n::apply(None);
 }
 
 /// The full Stats button and dialog stay exactly as they were with the strip
@@ -4569,7 +4459,6 @@ fn goldens() {
     check_golden("language-menu", false, GOLDEN_SIZE);
     // Labs › Only my languages: General's Your languages row and its menu.
     check_golden("auto-languages-menu", false, GOLDEN_SIZE);
-    check_golden("modes-opencode-not-running", false, PANE_SIZE);
     check_golden("output-trust", false, PANE_SIZE);
     check_golden("picker-custom-models", false, PANE_SIZE);
     check_golden("picker-found", false, PANE_SIZE);
@@ -4634,98 +4523,6 @@ fn the_trust_prompt_lists_what_a_config_reaches_until_it_is_allowed() {
     assert!(rt.find("allow-transformations").is_none());
 }
 
-/// The agent card keeps its text clear of its buttons when a longer
-/// interface language makes the title and example wrap (#2711). 536 pt is
-/// the narrowest window the report shows, below the window's usual minimum.
-#[test]
-fn hungarian_output_keeps_the_agent_cards_text_clear_of_its_buttons() {
-    // The language is per test thread; put English back for whichever test
-    // this thread runs next, even if an assertion below fails.
-    struct RestoreEnglish;
-    impl Drop for RestoreEnglish {
-        fn drop(&mut self) {
-            crate::desktop::i18n::apply(Some("en"));
-        }
-    }
-    let _english = RestoreEnglish;
-    let case = |scene: &str, width: f32| {
-        let mut rt = runtime(scene, true, (width, 500.0));
-        crate::desktop::i18n::apply(Some("hu"));
-        rt.invalidate();
-        settle(&mut rt);
-        rt
-    };
-
-    let overlaps = |a: [f32; 4], b: [f32; 4]| {
-        a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]
-    };
-
-    // At the usual window width the actions share the text's row, so their
-    // left edge is the line the copy must not cross.
-    let wide = case("output", 980.0);
-    let title = element(&wide, "example-title").rect;
-    let request = element(&wide, "example-request").rect;
-    let open = element(&wide, "open-settings-file").rect;
-    let edit = element(&wide, "edit-with-agent").rect;
-    let card = element(&wide, "agent-card").rect;
-    assert!(
-        title[0] + title[2] <= open[0],
-        "the title runs under Open file: {title:?} vs {open:?}"
-    );
-    assert!(
-        request[0] + request[2] <= open[0],
-        "the example runs under Open file: {request:?} vs {open:?}"
-    );
-    assert!(
-        edit[0] + edit[2] <= card[0] + card[2],
-        "Copy agent prompt leaves the card: {edit:?} vs {card:?}"
-    );
-
-    let output = case("output", 536.0);
-    let title = element(&output, "example-title").rect;
-    let request = element(&output, "example-request").rect;
-    let open = element(&output, "open-settings-file").rect;
-    let edit = element(&output, "edit-with-agent").rect;
-    let card = element(&output, "agent-card").rect;
-    for (name, text) in [("title", title), ("example", request)] {
-        assert!(
-            !overlaps(text, open),
-            "the {name} runs under Open file: {text:?} vs {open:?}"
-        );
-        assert!(
-            !overlaps(text, edit),
-            "the {name} runs under Copy agent prompt: {text:?} vs {edit:?}"
-        );
-    }
-    assert!(
-        edit[0] + edit[2] <= card[0] + card[2],
-        "Copy agent prompt leaves the card: {edit:?} vs {card:?}"
-    );
-
-    // After Copy agent prompt, the same title is a plain line instead of the
-    // animated one, so it must wrap on its own.
-    let copied = case("output-open", 536.0);
-    let title = copied
-        .elements()
-        .into_iter()
-        .find(|e| !e.exiting && e.path.contains("agent-card") && e.path.ends_with("/copy/title"))
-        .map(|e| e.rect)
-        .expect("the copied title");
-    let open = element(&copied, "open-settings-file").rect;
-    let edit = element(&copied, "edit-with-agent").rect;
-    let card = element(&copied, "agent-card").rect;
-    for (button, name) in [(open, "Open file"), (edit, "Copy agent prompt")] {
-        assert!(
-            !overlaps(title, button),
-            "the copied title runs under {name}: {title:?} vs {button:?}"
-        );
-    }
-    assert!(
-        edit[0] + edit[2] <= card[0] + card[2],
-        "Copy agent prompt leaves the card: {edit:?} vs {card:?}"
-    );
-}
-
 /// Labs › Transform typed text: Output's Typed text section and its
 /// recorder appear only with the lab on, and the recorder listens like the
 /// raw dictation shortcut's.
@@ -4770,7 +4567,6 @@ fn output_fixes_show_only_with_their_lab_and_fix_this_copies_for_the_sentence() 
     let mut on = output(true);
     assert!(on.find("output-vocabulary").is_some());
     tap(&mut on, "fix-this");
-    assert!(on.state.output.prompt_copied);
     assert_eq!(
         on.state.output.fix_copied.as_deref(),
         Some("Um, open code shipped the enbate7 app today.")

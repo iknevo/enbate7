@@ -60,8 +60,8 @@ enum AutomaticSwitch {
     Swap,
 }
 
-/// The Windows runtime: owns the listener, model preparation, OpenCode
-/// catalog, personal transformations, and self-updater.
+/// The Windows runtime: owns the listener, model preparation, personal
+/// transformations, and self-updater.
 pub(crate) struct WindowsDesktopHost {
     event_path: PathBuf,
     event_reader: EventReader,

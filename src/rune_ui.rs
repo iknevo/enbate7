@@ -141,7 +141,7 @@ use window_lifecycle::{leave_hidden_pane, on_close, on_visibility};
 
 /// How long typing pauses before a text field's edit is saved.
 const DRAFT_DELAY: Duration = Duration::from_millis(250);
-/// How often timed state (draft saves, "Saved" badges, the OpenCode retry,
+/// How often timed state (draft saves, "Saved" badges, the model retry,
 /// the setup beat, permission polling) is checked while something in the window
 /// is active.
 const WINDOW_TICK: Duration = Duration::from_millis(250);
@@ -624,7 +624,7 @@ impl Ui {
             });
         }
         ui.history = history::HistoryPane::shared(store);
-        ui.output = output::OutputPane::shuffled();
+        ui.output = output::OutputPane::live();
         ui.modes.load_personal_commands();
         ui.tour = onboarding::Tour::start(&ui.settings, &ui.platform);
         onboarding_kit::live::open(&mut ui);
@@ -1064,7 +1064,6 @@ impl Ui {
         self.open = None;
         models::close(self);
         self.close_dialogs();
-        self.output.prompt_copied = false;
         self.output.fix_copied = None;
         self.output.delete_armed = None;
         self.history.clear_armed = false;
@@ -1193,7 +1192,7 @@ fn setup(ui: &mut Ui, waker: Waker) {
 }
 
 /// Runs before every frame: adopts service updates, follows shortcut
-/// capture, model preparation, the OpenCode catalog, history, and setup, and
+/// capture, model preparation, the list of models, history, and setup, and
 /// saves paused text edits. True when anything shown changed.
 fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
     let on_screen = ui.is_on_screen();
@@ -1212,7 +1211,7 @@ fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
     let now = Instant::now();
     let mut changed = ui.save_drafts(now);
     changed |= paste_access::poll(ui);
-    // The OpenCode catalog is read only while a pane that uses it shows:
+    // The list of models is read only while a pane that uses it shows:
     // Modes, or Output.
     changed |= ui.models.poll(
         ui.live()
@@ -1225,9 +1224,6 @@ fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
     #[cfg(hex_capture)]
     {
         changed |= history::unified::poll(ui);
-    }
-    if on_screen && ui.pane == Pane::Output && !ui.labs_open && !ui.pared_down {
-        changed |= output::poll(ui, clock, tx);
     }
     // Mode rows show their applications' icons, which the catalog locates.
     if matches!(ui.pane, Pane::Modes | Pane::Output)
@@ -1356,10 +1352,7 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
         ),
         Pane::General => (Vec::new(), general::pane(ui, p, &mut layer)),
         Pane::Shortcuts => shortcuts::pane(ui, p),
-        Pane::Output => (
-            Vec::new(),
-            output::pane(ui, p, cx.is_reduced_motion(), &mut layer),
-        ),
+        Pane::Output => (Vec::new(), output::pane(ui, p, &mut layer)),
         Pane::Modes => modes::pane(ui, p, &mut layer),
         Pane::History => history::pane(ui, p, &mut layer),
         #[cfg(hex_capture)]

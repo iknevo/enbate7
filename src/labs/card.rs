@@ -66,7 +66,6 @@ impl Feature {
             Self::Capture => "Capture",
             Self::AnnotateReplay => "Annotate last 15 seconds",
             Self::CapsLockDictation => "Caps Lock dictation",
-            Self::OpenCodeInWsl => "OpenCode in WSL",
             Self::ApiProcessing => "Process API transcripts",
             Self::ApiTimestamps => "Timestamps in API transcripts",
             Self::SpeakersOnly => "Only on speakers",
@@ -287,9 +286,6 @@ impl Feature {
             }
             Self::CapsLockDictation => {
                 "Press Caps Lock to start dictating and again to finish. Enbate7 keeps Caps Lock off and uses its light while it records and writes the text"
-            }
-            Self::OpenCodeInWsl => {
-                "Use OpenCode running in your default WSL distribution for rewriting in Modes and the Modes model list. Looking for it can start WSL"
             }
             Self::ApiProcessing => {
                 "Apps that use Enbate7's local API can ask for text with Global mode's replacements, corrections, rewriting, and transformations applied"

@@ -58,7 +58,12 @@ pub(super) fn english(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
         flip,
     )];
     if on {
-        rows.extend(models::rows(ui, p, Target::Mode(Selection::Default), layer));
+        rows.push(models::model_row(
+            ui,
+            p,
+            Target::Mode(Selection::Default),
+            layer,
+        ));
         if on_this_computer(ui) {
             rows.push(download(ui, p));
         } else if ui.models.no_claude() {
@@ -252,7 +257,7 @@ fn flip(ui: &mut Ui) {
 /// The section as a new Enbate7 shows it: on, written by Claude Code.
 pub(in crate::rune_ui) fn fixture(ui: &mut Ui) {
     ui.output.english = true;
-    ui.models = models::Models::fixture_enbate7(Status::Missing);
+    ui.models = models::Models::fixture(Status::Missing);
     let rewrite = &mut ui
         .settings
         .dictation_processing
@@ -266,7 +271,7 @@ pub(in crate::rune_ui) fn fixture(ui: &mut Ui) {
 /// The model on this computer, with its download at `status`.
 pub(in crate::rune_ui) fn local_fixture(ui: &mut Ui, status: Status) {
     fixture(ui);
-    ui.models = models::Models::fixture_enbate7(status);
+    ui.models = models::Models::fixture(status);
     let rewrite = &mut ui
         .settings
         .dictation_processing

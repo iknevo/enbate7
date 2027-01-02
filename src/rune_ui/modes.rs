@@ -1,5 +1,5 @@
 //! The Modes pane: the Global mode and custom modes chosen by the frontmost
-//! application, each with corrections, optional OpenCode rewriting, and
+//! application, each with corrections, optional rewriting, and
 //! transformations, built in or from the user's config. Text fields are drafts saved when
 //! typing pauses; every other edit saves at once and asks the service to
 //! reload.
@@ -1266,9 +1266,7 @@ fn processing(
         return section(p, "processing", tr("Processing"), rows);
     }
     let enabled = current.post_processing.enabled;
-    let can_toggle = enabled || ui.models.available();
     let toggle = switch(enabled)
-        .disabled(!can_toggle)
         .on_toggle(|ui: &mut Ui| {
             let Some(current) = mode(&ui.settings, ui.modes.selected) else {
                 return;
@@ -1279,16 +1277,11 @@ fn processing(
         .build(p.k)
         .key("processing-toggle")
         .label(tr("Rewrite with OpenCode"));
-    let reason = if can_toggle {
-        Some(tr("Sends the transcript to your OpenCode model"))
-    } else {
-        models::unavailable_reason(ui)
-    };
     let mut rows = vec![setting_row(
         p,
         "processing-enabled",
         tr("Rewrite with OpenCode"),
-        reason,
+        Some(tr("Sends the transcript to your OpenCode model")),
         toggle,
     )];
     // Labs › Neutral voice and Rewrite as a prompt replace the rewrite for
@@ -1296,7 +1289,7 @@ fn processing(
     rows.extend(neutral_voice::row(ui, p));
     rows.extend(prompt_rewrite::row(ui, p));
     if enabled {
-        rows.extend(models::rows(ui, p, Target::Mode(selection), layer));
+        rows.push(models::model_row(ui, p, Target::Mode(selection), layer));
         rows.extend(short_rewrite::row(ui, p));
         rows.push(setting_row(
             p,
@@ -1334,9 +1327,6 @@ fn processing(
                         .key("prompt"),
                 ),
         );
-    }
-    if let Some(notice) = models::unavailable(ui, p) {
-        rows.push(notice);
     }
     section(p, "processing", tr("Processing"), rows)
 }

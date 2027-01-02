@@ -24,8 +24,7 @@ pub(in crate::rune_ui) fn fixture(ui: &mut Ui) {
     ];
     chat.transformations = vec!["smart-punctuation".into()];
     chat.post_processing.enabled = true;
-    chat.post_processing.model = Some("anthropic/claude-sonnet-4-5".into());
-    chat.post_processing.variant = Some("high".into());
+    chat.post_processing.model = Some("claude-code/haiku".into());
     let mut code = ui.settings.dictation_processing.default_mode.clone();
     code.name = "Terminal".into();
     code.applications = vec!["WezTerm".into()];

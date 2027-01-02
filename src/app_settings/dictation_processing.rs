@@ -55,16 +55,15 @@ pub struct DictationMode {
     pub prompt_rewrite: bool,
 }
 
-/// Persisted OpenCode rewrite settings for one mode.
+/// Persisted rewrite settings for one mode.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default)]
 pub struct DictationPostProcessing {
     pub enabled: bool,
     pub prompt: String,
-    /// Optional `provider/model` key: in Enbate7 one of Claude Code's or the
-    /// model on this computer, else from the OpenCode catalog.
+    /// Optional `provider/model` key: one of Claude Code's or the model on
+    /// this computer.
     pub model: Option<String>,
-    pub variant: Option<String>,
     pub deadline_seconds: u64,
     /// Dictations under this many words paste without the rewrite (Labs ›
     /// Paste short dictations fast). 0, every existing mode's
@@ -119,29 +118,11 @@ impl DictationPostProcessing {
         }
     }
 
-    /// Earlier versions offered OpenCode's models. What a mode chose there, or
-    /// left to it, becomes Claude Sonnet, which wrote for it whenever it failed.
-    pub(super) fn leave_opencode(&mut self) {
-        use crate::dictation::{claude_code, local_model};
-        let kept = self
-            .model
-            .as_deref()
-            .and_then(|key| key.split_once('/'))
-            .is_some_and(|(provider, _)| {
-                [claude_code::PROVIDER, local_model::PROVIDER].contains(&provider)
-            });
-        if !kept {
-            self.model = Some(claude_code::DEFAULT_KEY.into());
-            self.variant = None;
-        }
-    }
-
     fn hex_off() -> Self {
         Self {
             enabled: false,
             prompt: "Rewrite the transcript into clear, natural text while preserving the speaker's intended meaning.".into(),
             model: None,
-            variant: None,
             deadline_seconds: 30,
             skip_under_words: 0,
             claude_backup: true,
@@ -167,26 +148,6 @@ mod tests {
         let mut kept = edited.clone();
         kept.adopt_enbate7_english();
         assert_eq!(kept, edited);
-    }
-
-    #[test]
-    fn an_opencode_choice_becomes_claude_sonnet() {
-        use super::DictationPostProcessing;
-        let chosen = |model: Option<&str>| {
-            let mut rewrite = DictationPostProcessing {
-                model: model.map(str::to_owned),
-                variant: Some("low".into()),
-                ..DictationPostProcessing::hex_off()
-            };
-            rewrite.leave_opencode();
-            (rewrite.model.unwrap(), rewrite.variant.is_some())
-        };
-        for gone in [None, Some("opencode/big-pickle"), Some("github-copilot/x")] {
-            assert_eq!(chosen(gone), ("claude-code/sonnet".into(), false));
-        }
-        for kept in ["claude-code/haiku", "local/gemma-4-e4b"] {
-            assert_eq!(chosen(Some(kept)), (kept.into(), true));
-        }
     }
 
     /// A mode saved before Labs › Neutral voice has no field, and loads with

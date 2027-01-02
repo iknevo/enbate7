@@ -32,7 +32,6 @@ pub(crate) fn choices() -> Vec<ModelChoice> {
         key: KEY.into(),
         name: NAME.into(),
         provider: PROVIDER.into(),
-        variants: Vec::new(),
     }]
 }
 

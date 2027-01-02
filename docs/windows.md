@@ -8,7 +8,7 @@ shortcut settings, Hold, Tap, and double-tap shortcut modes, Paste Last
 Dictation, recording tones, a click-through HUD, retained History, text
 replacements, a resident system tray, and per-user Launch at login. Global and
 contextual Modes can rewrite completed dictation through the same
-deadline-bounded OpenCode processing policy as macOS, then run ordered built-in
+deadline-bounded processing policy as macOS, then run ordered built-in
 or user-defined TypeScript transformations.
 
 The default shortcut is the left **Alt** key alone, the key under your thumb
@@ -149,7 +149,7 @@ Changing the
 transcription model, microphone, dictation shortcut, double-tap behavior, or
 Paste Last setting automatically restarts the listener; you do not need to
 stop it first. Text replacements and feedback volume apply without a model
-reload. Mode rules, OpenCode profiles, and ordered transformations are
+reload. Mode rules and ordered transformations are
 snapshotted by the output worker and apply to the next completed dictation
 without restarting capture. The command-line listener uses the settings saved
 by the app:
@@ -199,7 +199,7 @@ transformations registered by that config. Enbate7 runs the config in its embedd
 JavaScript engine (QuickJS), so nothing else needs installing.
 
 Transformations run in the displayed order after mode corrections and the
-optional OpenCode rewrite. Reordering, adding, or removing them persists in the
+optional rewrite. Reordering, adding, or removing them persists in the
 global or contextual mode and applies to the next output job. Each
 transformation call is limited to one second and the engine to 64 MiB; a
 failed step preserves the previous pipeline output. Saving the config reloads
@@ -216,7 +216,7 @@ enbate7 app
 ├── named event already held -> signal it (the running app shows its window) -> exit
 └── becomes the app                                   // windows::rune::open
     ├── the local API's POST /control -> control::host::answer
-    ├── runtime thread: WindowsDesktopHost (listener, model preparation, OpenCode, transformations, updater), publishes every 250 ms
+    ├── runtime thread: WindowsDesktopHost (listener, model preparation, transformations, updater), publishes every 250 ms
     ├── main thread: rune::App's winit loop and the window; rune::Tray runs on its own thread
     ├── --hidden -> windowless start; close -> hide (keep_running)
     ├── tray Show or a relaunch -> AppHandle::open (shows and focuses)

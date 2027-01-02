@@ -130,8 +130,7 @@ pub struct ScrawlBundle {
     /// editing after the source movie has been pruned.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clean_frames: Option<String>,
-    /// The OpenCode session a Mac capture of a dev site was sent to (`routing`), so `scrawl send`
-    /// recovers to the same place.
+    /// The coding agent's session an older version sent this capture to.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub destination: Option<Destination>,
     /// Why the capture has no picture of the screen ("Screen Recording is off for Enbate7"), when

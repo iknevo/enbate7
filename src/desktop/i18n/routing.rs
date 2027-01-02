@@ -7,8 +7,6 @@
 /// Columns: Polish, Chinese (Simplified), Japanese, German, Spanish, Ukrainian.
 #[rustfmt::skip]
 pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
-    ("Auto-send rules", ["Reguły automatycznego wysyłania", "自动发送规则", "自動送信ルール", "Regeln zum automatischen Senden", "Reglas de envío automático", "Правила автонадсилання"]),
-    ("Send matching annotations automatically", ["Wysyłaj pasujące adnotacje automatycznie", "自动发送匹配的标注", "一致する注釈を自動で送信", "Passende Annotationen automatisch senden", "Enviar anotaciones coincidentes automáticamente", "Надсилати відповідні анотації автоматично"]),
     ("App", ["Aplikacja", "应用", "アプリ", "App", "App", "Програма"]),
     ("Address", ["Adres", "地址", "アドレス", "Adresse", "Dirección", "Адреса"]),
     ("queued", ["w kolejce", "已排队", "送信待ち", "in Warteschlange", "en cola", "у черзі"]),
@@ -21,8 +19,6 @@ pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
 
 #[rustfmt::skip]
 pub(super) const FRENCH: &[(&str, &str)] = &[
-    ("Auto-send rules", "Règles d’envoi automatique"),
-    ("Send matching annotations automatically", "Envoyer automatiquement les annotations correspondantes"),
     ("App", "App"),
     ("Address", "Adresse"),
     ("queued", "en file"),
@@ -35,8 +31,6 @@ pub(super) const FRENCH: &[(&str, &str)] = &[
 
 #[rustfmt::skip]
 pub(super) const PORTUGUESE: &[(&str, &str)] = &[
-    ("Auto-send rules", "Regras de envio automático"),
-    ("Send matching annotations automatically", "Enviar anotações correspondentes automaticamente"),
     ("App", "App"),
     ("Address", "Endereço"),
     ("queued", "na fila"),
@@ -49,8 +43,6 @@ pub(super) const PORTUGUESE: &[(&str, &str)] = &[
 
 #[rustfmt::skip]
 pub(super) const RUSSIAN: &[(&str, &str)] = &[
-    ("Auto-send rules", "Правила автоотправки"),
-    ("Send matching annotations automatically", "Автоматически отправлять подходящие аннотации"),
     ("App", "Приложение"),
     ("Address", "Адрес"),
     ("queued", "в очереди"),
@@ -64,8 +56,6 @@ pub(super) const RUSSIAN: &[(&str, &str)] = &[
 /// Hungarian, for the strings above.
 #[rustfmt::skip]
 pub(super) const HUNGARIAN: &[(&str, &str)] = &[
-    ("Auto-send rules", "Automatikus küldési szabályok"),
-    ("Send matching annotations automatically", "Az illeszkedő jegyzetek automatikus küldése"),
     ("App", "Alkalmazás"),
     ("Address", "Cím"),
     ("queued", "sorban"),
@@ -78,8 +68,6 @@ pub(super) const HUNGARIAN: &[(&str, &str)] = &[
 
 #[rustfmt::skip]
 pub(super) const TURKISH: &[(&str, &str)] = &[
-    ("Auto-send rules", "Otomatik gönderme kuralları"),
-    ("Send matching annotations automatically", "Eşleşen notları otomatik gönder"),
     ("App", "Uygulama"),
     ("Address", "Adres"),
     ("queued", "sırada"),

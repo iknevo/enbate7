@@ -840,14 +840,6 @@ impl AppSettings {
             }
             self.migrations.push(ENBATE7_MENU_BAR_MIGRATION.into());
         }
-        // Not once: an older copy still installed shares this file and can put
-        // an OpenCode model back.
-        if crate::app_paths::is_enbate7() {
-            let processing = &mut self.dictation_processing;
-            for mode in std::iter::once(&mut processing.default_mode).chain(&mut processing.modes) {
-                mode.post_processing.leave_opencode();
-            }
-        }
     }
 
     fn has_migration(&self, id: &str) -> bool {

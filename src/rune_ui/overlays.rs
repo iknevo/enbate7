@@ -24,8 +24,6 @@ pub(crate) enum Menu {
     HistoryAgain,
     /// The language of Transcribe again's chosen model, for that run.
     HistoryAgainLanguage,
-    /// The OpenCode thinking variant.
-    Variant,
     /// The transformations a mode can add (the Modes pane).
     Transformations,
     /// How long annotations are kept (the Annotate pane).

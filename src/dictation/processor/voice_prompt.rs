@@ -5,8 +5,8 @@ use std::sync::atomic::AtomicBool;
 use std::time::Instant;
 
 use super::{
-    PROTOCOL_PROMPT, Processed, ProcessingObservation, Profile, generate_observed, model_label,
-    vocabulary_lines,
+    PROTOCOL_PROMPT, Processed, ProcessingObservation, Profile, generate_observed,
+    vocabulary_lines, writer,
 };
 use crate::dictation::context::ContextSnapshot;
 use crate::dictation::vocabulary::VocabularyEntry;
@@ -49,13 +49,13 @@ pub(super) fn voice_prompt_processed(
     // while its switch is off, with its model and deadline when it names one.
     let (text, observation) = generate_observed(
         &request,
-        profile.model.as_ref(),
+        &writer(profile.model.as_ref()),
         profile.deadline,
         cancelled,
         &profile.name,
         Instant::now(),
     );
-    let model = model_label(&observation);
+    let model = observation.model.as_deref().unwrap_or_default();
     match &observation.fallback {
         None => tracing::info!(
             profile = profile.name,

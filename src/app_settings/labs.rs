@@ -369,10 +369,6 @@ pub struct LabsSettings {
     pub copy_capture_zip: bool,
     /// With `labs.annotate_replay` on, keeps a rolling 15 s display buffer via `SCClipBufferingOutput` (macOS 27+).
     pub annotate_replay: bool,
-    /// An OpenCode service running in the default WSL distribution is used
-    /// for Modes rewriting and the Modes model picker ahead of a Windows one
-    /// when it answers; Windows answers when WSL answers nothing (Windows).
-    pub opencode_in_wsl: bool,
     /// Press Return after pasting a shortcut dictation.
     pub yolo_mode: bool,
     /// The apps Labs › YOLO mode sends in, by the names
@@ -745,7 +741,6 @@ impl Default for LabsSettings {
             voice_isolation: false,
             voice_remote: false,
             annotate_replay: false,
-            opencode_in_wsl: false,
             yolo_mode: false,
             yolo_mode_apps: Vec::new(),
             drop_transcribe: false,

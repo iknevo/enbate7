@@ -10,9 +10,8 @@ use rune::{El, TextEdit, Tx, col, el, row, text};
 use rune_kit::{Button, ButtonVariant, TextInput};
 
 use super::controls::{
-    self, ButtonKind, CardRow, Choice, DESCRIPTION, METRICS, Paint, PushSize, button, card,
-    card_surface, folding, note, page, section, section_with, select_sized, setting_row,
-    status_dot, toggle_row,
+    self, ButtonKind, CardRow, Choice, DESCRIPTION, METRICS, Paint, PushSize, card, card_surface,
+    folding, note, page, section, section_with, select_sized, setting_row, status_dot, toggle_row,
 };
 use super::icons::MIC;
 use super::lists::{STEP_BADGE, Tone, lead_mark, tone_tag};
@@ -25,12 +24,8 @@ use crate::dictation::text_replacements::ReplacementSet;
 
 mod cleanup;
 pub(super) mod english;
-mod examples;
 pub(super) mod spoken;
 
-/// The narrowest the agent card's lead (spark and copy) gets before its
-/// actions wrap below it.
-const AGENT_TEXT_MIN: f32 = 160.0;
 /// Each app rule's folding steps, by its place in the list.
 const RULE_STEPS: [&str; 8] = [
     "rule0-steps",
@@ -58,19 +53,11 @@ const TRY_FIELD: f32 = 28.0;
 pub(super) struct OutputPane {
     /// The Try field's sentence.
     pub(super) trial: TextEdit,
-    /// Edit with agent copied its prompt, until the pane is left.
-    pub(super) prompt_copied: bool,
     /// The Try sentence Labs › Fix results in Output's Fix this copied a
     /// prompt for; it reads Copied while the sentence stays the same.
     pub(super) fix_copied: Option<String>,
     /// The app rule opened to show its steps.
     pub(super) expanded: Option<usize>,
-    /// Rune reports Reduce Motion during layout, after poll.
-    reduced: std::cell::Cell<bool>,
-    /// Where the agent card's examples stand.
-    pub(super) examples: examples::Moment,
-    /// The order they show in.
-    pub(super) order: examples::Order,
     /// The keys Dictate without processing had when it was last turned off.
     spoken_keys: Option<crate::app_settings::HotkeyBinding>,
     /// Enbate7's English section shows.
@@ -80,30 +67,17 @@ pub(super) struct OutputPane {
 }
 
 impl OutputPane {
-    /// The pane for a window, its examples in a fresh order.
-    pub(super) fn shuffled() -> Self {
+    /// The pane for a window.
+    pub(super) fn live() -> Self {
         Self {
-            order: examples::Order::shuffled(),
             english: crate::app_paths::is_enbate7(),
             ..Self::default()
         }
     }
 }
 
-/// Steps the agent card's examples to `clock`; true when they changed.
-pub(super) fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
-    if ui.output.prompt_copied || ui.output.reduced.get() {
-        return false;
-    }
-    let (changed, wait) = examples::poll(&mut ui.output.examples, clock);
-    if ui.window.as_ref().is_none_or(rune::AppHandle::is_visible) {
-        tx.wake_after(std::time::Duration::from_secs_f64(wait.max(0.0)));
-    }
-    changed
-}
-
 /// What runs a step: Enbate7 itself, a script from the person's config, or
-/// OpenCode rewriting.
+/// a model.
 #[derive(Clone, Copy, PartialEq)]
 enum Runner {
     BuiltIn,
@@ -118,7 +92,7 @@ struct Step {
 }
 
 /// A mode's steps in the order they run: the names it hears, its
-/// corrections, OpenCode rewriting when it is on, then its transformations.
+/// corrections, rewriting when it is on, then its transformations.
 fn steps(ui: &Ui, mode: &DictationMode) -> Vec<Step> {
     let mut steps = Vec::new();
     if !mode.vocabulary.is_empty() {
@@ -215,13 +189,11 @@ pub(super) fn preview(mode: &DictationMode, input: &str) -> String {
 // ---------------------------------------------------------------------------
 // View
 
-pub(super) fn pane(ui: &Ui, p: Paint, reduced: bool, layer: &mut Vec<El>) -> El {
-    ui.output.reduced.set(reduced);
+pub(super) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
     let processing = &ui.settings.dictation_processing;
     let mut content = page(p, "output-content")
         .children(english::shown(ui).then(|| english::english(ui, p, layer)))
-        .children(trust_card(ui, p))
-        .children((!ui.pared_down).then(|| agent_card(ui, p, reduced)));
+        .children(trust_card(ui, p));
     // Labs › Dictation style writes every dictation after the corrections
     // and any rewrite, before the transformations below.
     if ui.settings.labs.dictation_style {
@@ -250,66 +222,6 @@ pub(super) fn pane(ui: &Ui, p: Paint, reduced: bool, layer: &mut Vec<El>) -> El 
         });
     }
     super::settings_body(p, "output-scroll", content)
-}
-
-/// The pane's one action: the agent writes the steps, so this card is how
-/// to change them.
-fn agent_card(ui: &Ui, p: Paint, reduced: bool) -> El {
-    let copy = if ui.output.prompt_copied {
-        examples::copied(p)
-    } else {
-        examples::copy(p, ui.output.examples, &ui.output.order, reduced)
-    };
-    let open = Button::new(tr("Open file"))
-        .variant(ButtonVariant::Ghost)
-        .on_press(open_settings_file)
-        .build_push(p.k)
-        .key("open-settings-file");
-    let edit = button(
-        p,
-        "edit-with-agent",
-        if ui.output.prompt_copied && ui.output.fix_copied.is_none() {
-            tr("Copied")
-        } else {
-            tr("Copy agent prompt")
-        },
-        ButtonKind::Secondary,
-        |ui: &mut Ui, tx: &mut Tx| {
-            tx.copy(agent_prompt(None));
-            ui.output.prompt_copied = true;
-            ui.output.fix_copied = None;
-        },
-    );
-    card_surface(p, "agent-card").child(
-        row()
-            .key("agent")
-            .px(controls::row_px(p))
-            .py(12.0)
-            .gaps(8.0, 12.0)
-            .center_y()
-            .flex_wrap()
-            .child(
-                row()
-                    .key("lead")
-                    .grow(1.0)
-                    .min_w(AGENT_TEXT_MIN)
-                    .center_y()
-                    .child(copy),
-            )
-            .child(
-                row()
-                    .key("actions")
-                    .gap(4.0)
-                    .center_y()
-                    // Below the window's usual minimum width the two labels
-                    // no longer fit side by side; stack them instead of
-                    // running past the card.
-                    .shrink()
-                    .flex_wrap()
-                    .child(open)
-                    .child(edit),
-            ),
-    )
 }
 
 /// The trust prompt: the config can reach the network or run programs, and
@@ -634,7 +546,7 @@ fn fix_row(ui: &Ui, p: Paint, trial: &str) -> El {
         .build_push(p.k)
         .key("output-vocabulary");
     let fix = (!trial.is_empty()).then(|| {
-        let copied = ui.output.prompt_copied && ui.output.fix_copied.as_deref() == Some(trial);
+        let copied = ui.output.fix_copied.as_deref() == Some(trial);
         Button::new(if copied { tr("Copied") } else { tr("Fix this") })
             .variant(ButtonVariant::Ghost)
             .on_press(|ui: &mut Ui, tx: &mut Tx| fix_this(ui, tx))
@@ -776,17 +688,6 @@ fn app_row(ui: &Ui, p: Paint, index: usize, mode: &DictationMode, steps: &[Step]
 // ---------------------------------------------------------------------------
 // Actions
 
-fn open_settings_file(ui: &mut Ui) {
-    if !ui.live() {
-        return;
-    }
-    let opened = crate::app_settings::path()
-        .and_then(|path| crate::desktop::opencode_catalog::open_url(&path.display().to_string()));
-    if let Err(error) = opened {
-        ui.error = Some(format!("{error:#}"));
-    }
-}
-
 /// Allows the config whose files hash to `hash` to use `fetch` and
 /// programs, from the next transformation on.
 fn allow_config(ui: &mut Ui, hash: &str) {
@@ -810,22 +711,15 @@ fn fix_this(ui: &mut Ui, tx: &mut Tx) {
         return;
     }
     let result = preview(&ui.settings.dictation_processing.default_mode, &trial);
-    tx.copy(agent_prompt(Some((&trial, &result))));
-    ui.output.prompt_copied = true;
+    tx.copy(agent_prompt(&trial, &result));
     ui.output.fix_copied = Some(trial);
 }
 
-/// What Edit with agent copies: where the steps live, their shape, the
-/// built-in ones, and how to change them while Enbate7 runs, so any coding
-/// agent can do it. With `fix`, a sentence and what Enbate7 pastes for it,
-/// it ends asking for the right result.
-fn agent_prompt(fix: Option<(&str, &str)>) -> String {
-    let want = match fix {
-        Some((said, pasted)) => {
-            format!("When I say \"{said}\", Enbate7 pastes \"{pasted}\". It should paste: ")
-        }
-        None => String::new(),
-    };
+/// What Fix this copies: where the steps live, their shape, the built-in ones,
+/// and how to change them while Enbate7 runs, so any coding agent can do it. It
+/// ends with what was `said`, what Enbate7 `pasted` for it, and asks for the
+/// right result.
+fn agent_prompt(said: &str, pasted: &str) -> String {
     let path = crate::app_settings::path().map_or_else(
         |_| "Enbate7's settings.json".into(),
         |path| path.display().to_string(),
@@ -846,11 +740,11 @@ fn agent_prompt(fix: Option<(&str, &str)>) -> String {
          the mode's own `replacements`, `post_processing`, and `transformations` \
          instead of `default_mode`'s.\n\
          \n\
-         `post_processing` rewrites the text with a model through OpenCode: \
+         `post_processing` rewrites the text with a model: \
          {{\"enabled\": true, \"prompt\": \"<how to rewrite>\", \"model\": \
-         \"<provider/model>\", \"deadline_seconds\": 30}}. Leave `model` out and Enbate7 \
-         picks a fast one you have connected; set it only if I ask for a particular \
-         model (`opencode2 models` lists them). \
+         \"<provider/model>\", \"deadline_seconds\": 30}}. The models are \
+         claude-code/sonnet, claude-code/haiku and claude-code/opus through Claude Code, \
+         and local/gemma-4-e4b on this computer. \
          If the rewrite fails or runs past the deadline, Enbate7 pastes the text without it.\n\
          \n\
          Built-in transformations: {builtins}. Others are functions in ~/.config/hex/hex.config.ts \
@@ -870,7 +764,7 @@ fn agent_prompt(fix: Option<(&str, &str)>) -> String {
          (or `dictation_processing.modes`), which Enbate7 applies at once. Don't edit the \
          file while Enbate7 runs.\n\
          \n\
-         What I want: {want}"
+         What I want: When I say \"{said}\", Enbate7 pastes \"{pasted}\". It should paste: "
     )
 }
 
@@ -954,11 +848,8 @@ mod tests {
     }
 
     #[test]
-    fn fix_this_ends_edit_with_agents_prompt_with_the_sentence_and_its_result() {
-        let plain = agent_prompt(None);
-        assert!(plain.ends_with("What I want: "));
-        let fix = agent_prompt(Some(("open code shipped", "opencode shipped")));
-        assert!(fix.starts_with(plain.as_str()));
+    fn fix_this_ends_its_prompt_with_the_sentence_and_its_result() {
+        let fix = agent_prompt("open code shipped", "opencode shipped");
         assert!(fix.ends_with(
             "What I want: When I say \"open code shipped\", Enbate7 pastes \"opencode shipped\". It should paste: "
         ));

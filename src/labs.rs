@@ -1004,7 +1004,6 @@ mod tests {
     fn encode_blocks_features_from_other_oses() {
         let labs = LabsSettings {
             notch_indicator: true,
-            opencode_in_wsl: true,
             typed_text: true,
             live_text: true,
             ..LabsSettings::default()
@@ -1014,10 +1013,6 @@ mod tests {
         assert_eq!(
             bank.is_on(Feature::NotchIndicator),
             cfg!(target_os = "macos")
-        );
-        assert_eq!(
-            bank.is_on(Feature::OpenCodeInWsl),
-            cfg!(target_os = "windows")
         );
         assert_eq!(bank.is_on(Feature::TypedText), cfg!(target_os = "linux"));
     }

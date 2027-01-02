@@ -339,7 +339,6 @@ pub(super) const SCENES: &[Scene] = &[
         *ui = portal_fixture();
         output::fixture(ui);
         ui.output.expanded = Some(0);
-        ui.output.prompt_copied = true;
         ui.pane = Pane::Output;
     }),
     ("output-trust", |ui| {
@@ -372,15 +371,6 @@ pub(super) const SCENES: &[Scene] = &[
     ("modes", |ui| {
         *ui = portal_fixture();
         modes::fixture(ui);
-        ui.pane = Pane::Modes;
-    }),
-    ("modes-opencode-not-running", |ui| {
-        *ui = portal_fixture();
-        modes::fixture(ui);
-        ui.models = models::Models::fixture_not_running();
-        ui.settings.dictation_processing.modes[0]
-            .post_processing
-            .enabled = false;
         ui.pane = Pane::Modes;
     }),
     ("modes-global", |ui| {

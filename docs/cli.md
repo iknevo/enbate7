@@ -93,7 +93,7 @@ however long the backend takes, for the transcript and writes it to stdout
 instead of pasting it. Enbate7 sets no fixed deadline for that wait, so a remote
 request may take as long as the provider needs, and a caller's own client or
 runtime may give up first. The text gets the same processing as a paste
-(global replacements, the mode's corrections, OpenCode rewriting, and
+(global replacements, the mode's corrections, rewriting, and
 transformations). History keeps it as `printed`, and Paste Last skips it. No
 speech (nothing recorded yet, a silent clip, or an empty transcript) exits 4
 with code `no-speech` and prints nothing; with nothing recording it refuses

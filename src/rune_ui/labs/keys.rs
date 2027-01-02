@@ -76,7 +76,6 @@ pub(super) fn row_key(lab: super::Lab) -> &'static str {
         Feature::AnnotateReplay => "lab-annotate-replay",
         Feature::CopyCaptureZip => "lab-copy-capture-zip",
         Feature::AnnotateShortcutPastes => "lab-annotate-shortcut-pastes",
-        Feature::OpenCodeInWsl => "lab-opencode-in-wsl",
         Feature::YoloMode => "lab-yolo-mode",
         Feature::ApiProcessing => "lab-api-processing",
         Feature::ApiTimestamps => "lab-api-timestamps",

@@ -496,8 +496,6 @@ fn enbate7_leaves_out_labs() {
         for gone in ["Labs", "Voice Filter", "Keep recordings"] {
             assert_eq!(has(&general, gone), !enbate7, "{gone}: {general:?}");
         }
-        let credit = general.iter().any(|t| t.starts_with("Built with"));
-        assert_eq!(credit, !enbate7, "{general:?}");
         for kept in [
             "General",
             "Output",
@@ -513,7 +511,6 @@ fn enbate7_leaves_out_labs() {
         rt.update(|ui, tx| ui.select_pane(Pane::Output, tx));
         settle(&mut rt);
         let output = texts(&rt).join(" | ");
-        assert_eq!(output.contains("Tell your agent"), !enbate7, "{output}");
         assert_eq!(output.contains("Every dictation"), !enbate7, "{output}");
         assert!(output.contains("Clean up what I say"), "{output}");
         assert!(output.contains("Dictate without processing"), "{output}");
@@ -814,7 +811,7 @@ fn a_missing_claude_code_is_said_beside_its_model() {
     assert!(rt.find("no-claude").is_none());
     for models in [
         models::Models::fixture_without_claude(),
-        models::Models::fixture_not_running(),
+        models::Models::fixture_nothing(),
     ] {
         rt.state.models = models;
         rt.invalidate();

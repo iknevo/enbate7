@@ -10,8 +10,6 @@ explain parts of the code:
 - [`cli.md`](cli.md) and [`transcript-cli.md`](transcript-cli.md): the command
   line.
 - [`streams.md`](streams.md): transcribing pushed audio.
-- [`opencode-compatibility.md`](opencode-compatibility.md): models outside this
-  computer.
 - [`hex-annotation.md`](hex-annotation.md): the files Annotate saves.
 - [`local-model.md`](local-model.md): Gemma 4, the English written on this
   computer.

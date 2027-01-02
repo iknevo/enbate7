@@ -981,7 +981,6 @@ fn rows(ui: &Ui) -> Vec<Row> {
     }
     if caps.os == super::platform::Os::Windows {
         rows.push(row(Feature::TerminalPaste, Some(&TERMINAL)));
-        rows.push(row(Feature::OpenCodeInWsl, Some(&TERMINAL)));
         // Windows's keyboard hook hands a finished capsule the capture
         // shortcut, as macOS's session tap does.
         #[cfg(hex_capture)]

@@ -46,10 +46,7 @@ fn not_a_setting(key: &str) -> bool {
     };
     numbered("input-source")
         || (key.starts_with("agent-") && !key.starts_with("agent-prompt"))
-        || matches!(
-            key,
-            "opencode-unavailable" | "opencode-trouble" | "scrawl-running-row"
-        )
+        || key == "scrawl-running-row"
 }
 
 /// The heading of the section a row at `path` sits in, if any.

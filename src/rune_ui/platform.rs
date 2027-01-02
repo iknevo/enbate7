@@ -662,13 +662,13 @@ impl PlatformHost {
                         PermissionKind::Microphone,
                     ))
                 {
-                    crate::desktop::opencode_catalog::open_url(
+                    crate::desktop::links::open_url(
                         crate::desktop::onboarding::WINDOWS_MICROPHONE_SETTINGS,
                     )
                     .map_err(|error| format!("{error:#}"))?;
                 }
                 if request == PlatformRequest::OpenLoginItemSettings {
-                    crate::desktop::opencode_catalog::open_url("ms-settings:startupapps")
+                    crate::desktop::links::open_url("ms-settings:startupapps")
                         .map_err(|error| format!("{error:#}"))?;
                 }
                 if let PlatformRequest::Scrawl(request) = request {

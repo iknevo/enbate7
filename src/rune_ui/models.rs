@@ -1,25 +1,20 @@
-//! The OpenCode model catalog and the model and thinking pickers that each
-//! mode's rewriting uses: the catalog loads off the UI thread only while a pane that uses it shows,
-//! a stopped OpenCode is looked for again at a coarse interval, failures
-//! wait for an explicit retry, and choosing a mode's model also picks its
-//! recommended thinking variant.
+//! The models that can write a dictation's English, and the picker each mode's
+//! rewriting uses: they are looked for off the UI thread only while a pane that
+//! uses them shows, and again at a coarse interval while there are none.
 
 use std::sync::mpsc::Receiver;
 use std::time::Instant;
 
 use rune::{El, row, text};
-use rune_kit::{
-    Badge, Combobox, ComboboxOption, ComboboxState, Placement, Select, SelectAppearance,
-};
+use rune_kit::{Badge, Combobox, ComboboxOption, ComboboxState, Placement};
 
-use super::controls::{ButtonKind, Paint, button, setting_row};
+use super::Ui;
+use super::controls::{Paint, setting_row};
 use super::modes::Selection;
-use super::{Menu, Ui};
 use crate::app_settings::AppSettings;
 use crate::desktop::i18n::tr;
-use crate::desktop::opencode_catalog::{
-    ModelCatalogState, ModelDefault, OPENCODE_RETRY_INTERVAL, model_presentation, model_variants,
-    open_opencode_docs, opencode_unavailable_copy, provider_label, start_model_catalog_load,
+use crate::desktop::model_catalog::{
+    ModelCatalogState, RETRY_INTERVAL, model_presentation, provider_label, start_model_catalog_load,
 };
 use crate::dictation::local_model;
 use crate::dictation::processor::{ModelCatalog, ModelChoice};
@@ -37,7 +32,7 @@ pub(super) struct Models {
     /// The download of the model that runs on this computer.
     pub(super) local: local_model::Status,
     receiver: Option<Receiver<ModelCatalogState>>,
-    /// When to look for OpenCode next; `None` until a pane first wants it.
+    /// When to look for models next; `None` until a pane first wants it.
     retry_at: Option<Instant>,
     /// The model popover: open, its search, and its highlight.
     pub(super) picker: ComboboxState,
@@ -61,7 +56,7 @@ impl Default for Models {
 
 impl Models {
     fn start_load(&mut self) {
-        self.retry_at = Some(Instant::now() + OPENCODE_RETRY_INTERVAL);
+        self.retry_at = Some(Instant::now() + RETRY_INTERVAL);
         self.receiver = Some(start_model_catalog_load());
     }
 
@@ -74,8 +69,8 @@ impl Models {
     }
 
     /// Adopts a finished load. While `wanted` (a pane that uses the catalog
-    /// shows), loads it the first time and looks for a stopped OpenCode
-    /// now and then; otherwise touches nothing.
+    /// shows), loads it the first time and looks again now and then while it is
+    /// empty; otherwise touches nothing.
     pub(super) fn poll(&mut self, wanted: bool) -> bool {
         let local = if wanted {
             local_model::status()
@@ -105,7 +100,7 @@ impl Models {
         }
         let due = match self.retry_at {
             None => true,
-            Some(at) => matches!(self.state, ModelCatalogState::NotRunning) && Instant::now() >= at,
+            Some(at) => matches!(self.state, ModelCatalogState::Nothing) && Instant::now() >= at,
         };
         if wanted && due {
             self.start_load();
@@ -125,16 +120,12 @@ impl Models {
     pub(super) fn no_claude(&self) -> bool {
         match &self.state {
             ModelCatalogState::Loading => false,
-            ModelCatalogState::NotRunning | ModelCatalogState::Failed(_) => true,
+            ModelCatalogState::Nothing => true,
             ModelCatalogState::Loaded(catalog) => !catalog
                 .models
                 .iter()
                 .any(|choice| choice.provider == crate::dictation::claude_code::PROVIDER),
         }
-    }
-
-    pub(super) fn available(&self) -> bool {
-        matches!(self.state, ModelCatalogState::Loaded(_))
     }
 
     fn catalog(&self) -> Option<&ModelCatalog> {
@@ -144,90 +135,28 @@ impl Models {
         }
     }
 
-    pub(super) fn fixture() -> Self {
-        let choice = |key: &str, name: &str, provider: &str, variants: &[&str]| ModelChoice {
-            key: key.into(),
-            name: name.into(),
-            provider: provider.into(),
-            variants: variants.iter().map(|v| v.to_string()).collect(),
-        };
-        Self {
-            state: ModelCatalogState::Loaded(ModelCatalog {
-                models: vec![
-                    choice(
-                        "anthropic/claude-sonnet-4-5",
-                        "Claude Sonnet 4.5",
-                        "anthropic",
-                        &["high", "max"],
-                    ),
-                    choice(
-                        "anthropic/claude-haiku-4-5",
-                        "Claude Haiku 4.5",
-                        "anthropic",
-                        &[],
-                    ),
-                    choice(
-                        "openai/gpt-5",
-                        "GPT-5",
-                        "openai",
-                        &["low", "medium", "high"],
-                    ),
-                    choice("opencode/grok-code", "Grok Code Fast", "opencode", &[]),
-                ],
-                default_key: Some("anthropic/claude-haiku-4-5".into()),
-                default_name: Some("Claude Haiku 4.5".into()),
-                default_variant: None,
-            }),
-            ..Self::default()
-        }
-    }
-
-    /// [`Models::fixture`] with as many models as OpenCode lists with
-    /// several providers signed in, more than fit in the window.
+    /// [`Models::fixture`] with more models than fit in the window.
     #[cfg(all(test, target_os = "linux"))]
     pub(super) fn fixture_long() -> Self {
-        let mut models = Self::fixture();
+        let mut models = Self::fixture(local_model::Status::Missing);
         if let ModelCatalogState::Loaded(catalog) = &mut models.state {
-            for (provider, family) in [
-                ("anthropic", "Claude"),
-                ("openai", "GPT"),
-                ("google", "Gemini"),
-            ] {
-                for version in 1..=16 {
-                    catalog.models.push(ModelChoice {
-                        key: format!("{provider}/{}-{version}", family.to_lowercase()),
-                        name: format!("{family} {version}"),
-                        provider: provider.into(),
-                        variants: Vec::new(),
-                    });
-                }
+            for version in 1..=48 {
+                catalog.models.push(ModelChoice {
+                    key: format!("claude-code/claude-{version}"),
+                    name: format!("Claude {version}"),
+                    provider: "claude-code".into(),
+                });
             }
         }
         models
     }
 
-    /// [`Models::fixture`] listing only a model Enbate7 doesn't recommend, so an
-    /// unset key really gets OpenCode's own default.
-    #[cfg(all(test, target_os = "linux"))]
-    pub(super) fn fixture_unranked() -> Self {
-        let mut models = Self::fixture();
-        if let ModelCatalogState::Loaded(catalog) = &mut models.state {
-            catalog
-                .models
-                .retain(|choice| choice.key == "opencode/grok-code");
-            catalog.default_key = Some("opencode/grok-code".into());
-            catalog.default_name = Some("Grok Code Fast".into());
-        }
-        models
-    }
-
     /// Claude Code's models and the one on this computer.
-    pub(super) fn fixture_enbate7(local: local_model::Status) -> Self {
+    pub(super) fn fixture(local: local_model::Status) -> Self {
         let choice = |key: &str, name: &str| ModelChoice {
             key: key.into(),
             name: name.into(),
             provider: key.split_once('/').map_or(key, |(p, _)| p).into(),
-            variants: Vec::new(),
         };
         Self {
             state: ModelCatalogState::Loaded(ModelCatalog {
@@ -237,9 +166,6 @@ impl Models {
                     choice("claude-code/opus", "Claude Opus"),
                     choice(local_model::KEY, local_model::NAME),
                 ],
-                default_key: None,
-                default_name: None,
-                default_variant: None,
             }),
             local,
             ..Self::default()
@@ -249,79 +175,39 @@ impl Models {
     /// The one on this computer, with no Claude Code beside it.
     #[cfg(test)]
     pub(super) fn fixture_without_claude() -> Self {
-        let mut models = Self::fixture_enbate7(local_model::Status::Missing);
+        let mut models = Self::fixture(local_model::Status::Missing);
         if let ModelCatalogState::Loaded(catalog) = &mut models.state {
             catalog.models.drain(..3);
         }
         models
     }
 
-    pub(super) fn fixture_not_running() -> Self {
+    #[cfg(test)]
+    pub(super) fn fixture_nothing() -> Self {
         Self {
-            state: ModelCatalogState::NotRunning,
-            retry_at: Some(Instant::now() + OPENCODE_RETRY_INTERVAL),
+            state: ModelCatalogState::Nothing,
+            retry_at: Some(Instant::now() + RETRY_INTERVAL),
             ..Self::default()
         }
     }
 }
 
-fn selected(settings: &AppSettings, target: Target) -> (Option<&str>, Option<&str>) {
-    match target {
-        Target::Mode(selection) => {
-            let Some(mode) = super::modes::mode(settings, selection) else {
-                return (None, None);
-            };
-            let processing = &mode.post_processing;
-            (processing.model.as_deref(), processing.variant.as_deref())
-        }
-    }
+fn selected(settings: &AppSettings, target: Target) -> Option<&str> {
+    let Target::Mode(selection) = target;
+    super::modes::mode(settings, selection)?
+        .post_processing
+        .model
+        .as_deref()
 }
 
-fn set_model(
-    settings: &mut AppSettings,
-    target: Target,
-    model: Option<String>,
-    variant: Option<String>,
-) {
-    match target {
-        Target::Mode(selection) => {
-            let Some(mode) = super::modes::mode_mut(settings, selection) else {
-                return;
-            };
-            let processing = &mut mode.post_processing;
-            processing.model = model;
-            processing.variant = variant;
-        }
-    }
-}
-
-fn choose_model(ui: &mut Ui, target: Target, model: Option<String>) {
+fn choose_model(ui: &mut Ui, target: Target, model: String) {
     ui.open = None;
     ui.output.delete_armed = None;
-    let variant = model.as_deref().and_then(|key| {
-        ui.models
-            .catalog()
-            .and_then(|catalog| catalog.recommended_variant_for(key))
-            .map(str::to_owned)
-    });
-    ui.update(|settings| set_model(settings, target, model, variant));
-}
-
-fn choose_variant(ui: &mut Ui, target: Target, variant: Option<String>) {
-    ui.open = None;
-    let default_key = ui
-        .models
-        .catalog()
-        .and_then(|catalog| catalog.default_key.clone());
     ui.update(|settings| {
-        let (model, _) = selected(settings, target);
-        // Variants belong to an explicit catalog model, not the floating default.
-        let model = match model {
-            Some(model) => Some(model.to_owned()),
-            None if variant.is_some() => default_key,
-            None => None,
-        };
-        set_model(settings, target, model, variant);
+        let Target::Mode(selection) = target;
+        if let Some(mode) = super::modes::mode_mut(settings, selection) {
+            mode.post_processing.model = Some(model);
+        }
     });
 }
 
@@ -330,14 +216,10 @@ pub(super) fn close(ui: &mut Ui) {
     ui.models.picker.close();
 }
 
-fn close_menu(ui: &mut Ui) {
-    ui.open = None;
-}
-
-/// The model row (and the thinking row when the model has variants).
-pub(super) fn rows(ui: &Ui, p: Paint, target: Target, layer: &mut Vec<El>) -> Vec<El> {
-    let (model, variant) = selected(&ui.settings, target);
-    let presentation = model_presentation(&ui.models.state, model);
+/// The model row.
+pub(super) fn model_row(ui: &Ui, p: Paint, target: Target, layer: &mut Vec<El>) -> El {
+    let model = selected(&ui.settings, target);
+    let presentation = model.map(|key| model_presentation(&ui.models.state, key));
     let field_label = tr("OpenCode model");
     let c = &p.k.c;
     let mut field = row()
@@ -372,13 +254,6 @@ pub(super) fn rows(ui: &Ui, p: Paint, target: Target, layer: &mut Vec<El>) -> Ve
                     .font(p.k.ty.small)
                     .color(p.muted())
             }))
-            .children(presentation.default.map(|default| {
-                Badge::new(match default {
-                    ModelDefault::Automatic => tr("Automatic"),
-                    ModelDefault::OpenCode => tr("Default"),
-                })
-                .build(p.k)
-            }))
             .children(is_default.then(|| Badge::new(tr("Default")).build(p.k))),
         None => field.child(
             text(tr("Search available models"))
@@ -396,89 +271,17 @@ pub(super) fn rows(ui: &Ui, p: Paint, target: Target, layer: &mut Vec<El>) -> Ve
         )
         .label(field_label);
     let picker = model_picker(ui, p, target, field, layer);
-    // Enbate7's own list needs no service: nothing in it goes stale.
-    let refresh = (!ui.output.english && ui.models.available()).then(|| {
-        button(
-            p,
-            "refresh-models",
-            tr("Refresh"),
-            ButtonKind::Secondary,
-            |ui: &mut Ui, _| ui.models.reload(),
-        )
-    });
-    let control = row()
-        .key("model-control")
-        .gap(8.0)
-        .center_y()
-        .child(picker)
-        .children(refresh);
-    let mut rows = vec![setting_row(
-        p,
-        "opencode-model",
-        tr("OpenCode model"),
-        None,
-        control,
-    )];
-    let catalog = ui.models.catalog();
-    let variants = catalog
-        .map(|catalog| model_variants(catalog, model))
-        .unwrap_or_default();
-    if !variants.is_empty() {
-        let effective = variant.or_else(|| {
-            if model.is_none() {
-                catalog.and_then(|catalog| catalog.default_variant.as_deref())
-            } else {
-                None
-            }
-        });
-        let mut options = vec![tr("Default").to_string()];
-        options.extend(variants);
-        let current = effective.map_or_else(|| tr("Default").to_string(), str::to_owned);
-        let select = Select::new("model-variant", &options)
-            .appearance(SelectAppearance::Field)
-            .width(160.0)
-            .current(Some(&current))
-            .open(ui.open == Some(Menu::Variant))
-            .on_toggle(|ui: &mut Ui| {
-                ui.open = (ui.open != Some(Menu::Variant)).then_some(Menu::Variant);
-            })
-            .on_close(close_menu)
-            .on_choose(move |ui: &mut Ui, choice: &str, _: &mut rune::Tx| {
-                let variant = (choice != tr("Default")).then(|| choice.to_owned());
-                choose_variant(ui, target, variant);
-            })
-            .build(p.k, layer)
-            .label(tr("Thinking"))
-            .a11y_value(current.clone());
-        rows.push(setting_row(p, "thinking", tr("Thinking"), None, select));
-    }
-    rows
+    let control = row().key("model-control").gap(8.0).center_y().child(picker);
+    setting_row(p, "opencode-model", tr("OpenCode model"), None, control)
 }
 
-/// The popover's unset entry: Enbate7's automatic ranked pick while the catalog
-/// lists a ranked model, else OpenCode's own default model.
-fn default_entry_label(catalog: &ModelCatalog) -> &'static str {
-    if catalog.automatic_default() {
-        tr("Automatic")
-    } else {
-        tr("Use OpenCode default")
-    }
-}
-
-/// The model field's popover: a search over every model, with the automatic
-/// or OpenCode default first. Options are keyed by their place in the catalog,
-/// since model keys contain slashes.
+/// The model field's popover: a search over every model. Options are keyed by their
+/// place in the catalog, since model keys contain slashes.
 fn model_picker(ui: &Ui, p: Paint, target: Target, field: El, layer: &mut Vec<El>) -> El {
     let catalog = ui.models.catalog();
     let mut keys = Vec::new();
     let mut options = Vec::new();
     if let Some(catalog) = catalog {
-        if let Some(name) = &catalog.default_name {
-            keys.push(None);
-            let mut option = ComboboxOption::new("0", default_entry_label(catalog));
-            option.detail = name.clone();
-            options.push(option);
-        }
         for choice in &catalog.models {
             let mut option = ComboboxOption::new(keys.len().to_string(), choice.name.clone());
             option.detail = provider_label(&choice.provider);
@@ -489,13 +292,13 @@ fn model_picker(ui: &Ui, p: Paint, target: Target, field: El, layer: &mut Vec<El
                 option.detail = format!("{} · {}", option.detail, local_model::size());
             }
             options.push(option);
-            keys.push(Some(choice.key.clone()));
+            keys.push(choice.key.clone());
         }
     }
-    let (current, _) = selected(&ui.settings, target);
+    let current = selected(&ui.settings, target);
     let current = keys
         .iter()
-        .position(|key| key.as_deref() == current)
+        .position(|key| Some(key.as_str()) == current)
         .map(|index| index.to_string());
     Combobox::new(
         "model-picker",
@@ -516,54 +319,4 @@ fn model_picker(ui: &Ui, p: Paint, target: Target, field: El, layer: &mut Vec<El
         }
     })
     .build(p.k, layer)
-}
-
-/// Why OpenCode features are unavailable in a few words, for beside its switch;
-/// `None` once the catalog loads.
-pub(super) fn unavailable_reason(ui: &Ui) -> Option<&'static str> {
-    opencode_unavailable_copy(&ui.models.state).map(|copy| copy.reason)
-}
-
-/// Why OpenCode features are unavailable, with retry and setup actions;
-/// `None` once the catalog loads.
-pub(super) fn unavailable(ui: &Ui, p: Paint) -> Option<El> {
-    let copy = opencode_unavailable_copy(&ui.models.state)?;
-    let mut actions = row().key("actions").gap(8.0);
-    if copy.can_retry {
-        actions = actions.child(button(
-            p,
-            "retry-opencode",
-            copy.retry_label,
-            ButtonKind::Secondary,
-            |ui: &mut Ui, _| ui.models.reload(),
-        ));
-    }
-    if copy.can_open_setup {
-        actions = actions.child(button(
-            p,
-            "open-opencode-setup",
-            tr("Open OpenCode setup"),
-            ButtonKind::Secondary,
-            |_: &mut Ui, _| open_opencode_docs(),
-        ));
-    }
-    let description = copy
-        .error
-        .clone()
-        .unwrap_or_else(|| copy.description.to_string());
-    let color = if copy.error.is_some() {
-        p.danger()
-    } else {
-        p.muted()
-    };
-    Some(
-        super::controls::described_row(
-            p,
-            "opencode-unavailable",
-            copy.title,
-            Some((description, color)),
-            actions,
-        )
-        .min_h(super::controls::METRICS.row_h_described),
-    )
 }

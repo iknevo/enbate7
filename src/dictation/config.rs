@@ -9,7 +9,7 @@ static READS_BROWSER: AtomicBool = AtomicBool::new(false);
 static READS_WINDOW_TITLE: AtomicBool = AtomicBool::new(false);
 
 /// Whether anything the user set up looks at the page: a mode chosen by
-/// website, an OpenCode rewrite (its prompt names the site), a script
+/// website, a rewrite (its prompt names the site), a script
 /// transformation (it receives the page address), or Labs › Rewrite by voice
 /// (its request carries the browser host). Otherwise Enbate7 never asks a
 /// browser for its page. On macOS, any of these, the voice prompt's lab

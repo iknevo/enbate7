@@ -2,7 +2,7 @@
 //!
 //! - The main thread runs Rune's event loop and the window; the Rune tray
 //!   runs on its own thread.
-//! - The runtime thread owns `WindowsDesktopHost` (the listener, OpenCode,
+//! - The runtime thread owns `WindowsDesktopHost` (the listener,
 //!   transformations, updates) and model preparation, and keeps running while
 //!   the window is hidden. The window reaches it through [`RuntimeHandle`].
 //! - The named event from `windows_app` keeps one app per session: a later
