@@ -61,17 +61,11 @@ probe; the corrected probe checks the grant first and reports a skip.
 
 ## Capture-open path audit
 
-On the reviewed revision, `screenshots::open_mode` hands permission checking
-to `hex-screenshot-open`, then `unified::stage_session` queues the picker
-update. `PickerState::follow` places the display and bar and requests show. Unified
-capture commits its opaque bar on that first frame; the classic picker still
-stages its hidden pose and fades in on a subsequent poll.
+`PickerState::follow` places the display and bar and requests show. The
+picker stages its hidden pose and fades in on a subsequent poll.
 
 - Selectable windows load on `capture-picker-windows`; they do not block the
-  event tap or the first view. Shift-to-Annotate's unresolved fallback also
-  runs off-thread.
-- Microphones load on `hex-unified-mics`; the opening bar carries no device
-  list until that worker responds.
+  event tap or the first view.
 - Pointer/display discovery and the bar's `NSScreen` metrics still run on the
   UI thread. Display-follow polling is limited to 100 ms and stops during
   a drag or popup menu. `place_on_display` skips unchanged display geometry.
@@ -89,9 +83,6 @@ stages its hidden pose and fades in on a subsequent poll.
 | --- | --- |
 | Capture capsule | Placement on show/replacement; deadlines for countdowns, caret and clock; live meter values; picker sync only when its mode changes. |
 | Ink | Target resize only when its rect changes; active/idle cadence is explicit; polls copy ink snapshots while capture exists. |
-| Recording dim | Target placement on open, timed fade and hide. |
-| Screenshot cards / shutter / Trash | Motion and expiry schedule their next wake; resting geometry is retained. |
-| Screenshot editor | Playback and leave deadlines drive polling; hidden GPU resources are released. |
 | Dictation HUD | Native placement is separate from compositor animation; display retargeting is explicit. |
 | Paste Last picker | ImageCache decodes images asynchronously and wakes on completion; the view holds per-invocation image handles. |
 | Live text | Updates arrive from transcript publications; placement runs only when showing; empty repeated publications are skipped. |
