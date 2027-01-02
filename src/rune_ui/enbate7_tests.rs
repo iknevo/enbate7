@@ -682,6 +682,52 @@ fn enbate7_says_what_an_update_changes() {
     assert!(rt.find("sidebar-update-notes").is_none());
 }
 
+/// Notes as long as a real release's take two lines at most, fit under the pages
+/// in the smallest window, and are read out whole.
+#[test]
+fn enbate7s_long_notes_fit_in_the_smallest_window() {
+    let mut rt = runtime("enbate7-update-notes");
+    let items = rt.state.view.as_ref().unwrap().update_notes.clone();
+    for size in [PANE_SIZE, MIN_WINDOW_SIZE] {
+        rt.set_viewport(size, 2.0);
+        rt.invalidate();
+        settle(&mut rt);
+        let elements = rt.elements();
+        let rect = |key: &str| {
+            let found = elements.iter().find(|e| e.key.as_deref() == Some(key));
+            found.unwrap_or_else(|| panic!("no {key}")).rect
+        };
+        let end = |key: &str| rect(key)[1] + rect(key)[3];
+        let pages = labs::main_panes(&rt.state);
+        let last = format!("{}-slot", pages.last().unwrap().key());
+        assert!(end(&last) <= rect("sidebar-update")[1], "{size:?}");
+        let mut above = end("whats-new");
+        for (index, item) in items.iter().flat_map(|notes| &notes.items).enumerate() {
+            let key = format!("item{index}");
+            let [_, top, _, height] = rect(&key);
+            let line = Paint::window(true, 2.0).meta().line_height;
+            assert_eq!(height, 2.0 * line, "{size:?} {key}");
+            assert!(top >= above + 6.0, "{size:?} {key}");
+            above = top + height;
+            let read = accessibility_tests::node(&rt, &key);
+            assert_eq!(read["name"], format!("· {item}"), "{read}");
+        }
+        assert!(above <= rect("release-notes")[1], "{size:?}");
+        assert!(end("release-notes") <= size.1, "{size:?}");
+    }
+
+    // The app Enbate7 came from keeps one line, read out whole as well.
+    rt.state.pared_down = false;
+    rt.invalidate();
+    settle(&mut rt);
+    let line = Paint::window(true, 2.0).meta().line_height;
+    let elements = rt.elements();
+    let first = elements.iter().find(|e| e.key.as_deref() == Some("item0"));
+    assert_eq!(first.unwrap().rect[3], line);
+    let read = accessibility_tests::node(&rt, "item0");
+    assert_eq!(read["name"], format!("· {}", items.unwrap().items[0]));
+}
+
 /// The version opens its own release's page, in a released Enbate7 only.
 #[test]
 fn enbate7s_version_links_to_its_release() {

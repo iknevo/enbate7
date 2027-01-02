@@ -10,6 +10,10 @@ use rune::{Color, TextStyle};
 const SHOWN: usize = 3;
 const NOTES_TOP: f32 = 4.0;
 const NOTE_GAP: f32 = 2.0;
+/// An Enbate7 release's notes are sentences, which one line cuts short. The gap
+/// between them keeps a second line from reading as another note.
+const ENBATE7_NOTE_LINES: usize = 2;
+const ENBATE7_NOTE_GAP: f32 = 6.0;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum MeetingHold {
@@ -143,6 +147,11 @@ pub(super) fn notes(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> Option<El> {
     if view.update_status != DesktopUpdateStatus::ReadyToRestart || notes.items.is_empty() {
         return None;
     }
+    let (lines, gap) = if ui.pared_down {
+        (ENBATE7_NOTE_LINES, ENBATE7_NOTE_GAP)
+    } else {
+        (1, NOTE_GAP)
+    };
     // Give navigation and the translated explanation their full height.
     // Keep the link before any preview rows, and only show whole rows.
     let mut shown = SHOWN;
@@ -166,7 +175,9 @@ pub(super) fn notes(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> Option<El> {
         if room < 0.0 {
             return None;
         }
-        shown = SHOWN.min((room / (p.meta().line_height + NOTE_GAP)) as usize);
+        // As tall as a note gets, so a shorter one only leaves room over.
+        let tallest = p.meta().line_height * lines as f32;
+        shown = SHOWN.min((room / (tallest + gap)) as usize);
     }
     let c = &p.k.c;
     let url = notes.url.clone();
@@ -203,18 +214,23 @@ pub(super) fn notes(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> Option<El> {
         .take(shown)
         .enumerate()
         .map(|(index, item)| {
-            text(format!("· {item}"))
+            let note = text(format!("· {item}"))
                 .key(format!("item{index}"))
                 .font(p.k.ty.small)
                 .color(p.faint())
-                .truncate()
-                .px(footer_pad(p))
+                .px(footer_pad(p));
+            // Either way a screen reader gets the whole note.
+            if lines == 1 {
+                note.truncate()
+            } else {
+                note.max_lines(lines)
+            }
         });
     Some(
         col()
             .key("sidebar-update-notes")
             .mt(NOTES_TOP)
-            .gap(NOTE_GAP)
+            .gap(gap)
             .child(link)
             .children(items),
     )

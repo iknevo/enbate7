@@ -41,13 +41,17 @@ pub(super) fn enbate7_update(ui: &mut Ui) {
     *ui = mac_fixture();
     ui.pared_down = true;
     ui.build_preview = Some(BuildKind::Release);
+    #[cfg(hex_capture)]
+    {
+        ui.platform.scrawl = Some(platform::ScrawlView::preview());
+    }
     if let Some(view) = &mut ui.view {
         view.update_status = DesktopUpdateStatus::ReadyToRestart;
         view.update_notes = Some(crate::desktop::host::UpdateNotes {
             items: vec![
-                "Press a word in History to fix it".into(),
-                "Dictation starts faster".into(),
-                "Saved words keep their notes".into(),
+                "English from Claude comes sooner on Mac and Linux: Claude Code now starts while you are still speaking".into(),
+                "Undo a word fix in History: a link beside \"Saved\" puts the text and your saved words back".into(),
+                "Saved Arabic words are now also found with a particle attached, such as wa, li or al".into(),
             ],
             url: crate::updater::release_page("4.5.0").unwrap_or_default(),
         });
