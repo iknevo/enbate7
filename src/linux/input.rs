@@ -540,11 +540,11 @@ fn portal_shortcut_id(base: &str, trigger: &str, desktop_assigns: bool) -> Strin
     format!("{base}-{}", trigger.replace('+', "-"))
 }
 
-/// The name Enbate7 3.3 and earlier gave `shortcut` on Hyprland, the trigger in
+/// The name earlier versions gave `shortcut` on Hyprland, the trigger in
 /// the id (`dictation-ALT-space`), which configs written then still bind.
 /// Enbate7 binds it beside the bare id so those binds keep working while the
-/// recorded key is the one they were written for. Only the shortcuts 3.3
-/// had get one.
+/// recorded key is the one they were written for. Only the shortcuts those
+/// versions had get one.
 fn hyprland_legacy_id(shortcut: Shortcut, trigger: &str) -> Option<String> {
     matches!(
         shortcut,
@@ -2249,8 +2249,9 @@ mod tests {
         );
     }
 
-    /// A config written for 3.3 binds `io.github.iknevo.oolha:dictation-ALT-space`;
-    /// Enbate7 binds that name too, for the key it was written for.
+    /// A config written for an earlier version binds
+    /// `io.github.iknevo.oolha:dictation-ALT-space`; Enbate7 binds that name
+    /// too, for the key it was written for.
     #[test]
     fn hyprland_keeps_the_names_3_3_bound() {
         assert_eq!(
@@ -2265,7 +2266,7 @@ mod tests {
             hyprland_legacy_id(Shortcut::RawDictation, "F9").as_deref(),
             Some("raw-dictation-F9")
         );
-        // Shortcuts 3.3 didn't have were never bound by the old names.
+        // Shortcuts those versions didn't have were never bound by the old names.
         assert_eq!(hyprland_legacy_id(Shortcut::TerminalPaste, "CTRL+t"), None);
         assert_eq!(hyprland_legacy_id(Shortcut::SecondDictation, "F10"), None);
     }

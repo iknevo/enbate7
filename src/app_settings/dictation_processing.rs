@@ -119,7 +119,7 @@ impl DictationPostProcessing {
         }
     }
 
-    /// Enbate7 offered OpenCode's models up to 3.10. What a mode chose there, or
+    /// Earlier versions offered OpenCode's models. What a mode chose there, or
     /// left to it, becomes Claude Sonnet, which wrote for it whenever it failed.
     pub(super) fn leave_opencode(&mut self) {
         use crate::dictation::{claude_code, local_model};

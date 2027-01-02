@@ -2851,7 +2851,7 @@ mod tests {
         );
 
         // `null` reads as unchosen, and unchosen is never written as `null`,
-        // which 3.1.0 can't read.
+        // which earlier versions can't read.
         fs::write(
             &dir.path,
             r#"{"meetings": {"retention": null, "audio_retention": null}}"#,

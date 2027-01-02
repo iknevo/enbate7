@@ -64,7 +64,7 @@ if [ "${1:-}" != --site ]; then
   printf '%s\n\n%s\n' "$notes" \
     "Install or update with the command on [Enbate7's site](https://iknevo.github.io/enbate7/). Windows and Linux are early." \
     > "$work/notes.md"
-  gh release create "v$version" -R "$repo" --target "$commit" --title "Enbate7 $version" \
+  gh release create "v$version" -R "$repo" --target "$commit" --title "Enbate7 $version" --latest \
     --notes-file "$work/notes.md" \
     "$files/Enbate7-macos-arm64.zip" "$files/Enbate7-windows-x64.zip" \
     "$files/enbate7-linux-x64.tar.gz" "$files/SHA256SUMS" \

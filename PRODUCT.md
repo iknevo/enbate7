@@ -46,7 +46,7 @@ Annotate.
 ## Brand Commitments
 
 - The name is Enbate7, انبطح, "submit to the AI and turn off your mind". The 7 is the Arabic ح.
-  It was Oolha up to 3.10.
+  It was first called Oolha.
 - The logo is an orange cat with a man's body in striped pyjamas, asleep flat on his
   sofa at night, in pixel art. He was drawn for Enbate7.
 - The site is a subtitled film in the same pixels: his living room, with what he says in

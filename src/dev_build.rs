@@ -26,7 +26,7 @@ pub fn is_dev_build() -> bool {
 /// exactly like stable ones, so they are not local.
 ///
 /// Nor is a release build of the dev branch: `cargo build --release` and
-/// `scripts/build-app.sh` report the crate version (3.4.0), and a manually
+/// `scripts/build-app.sh` report the crate version, and a manually
 /// stamped `0.0.0-dev-<N>` from `scripts/release-app.sh` is signed and
 /// notarized, so both count as shipped unless `HEX_LOCAL_BUILD=1` marks them.
 /// They are still `is_dev_build` builds.

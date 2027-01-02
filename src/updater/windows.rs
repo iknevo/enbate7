@@ -139,7 +139,7 @@ fn check_layout(
 }
 
 /// The layout says this is our installer's install, but its receipt doesn't
-/// verify (#1352): Setup before 3.3.1 wrote `install.json` in the ANSI code
+/// verify (#1352): older Setups wrote `install.json` in the ANSI code
 /// page, which a non-ASCII profile path turns into invalid UTF-8, and a
 /// missing or stale `root` fails the same way. Rewrites the receipt as UTF-8
 /// for this root, keeping its channel, unless it names another app or method.
@@ -863,7 +863,7 @@ mod tests {
             super::super::receipt_channel(&support).as_deref(),
             Some("dev")
         );
-        // Setup.exe before 3.3.1: the ANSI code page, so a profile like
+        // An older Setup.exe: the ANSI code page, so a profile like
         // C:\Users\Jürgen became bytes that aren't UTF-8.
         let mut ansi = receipt(&format!("{path}\u{fc}")).into_bytes();
         let at = ansi.iter().position(|byte| *byte == 0xc3).unwrap();
