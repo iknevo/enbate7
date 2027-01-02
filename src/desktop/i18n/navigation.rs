@@ -17,8 +17,6 @@ pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
     ("No labs are enabled yet.", ["Brak jeszcze włączonych eksperymentów.", "尚未启用任何实验功能。", "有効なラボはまだありません。", "Noch keine Labs aktiviert.", "Aún no hay labs activados.", "Ще не увімкнено жодного експерименту."]),
     ("No labs in this category.", ["Brak eksperymentów w tej kategorii.", "此类别中没有实验功能。", "このカテゴリにラボはありません。", "Keine Labs in dieser Kategorie.", "No hay labs en esta categoría.", "Немає експериментів у цій категорії."]),
     ("No labs match this search.", ["Brak eksperymentów pasujących do tego wyszukiwania.", "没有符合此搜索的实验功能。", "この検索に一致するラボはありません。", "Keine Labs passen zu dieser Suche.", "Ningún lab coincide con esta búsqueda.", "Немає експериментів, що відповідають цьому пошуку."]),
-    ("Meeting settings", ["Ustawienia spotkań", "会议设置", "会議の設定", "Einstellungen für Besprechungen", "Ajustes de reuniones", "Налаштування зустрічей"]),
-    ("Back to Meetings", ["Wróć do Spotkań", "返回会议", "会議に戻る", "Zurück zu Besprechungen", "Volver a Reuniones", "Назад до Зустрічей"]),
     ("Recordings and annotations appear in History.", ["Nagrania i adnotacje pojawiają się w Historii.", "录音和标注显示在历史记录中。", "録音と注釈は履歴に表示されます。", "Aufnahmen und Annotationen erscheinen im Verlauf.", "Las grabaciones y anotaciones aparecen en Historial.", "Записи й анотації з'являються в Історії."]),
 ];
 
@@ -35,8 +33,6 @@ pub(super) const FRENCH: &[(&str, &str)] = &[
     ("No labs are enabled yet.", "Aucun lab n’est encore activé."),
     ("No labs in this category.", "Aucun lab dans cette catégorie."),
     ("No labs match this search.", "Aucun lab ne correspond à cette recherche."),
-    ("Meeting settings", "Réglages des réunions"),
-    ("Back to Meetings", "Retour aux Réunions"),
     ("Recordings and annotations appear in History.", "Les enregistrements et les annotations apparaissent dans l’historique."),
 ];
 
@@ -53,8 +49,6 @@ pub(super) const PORTUGUESE: &[(&str, &str)] = &[
     ("No labs are enabled yet.", "Nenhum lab ativado ainda."),
     ("No labs in this category.", "Nenhum lab nesta categoria."),
     ("No labs match this search.", "Nenhum lab corresponde a esta busca."),
-    ("Meeting settings", "Ajustes de reuniões"),
-    ("Back to Meetings", "Voltar para Reuniões"),
     ("Recordings and annotations appear in History.", "Gravações e anotações aparecem no histórico."),
 ];
 
@@ -71,8 +65,6 @@ pub(super) const RUSSIAN: &[(&str, &str)] = &[
     ("No labs are enabled yet.", "Пока не включено ни одного эксперимента."),
     ("No labs in this category.", "В этой категории нет экспериментов."),
     ("No labs match this search.", "Нет экспериментов, подходящих под этот поиск."),
-    ("Meeting settings", "Настройки встреч"),
-    ("Back to Meetings", "Назад к Встречам"),
     ("Recordings and annotations appear in History.", "Записи и аннотации отображаются в Истории."),
 ];
 
@@ -89,8 +81,6 @@ pub(super) const HUNGARIAN: &[(&str, &str)] = &[
     ("No labs are enabled yet.", "Még nincs engedélyezett Labor-funkció."),
     ("No labs in this category.", "Ebben a kategóriában nincsenek Labor-funkciók."),
     ("No labs match this search.", "Nincs a keresésnek megfelelő Labor-funkció."),
-    ("Meeting settings", "Megbeszélés-beállítások"),
-    ("Back to Meetings", "Vissza a Megbeszélésekhez"),
     ("Recordings and annotations appear in History.", "A felvételek és jegyzetek az Előzményekben jelennek meg."),
 ];
 
@@ -107,8 +97,6 @@ pub(super) const TURKISH: &[(&str, &str)] = &[
     ("No labs are enabled yet.", "Henüz etkin lab yok."),
     ("No labs in this category.", "Bu kategoride lab yok."),
     ("No labs match this search.", "Bu aramayla eşleşen lab yok."),
-    ("Meeting settings", "Toplantı ayarları"),
-    ("Back to Meetings", "Toplantılar'a dön"),
     ("Recordings and annotations appear in History.", "Kayıtlar ve notlar Geçmiş'te görünür."),
 ];
 
@@ -125,8 +113,6 @@ pub(super) const ITALIAN: &[(&str, &str)] = &[
     ("No labs are enabled yet.", "Ancora nessun lab attivo."),
     ("No labs in this category.", "Nessun lab in questa categoria."),
     ("No labs match this search.", "Nessun lab corrisponde a questa ricerca."),
-    ("Meeting settings", "Impostazioni riunioni"),
-    ("Back to Meetings", "Torna alle Riunioni"),
     ("Recordings and annotations appear in History.", "Registrazioni e annotazioni compaiono in Cronologia."),
 ];
 
@@ -143,7 +129,5 @@ pub(super) const DUTCH: &[(&str, &str)] = &[
     ("No labs are enabled yet.", "Er zijn nog geen labs ingeschakeld."),
     ("No labs in this category.", "Geen labs in deze categorie."),
     ("No labs match this search.", "Geen labs komen overeen met deze zoekopdracht."),
-    ("Meeting settings", "Vergaderinstellingen"),
-    ("Back to Meetings", "Terug naar Vergaderingen"),
     ("Recordings and annotations appear in History.", "Opnamen en aantekeningen verschijnen in Geschiedenis."),
 ];

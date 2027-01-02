@@ -5,7 +5,6 @@
 /// Columns: Polish, Chinese (Simplified), Japanese, German, Spanish, Ukrainian.
 #[rustfmt::skip]
 pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
-    ("Meetings is off", ["Spotkania są wyłączone", "会议已关闭", "会議はオフです", "Besprechungen sind aus", "Las reuniones están desactivadas", "Зустрічі вимкнено"]),
     ("Annotate is off", ["Adnotacje są wyłączone", "Annotate 已关闭", "Annotate はオフです", "Annotate ist aus", "Annotate está desactivado", "Annotate вимкнено"]),
     ("Enbate7 is still saving what you typed. Try again in a moment.", ["Enbate7 wciąż zapisuje to, co wpisano. Spróbuj ponownie za chwilę.", "Enbate7 仍在保存你输入的内容。请稍后再试。", "Enbate7 はまだ入力内容を保存しています。しばらくしてからもう一度お試しください。", "Enbate7 speichert deine Eingabe noch. Versuche es gleich noch einmal.", "Enbate7 aún está guardando lo que escribiste. Inténtalo de nuevo en un momento.", "Enbate7 ще зберігає введене. Спробуйте ще раз за мить."]),
     ("1 result", ["1 wynik", "1 个结果", "1 件の結果", "1 Ergebnis", "1 resultado", "1 результат"]),
@@ -14,7 +13,6 @@ pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
 ];
 
 pub(super) const FRENCH: &[(&str, &str)] = &[
-    ("Meetings is off", "Les réunions sont désactivées"),
     ("Annotate is off", "Annotate est désactivé"),
     (
         "Enbate7 is still saving what you typed. Try again in a moment.",
@@ -26,7 +24,6 @@ pub(super) const FRENCH: &[(&str, &str)] = &[
 ];
 
 pub(super) const PORTUGUESE: &[(&str, &str)] = &[
-    ("Meetings is off", "As reuniões estão desativadas"),
     ("Annotate is off", "O Annotate está desativado"),
     (
         "Enbate7 is still saving what you typed. Try again in a moment.",
@@ -38,7 +35,6 @@ pub(super) const PORTUGUESE: &[(&str, &str)] = &[
 ];
 
 pub(super) const RUSSIAN: &[(&str, &str)] = &[
-    ("Meetings is off", "Встречи выключены"),
     ("Annotate is off", "Annotate выключен"),
     (
         "Enbate7 is still saving what you typed. Try again in a moment.",
@@ -50,7 +46,6 @@ pub(super) const RUSSIAN: &[(&str, &str)] = &[
 ];
 
 pub(super) const HUNGARIAN: &[(&str, &str)] = &[
-    ("Meetings is off", "A megbeszélések ki vannak kapcsolva"),
     ("Annotate is off", "Az Annotálás ki van kapcsolva"),
     (
         "Enbate7 is still saving what you typed. Try again in a moment.",
@@ -62,7 +57,6 @@ pub(super) const HUNGARIAN: &[(&str, &str)] = &[
 ];
 
 pub(super) const TURKISH: &[(&str, &str)] = &[
-    ("Meetings is off", "Toplantılar kapalı"),
     ("Annotate is off", "Annotate kapalı"),
     (
         "Enbate7 is still saving what you typed. Try again in a moment.",
