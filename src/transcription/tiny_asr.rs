@@ -310,21 +310,24 @@ fn fast_cores() -> Option<usize> {
     let mut classes = Vec::new();
     let mut offset = 0_usize;
     while offset < size as usize {
-        // SAFETY: Windows filled `size` bytes with records that each start
-        // where the one before says it ends, aligned for their type.
-        let record = unsafe {
-            &*buffer
-                .as_ptr()
-                .cast::<u8>()
-                .add(offset)
-                .cast::<SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX>()
+        // SAFETY: `offset` is inside the `size` bytes Windows filled.
+        let record = unsafe { buffer.as_ptr().cast::<u8>().add(offset) }
+            .cast::<SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX>();
+        // Read field by field: a record can be shorter than its type, so there
+        // may be no whole one to refer to.
+        // SAFETY: each record starts where the one before says it ends, aligned
+        // for its type, and a `RelationProcessorCore` one has both fields.
+        let (class, length) = unsafe {
+            (
+                (*record).Anonymous.Processor.EfficiencyClass,
+                (*record).Size,
+            )
         };
-        // SAFETY: a `RelationProcessorCore` record holds `Processor`.
-        classes.push(unsafe { record.Anonymous.Processor.EfficiencyClass });
-        if record.Size == 0 {
+        classes.push(class);
+        if length == 0 {
             break;
         }
-        offset += record.Size as usize;
+        offset += length as usize;
     }
     let highest = classes.iter().max()?;
     Some(classes.iter().filter(|class| *class == highest).count())
