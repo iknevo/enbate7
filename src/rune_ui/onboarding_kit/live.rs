@@ -139,7 +139,9 @@ impl ModelStep {
     ) -> Self {
         match self {
             Self::None if offered && downloading_page => Self::Choosing,
-            Self::Choosing if !offered => Self::None,
+            // Also after Continue: a model file chosen instead of a download
+            // is no row of the list, so no pick of it will ever start.
+            Self::Choosing | Self::Starting if !offered => Self::None,
             // A pick that failed asks again.
             Self::Starting | Self::Started if downloading_page && failed => Self::Choosing,
             Self::Starting if pick_started => Self::Started,
@@ -1190,6 +1192,8 @@ mod tests {
         assert_eq!(step, ModelStep::Starting);
         assert!(step.holds() && step.shows_list() && step.is_chosen());
         assert_eq!(step.sync(true, true, false, false), ModelStep::Starting);
+        // Nothing left to choose, as once a model file took the pick's place.
+        assert_eq!(step.sync(false, true, false, false), ModelStep::None);
 
         // A failed pick on the download page returns to Choosing.
         assert_eq!(step.sync(true, true, false, true), ModelStep::Choosing);

@@ -193,6 +193,17 @@ fn choose(ui: &mut Ui) {
     ));
 }
 
+/// What [`use_file`] does once the file the person chose is imported as `id`,
+/// with no dialog and no worker.
+#[cfg(test)]
+pub(super) fn imported_to_use(ui: &mut Ui, id: CustomModelId) {
+    let (sender, receiver) = channel();
+    sender.send(Ok(id)).unwrap();
+    ui.picker.import.worker = Some(receiver);
+    ui.picker.import.use_after = true;
+    assert!(poll(ui));
+}
+
 /// Takes the dialog's answer and the worker's result. True when either
 /// changed what the picker shows.
 pub(super) fn poll(ui: &mut Ui) -> bool {

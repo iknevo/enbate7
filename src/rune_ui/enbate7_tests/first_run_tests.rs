@@ -196,6 +196,72 @@ fn a_failed_download_is_tried_again_or_changed() {
     }
 }
 
+/// Whoever can't download either model can use a file instead, whichever was
+/// selected: a speech model of their own takes the run to the end, also when
+/// they press Continue while Enbate7 is still checking it.
+#[test]
+fn a_model_file_takes_over_from_a_download_that_failed() {
+    use crate::transcription::custom_models;
+    let models = std::env::temp_dir().join(format!("hex-first-run-file-{}", std::process::id()));
+    std::fs::create_dir_all(&models).unwrap();
+    models::set_test_models_dir(Some(models.clone()));
+    let file = models.join("mine.gguf");
+    let bytes = crate::transcription::gguf_header::tests::gguf(
+        &[
+            ("general.architecture", "parakeet"),
+            ("general.name", "Mine"),
+            ("stt.variant", "tdt-0.6b-mine"),
+        ],
+        &[("general.languages", &["ar"])],
+        &[],
+        &[("encoder.weight", 8, 32)],
+    );
+    std::fs::write(&file, bytes).unwrap();
+    let id =
+        custom_models::import(&file, None, &std::sync::atomic::AtomicBool::new(false)).unwrap();
+    let mine = TranscriptionModelId::Custom(id);
+
+    for (row, failed, impatient) in [
+        ("model1", TINY, false),
+        ("model1", TINY, true),
+        ("model0", QWEN, true),
+    ] {
+        let mut rt = first_run();
+        tap(&mut rt, row);
+        tap(&mut rt, "continue");
+        downloading(&mut rt, failed, 10);
+        let transcription = &mut rt.state.view.as_mut().unwrap().transcription;
+        transcription.preparing = None;
+        transcription.error = Some("The connection was reset.".into());
+        look(&mut rt);
+        live::back_to_models(&mut rt.state);
+        look(&mut rt);
+        assert!(shows(&rt, "Use a model file…"), "{:?}", texts(&rt));
+
+        super::super::model_import::imported_to_use(&mut rt.state, id);
+        assert_eq!(asked_for(&rt), [failed, mine]);
+        // The service takes it up, which ends the last attempt's error.
+        let transcription = &mut rt.state.view.as_mut().unwrap().transcription;
+        transcription.preparing = Some(mine);
+        transcription.error = None;
+        look(&mut rt);
+        assert!(!shows(&rt, "Use a model file…"));
+        if impatient {
+            tap(&mut rt, "continue");
+            look(&mut rt);
+        }
+        in_use(&mut rt, mine);
+        look(&mut rt);
+        assert_eq!(status(&rt), ItemStatus::Ready);
+        assert_eq!(asked_for(&rt), [failed, mine], "nothing else downloads");
+        let live = rt.state.first_run.as_ref().unwrap().live.as_ref().unwrap();
+        assert!(!live.holds(), "{failed:?}, impatient: {impatient}");
+        assert!(rt.find("model-list").is_none(), "the story goes on");
+    }
+    models::set_test_models_dir(None);
+    std::fs::remove_dir_all(models).unwrap();
+}
+
 /// A run quit during the download goes on with its model; one quit before the
 /// choice asks again, whatever step it had saved.
 #[test]
