@@ -483,7 +483,7 @@ hl.bind("F10", hl.dsp.global("io.github.iknevo.oolha:paste-last"))
 ```
 
   Traditional Hyprland configs write
-  `bind = , End, global, io.github.iknevo.oolha:dictation`. Enbate7 3.3 and earlier put the
+  `bind = , End, global, io.github.iknevo.oolha:dictation`. Earlier versions put the
   recorded key in the name (`io.github.iknevo.oolha:dictation-ALT-space`); Enbate7 still
   answers those names, but only for the key recorded in Settings when the
   bind was written, so switch them to the bare names before you record

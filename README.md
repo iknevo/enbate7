@@ -92,12 +92,9 @@ irm https://iknevo.github.io/enbate7/install.ps1 | iex
 Enbate7 looks for a new version once a day, or when you choose **Check for Updates**
 in its menu, and downloads it; **Restart to Update** switches to it. Otherwise it is
 installed when you quit on a Mac, and the next time Enbate7 starts on Windows and
-Linux, where the old version comes back if the new one can't start. Versions up to
-3.9.2 on a Mac, and up to 3.9.4 on Windows and Linux, need the same command run
-again instead.
+Linux, where the old version comes back if the new one can't start.
 
-Enbate7 was called Oolha up to 3.10. An installed Oolha updates to it and keeps
-its settings, history, models and permissions.
+Enbate7 was first called Oolha, and its app ID and data folder keep that name.
 
 Windows and Linux are early: neither has been tried with real speech, and both
 need a processor with AVX2 (2013 or newer).
