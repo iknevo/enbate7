@@ -28,7 +28,7 @@ another folder or address for a test.
 
 `install.sh --uninstall` removes the app, and with `--delete-data` its data too.
 On Windows `uninstall.ps1` does both, as a script run with `iex` takes no
-options. Both delete folders by exact name: a new place where the app keeps
+options. Both delete data by exact name: a new place where the app keeps
 something has to be added to them.
 
 On NixOS, `install.sh` builds the latest release's tag with Nix instead, never

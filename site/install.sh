@@ -113,11 +113,13 @@ running_anywhere() {
   return 1
 }
 
-# Runs $1 with each place that may hold this person's data. Only exact names: a
-# folder beside them, such as "oolha-signing", is not the app's. Folders other
-# apps use too, and one the person chose for annotations, are not here either.
+# Runs $1 with each place that may hold this person's data, and on a Mac with what
+# updates left beside the app. Data goes by exact names only: a folder beside it,
+# such as "oolha-signing", is not the app's. Folders other apps use too, and one
+# the person chose for annotations, are not here either.
 each_data() {
   if [ "$system" = mac ]; then
+    each_mac_folder each_leftover_in "$1"
     library="$HOME/Library"
     "$1" "$library/Application Support/oolha"
     "$1" "$library/Application Support/Enbate7"
@@ -241,22 +243,35 @@ uninstall_mac() {
   [ -e "$app" ] || fail "it is not in $(mac_folder)."
   quit_former_mac "$app"
   rm -rf "$app"
+  each_leftover_in remove_leftover "$(mac_folder)"
   say "Enbate7 is removed. Your settings, history and models are still in"
   say "$HOME/Library/Application Support/oolha."
   say "To delete them too, run this again with --uninstall --delete-data."
 }
 
-# Runs $1 with each Mac app there is to remove.
-each_mac_app() {
+# Runs what it is given with each folder the Mac app may be in.
+each_mac_folder() {
   if [ -n "${ENBATE7_FOLDER:-}" ]; then
-    each_mac_app_in "$1" "$ENBATE7_FOLDER"
+    "$@" "$ENBATE7_FOLDER"
   else
-    each_mac_app_in "$1" /Applications
-    each_mac_app_in "$1" "$HOME/Applications"
+    "$@" /Applications
+    "$@" "$HOME/Applications"
   fi
 }
 
-each_mac_app_in() {
+# Runs $1 with each old copy of the app that an update left in the folder $2. The
+# same rule as src/updater/staging.rs: only this prefix, and never a link.
+each_leftover_in() {
+  for leftover in "$2/.Oolha-update-"*; do
+    if [ -d "$leftover" ] && [ ! -L "$leftover" ]; then "$1" "$leftover"; fi
+  done
+}
+
+# When it can't, rm says why, and the app itself is removed all the same.
+remove_leftover() { rm -rf "$1" || true; }
+
+# Runs $1 with each Mac app there is to remove in the folder $2.
+each_app_in() {
   if [ -e "$2/Enbate7.app" ]; then "$1" "$2/Enbate7.app"; fi
   if former_mac "$2/Oolha.app"; then "$1" "$2/Oolha.app"; fi
 }
@@ -275,12 +290,12 @@ forget_permissions() {
 
 uninstall_mac_and_data() {
   app_found=
-  each_mac_app find_app
+  each_mac_folder each_app_in find_app
   [ -n "$app_found" ] || need_data
-  each_mac_app quit_former_mac
+  each_mac_folder each_app_in quit_former_mac
   # macOS only knows the app by its identifier while it is there.
   [ -z "$app_found" ] || forget_permissions
-  each_mac_app remove_mac_app
+  each_mac_folder each_app_in remove_mac_app
   need_closed
   [ -n "$app_found" ] || forget_permissions
   delete_all_data

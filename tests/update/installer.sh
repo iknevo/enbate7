@@ -446,35 +446,55 @@ $work/mac-tools/ps" ] || fail "the stand-ins are not used"
     others=("$library/Application Support/oolha-signing/key" "$library/Application Support/hex/history"
       "$library/Application Support/Scrawl/one" "$library/Caches/$id.docktest/one"
       "$library/Preferences/$id.docktest.plist" "$HOME/.config/hex/config" "$HOME/Applications/Other.app/one"
-      "$HOME/.cache/huggingface/model" "$HOME/.claude/settings" "$HOME/Pictures/Enbate7/one")
+      "$HOME/.cache/huggingface/model" "$HOME/.claude/settings" "$HOME/Pictures/Enbate7/one"
+      "$HOME/Applications/.Other-update-1.0.0/one" "$HOME/Applications/.Oolha-update-file" "$HOME/elsewhere/one")
     write "${others[@]}"
+    # What updates left beside the app, and a link with such a name.
+    leftovers=("$HOME/Applications/.Oolha-update-1.0.0" "$HOME/Applications/.Oolha-update-1.0.1")
+    write "${leftovers[@]/%//Enbate7.app/one}"
+    ln -s "$HOME/elsewhere" "$HOME/Applications/.Oolha-update-link"
+    others+=("$HOME/Applications/.Oolha-update-link/one")
   }
 
   mac_person "removing the Mac app alone"
   on_mac --uninstall || fail "it was not removed"
-  deleted "$app"
+  deleted "$app" "${leftovers[@]}"
   stays "${data[@]/%//one}" "$library/Preferences/$id.plist" "${others[@]}"
   [ ! -s "$ASKED" ] || fail "its permissions were reset"
 
   echo "== its data, after the app was removed"
+  write "${leftovers[@]/%//Enbate7.app/one}"
   on_mac --uninstall --delete-data || fail "its data was not deleted"
-  deleted "${data[@]}" "$library/Preferences/$id.plist"
+  deleted "${data[@]}" "$library/Preferences/$id.plist" "${leftovers[@]}"
+  stays "${others[@]}"
+  echo "== only what an update left"
+  write "${leftovers[@]/%//Enbate7.app/one}"
+  on_mac --uninstall --delete-data || fail "it was not removed"
+  deleted "${leftovers[@]}"
   stays "${others[@]}"
   if on_mac --uninstall --delete-data; then fail "it deleted nothing, and did not say so"; fi
   grep -q "no data to delete" "$work/output" || fail "it stopped for another reason"
 
   mac_person "removing the Mac app with its data"
   on_mac --uninstall --delete-data || fail "it was not removed"
-  deleted "$app" "${data[@]}" "$library/Preferences/$id.plist"
+  deleted "$app" "${data[@]}" "$library/Preferences/$id.plist" "${leftovers[@]}"
   stays "${others[@]}"
   [ "$(cat "$ASKED")" = "reset All $id" ] || fail "it reset other permissions: $(cat "$ASKED")"
+
+  if [ "$(id -u)" != 0 ]; then
+    mac_person "what an update left can't be removed"
+    chmod a-w "${leftovers[0]}/Enbate7.app"
+    if on_mac --uninstall --delete-data; then fail "it did not notice"; fi
+    grep -qxF "  ${leftovers[0]}" "$work/output" || fail "it did not name what is left"
+    deleted "$app" "${leftovers[1]}" "${data[@]}"
+  fi
 
   mac_person "a Mac app that doesn't quit keeps its data"
   touch "$HOME/busy"
   if on_mac --uninstall --delete-data; then fail "it did not notice"; fi
   grep -q "it is busy" "$work/output" || fail "it stopped for another reason"
   [ -x "$program" ] || fail "the app is gone"
-  stays "${data[@]/%//one}" "$library/Preferences/$id.plist" "${others[@]}"
+  stays "${data[@]/%//one}" "$library/Preferences/$id.plist" "${others[@]}" "${leftovers[@]/%//Enbate7.app/one}"
   [ ! -s "$ASKED" ] || fail "its permissions were reset"
 
   mac_person "another open copy keeps its data"
