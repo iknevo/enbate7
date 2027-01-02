@@ -40,7 +40,7 @@ Annotate.
 - Audio never leaves the computer. The text goes only to the AI model the person
   chose, and not at all with Write in English off.
 - Annotations are only copied, never sent to a coding agent.
-- Meetings and Labs are hidden, and stay hidden.
+- There is no Meetings. Labs is hidden, and stays hidden.
 - The site is one page with no build step.
 
 ## Brand Commitments

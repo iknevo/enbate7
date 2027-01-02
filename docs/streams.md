@@ -205,16 +205,15 @@ stream. So:
 - A window whose live stream dictation closed restarts from the window's start
   once dictation is idle. A window that completes while that can't happen, or
   any window on a model that can't stream, is transcribed offline as one
-  foreground request on the loaded model: after any dictation already sent,
-  before meeting chunks (the same class as capture-word requests).
+  foreground request on the loaded model: after any dictation already sent
+  (the same class as capture-word requests).
 
 Dictation's capture never waits on the engine: its audio is recorded
 independently and losslessly. Only its transcription can wait, and only for
 work already running, because a decode can't be aborted on Metal: the feed in
 flight (at most 0.4 s of audio, a few tens of milliseconds, inside the 300 ms
 hold threshold) or, rarely, one offline window (up to 25 s of audio) that
-started while dictation was idle. Streams go ahead of meeting chunks because
-a stream's app is waiting for text now, while meetings catch up.
+started while dictation was idle.
 
 ## Error codes
 
@@ -250,129 +249,3 @@ has no body.
 
 `model-changed` means the user switched dictation's model during the stream;
 start a new one. `hex-quitting` means Enbate7 quit.
-
-## Meeting finished events (`GET /meetings/events`)
-
-Not part of `/streams`, but on the same local API with the same discovery
-and bearer token. Code: `src/local_api/meeting_events.rs`
-(route) and `src/meeting/finished_events.rs` (the hub). The watcher, import,
-and recovery paths publish once a Complete meeting is kept.
-
-Server-sent events with `: keep-alive` comments every 15 s. Once per meeting,
-after its final transcript and Markdown are written and its manifest reads
-`complete` (a Stop, or the final pass of a meeting Enbate7 quit while recording):
-
-```text
-data: {"type":"meeting.finished","id":"1730700000000-4242"}
-```
-
-Only the id is sent: no title, path, transcript, or audio. Read the rest with
-`enbate7 meetings show <id>` (or `enbate7 mcp`). One subscriber at a time; a
-second answers `409 subscriber-busy`. Nothing is queued while nobody listens,
-so a client that reconnects should list meetings to catch up. A meeting whose
-final transcript fails sends nothing, and neither does a meeting that finishes
-with no speech: it is moved to the Trash instead of being published. The
-stream ends when Enbate7 quits or the toggle turns off. `hex service` serves the route but records no meetings, so
-it never sends one.
-
-### Lifecycle events (Labs › Meeting events for other apps)
-
-With the lab on (`labs.meeting_lifecycle_events`, off by default),
-`GET /meetings/events?events=lifecycle` also streams the recorder's
-transitions, on the same single subscriber slot and backlog. A plain
-`GET /meetings/events` (or `?events=finished`) is unchanged and never sees
-them. Asking for `lifecycle` while the lab is off answers
-`403 lifecycle-events-disabled`; any other `events` value is
-`400 invalid-request`.
-
-```text
-data: {"type":"meeting.starting"}
-data: {"type":"meeting.started","id":"1730700000000-4242"}
-data: {"type":"meeting.stopping","id":"1730700000000-4242"}
-data: {"type":"meeting.transcribing","id":"1730700000000-4242"}
-data: {"type":"meeting.finished","id":"1730700000000-4242"}
-data: {"type":"meeting.discarded","id":"1730700000000-4242"}
-data: {"type":"meeting.failed","id":"1730700000000-4242"}
-```
-
-`starting` has no id yet; `stopping` and `failed` omit it when the recorder
-had not assigned one (a stop or failure while it was still starting). A
-meeting Enbate7 quits while recording sends no ending; its `finished` comes from
-the next launch's final pass. These are hints like `finished`, so the
-catch-up below still applies. As
-with `finished`, only the id is sent: no title, path, error text, transcript,
-or audio. `enbate7 status --json` names the recording or stopping meeting as
-`meeting.id`, and with the lab on also the transcribing one (see
-[`cli.md`](cli.md)).
-
-### Catching up after being offline
-
-The event is a best-effort signal, not a queue. To miss nothing, treat the
-meetings folder as the record and the event as a hint to look now:
-
-1. Keep a cursor: the end time (`timestamp_ms + duration_ms`, Unix ms) of the
-   newest meeting you've handled, and the ids you've handled near it.
-2. On start or reconnect, subscribe to `GET /meetings/events` first, then run
-   `enbate7 meetings list --since <cursor> --limit 200 --json` (or MCP's
-   `list_meetings` with `since`). Subscribing first means a meeting that
-   finishes while you list still arrives as an event.
-3. A meeting is finished when its `status` is `complete` and its
-   `transcript_source` is `final`; read it with `enbate7 meetings show <id> --json`.
-   Leave the cursor before any meeting that is still `recording`,
-   `transcribing`, or `interrupted`, so the next list sees it again.
-4. Delivery is at least once: the same id can come from the list and the
-   event, or from overlapping lists. Deduplicate by meeting `id` (stable for
-   the meeting's life) and keep your own receipts of what you processed.
-
-Limits:
-
-- One list returns at most 200 meetings, newest first, with `truncated` set
-  when there were more; page back with `--until <oldest timestamp_ms>`.
-- `--since`/`--until` include every meeting whose recording overlaps the
-  range, so the meeting at the cursor comes back; the dedupe handles it.
-- A meeting retention already removed is gone and can't be caught up.
-- A meeting Enbate7 quit while recording reads `interrupted` until its final
-  pass on the next launch with Meetings on; then it reads `complete` and the
-  event is sent.
-- There is no separate transcript revision id; the meeting id is the key.
-  The final transcript is published atomically, and the event is sent once
-  per meeting.
-
-Final-transcript readiness is separate from notes. The event and `complete`
-mean the transcript and Markdown are written; notes (Apple Intelligence, or
-OpenCode with Summarize with OpenCode) are written after that, may fail, and
-can be regenerated later. Read them from `notes` in `enbate7 meetings show <id>
---json` (`null` until written; `generated_at_ms` changes when they're
-rewritten). Subscribing, listing, and showing are read-only: they run no
-command, upload nothing, and write nothing.
-
-## Active meeting levels (`GET /meetings/active/levels`)
-
-Labs › Meeting status in the API (`labs.meeting_api_status`, off by
-default). Code: `src/local_api/meeting_levels.rs`, reading the levels the
-recording pill draws (`src/meeting/capture.rs`). Off, the route answers
-`404 not_found` as an unknown path does; with no recording under way it
-answers `404 not-recording`. Poll it; it opens no audio stream.
-
-```json
-{
-  "id": "1730700000000-4242",
-  "stopping": false,
-  "microphone": {"rms": 0.042, "levelAgeMs": 12, "soundAgeMs": 12,
-                 "stale": false, "muted": false, "warning": null},
-  "system": {"rms": 0.011, "levelAgeMs": 9, "soundAgeMs": 2400, "stale": false}
-}
-```
-
-`rms` is the newest buffer's linear RMS (0 to 1), 0 while `stale`.
-`levelAgeMs` is how long ago the source last delivered a buffer and
-`soundAgeMs` how long ago one reached -60 dBFS (both `null` before the first
-this recording). `stale` means no buffer for over 300 ms: the source stopped
-delivering, not a quiet room. `muted` is Labs › Mute the microphone while
-recording (the microphone then carries zeros); `warning` is
-`"digital_silence"` while the microphone delivers only exact zeros. With the
-same lab, `enbate7 status --json`'s `meeting` adds
-`"transcription": {"transcribed_ms", "total_ms"}` while it reads
-`transcribing`: the audio the final transcript has covered, out of the tracks
-it reads again after the stop (none when the live transcript kept up, so the
-field is then absent).

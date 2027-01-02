@@ -84,7 +84,7 @@ own Enbate7:
   environment on Windows too (`USERPROFILE`, `APPDATA`, `LOCALAPPDATA`;
   `app_paths` and `scrawl_router::user_dirs`), where `dirs` would ask the
   shell for your own: Annotate's captures folder and its retention, Scrawl's
-  router folders and the Scrawl settings import, the meetings folder, and the
+  router folders and the Scrawl settings import, and the
   Hugging Face cache. Annotate stays on in the benches, as it is for users,
   and works only inside the private home.
 - `HF_HUB_CACHE={home}/.cache/huggingface/hub`: the copy never finds models

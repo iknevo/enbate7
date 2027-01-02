@@ -70,8 +70,8 @@ Image input is optional: when the selected backend/model does not accept
 images (`effective_image_input()` is false), Annotate sends the narration
 audio only to the remote model, with no error and no silent local fallback.
 
-Everything else stays local even while remote dictation is active: Meetings,
-the read-only local APIs (`/streams` and `/transcriptions`),
+Everything else stays local even while remote dictation is active: the
+read-only local APIs (`/streams` and `/transcriptions`),
 drop-transcribe, `enbate7 transcribe`, Screenshots/standalone clips, phone
 captures, and History's local Transcribe again.
 
@@ -234,8 +234,8 @@ text, Stop phrase, and live-typing previews are unavailable, and `partials`
 yields nothing. Remote dictation skips Silero VAD (the pure-math LevelGate
 still discards numerically silent clips) and the CleanupTagger; switching
 dictation to remote parks the local transcription engine to free VRAM and
-cancels in-flight local preparation, while Meetings and `/streams` lazily
-reload it when needed. Output processing, personal transforms, History, and
+cancels in-flight local preparation, while `/streams` lazily
+reloads it when needed. Output processing, personal transforms, History, and
 paste are unchanged. Remote jobs share one serial worker queue (two waiting
 jobs plus one active; excess work fails safely). Queue wait and the exchange
 have no fixed overall deadline; connecting is still bounded by the same
@@ -304,7 +304,7 @@ the dialog edits these ordinary settings keys:
 readiness state or summary), and `Use remote` (active `dictation` /
 `annotate` routes, or `none`) when Labs › Remote dictation is on; the
 upstream single `Model` line is unchanged when the lab is off. `StatusReport`
-keeps `CONTROL_VERSION = 6` and adds an optional `remote` object
+keeps `CONTROL_VERSION = 7` and adds an optional `remote` object
 (`backend`, `model`, `readiness`, `use_for`) when the lab is on. `permissions.transcription_model` reflects remote readiness while
 remote dictation is active, and `enbate7 model list` does not mark a local model
 selected while remote dictation handles dictation.

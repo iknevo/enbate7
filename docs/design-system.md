@@ -1,6 +1,6 @@
 # Enbate7 Design System
 
-Enbate7's window, meeting capsules, transcription picker, and onboarding are
+Enbate7's window, Annotate's capsule, transcription picker, and onboarding are
 drawn with [Rune](https://github.com/anomalyco/rune) in OpenCode's design
 language:
 
@@ -18,8 +18,7 @@ language:
 
 Enbate7 follows the system appearance, so every view works in light and dark;
 Labs › Appearance can force the main window light or dark. The dictation HUD
-(including its previews) and the meeting recording pill (including its expanded
-controls and finished summary) always draw dark. Other overlays follow the OS.
+(including its previews) always draws dark. Other overlays follow the OS.
 
 The window follows OpenCode Desktop's layout: a deep-background sidebar and a
 raised, rounded content panel. A pane's header reads the same in every pane:
@@ -36,7 +35,7 @@ its title in the interface language, its English source, English keywords
 (former titles included), and the heading the row sits under.
 `scripts/check find_popover` renders every scene and fails when a row has no
 entry or its title or section drifts; a row of a feature that is off says so
-("Meetings is off") and leads to where it turns on. Labs › New settings
+("Annotate is off") and leads to where it turns on. Labs › New settings
 layout (off by default, `labs.new_settings_window`) turns the button into a
 filled 32 pt search field above a 216 pt sidebar with 32 pt items and plain
 outline icons: typing replaces the navigation with results grouped by sidebar
@@ -79,7 +78,7 @@ by a Rune overlay's compositor on every OS.
    beside it; never keep two helpers for the same job.
 3. **One accent per screen.** The kit's contrast button
    (`ButtonKind::Primary`) marks at most one action per screen: the thing the
-   person came to do. A meeting capsule is its own screen. States are not
+   person came to do. A capsule is its own screen. States are not
    actions: an ongoing state (recording, an available update) is a Secondary
    button with a `status_dot`. `ButtonKind::Danger` is for destructive and
    armed confirmations only; success colours mark ready and live states only.
@@ -138,7 +137,7 @@ by a Rune overlay's compositor on every OS.
 - **Leave room for the words.** A heading with actions takes the height of
   the taller side, then the full label gap. Titles and descriptions can wrap.
   Output stacks the preview below the example if the pair doesn't fit.
-  In History and Meetings the list yields space to the document.
+  In History the list yields space to the document.
 - **Keep navigation predictable.** Use `p.selection()` on the sidebar,
   lists and filter chips. The kit's pressed overlay is one step stronger
   than hover against each background, including the light sidebar. Give the
@@ -232,14 +231,14 @@ list uses the search icon's inset (10) for the text inside its selection.
 | `METRICS.detail_pad` | 24 | From the split rule to the detail text; the far side follows the page edge |
 | `METRICS.fact_label_w` | 120 | Fact label column width |
 | `METRICS.copy_w` | 280 | Centred empty-state and option copy width |
-| `ModalWidth::{Narrow, Medium, Wide}` | 460 / 560 / 640 | Sounds, Stats / Calls, Auto-send rules / Shortcut mode, Vocabulary |
+| `ModalWidth::{Narrow, Medium, Wide}` | 460 / 560 / 640 | Sounds, Stats / Auto-send rules / Shortcut mode, Vocabulary |
 | `MODAL.{top, bottom, gap, margin}` | 20 / 16 / 16 / 24 | Modal vertical rhythm and window clearance |
 | `CAPSULE.radius` / `window_inset` | 14 / 4 | Capsule shell radius and transparent window margin |
 | `CAPSULE.{chip, row, button}_inset` | 4 / 6 / 8 | Concentric inner insets (radii 10 / 8 / 6) |
 | `CAPSULE.row_px` / `text_rail()` | 10 / 16 | Text rail matches `METRICS.row_px` (icon spine 24, label rail 40) |
 | `CAPSULE.{header_h, row_h, row_gap}` | 36 / 44 / 2 | Recording and ready panel vertical rhythm |
 | `CAPSULE.{island_h, banner_h, close, panel_w}` | 40 / 44 / 28 / 252 | Island, banner, ✕ hit box, and panel width |
-| `overlay_dock::GAP` | 8 | Between floating surfaces sharing a screen edge (meeting capsules, Annotate, the HUD) |
+| `overlay_dock::GAP` | 8 | Between floating surfaces sharing a screen edge (Annotate, the HUD) |
 
 ## Concentric radius system
 
@@ -282,7 +281,6 @@ stacks in a column; reserve `ty.mono` for code, paths, and commands only.
 |---|---|---|
 | Section heading | `p.section_label()` (`ty.ui_medium.lh(16)`, 13/530/16 under Labs › New settings layout) | `text_base` under the new layout, `text_muted` Classic |
 | Kind detail title | `p.title()` (`ty.body_medium`, 14/500/21) | `text_base` |
-| Document title leading its own full-width column (meeting name) | `ld::card_heading` (`HEADLINE`, 22/600/28, tracking −0.3) | `text_base` |
 | Pane title | `VIEW_TITLE` (17/600/22 under Labs › New settings layout; 15/610/20 Classic) | `text_base` |
 | Setup and modal titles, user-content detail title, stat number | `p.display()` (`DISPLAY`, 18/600/24; `p.tabular` for stats) | `text_base` |
 | Document body: transcript, summary | `p.k.ty.body` (14/400/21) | `text_base` |
@@ -294,7 +292,7 @@ stacks in a column; reserve `ty.mono` for code, paths, and commands only.
 | Note, detail meta, capsule detail/summary, empty hint | `p.description()` (`DESCRIPTION`, 12/440/16) | `text_muted` |
 | List item meta, sidebar footer, "Copied" hint | `p.meta()` (`ty.small`, 11/440/12) | `text_muted` / `success.fg` |
 | List time, transcript timestamp | `p.tabular(p.meta())` | `text_muted` |
-| Group label, speaker label, tag | `p.k.ty.small_medium` (11/530/12) | `text_muted` / tone |
+| Group label, tag | `p.k.ty.small_medium` (11/530/12) | `text_muted` / tone |
 | Timer, elapsed time, countdown | `p.clock()` (`ty.ui_medium` + tnum) | `text_muted` |
 | Code, paths, commands | `p.k.ty.mono` (12/400/18) | `text_muted` / `text_faint` |
 
@@ -304,15 +302,12 @@ stacks in a column; reserve `ty.mono` for code, paths, and commands only.
 |---|---|
 | Shell | `CAPSULE.radius` (14), `bg_base`, hair `border_base`, `elevation.overlay`, 4 pt transparent window inset |
 | Island (one line) | 40 high; 32 pt chips at inset 4, radius 10; `p.strong()` labels |
-| Banner (offer, reminder, call ended) | 44 high (56 for two lines); 28 pt push buttons at inset 8, gap 8; Primary last |
+| Banner | 44 high (56 for two lines); 28 pt push buttons at inset 8, gap 8; Primary last |
 | Panel | 252 wide; header 36; 44 pt rows, radius 8, at inset 6, 2 apart; text rail 16 |
 | Row | 16 pt icon, 8 gap; lead action = `p.strong()` in `text_base`, no rest fill; `p.row_title()` in `text_muted` for the rest; every row fills with `hover` only under the pointer |
 | Title band | `p.strong()` title, `p.tabular(p.meta())` meta 2 below; a 14 pt ↗ trails the title at 0.6, whole on hover; link hover keeps 8 pt clear below |
-| Foot link (open recording) | Under the rows, 2 apart, radius 8: "Open in Enbate7" in `p.row_title()` `text_muted` on the 16 pt rail with the same ↗, 36 high; once the call has words, their last 3 lines in `p.description()` `text_muted`, anchored to the newest, the oldest fading out (`panel/peek.rs`) |
-| Icon slot (call ended, recording automatically) | 36 pt slot at inset 10 holding the 26 pt app icon (radius 6); the slot carries the state: an 8 pt `danger` dot ringed 2 pt in `bg_base` on the icon's bottom-right corner = recording live, a ring round the icon = ending |
 | Timer | `p.clock()`, 8 pt `status_dot` 6 before it |
 | ✕ | 28 pt box, `CLOSE_SMALL` in a `GhostMuted` icon button, centred on the icon spine (24) in panels and banners alike; destroys only after confirmation |
-| Confirmation | `capsule_confirm`: no icon, title + description on the 16 pt rail, equal-width Keep (neutral) and Danger buttons at inset 8, hugs content |
 | Countdown | Ring round the control that will act (✕, Undo, app icon); no drain bars |
 | Hint | `p.meta()` in `success` with a 12 pt check ("Copied") |
 
@@ -330,26 +325,25 @@ These live in [`rune_ui/controls.rs`](../src/rune_ui/controls.rs) and
 | A value whose choices open in a sheet, not a menu | `sheet_button` (the value and a trailing chevron) |
 | Main, other, and destructive actions | `button(…, ButtonKind::{Primary, Secondary, Danger}, …)` in a pane header, a modal footer, or free-standing; inside a row: `lists::row_button` (24 pt, `ROW_CONTROL_H`, as tall as a row's select or value, so an action never stands taller than the choice beside it; `small_button` is its Secondary; dark-mode Primary under Labs › New settings layout uses `style_primary_button` via `Button::skin_with`); icon only (with an accessible label): `icon_button` |
 | Modal shell, scrim, and transition | `modal_panel` (`ModalWidth`, title on the text rail, footer on the control rail) inside `modal_sheet` (`modal_transition` scale 0.96 + fade, `modal_scrim_transition`); a body that may outgrow a short window goes in `modal_scroll_body`, so the title and footer stay visible. |
-| Capsule destructive confirmation | `capsule_confirm` (no icon, title + detail on the 16 pt rail, Keep / Danger buttons at inset 8, hugs content) |
 | Shortcut keycaps | `keycaps` (Classic: Small keys in a recessed tray as tall as a recorder; Labs › New settings layout: compact flat 18 pt squares with a 3 pt gap, no tray); one live key that sinks when pressed: `keycap` inside `key_tray`; the recorder is `settings::hotkey_control` |
 | Status (never clickable) | `tone_tag`; a live or recorded state: `status_dot` |
 | Short message under a control | `note` |
 | Wrapped text | Rune's pretty wrapping is on for every window (`rune::text::set_pretty_wrap`, set in `rune_ui::build` and `offscreen::runtime`), so no paragraph ends on a lone short word. Text cut with `max_lines` wraps greedily, so show a description whole where it fits; text that grows while it's read opts out with `wrap_greedy` |
 | Text entry saved when typing pauses | `text_field` |
 | Keyboard highlight in a search popover, and the shade on the row a result opens | `Highlight`, `landing_shade` (through `copy_row`'s `.landing`) |
-| Reading panes (Meetings, History) | `list_detail::body` splits `list_column` and the document with a hairline. Put search over the list, aligned with the detail header. Group labels and row text start under the search icon. `row_end` reserves the width of hover actions that replace the timestamp. The document uses `card_header`, `card_title`, `meta_text`, `ghost_icon`, `card_scroll` and `facts`, or `empty_state` with no selection. |
+| Reading panes (History) | `list_detail::body` splits `list_column` and the document with a hairline. Put search over the list, aligned with the detail header. Group labels and row text start under the search icon. `row_end` reserves the width of hover actions that replace the timestamp. The document uses `card_header`, `card_title`, `meta_text`, `ghost_icon`, `card_scroll` and `facts`, or `empty_state` with no selection. |
 | List + detail (Modes) | `split` with a fixed-width list, `list_row`, `group_label`, `section_label` |
 | Keyboard-selectable list (sidebar, list + detail, picker languages) | `source_list` around rows made with `list_row` or `source_item` |
 | Nothing to show, errors | `error_panel` |
 | A permission's Allow / Allowed control | `permission_control`, `allowed` |
-| A feature's setup screen, shown until it is on (Meetings, Annotate) | `lists::setup_header` (icon badge, heading, one line), one `card` of the things worth deciding first, and the one Primary button that turns it on, in a `METRICS.setup_w` column centred in the pane, with no pane header above it |
+| A feature's setup screen, shown until it is on (Annotate) | `lists::setup_header` (icon badge, heading, one line), one `card` of the things worth deciding first, and the one Primary button that turns it on, in a `METRICS.setup_w` column centred in the pane, with no pane header above it |
 | Slider | `slider` |
 
 Pane-specific pieces stay in their pane module: the listener card and model
 cards in [`rune_ui/settings.rs`](../src/rune_ui/settings.rs) and
 [`rune_ui/picker.rs`](../src/rune_ui/picker.rs), the onboarding pieces in
-[`rune_ui/onboarding_kit`](../src/rune_ui/onboarding_kit.rs), the capsules in
-[`rune_ui/meeting_capsules.rs`](../src/rune_ui/meeting_capsules.rs). Paths
+[`rune_ui/onboarding_kit`](../src/rune_ui/onboarding_kit.rs), the capsule in
+[`rune_ui/capture_capsule`](../src/rune_ui/capture_capsule/mod.rs). Paths
 truncate in the middle to keep both the folder and the filename visible.
 `platform::Capabilities` decides which panes and rows exist on each OS; a
 missing capability omits the row instead of imitating it.
@@ -357,7 +351,7 @@ missing capability omits the row instead of imitating it.
 ## Copy
 
 - Sentence case for every label, button, title, and section label:
-  "Open settings", "Stop & transcribe", "Permissions needed". Proper nouns keep
+  "Open settings", "Clear history", "Permissions needed". Proper nouns keep
   their capitals: Enbate7, OpenCode, Apple Intelligence, Finder, Zoom.
 - One product name: "Enbate7", in copy, comments, and docs alike. `HEX_*`
   environment variables are identifiers, not copy.
@@ -414,7 +408,7 @@ In `mac-voice-filter`, pick an effect tile, the waveform or the Example /
 Your voice switch. Open Adjust effect before picking a slider. These controls
 change the layout while leaving the audio settings alone.
 
-In Meetings or History, pick a list item for List rows, or the search row
+In History, pick a list item for List rows, or the search row
 or document for Reading panes. Pick an empty state’s badge to adjust its
 size and spacing. Pick a settings description for its type, color and gap,
 a row for its title and icon, or a push button for its size and corners.
@@ -454,5 +448,5 @@ On a machine without a GPU, render on lavapipe with
 tests run only on Linux; from a Mac, dispatch `check-linux.yml` on the branch
 and take its `golden-actual` artifact. Look at every changed image and commit
 it with the change that caused it. A scene is a fixture, not native end-to-end
-proof: the meeting capsules and the HUD have no scene, and the real window,
+proof: the HUD has no scene, and the real window,
 overlays, and input still need a person on each OS.
