@@ -16,12 +16,11 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 
+use crate::bundle::MEDIA_SENDING;
 use crate::log::scrawl_log;
 
 /// Marks a bundle to keep forever.
 pub const PINNED: &str = ".pinned";
-/// Present on this Mac while a bundle's heavy media streams to another one.
-pub const MEDIA_SENDING: &str = ".media-sending";
 /// Written when the heavy media went to the Trash: when, and after how many days.
 pub const MEDIA_CLEANED: &str = ".media-cleaned";
 /// Where media waits, beside the bundles, while it moves to the Trash.
@@ -213,9 +212,9 @@ fn plan_packages(captures: &Path, policy: &Policy, now: SystemTime) -> Vec<Actio
     let mut actions = Vec::new();
     for dir in bundles {
         if dir.join(PINNED).exists()
-            || dir.join(crate::delivery::PENDING).exists()
+            || dir.join(crate::bundle::PENDING).exists()
             || is_claimed(&dir)
-            || live_marker(&dir, crate::handoff::MEDIA_PENDING, now)
+            || live_marker(&dir, crate::bundle::MEDIA_PENDING, now)
             || live_marker(&dir, MEDIA_SENDING, now)
         {
             continue;
@@ -236,7 +235,7 @@ fn plan_packages(captures: &Path, policy: &Policy, now: SystemTime) -> Vec<Actio
             continue;
         }
         if due(policy.media_days) {
-            let items: Vec<PathBuf> = crate::handoff::HEAVY_MEDIA
+            let items: Vec<PathBuf> = crate::bundle::HEAVY_MEDIA
                 .iter()
                 .chain(&DERIVED_MEDIA)
                 .chain(std::iter::once(&crate::recover::PARTIAL_AUDIO))
@@ -358,7 +357,7 @@ fn stage_and_trash(
         "afterDays": days,
         "trashed": moved,
     });
-    crate::routing::undo::write_private(
+    crate::bundle::write_private(
         &bundle.join(MEDIA_CLEANED),
         &serde_json::to_vec_pretty(&note)?,
     )?;
@@ -413,7 +412,7 @@ fn recover_staging(captures: &Path, trasher: Trasher, now: SystemTime) -> usize 
             let Some(_claim) = claim(&bundle) else {
                 continue;
             };
-            if live_marker(&bundle, crate::handoff::MEDIA_PENDING, now)
+            if live_marker(&bundle, crate::bundle::MEDIA_PENDING, now)
                 || live_marker(&bundle, MEDIA_SENDING, now)
             {
                 continue;
@@ -448,10 +447,10 @@ pub fn apply(actions: &[Action], policy: &Policy, trasher: Trasher) -> Report {
             continue;
         };
         let now = SystemTime::now();
-        if live_marker(bundle, crate::handoff::MEDIA_PENDING, now)
+        if live_marker(bundle, crate::bundle::MEDIA_PENDING, now)
             || live_marker(bundle, MEDIA_SENDING, now)
             || bundle.join(PINNED).exists()
-            || bundle.join(crate::delivery::PENDING).exists()
+            || bundle.join(crate::bundle::PENDING).exists()
         {
             continue;
         }
@@ -484,24 +483,6 @@ pub fn clean_annotations(root: &Path, policy: &Policy, trash: Trasher) -> Report
     let now = SystemTime::now();
     recover_staging(root, trash, now);
     apply(&plan_packages(root, policy, now), policy, trash)
-}
-
-/// Why a bundle's video is gone, for errors that need it.
-pub fn missing_media_reason(dir: &Path) -> Option<String> {
-    let note: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(dir.join(MEDIA_CLEANED)).ok()?).ok()?;
-    let days = note
-        .get("afterDays")
-        .and_then(serde_json::Value::as_u64)
-        .unwrap_or(0);
-    Some(if days > 0 {
-        format!(
-            "The bundle's video was cleaned up after {days} days and is in the Trash \
-             (Enbate7 Settings › Annotate sets how long video is kept)"
-        )
-    } else {
-        "The bundle's video was cleaned up and is in the Trash".to_owned()
-    })
 }
 
 #[cfg(test)]
@@ -626,7 +607,7 @@ mod tests {
         let pending = bundle(&tmp.0, "pending", 40.0);
         marker(
             &pending,
-            crate::handoff::MEDIA_PENDING,
+            crate::bundle::MEDIA_PENDING,
             later() - Duration::from_secs(3600),
         );
         let sending = bundle(&tmp.0, "sending", 40.0);
@@ -634,7 +615,7 @@ mod tests {
         let undelivered = bundle(&tmp.0, "undelivered", 40.0);
         marker(
             &undelivered,
-            crate::delivery::PENDING,
+            crate::bundle::PENDING,
             later() - Duration::from_secs(40 * 24 * 3600),
         );
         let busy = bundle(&tmp.0, "busy", 40.0);

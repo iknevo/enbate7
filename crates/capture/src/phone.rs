@@ -466,13 +466,12 @@ pub fn build_movie_bundle(
     bundle_dir: &Path,
     capture: MovieCapture,
 ) -> Result<(PathBuf, ScrawlBundle, String)> {
-    build_movie_bundle_with(bundle_dir, capture, None, None)
+    build_movie_bundle_with(bundle_dir, capture, None)
 }
 
 fn build_movie_bundle_with(
     bundle_dir: &Path,
     mut capture: MovieCapture,
-    agent_context: Option<bool>,
     narration: Option<HostNarration<'_>>,
 ) -> Result<(PathBuf, ScrawlBundle, String)> {
     let started_at = Instant::now();
@@ -563,7 +562,7 @@ fn build_movie_bundle_with(
                 Some(HostNarration { audio, transcriber }) => {
                     let written = audio.map(|audio| -> Result<_> {
                         let bytes = audio.wav_bytes_16k()?;
-                        crate::routing::undo::write_private(&wav, &bytes)?;
+                        crate::bundle::write_private(&wav, &bytes)?;
                         Ok(audio)
                     });
                     (transcriber, written.transpose())
@@ -623,7 +622,6 @@ fn build_movie_bundle_with(
         context_changes: capture.context_changes,
         screens: capture.screens,
         flags: capture.flags,
-        agent_context,
         full_frames: (!already_full).then(|| -> crate::pipeline::FullFrames {
             Box::new(move |times: &[u64]| -> Result<Vec<RgbaFrame>> {
                 helper::frames(&movie, FrameTimes::At(times), PHONE_FRAME_EDGE)
@@ -660,7 +658,6 @@ pub fn finalize_live_capture_for_config(
     mut events: Vec<InteractionEvent>,
     mut strokes: Vec<Stroke>,
     note: Option<String>,
-    engine_cfg: Option<&crate::handoff::EngineConfig>,
     narration: Option<HostNarration<'_>>,
 ) -> Result<(PathBuf, ScrawlBundle, String)> {
     events.retain_mut(|event| event.rebase(recording.offset_ms));
@@ -690,7 +687,6 @@ pub fn finalize_live_capture_for_config(
             context_changes: Vec::new(),
             screens: Vec::new(),
         },
-        engine_cfg.map(|cfg| cfg.experiment(crate::handoff::AGENT_CONTEXT)),
         narration,
     )
 }

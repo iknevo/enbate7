@@ -1,11 +1,7 @@
 use dirs as _;
 
-pub use scrawl_router::{
-    AutoSend, OfferRule, Router, RouterConfig, RouterDirs, RuleKind, UndoReport, Undone, bundle,
-    config, delivery, env, model, opencode, router_config_from_scrawl, routing,
-};
+pub use scrawl_router::{bundle, model};
 
-pub mod agent_context;
 pub mod audio;
 pub mod autocrop;
 pub mod ax;
@@ -37,7 +33,6 @@ pub mod transcribe;
 pub mod win;
 pub mod window_log;
 pub use window_log as windows;
-pub mod zoom;
 
 pub use handoff::{
     EngineConfig, enable_scrawl_host_defaults, engine_config_from_scrawl, parse_scrawl_config,

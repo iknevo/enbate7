@@ -748,6 +748,17 @@ fn context_value(raw: &str) -> String {
     }
 }
 
+/// ①, ②, …, matching the badges on the images.
+fn circled(n: usize) -> String {
+    const DIGITS: [char; 20] = [
+        '①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪', '⑫', '⑬', '⑭', '⑮', '⑯', '⑰', '⑱',
+        '⑲', '⑳',
+    ];
+    DIGITS
+        .get(n.wrapping_sub(1))
+        .map_or_else(|| format!("({n})"), char::to_string)
+}
+
 /// The word a summary's first line opens with.
 pub const HEADER_WORD: &str = "enbate7-annotate";
 
@@ -755,24 +766,6 @@ pub const HEADER_WORD: &str = "enbate7-annotate";
 pub const LOOK_AT_IMAGES: &str = "Open {contact_sheet} and frames/ in that folder before changing anything: the marks and words only make sense on the images, which can show more than the text does.";
 
 pub fn summary_markdown(bundle: &ScrawlBundle, bundle_dir: &std::path::Path) -> String {
-    summary_markdown_for_config(bundle, bundle_dir, &crate::handoff::engine_config())
-}
-
-pub fn summary_markdown_for_config(
-    bundle: &ScrawlBundle,
-    bundle_dir: &std::path::Path,
-    config: &crate::handoff::EngineConfig,
-) -> String {
-    let agent_context = config.experiment(crate::handoff::AGENT_CONTEXT);
-    summary_markdown_with(bundle, bundle_dir, agent_context)
-}
-
-/// `agent_context` is the `agentContext` experiment (`agent_context::keyframe_texts`).
-pub fn summary_markdown_with(
-    bundle: &ScrawlBundle,
-    bundle_dir: &std::path::Path,
-    agent_context: bool,
-) -> String {
     let target = summary_text::header_target(&bundle.target, bundle.device.as_ref());
     let mut out = format!(
         "[{HEADER_WORD} {} · {target} · {}]\n",
@@ -855,37 +848,7 @@ pub fn summary_markdown_with(
         (change.t, text)
     }));
     app_events.sort_by_key(|(t, _)| *t);
-    if agent_context && !bundle.keyframes.is_empty() {
-        let texts = crate::agent_context::keyframe_texts(bundle);
-        let mut shown_screen = start_screen;
-        for (frame, text) in bundle.keyframes.iter().zip(texts) {
-            let screen = bundle.screen_at(frame.t);
-            let screen_marker = match screen {
-                Some(name) if screen != shown_screen => format!(" ⟨{}⟩", context_value(name)),
-                _ => String::new(),
-            };
-            shown_screen = screen;
-            let flag = frame
-                .mark_id
-                .as_ref()
-                .and_then(|id| bundle.marks.iter().find(|m| &m.id == id))
-                .is_some_and(|m| m.shape == Shape::Flag);
-            let flag_marker = if flag { " ⚑" } else { "" };
-            let head = if text.head.is_empty() {
-                String::new()
-            } else {
-                format!(" {}", text.head)
-            };
-            out.push_str(&format!(
-                "- #{} ({}){screen_marker}{flag_marker}{head}\n",
-                frame.index,
-                format_clock(frame.t)
-            ));
-            for line in text.lines {
-                out.push_str(&format!("  {line}\n"));
-            }
-        }
-    } else if !bundle.keyframes.is_empty() {
+    if !bundle.keyframes.is_empty() {
         let first_t = bundle.keyframes[0].t;
         for (t, label) in &app_events {
             if *t < first_t {
@@ -944,11 +907,7 @@ pub fn summary_markdown_with(
             let shown = marks_on(frame, &bundle.marks);
             if shown.len() >= 2 {
                 for (n, mark) in shown.iter().enumerate() {
-                    out.push_str(&format!(
-                        "  {} {}\n",
-                        crate::agent_context::circled(n + 1),
-                        describe_mark(mark)
-                    ));
+                    out.push_str(&format!("  {} {}\n", circled(n + 1), describe_mark(mark)));
                 }
             }
             let next = bundle.keyframes.get(i + 1).map_or(u64::MAX, |k| k.t);

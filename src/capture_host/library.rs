@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use scrawl_capture::delivery::PENDING;
+use scrawl_capture::bundle::PENDING;
 use scrawl_capture::bundle::{MANIFEST, manifest_name, read_manifest, resolve_bundle_dir_in};
 use scrawl_capture::model::{CaptureMode, ScrawlBundle};
 
