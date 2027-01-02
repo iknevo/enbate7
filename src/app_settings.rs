@@ -16,6 +16,7 @@ use crate::dictation::vocabulary::{VocabularyEntry, serialize_saved};
 use crate::transcription::models::{TranscriptionModelId, TranscriptionSelection};
 
 mod applied_hotkeys;
+mod arabic_dialect;
 #[cfg(hex_capture)]
 mod capture;
 mod chinese;
@@ -40,6 +41,7 @@ mod typing_speed;
 
 pub use applied_hotkeys::*;
 use applied_hotkeys::{AppliedHotkeys, HOTKEYS};
+pub use arabic_dialect::{ArabicDialect, arabic_dialect};
 #[cfg(hex_capture)]
 pub use capture::*;
 pub use chinese::{ChineseScript, chinese_script, cjk_spacing};
@@ -373,6 +375,8 @@ pub struct AppSettings {
     pub chinese_script: ChineseScript,
     #[serde(default = "chinese::default_cjk_spacing")]
     pub cjk_spacing: bool,
+    /// What TinyASR Arabic listens for. The dictation language stays Arabic.
+    pub arabic_dialect: ArabicDialect,
     #[serde(default = "dictation_defaults::default_clean_up_what_i_say")]
     pub clean_up_what_i_say: bool,
     #[serde(default = "dictation_defaults::default_screen_vocabulary")]
@@ -552,6 +556,7 @@ impl Default for AppSettings {
             transcription: default_transcription(),
             chinese_script: ChineseScript::default(),
             cjk_spacing: chinese::default_cjk_spacing(),
+            arabic_dialect: ArabicDialect::default(),
             clean_up_what_i_say: dictation_defaults::default_clean_up_what_i_say(),
             screen_vocabulary: dictation_defaults::default_screen_vocabulary(),
             learn_from_corrections: dictation_defaults::default_learn_from_corrections(),
@@ -618,7 +623,8 @@ impl KeyboardModelChoice {
         }
         let model = crate::transcription::models::validate(&selection)?;
         match model.runtime {
-            crate::transcription::models::ModelRuntime::Gguf(_) => Ok(()),
+            crate::transcription::models::ModelRuntime::Gguf(_)
+            | crate::transcription::models::ModelRuntime::TinyAsr(_) => Ok(()),
             crate::transcription::models::ModelRuntime::AppleSpeech => {
                 Err(eyre!("{} can't be switched to by input source", model.name))
             }
@@ -1000,6 +1006,7 @@ impl AppSettings {
             self.labs.voice_prompt,
         );
         chinese::apply_chinese_output(self.chinese_script, self.cjk_spacing);
+        arabic_dialect::apply_arabic_dialect(self.arabic_dialect);
         dictation_defaults::apply_dictation_defaults(self);
         crate::dictation::vocabulary::apply(&self.vocabulary, self.vocabulary_boost);
         crate::dictation::vocabulary::let_rewrite_judge_notes(

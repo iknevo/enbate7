@@ -57,14 +57,14 @@ impl ModelSlot {
         }
     }
 
-    /// Unloads a loaded GGUF model, freeing its memory while remembering its
+    /// Unloads a loaded model, freeing its memory while remembering its
     /// selection and streaming capability to reload. Apple Speech stays loaded
     /// because it holds no model weights of Enbate7's.
     pub(super) fn park(&mut self) -> Option<TranscriptionSelection> {
         let Self::Loaded(model) = self else {
             return None;
         };
-        let selection = model.gguf_selection()?.clone();
+        let selection = model.own_selection()?.clone();
         let streams = model.stream_options().is_some();
         let model_streams = streams_somewhere(model, &selection);
         *self = Self::Parked {
@@ -99,7 +99,7 @@ impl ModelSlot {
                 let backend = Some(model.backend().clone());
                 #[cfg(target_os = "macos")]
                 let backend = None;
-                let selection = model.gguf_selection().cloned();
+                let selection = model.own_selection().cloned();
                 let model_streams = selection
                     .as_ref()
                     .is_some_and(|selection| streams_somewhere(model, selection));

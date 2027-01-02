@@ -1,0 +1,23 @@
+# Enbate7's own manifest for the vendored library: upstream's, without its
+# release profile, packaging fields, static library and C API (see VENDORED.md).
+[package]
+name = "tinyasr"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Speech recognition on the CPU, with no dependencies"
+repository = "https://github.com/dkaraush/tinyasr"
+publish = false
+
+[features]
+default = ["std"]
+std = []
+# Never turned on here; named so the source's `cfg(feature = "c-api")` is known.
+c-api = []
+
+# The source is upstream's, so its lints are upstream's too.
+[lints.rust]
+warnings = "allow"
+
+[lints.clippy]
+all = "allow"

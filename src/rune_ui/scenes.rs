@@ -13,7 +13,7 @@ pub(super) use self::base_fixtures::{fixture, mac_fixture, portal_fixture};
 use find_popover::sidebar::scene as sidebar_search;
 use lab_fixtures::{auto_languages, backup_microphone_lab, labs_with_some_on};
 use lab_fixtures::{settings_current, settings_ready, settings_window};
-use onboarding_kit::scenes::{FirstRun, first_run, mac_first_run};
+use onboarding_kit::scenes::{FirstRun, first_run, mac_first_run, model_choice};
 
 mod calls_scene;
 use calls_scene::{CALLS_NOW_MS, calls_fixture};
@@ -83,6 +83,15 @@ pub(super) const SCENES: &[Scene] = &[
             language: "zh".into(),
         };
         ui.picker.installed = Some(vec![TranscriptionModelId::Qwen3Asr06B]);
+    }),
+    // TinyASR Arabic chosen: General has its Dialect row under Language.
+    ("arabic-dialect", |ui| {
+        *ui = portal_fixture();
+        ui.settings.transcription = crate::transcription::models::TranscriptionSelection {
+            model: TranscriptionModelId::TinyAsrArabic,
+            language: "ar".into(),
+        };
+        ui.picker.installed = Some(vec![TranscriptionModelId::TinyAsrArabic]);
     }),
     // Labs › Only my languages: Whisper on Auto picks between English and
     // Spanish; the menu offers the rest of its languages.
@@ -499,6 +508,13 @@ pub(super) const SCENES: &[Scene] = &[
     ("onboarding-model-found-downloading", found::loading),
     ("onboarding-model-found-recommended", found::present),
     ("onboarding-model-found-back", found::chosen),
+    // Enbate7's own first run: which of its two models to download, with each
+    // selected, and after the download stopped.
+    ("onboarding-choice", |ui| model_choice(ui, 0, None)),
+    ("onboarding-choice-small", |ui| model_choice(ui, 1, None)),
+    ("onboarding-choice-failed", |ui| {
+        model_choice(ui, 1, Some(FirstRun::Failed))
+    }),
     ("onboarding-demo-speaking", |ui| {
         first_run(ui, FirstRun::Downloading, Page::Speaking)
     }),

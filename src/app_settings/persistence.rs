@@ -218,6 +218,7 @@ impl AppSettings {
         };
         crate::labs::apply(&settings.labs);
         super::chinese::apply_chinese_output(settings.chinese_script, settings.cjk_spacing);
+        super::arabic_dialect::apply_arabic_dialect(settings.arabic_dialect);
         super::dictation_defaults::apply_dictation_defaults(&settings);
         crate::dictation::vocabulary::apply(&settings.vocabulary, settings.vocabulary_boost);
         crate::dictation::vocabulary::let_rewrite_judge_notes(

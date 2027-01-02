@@ -51,11 +51,10 @@ pub(super) fn remove(model: &str) -> color_eyre::Result<()> {
     let settings = crate::app_settings::AppSettings::load().unwrap_or_default();
     refuse_selected(&settings, id)?;
     let definition = models::definition(id);
-    if !id.is_custom() && definition.runtime.is_gguf() {
+    if !id.is_custom() && definition.runtime.keeps_files() {
         // A catalog file found in the Hugging Face cache counts as installed.
         let _ = crate::transcription::found_models::scan();
-        let path = models::model_path(&definition)?;
-        if !path.exists() && !path.with_extension("gguf.partial").exists() {
+        if !models::has_files(&definition)? {
             bail!(
                 "{} is not downloaded; run `enbate7 model list`",
                 id.as_str()

@@ -55,6 +55,7 @@ const GROUPS: &[(&str, &[&str])] = &[
         &[
             "transcription-language",
             "chinese",
+            "arabic-dialect",
             "auto-languages",
             "my-languages",
             "your-languages",

@@ -46,6 +46,30 @@ pub(in crate::rune_ui) fn first_run(ui: &mut Ui, state: FirstRun, page: Page) {
     super::live::fixture(ui, page);
 }
 
+/// Enbate7's own first run asking which model to download, with row
+/// `selected` chosen; `state` is where its download stands once it started.
+pub(in crate::rune_ui) fn model_choice(ui: &mut Ui, selected: usize, state: Option<FirstRun>) {
+    *ui = super::super::portal_fixture();
+    ui.pared_down = true;
+    ui.settings.transcription = crate::transcription::models::recommended_selection("ar");
+    onboarding::fixture(ui, crate::desktop::onboarding::Step::Setup, false);
+    super::live::fixture(ui, Page::Download);
+    super::super::found_choice::press(ui, selected);
+    if let Some(state) = state {
+        super::live::continue_model(ui);
+        match state {
+            FirstRun::Failed => {
+                if let Some(view) = &mut ui.view {
+                    view.transcription.error = Some("The connection was reset.".into());
+                }
+            }
+            _ => onboarding::set_downloaded(ui, 42),
+        }
+    }
+    onboarding::poll(ui);
+    super::live::fixture_resume(ui, Page::Download);
+}
+
 pub(in crate::rune_ui) fn mac_first_run(ui: &mut Ui, step: onboarding::MacStep, page: Page) {
     *ui = super::super::mac_fixture();
     onboarding::mac_fixture(ui, step);

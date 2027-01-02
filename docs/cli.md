@@ -203,7 +203,7 @@ meeting recording.
 `onboarding reset` (or `onboarding restart`) opens the window on the
 first-run onboarding at once, as on a new install, for trying it again, on
 macOS, Linux, and Windows. It removes only the onboarding markers (`onboarding-complete`, `onboarding-step`,
-`onboarding-relaunch`) from the data folder. Settings, history, models, and
+`onboarding-relaunch`, `onboarding-model`) from the data folder. Settings, history, models, and
 permissions are untouched, so the run finds them ready: the download passes at
 once and the permission step is skipped. Labs' Run setup again row does the
 same.
@@ -241,11 +241,15 @@ on Enbate7's dictation engine when it already holds that model, so no second cop
 loads and dictation can run between pieces. With Enbate7 stopped, the command
 starts its own `hex service --embedded` (the TypeScript SDK's direct child),
 uses it for every piece, and ends it on every exit; it never publishes it or
-starts a second service beside a running Enbate7. A model that isn't downloaded
+starts a second service beside a running Enbate7. A model whose file is here
+but whose record of its check is out of date (a backup or a sync tool can round
+file times) is checked again, without a download. A model that isn't downloaded
 is offered once, `Download <model> (<size>)? [Y/n]`, only when stdin and
 stderr are terminals and `--json` is off; yes downloads, verifies, and loads
-it, then the piece is tried again. Otherwise the command answers
-`model-unavailable` and names `enbate7 model install`.
+it, then the piece is tried again. One that is here with a damaged or missing
+file is offered the same way, and the question says so. Otherwise the command
+answers `model-unavailable`, says which of the two it is, and names
+`enbate7 model install`, which fixes both.
 
 The service skips silence (a piece the speech detector hears nothing in, once
 it is installed, unless a second of it rises clearly over a steady background
@@ -301,6 +305,10 @@ and `architecture` (`parakeet`, `whisper`, `qwen3_asr`, `cohere_asr`,
 found file Enbate7 hasn't checked reports `null` for the first three and the
 architecture its header declares. All four are optional, so a reply from an
 older Enbate7 reads without them.
+
+`tinyasr_arabic` (TinyASR Arabic) is a small second choice for Arabic beside
+`qwencleo_asr_1_7b`, which stays the default: two files, 33 MB together, that
+always run on the CPU. It isn't a GGUF, so it has no `architecture`.
 
 `model use` switches only to a downloaded model and checks it on disk; it never
 downloads or repairs one (`model install` does). It changes only the local
@@ -1160,6 +1168,10 @@ support this lab.
   transcript, notes, summary, and Markdown stay; a meeting whose final
   transcript is missing keeps its WAVs. `none` follows
   `meetings.retention`.
+- `arabic_dialect` is what TinyASR Arabic listens for, one dialect at a time:
+  `ar-EG` (Egyptian, the default), `ar` (Standard), `ar-Levantine`, `ar-Gulf`,
+  `ar-IQ`, `ar-MA`, `ar-DZ`, `ar-TN`, `ar-LY`, `ar-SD`, `ar-YE`, or `ar-MR`. Other
+  models ignore it, and `transcription.language` stays `ar`.
 - `transcription.model` and `transcription.language` are read-only here: use
   `enbate7 model use`. `transcription_recents` and `meetings.calendar.connected`
   are read-only (connecting a calendar asks macOS for access from Settings).
@@ -1172,7 +1184,7 @@ default 0.2), applied on the next intentional capture when ducking is selected.
 Writable keys: `release_microphone_while_idle`,
 `sound_effects`, `sound_effect_volume`, `sound_theme`, `microphone`,
 `avoid_bluetooth_microphone`, `recording_audio_behavior`, `recording_duck_volume`, `double_tap_lock`, `double_tap_only`,
-`shortcut_mode`, `dictation_hotkey`, `paste_last_hotkey`, `raw_dictation_hotkey`,
+`shortcut_mode`, `arabic_dialect`, `dictation_hotkey`, `paste_last_hotkey`, `raw_dictation_hotkey`,
 `second_dictation_hotkey`, `model_switch_hotkey`, `model_switch_other`,
 `labs.model_switch_shortcut`, `extra_dictation_hotkeys`, `labs.second_dictation_shortcut`,
 `labs.more_dictation_shortcuts`, `labs.standalone_special_keys`, `labs.app_model_switching`, `show_dock_icon`, `vocabulary_boost`,

@@ -17,7 +17,7 @@ use serde::Deserialize;
 use super::{Output, embedded, prepare, print, progress};
 use crate::control::{ControlReply, model_selection};
 use crate::local_api::Endpoint;
-use crate::transcription::models::TranscriptionSelection;
+use crate::transcription::models::{Recheck, TranscriptionSelection};
 use crate::transcription::pieces::{PieceError, Pieces};
 use crate::transcription::service::AudioError;
 
@@ -149,8 +149,9 @@ fn minute_second(ms: u64) -> String {
 /// Each piece goes to the endpoint in turn with the model the request names.
 /// A piece of at most 30 s runs on the running Enbate7's dictation engine's
 /// loaded copy when it holds that model, so no second copy loads and
-/// dictation can run between pieces. A model that isn't downloaded is
-/// offered once at a terminal, then the same piece is sent again.
+/// dictation can run between pieces. A model that only needs its check is
+/// checked, and one that isn't downloaded or is damaged is offered once at a
+/// terminal, then the same piece is sent again.
 fn run_pieces(
     endpoint: &Endpoint,
     file: &Path,
@@ -191,11 +192,22 @@ fn run_pieces(
                 },
                 Ok((status, body)) => {
                     let code = crate::local_api::error_code(status, &body);
-                    if code == "model-not-ready"
-                        && !prepared
-                        && !model.starts_with("custom-")
-                        && prepare::consent(selection, json)
-                    {
+                    let found = if prepared || model.starts_with("custom-") {
+                        None
+                    } else {
+                        recheck(&code, selection)
+                    };
+                    let damaged = match found {
+                        Some(Recheck::Ready) => {
+                            prepared = true;
+                            show_progress(&name, pieces);
+                            continue;
+                        }
+                        Some(Recheck::Damaged) => true,
+                        Some(Recheck::Missing) => false,
+                        None => return refusal(status, &code, model),
+                    };
+                    if prepare::consent(selection, damaged, json) {
                         prepared = true;
                         if let Err(reply) = prepare::prepare(endpoint, selection) {
                             return reply;
@@ -203,7 +215,11 @@ fn run_pieces(
                         show_progress(&name, pieces);
                         continue;
                     }
-                    return refusal(status, &code, model);
+                    return if damaged {
+                        ControlReply::error("model-unavailable", self::damaged(model))
+                    } else {
+                        refusal(status, &code, model)
+                    };
                 }
                 Err(error) => return ControlReply::error("transport", format!("{error:#}")),
             }
@@ -222,6 +238,25 @@ fn run_pieces(
         }
     }
     joined(texts)
+}
+
+/// What is here of a model the service wouldn't use, or none when its files
+/// have nothing to do with the refusal. One that only needs its check is
+/// checked: that takes neither a download nor the person's consent to one. A
+/// model that failed to load counts only when that showed its files to be
+/// damaged.
+fn recheck(code: &str, selection: &TranscriptionSelection) -> Option<Recheck> {
+    use crate::transcription::models::{definition, needs_check, recheck_installed};
+    let model = definition(selection.model);
+    if needs_check(&model, &selection.language) {
+        progress::show(&format!("Checking {}…", model.name));
+    }
+    match code {
+        "model-not-ready" => Some(recheck_installed(&model, &selection.language)),
+        "model-load-failed" => Some(recheck_installed(&model, &selection.language))
+            .filter(|found| *found == Recheck::Damaged),
+        _ => None,
+    }
 }
 
 fn show_progress(name: &str, pieces: &Pieces) {
@@ -333,6 +368,14 @@ fn not_ready(model: &str) -> String {
     } else {
         format!("`{model}` isn't downloaded; run `enbate7 model install {model}`")
     }
+}
+
+/// For a model whose files are here but fail their check.
+fn damaged(model: &str) -> String {
+    format!(
+        "`{model}` is here, but a file is damaged or incomplete; \
+         run `enbate7 model install {model}`"
+    )
 }
 
 fn no_speech() -> ControlReply {
@@ -484,6 +527,41 @@ mod tests {
             ControlReply::Error { code, message } => (code, message),
             other => panic!("expected an error, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn a_damaged_model_is_told_from_one_that_is_not_here() {
+        let models =
+            std::env::temp_dir().join(format!("hex-transcribe-models-{}", std::process::id()));
+        std::fs::create_dir_all(&models).unwrap();
+        crate::transcription::models::set_test_models_dir(Some(models.clone()));
+        for (model, file) in [
+            ("tinyasr_arabic", "tinyasr-ar.tzf.gz"),
+            ("parakeet_v2", "parakeet-tdt-0.6b-v2-Q8_0.gguf"),
+        ] {
+            let selection = TranscriptionSelection {
+                model: model.parse().unwrap(),
+                language: "ar".into(),
+            };
+            let found = |code| recheck(code, &selection);
+            assert_eq!(found("model-not-ready"), Some(Recheck::Missing));
+            assert_eq!(found("model-load-failed"), None);
+            std::fs::write(models.join(file), b"cut short").unwrap();
+            assert_eq!(found("model-not-ready"), Some(Recheck::Damaged));
+            assert_eq!(found("model-load-failed"), Some(Recheck::Damaged));
+            assert_eq!(found("queue-full"), None);
+        }
+        crate::transcription::models::set_test_models_dir(None);
+        std::fs::remove_dir_all(models).unwrap();
+        assert_eq!(
+            damaged("tinyasr_arabic"),
+            "`tinyasr_arabic` is here, but a file is damaged or incomplete; \
+             run `enbate7 model install tinyasr_arabic`"
+        );
+        assert_eq!(
+            not_ready("tinyasr_arabic"),
+            "`tinyasr_arabic` isn't downloaded; run `enbate7 model install tinyasr_arabic`"
+        );
     }
 
     #[test]

@@ -542,7 +542,7 @@ fn transcribe(
 /// generation cap (#968). Speech over steady background noise the detector
 /// missed still runs (#4284). Only an installed speech detector is asked, so
 /// a request never starts its download, and a timed request still gets the
-/// model's own answer or refusal.
+/// model's own answer or refusal. TinyASR finds the speech itself.
 fn hearing(
     selection: &TranscriptionSelection,
     samples: &[f32],

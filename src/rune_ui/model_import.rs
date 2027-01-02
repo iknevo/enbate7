@@ -27,9 +27,6 @@ pub(super) struct ImportState {
     pub(super) error: Option<String>,
     /// The import being renamed, with its name field.
     renaming: Option<(CustomModelId, TextEdit)>,
-    /// The file being chosen becomes the selected model once imported
-    /// ([`use_file`]): onboarding's way past a download that can't finish.
-    use_after: bool,
     /// The file being chosen is used where it is, not copied (Labs › Use
     /// model files where they are).
     in_place: bool,
@@ -96,33 +93,6 @@ fn choose_in_place(ui: &mut Ui) {
     ui.picker.import.in_place = ui.picker.import.chooser.is_some();
 }
 
-/// Settings' "Add model file…" while no model is installed: the file
-/// becomes the selected model ([`use_file`]).
-pub(super) fn use_file_button(ui: &Ui, p: Paint) -> El {
-    button(
-        p,
-        "transcription-add-file",
-        if ui.picker.import.busy() {
-            tr("Adding model…")
-        } else {
-            tr("Add model file…")
-        },
-        ButtonKind::Secondary,
-        |ui: &mut Ui, _| use_file(ui),
-    )
-}
-
-/// "Use a model file…": chooses a GGUF file, imports it, and makes it the
-/// selected model, for when the model can't be downloaded (#894). Errors land
-/// in `ui.picker.import.error`.
-pub(super) fn use_file(ui: &mut Ui) {
-    if !ui.live() || ui.picker.import.busy() {
-        return;
-    }
-    choose(ui);
-    ui.picker.import.use_after = ui.picker.import.chooser.is_some();
-}
-
 /// The first non-empty line of `error`, which is what a page or a row shows.
 fn first_line(error: &str) -> Option<String> {
     error
@@ -132,24 +102,12 @@ fn first_line(error: &str) -> Option<String> {
         .filter(|line| !line.trim().is_empty())
 }
 
-/// Why a file chosen with [`use_file`] can't be used, in one line. It wins
-/// over a refused pick's reason: the file is the newer attempt.
-pub(super) fn import_failure(ui: &Ui) -> Option<String> {
-    ui.picker.import.error.as_deref().and_then(first_line)
-}
-
 /// Why the model couldn't be prepared, in one line: the first line of the
-/// service's error ("Couldn't reach huggingface.co: …"), or the import's.
+/// service's error ("Couldn't reach huggingface.co: …").
 pub(super) fn download_failure(ui: &Ui) -> Option<String> {
-    ui.picker
-        .import
-        .error
-        .as_deref()
-        .or_else(|| {
-            ui.view
-                .as_ref()
-                .and_then(|view| view.transcription.error.as_deref())
-        })
+    ui.view
+        .as_ref()
+        .and_then(|view| view.transcription.error.as_deref())
         .and_then(first_line)
 }
 
@@ -161,17 +119,11 @@ pub(super) fn pick_failure(ui: &Ui) -> Option<String> {
     ui.found.error.as_deref().and_then(first_line)
 }
 
-/// Whether a file chosen with [`use_file`] is being checked and copied.
-pub(super) fn using_file(ui: &Ui) -> bool {
-    ui.picker.import.use_after && ui.picker.import.busy()
-}
-
 fn choose(ui: &mut Ui) {
     if !ui.live() || ui.picker.import.busy() {
         return;
     }
     ui.picker.import.error = None;
-    ui.picker.import.use_after = false;
     ui.picker.import.in_place = false;
     ui.picker.import.reselect = false;
     ui.picker.import.chooser = Some(crate::desktop::file_dialog::open(
@@ -204,7 +156,7 @@ pub(super) fn poll(ui: &mut Ui) -> bool {
         let in_place = std::mem::take(&mut ui.picker.import.in_place);
         let refused = in_place && !in_place_on(ui);
         match choice {
-            Ok(Some(_)) if refused => ui.picker.import.use_after = false,
+            Ok(Some(_)) if refused => {}
             Ok(Some(path)) => {
                 let (sender, receiver) = channel();
                 let wake = wake(ui.modes.waker.clone());
@@ -226,11 +178,8 @@ pub(super) fn poll(ui: &mut Ui) -> bool {
                     Err(error) => ui.picker.import.error = Some(error.to_string()),
                 }
             }
-            Ok(None) => ui.picker.import.use_after = false,
-            Err(error) => {
-                ui.picker.import.use_after = false;
-                ui.picker.import.error = Some(error);
-            }
+            Ok(None) => {}
+            Err(error) => ui.picker.import.error = Some(error),
         }
     }
     let result = match ui.picker.import.worker.as_ref().map(Receiver::try_recv) {
@@ -241,7 +190,6 @@ pub(super) fn poll(ui: &mut Ui) -> bool {
     if let Some(result) = result {
         ui.picker.import.worker = None;
         changed = true;
-        let use_it = std::mem::take(&mut ui.picker.import.use_after);
         // A checked selected import: the listener runs another model in its
         // place until it is prepared again.
         let reselect = std::mem::take(&mut ui.picker.import.reselect);
@@ -249,17 +197,13 @@ pub(super) fn poll(ui: &mut Ui) -> bool {
             Ok(id) => {
                 tracing::info!(id = id.as_str(), "an imported speech model is ready");
                 let selected = ui.settings.transcription.model == TranscriptionModelId::Custom(id);
-                if use_it || (reselect && selected) {
+                if reselect && selected {
                     let model = TranscriptionModelId::Custom(id);
                     let language = crate::transcription::models::definition(model)
                         .language_for(&ui.settings.transcription.language)
                         .to_owned();
-                    // The file replaces whatever the first run refused: that
-                    // pick is over, and its reason with it.
+                    // Another model's refusal is over.
                     ui.found.error = None;
-                    if let Some(tour) = &mut ui.tour {
-                        tour.flow.pick_replaced();
-                    }
                     ui.send(super::Request::ChooseModel { model, language });
                 }
             }
@@ -479,7 +423,6 @@ fn repair(ui: &mut Ui, id: CustomModelId) {
         return;
     }
     ui.picker.import.error = None;
-    ui.picker.import.use_after = false;
     ui.picker.import.reselect = ui.settings.transcription.model == TranscriptionModelId::Custom(id);
     let (sender, receiver) = channel();
     let wake = wake(ui.modes.waker.clone());

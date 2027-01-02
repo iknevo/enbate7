@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use super::definitions::GgufArtifact;
+use super::definitions::{GgufArtifact, TinyAsrFiles};
 
 pub(super) const PARAKEET_V3_LANGUAGES: &[&str] = &[
     "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt",
@@ -123,6 +123,36 @@ pub(super) const QWENCLEO_ARTIFACT: GgufArtifact = GgufArtifact {
     sha256: Cow::Borrowed("43bae9d5d7a26684b4a0faf1abc6e872b5825cc9147dbb7200da9ff4c5d12f87"),
     architecture: "qwen3_asr",
     variant: Cow::Borrowed("qwen3-asr-1.7b"),
+};
+// TinyASR's Arabic pack and the Silero VAD it hears with, both from
+// TelegramMessenger/TinyASR (Apache-2.0; Silero VAD is MIT). They are pinned
+// there because a download address is made from a Hugging Face repository and
+// commit. The project's GitHub repository has both too: the same VAD file, and a
+// pack that unpacks to the same bytes but is gzipped differently, so its size and
+// SHA-256 are not these. `vendor/tinyasr` must be a version that reads this pack.
+const TINYASR_REVISION: &str = "688bb321efd4609a4ff1378647faba0a6ce4e48e";
+const TINYASR_REPOSITORY: &str = "TelegramMessenger/TinyASR";
+pub(super) const TINYASR_ARABIC_FILES: TinyAsrFiles = TinyAsrFiles {
+    pack: GgufArtifact {
+        filename: Cow::Borrowed("models/ar.tzf.gz"),
+        stored_as: Some("tinyasr-ar.tzf.gz"),
+        revision: TINYASR_REVISION,
+        repository: TINYASR_REPOSITORY,
+        bytes: 31_288_180,
+        sha256: Cow::Borrowed("ab77dcb6a17fd2b4b0d0ecf1534f6b1147ab28dbabcd6e5a4c4340bdd5eeb4e3"),
+        architecture: "tinyasr",
+        variant: Cow::Borrowed("ar"),
+    },
+    vad: GgufArtifact {
+        filename: Cow::Borrowed("models/silero_vad.onnx.gz"),
+        stored_as: Some("tinyasr-silero-vad.onnx.gz"),
+        revision: TINYASR_REVISION,
+        repository: TINYASR_REPOSITORY,
+        bytes: 1_936_861,
+        sha256: Cow::Borrowed("4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"),
+        architecture: "silero_vad",
+        variant: Cow::Borrowed("onnx"),
+    },
 };
 // ivrit.ai's Hebrew fine-tune of Whisper large-v3-turbo (Apache-2.0), from
 // ivrit-ai/whisper-large-v3-turbo at f33172a8. Converted with transcribe.cpp

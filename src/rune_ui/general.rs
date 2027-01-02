@@ -28,6 +28,7 @@ use crate::desktop::onboarding::PermissionKind;
 use crate::transcription::models as transcription_models;
 
 pub(in crate::rune_ui) mod chinese;
+pub(in crate::rune_ui) mod dialect;
 mod model_switch;
 pub(in crate::rune_ui) mod my_languages;
 mod page;
@@ -165,6 +166,7 @@ fn basics_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
     }
     rows.push(language_row(ui, p, layer).into());
     rows.extend(chinese::rows(ui, p, layer));
+    rows.extend(dialect::rows(ui, p, layer));
     rows.extend(my_languages::rows(ui, p, layer));
     let picker_button = value_button(
         p,
@@ -191,8 +193,8 @@ fn basics_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
             (Some((label.to_string(), p.muted())), picker_button)
         }
         // Enbate7 can't listen without the selected model: say so, with the
-        // download's progress, or Download and Add model file… when none
-        // runs, as after Continue without a model (#894).
+        // download's progress, or Download when none runs, as after
+        // Continue without a model (#894).
         (Some(progress), _) if !remote_enabled => {
             let description = match (
                 progress.downloading,
@@ -206,7 +208,7 @@ fn basics_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
                     (tr_fill("No speech model installed: {}", &error), p.danger())
                 }
                 (None, None) => (
-                    tr("No speech model installed. Download one or add a model file.").to_string(),
+                    tr("No speech model installed. Download one.").to_string(),
                     p.danger(),
                 ),
             };
@@ -219,21 +221,19 @@ fn basics_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
                         .key("transcription-progress")
                         .w(120.0),
                 ),
-                None => controls
-                    .child(row_button(
-                        p,
-                        "transcription-download",
-                        tr("Download"),
-                        ButtonKind::Secondary,
-                        |ui: &mut Ui, _| {
-                            let selection = ui.settings.transcription.clone();
-                            ui.send(Request::ChooseModel {
-                                model: selection.model,
-                                language: selection.language,
-                            });
-                        },
-                    ))
-                    .child(super::model_import::use_file_button(ui, p)),
+                None => controls.child(row_button(
+                    p,
+                    "transcription-download",
+                    tr("Download"),
+                    ButtonKind::Secondary,
+                    |ui: &mut Ui, _| {
+                        let selection = ui.settings.transcription.clone();
+                        ui.send(Request::ChooseModel {
+                            model: selection.model,
+                            language: selection.language,
+                        });
+                    },
+                )),
             };
             (Some(description), controls.child(picker_button))
         }
@@ -1357,7 +1357,8 @@ fn speech_engine_row(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> CardRow {
         .or(restart_note)
         .or(crash_note)
         .or(out_of_memory_note)
-        .or(failed_note);
+        .or(failed_note)
+        .filter(|_| crate::transcription::local_transcriber::uses_gpu(&ui.settings.transcription));
     icon_row(
         p,
         "speech-engine",

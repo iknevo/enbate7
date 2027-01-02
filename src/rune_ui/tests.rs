@@ -953,6 +953,33 @@ fn chinese_output_controls_mount_only_for_chinese_and_persist_script_and_spacing
     assert_eq!(saved(&zh), 2);
 }
 
+/// TinyASR listens for one dialect at a time, so only it has the row, and the
+/// language stays Arabic.
+#[test]
+fn the_dialect_row_is_only_there_for_tinyasr_and_saves_the_choice() {
+    use crate::app_settings::ArabicDialect;
+    use crate::transcription::models::TranscriptionModelId;
+
+    let mut rt = runtime("arabic-dialect", true, GOLDEN_SIZE);
+    assert_eq!(
+        a11y_value(&rt, "arabic-dialect-control-trigger").as_deref(),
+        Some("Egyptian")
+    );
+    pick(&mut rt, "arabic-dialect", 3);
+    assert_eq!(rt.state.settings.arabic_dialect, ArabicDialect::Gulf);
+    assert_eq!(rt.state.settings.transcription.language, "ar");
+    assert_eq!(
+        a11y_value(&rt, "arabic-dialect-control-trigger").as_deref(),
+        Some("Gulf")
+    );
+    assert_eq!(saved(&rt), 1);
+
+    rt.state.settings.transcription.model = TranscriptionModelId::QwenCleoAsr17B;
+    rt.invalidate();
+    settle(&mut rt);
+    assert!(rt.find("arabic-dialect").is_none());
+}
+
 #[test]
 fn the_sidebar_always_shows_output() {
     for scene in ["portal", "mac-settings", "mac-production"] {
@@ -5028,14 +5055,6 @@ fn unavailable_model() -> TranscriptionModelId {
     )
 }
 
-/// A model file the service is preparing: a fresh import.
-fn imported_model() -> TranscriptionModelId {
-    use crate::transcription::models::CustomModelId;
-    TranscriptionModelId::Custom(
-        CustomModelId::parse("custom-fedcba9876543210").expect("a custom id"),
-    )
-}
-
 /// A pick onboarding refuses: the saved selection can't run, so the tour
 /// marks it failed and the page names it.
 fn refused_pick(rt: &mut Runtime<Ui>) {
@@ -5192,8 +5211,7 @@ fn retrying_after_a_refused_pick_shows_the_next_download_failure() {
 }
 
 /// A pick the tour still reports failed keeps its actions even when the
-/// reason itself is gone (the file chooser that clears nothing, a message
-/// someone dismissed): no page is left with no way forward.
+/// reason itself is gone (a message someone dismissed): no page is left with no way forward.
 #[test]
 fn a_failed_pick_keeps_its_actions_without_a_reason() {
     let mut ui = portal_fixture();
@@ -5213,7 +5231,6 @@ fn a_failed_pick_keeps_its_actions_without_a_reason() {
         "the tour still reports the pick"
     );
     assert!(rt.find("retry-download").is_some(), "Try again stays");
-    assert!(rt.find("use-file").is_some(), "Use a model file… stays");
     assert!(
         rt.find("continue-without-model").is_some(),
         "Continue without a model stays"
@@ -5225,8 +5242,8 @@ fn a_failed_pick_keeps_its_actions_without_a_reason() {
     );
 }
 
-/// A model file being prepared replaces the refused pick: no stale reason and
-/// no Try again over the load, which would cancel the import.
+/// A model being prepared replaces the refused pick: no stale reason, and no
+/// Try again over the load.
 #[test]
 fn a_model_being_prepared_hides_the_refused_pick() {
     let mut ui = portal_fixture();
@@ -5239,11 +5256,11 @@ fn a_model_being_prepared_hides_the_refused_pick() {
         "the refused pick offers Try again"
     );
 
-    // The import the person chose is loading; the window's settings catch up
-    // only once it is ready.
+    // Another model is loading; the window's settings catch up only once it
+    // is ready.
     rt.update(|ui, _| {
         if let Some(view) = &mut ui.view {
-            view.transcription.preparing = Some(imported_model());
+            view.transcription.preparing = Some(TranscriptionModelId::ParakeetV3);
         }
     });
     settle(&mut rt);
@@ -5260,7 +5277,7 @@ fn a_model_being_prepared_hides_the_refused_pick() {
     );
     assert!(
         rt.find("download-failed").is_none(),
-        "the page is not a failure while the file prepares"
+        "the page is not a failure while a model prepares"
     );
 }
 
@@ -5289,12 +5306,12 @@ fn try_again_after_a_network_failure_asks_once() {
 }
 
 #[test]
-fn a_failed_download_names_its_cause_and_offers_a_model_file() {
+fn a_failed_download_names_its_cause_and_offers_to_try_again() {
     let mut rt = runtime("onboarding", false, PANE_SIZE);
     if let Some(view) = &mut rt.state.view {
         view.transcription.preparing = None;
         view.transcription.error = Some(
-            "Couldn't reach huggingface.co through the proxy proxy.corp:8080: the proxy refused (403)\n\nCheck your connection, then retry, or choose a model file."
+            "Couldn't reach huggingface.co through the proxy proxy.corp:8080: the proxy refused (403)\n\nCheck your connection, then retry."
                 .into(),
         );
     }
@@ -5308,7 +5325,6 @@ fn a_failed_download_names_its_cause_and_offers_a_model_file() {
         ),
         "{shown:?}"
     );
-    assert!(shown.contains(&"Use a model file…".to_owned()), "{shown:?}");
     assert!(shown.contains(&"Try again".to_owned()), "{shown:?}");
 }
 

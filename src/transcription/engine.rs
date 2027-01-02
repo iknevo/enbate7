@@ -1042,7 +1042,17 @@ fn padded_whole_clip(
     model: Option<crate::transcription::models::TranscriptionModelId>,
 ) -> Vec<f32> {
     let mut clip = whole_clip(clip, skip_pauses);
-    crate::transcription::pad_gguf_samples(&mut clip, model);
+    // TinyASR takes a clip of any length, and silence after a very short one
+    // changes what it hears. macOS pads only a GGUF model's clips too.
+    let gguf = model.is_none_or(|model| {
+        matches!(
+            crate::transcription::models::definition(model).runtime,
+            crate::transcription::models::ModelRuntime::Gguf(_)
+        )
+    });
+    if gguf {
+        crate::transcription::pad_gguf_samples(&mut clip, model);
+    }
     clip
 }
 
@@ -1357,7 +1367,7 @@ impl Worker {
         let Some(options) = options else {
             let loaded = self.slot.model().is_some();
             let model_streams = self.slot.model().and_then(|model| {
-                let selection = model.gguf_selection()?;
+                let selection = model.own_selection()?;
                 Some(slot::streams_somewhere(model, selection))
             });
             match loaded {
@@ -2586,6 +2596,16 @@ mod tests {
         );
         assert_eq!(padded[..cut_len], cut[..]);
         assert!(padded[cut_len..].iter().all(|&sample| sample == 0.0));
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn only_a_gguf_model_gets_a_short_clip_padded() {
+        use crate::transcription::models::TranscriptionModelId;
+
+        let padded = |model| padded_whole_clip(tone(8_000), false, Some(model)).len();
+        assert_eq!(padded(TranscriptionModelId::TinyAsrArabic), 8_000);
+        assert!(padded(TranscriptionModelId::QwenCleoAsr17B) > 8_000);
     }
 
     fn assert_quiet_speech_is_kept(speech_db: f32, noise_db: f32, dc_offset: f32) {

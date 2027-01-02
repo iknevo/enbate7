@@ -15,21 +15,16 @@ const IDLE: Duration = Duration::from_secs(60);
 const MAX_EVENT: usize = 64 * 1024;
 
 /// Whether the person at the terminal agrees to download `selection`'s
-/// model. Asked once, on stderr, only when stdin and stderr are both a
+/// model, again when the one here is `damaged`. Asked once, on stderr, only when stdin and stderr are both a
 /// terminal and the reply isn't JSON; anything but Enter or yes declines.
-pub(super) fn consent(selection: &TranscriptionSelection, json: bool) -> bool {
+pub(super) fn consent(selection: &TranscriptionSelection, damaged: bool, json: bool) -> bool {
     if json || !std::io::stdin().is_terminal() || !std::io::stderr().is_terminal() {
         return false;
     }
     let model = definition(selection.model);
     progress::clear();
     let mut stderr = std::io::stderr();
-    let _ = write!(
-        stderr,
-        "Download {} ({})? [Y/n] ",
-        model.name,
-        model.size_label()
-    );
+    let _ = stderr.write_all(question(&model.name, &model.size_label(), damaged).as_bytes());
     let _ = stderr.flush();
     let mut answer = String::new();
     match std::io::stdin().lock().read_line(&mut answer) {
@@ -38,6 +33,14 @@ pub(super) fn consent(selection: &TranscriptionSelection, json: bool) -> bool {
             false
         }
         Ok(_) => agrees(&answer),
+    }
+}
+
+fn question(name: &str, size: &str, damaged: bool) -> String {
+    if damaged {
+        format!("{name} is damaged or incomplete. Download it again ({size})? [Y/n] ")
+    } else {
+        format!("Download {name} ({size})? [Y/n] ")
     }
 }
 
@@ -165,8 +168,21 @@ mod tests {
     }
 
     #[test]
+    fn the_question_says_why_a_model_that_is_here_is_downloaded_again() {
+        assert_eq!(
+            question("TinyASR Arabic", "33 MB", false),
+            "Download TinyASR Arabic (33 MB)? [Y/n] "
+        );
+        assert_eq!(
+            question("TinyASR Arabic", "33 MB", true),
+            "TinyASR Arabic is damaged or incomplete. Download it again (33 MB)? [Y/n] "
+        );
+    }
+
+    #[test]
     fn json_never_asks() {
         let selection = TranscriptionSelection::default();
-        assert!(!consent(&selection, true));
+        assert!(!consent(&selection, false, true));
+        assert!(!consent(&selection, true, true));
     }
 }

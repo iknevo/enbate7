@@ -14,6 +14,9 @@
 //! a download. Back on the next pages returns to the list. Nothing found
 //! leaves the download page as it is, with the recommended model
 //! downloading by itself.
+//!
+//! Enbate7's own first run shows the model step every time, for the person to
+//! choose between its two models, and downloads nothing until Continue.
 
 use crate::desktop::i18n::tr;
 use std::sync::Mutex;
@@ -58,8 +61,6 @@ pub(crate) struct Live {
     pub(crate) stalled: bool,
     /// The download's bytes, and when they last grew.
     progress: Option<(u64, f64)>,
-    /// A model file chosen with Use a model file… is being added.
-    pub(crate) using_file: bool,
     pub(crate) microphone: ItemStatus,
     pub(crate) accessibility: ItemStatus,
     /// General's "Turn off the mic when not dictating" was on when the
@@ -86,6 +87,10 @@ pub(crate) struct Live {
     pub(crate) paste: Option<PasteAccess>,
     /// The model step: the models found on this computer, while it shows.
     pub(crate) models: Vec<ChoiceRow>,
+    /// The step asks for Enbate7's own choice, not only about models found.
+    pub(crate) asks: bool,
+    /// The selected model's download failed, so Continue tries it again.
+    pub(crate) retries: bool,
     /// Where the model step stands.
     pub(crate) model_step: ModelStep,
     /// The scan for models on this computer hasn't answered yet.
@@ -343,7 +348,15 @@ pub(in crate::rune_ui) fn open(ui: &mut Ui) {
     if ui.first_run.is_some() {
         return;
     }
-    let choice = ui.settings.transcription.clone();
+    if ui.live() {
+        found_choice::resume(ui, crate::desktop::onboarding::saved_model());
+    }
+    let chosen = found_choice::chosen(ui);
+    let asks = found_choice::beside(ui).is_some();
+    // Nothing chosen yet: the choice comes first, wherever the run was left.
+    let unanswered = found_choice::unanswered(ui);
+    let resumed = chosen.is_some();
+    let choice = chosen.unwrap_or_else(|| ui.settings.transcription.clone());
     let wants = if english_language(&choice) {
         Language::English
     } else {
@@ -382,7 +395,6 @@ pub(in crate::rune_ui) fn open(ui: &mut Ui) {
         failure: None,
         stalled: false,
         progress: None,
-        using_file: false,
         microphone: ItemStatus::Todo,
         accessibility: ItemStatus::Todo,
         release_microphone: ui.settings.release_microphone_while_idle,
@@ -394,7 +406,14 @@ pub(in crate::rune_ui) fn open(ui: &mut Ui) {
         relaunch_failed: false,
         paste: ui.platform.paste,
         models: Vec::new(),
-        model_step: ModelStep::None,
+        asks,
+        retries: false,
+        // A run that goes on with an earlier choice still offers Back to it.
+        model_step: if resumed {
+            ModelStep::Started
+        } else {
+            ModelStep::None
+        },
         scanning: false,
         practice: Practice::Waiting,
         choice,
@@ -408,6 +427,7 @@ pub(in crate::rune_ui) fn open(ui: &mut Ui) {
     let now = clock(ui);
     s.now = now;
     match tour_step {
+        _ if unanswered && !had_model => s.begin_live(now),
         TourStep::Welcome => s.begin_live(now),
         TourStep::Setup => s.resume_setup(),
         TourStep::TryIt if had_model => s.jump_to_try(),
@@ -529,6 +549,7 @@ pub(crate) fn restart(ui: &mut Ui, tx: &mut Tx) -> Result<(), String> {
     }
     ui.select_pane(super::super::Pane::General, tx);
     ui.first_run = None;
+    found_choice::forget(ui);
     ui.tour = Some(onboarding::Tour::replay(&ui.settings, &ui.platform));
     open(ui);
     tx.settle();
@@ -544,6 +565,7 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui, tx: &mut Tx) -> bool {
         return false;
     }
     let now = clock(ui);
+    follow_choice(ui);
     let view = ui.tour.as_ref().map(|tour| tour.flow.view());
     let tour_model = view.as_ref().map_or(ItemStatus::Todo, |view| view.model);
     let offered = found_choice::offered(ui, tour_model);
@@ -552,6 +574,8 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui, tx: &mut Tx) -> bool {
     } else {
         Vec::new()
     };
+    let asks = found_choice::beside(ui).is_some();
+    let retries = asks && found_choice::retries(ui, tour_model);
     let started = found_choice::started(ui, tour_model);
     let scanning = ui.found.scanning();
     let caps = ui.settings.dictation_hotkey.keycaps();
@@ -576,23 +600,19 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui, tx: &mut Tx) -> bool {
                 t.error.is_some(),
             )
         });
-    // A chosen file's failure names itself first; then a pick the window
-    // refused, while the tour still reports that pick and nothing else is
-    // being prepared (an import the person chose replaces it); then the
-    // service's.
+    // A pick the window refused names itself first, while the tour still
+    // reports that pick and nothing else is being prepared; then the
+    // service's failure.
     let preparing_any = ui
         .view
         .as_ref()
         .is_some_and(|view| view.transcription.preparing.is_some());
     let picked_failed =
         !preparing_any && ui.tour.as_ref().is_some_and(|tour| tour.flow.pick_failed());
-    let failure = super::super::model_import::import_failure(ui)
-        .or_else(|| match picked_failed {
-            true => super::super::model_import::pick_failure(ui),
-            false => None,
-        })
+    let failure = picked_failed
+        .then(|| super::super::model_import::pick_failure(ui))
+        .flatten()
         .or_else(|| super::super::model_import::download_failure(ui));
-    let using_file = super::super::model_import::using_file(ui);
     // The disk and macOS checks run a few times a second, not every frame.
     let checked = ui
         .first_run
@@ -604,8 +624,11 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui, tx: &mut Tx) -> bool {
     let checked = match checked {
         Some(checked) => checked,
         None => {
-            let installed = installed(ui, &choice);
-            let ready = ready(ui, &choice);
+            // Enbate7 uses the model chosen here only once it has loaded.
+            let in_use = found_choice::chosen(ui)
+                .is_none_or(|chosen| chosen.model == ui.settings.transcription.model);
+            let installed = in_use && installed(ui, &choice);
+            let ready = in_use && ready(ui, &choice);
             Checked {
                 at: now,
                 installed,
@@ -679,6 +702,8 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui, tx: &mut Tx) -> bool {
     // The model step: shown on the download page once the scan found
     // something, and held there until Continue and the pick is under way.
     live.models = models;
+    live.asks = asks;
+    live.retries = retries;
     live.scanning = scanning;
     let downloading_page = matches!(s.beat.step(), Step::Pick | Step::Started);
     live.model_step = live.model_step.sync(
@@ -712,7 +737,6 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui, tx: &mut Tx) -> bool {
         .progress
         .is_some_and(|(_, since)| now - since >= STALL_AFTER);
     live.failure = failure;
-    live.using_file = using_file;
     s.granted = granted;
     s.mic_granted = mic_granted;
     s.caps = caps;
@@ -748,6 +772,26 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui, tx: &mut Tx) -> bool {
         onboarding::input(ui, Input::Skip);
     }
     true
+}
+
+/// The run shows the download of the model the person chose, and starts it
+/// from nothing when that changes.
+fn follow_choice(ui: &mut Ui) {
+    let Some(chosen) = found_choice::chosen(ui) else {
+        return;
+    };
+    let Some(s) = ui.first_run.as_mut() else {
+        return;
+    };
+    let Some(live) = s.live.as_mut().filter(|live| live.choice != chosen) else {
+        return;
+    };
+    live.choice = chosen;
+    live.failed = false;
+    live.stalled = false;
+    live.progress = None;
+    live.checked = None;
+    s.restart_download();
 }
 
 /// The first run over the whole window, while it shows.
@@ -794,8 +838,8 @@ pub(in crate::rune_ui) fn skip(ui: &mut Ui) {
 }
 
 /// "Continue without a model", once the download failed or stalled (#894):
-/// onboarding finishes with no model, and Settings says so with Download
-/// and Add model file…. Only offered once every permission is ready.
+/// onboarding finishes with no model, and Settings says so with Download.
+/// Only offered once every permission is ready.
 pub(in crate::rune_ui) fn continue_without_model(ui: &mut Ui) {
     let offered = ui
         .first_run
@@ -846,9 +890,9 @@ pub(super) fn cycle_language(ui: &mut Ui) {
     choose(ui, &choice);
 }
 
-/// Picks row `index` of the model step's list and starts it.
+/// A press on row `index` of the model step's list.
 pub(super) fn pick_model(index: usize) -> impl Fn(&mut Ui) + 'static {
-    move |ui: &mut Ui| found_choice::pick(ui, index)
+    move |ui: &mut Ui| found_choice::press(ui, index)
 }
 
 /// Continue on the model step: starts the selected row if none was picked,
@@ -858,7 +902,11 @@ pub(in crate::rune_ui) fn continue_model(ui: &mut Ui) {
         .tour
         .as_ref()
         .map_or(ItemStatus::Todo, |tour| tour.flow.view().model);
-    if found_choice::pending(ui, model) {
+    if found_choice::starts(ui, model) {
+        // The last attempt's failure must not end this one.
+        if let Some(view) = &mut ui.view {
+            view.transcription.error = None;
+        }
         found_choice::start_selected(ui);
     }
     let started = found_choice::started(ui, model);
@@ -871,7 +919,7 @@ pub(in crate::rune_ui) fn continue_model(ui: &mut Ui) {
 }
 
 /// Back to the model step, to change the pick.
-pub(super) fn back_to_models(ui: &mut Ui) {
+pub(in crate::rune_ui) fn back_to_models(ui: &mut Ui) {
     if let Some(s) = ui.first_run.as_mut() {
         s.back_to_download();
         if let Some(live) = s.live.as_mut() {
@@ -907,12 +955,6 @@ pub(super) fn recovery(p: Paint) -> El {
         )
 }
 
-/// "Use a model file…" when the download is blocked: a GGUF chosen here is
-/// imported and selected, and the first run moves on once it is ready.
-pub(super) fn use_file(ui: &mut Ui) {
-    super::super::model_import::use_file(ui);
-}
-
 /// "Try again": retries the model the person picked from the list, else the
 /// language capsule's choice. A refused pick's reason goes with it, so the
 /// next failure is the one this attempt earned.
@@ -923,8 +965,6 @@ pub(super) fn retry_download(ui: &mut Ui) {
     live.failed = false;
     live.stalled = false;
     live.progress = None;
-    // A retry starts a fresh attempt: an old import's error must not name it.
-    ui.picker.import.error = None;
     let choice = live.choice.clone();
     match ui.found.picked {
         Some(index) => found_choice::pick(ui, index),

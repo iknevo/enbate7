@@ -5,6 +5,7 @@ use super::*;
 use rune::text::TextSystem;
 use rune::{Env, Key, KeyEvent, Mods, Runtime};
 
+mod first_run_tests;
 mod words_tests;
 
 const PANE_SIZE: (f32, f32) = (980.0, 760.0);

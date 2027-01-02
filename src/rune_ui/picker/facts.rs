@@ -182,7 +182,7 @@ pub(super) fn languages_label(def: &ModelDefinition) -> String {
 }
 
 /// Whether transcription reads the vocabulary: Whisper and Qwen3-ASR as
-/// their prompt, Parakeet unless Vocabulary's boost is Off.
+/// their prompt, Parakeet and TinyASR unless Vocabulary's boost is Off.
 pub(super) fn reads_vocabulary(ui: &Ui, def: &ModelDefinition) -> bool {
     match def.vocabulary_use() {
         VocabularyUse::Prompt => true,
@@ -197,7 +197,7 @@ pub(super) fn reads_vocabulary(ui: &Ui, def: &ModelDefinition) -> bool {
 pub(super) fn size_text(def: &ModelDefinition) -> String {
     match def.runtime {
         ModelRuntime::AppleSpeech => tr("Managed by macOS").into(),
-        ModelRuntime::Gguf(_) => def.size_label(),
+        ModelRuntime::Gguf(_) | ModelRuntime::TinyAsr(_) => def.size_label(),
     }
 }
 
@@ -226,6 +226,7 @@ pub(super) fn blurb(def: &ModelDefinition) -> &'static str {
         M::Qwen3Asr06B => tr("Chinese and 29 more, and it reads your vocabulary"),
         M::Qwen3Asr17B => tr("More accurate in Chinese and 29 more, and it reads your vocabulary"),
         M::QwenCleoAsr17B => tr("Egyptian Arabic, mixed with English"),
+        M::TinyAsrArabic => tr("Egyptian Arabic, in a small download that needs no GPU"),
         M::IvritWhisperLargeV3Turbo => tr("Whisper, tuned for Hebrew"),
         M::UnderdogBark3Pro => tr("Parakeet, tuned for fewer wrong words in English"),
         M::UnderdogBark3Clean => tr("English, with the ums and uhs taken out"),

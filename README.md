@@ -17,8 +17,8 @@ your voice nor your text is sent anywhere. There is no subscription of its own.
    and KDE). You can change it in General.
 2. [QwenCleo-ASR](https://huggingface.co/reomar15/QwenCleo-ASR-transcribe-cpp-GGUF),
    a speech model made for Egyptian Arabic mixed with English, writes down what
-   you said. This happens on your computer. The first run downloads the model
-   (2.2 GB).
+   you said. This happens on your computer. The first run asks which speech
+   model to download.
 3. Claude Sonnet, through Claude Code, turns those words into English. On a Mac
    or Linux, Gemma 4 can do it on your computer instead.
 4. The English is pasted into the app you're in.
@@ -64,7 +64,13 @@ To write in English you need one of these two:
   installed and signed in.
 - **Gemma 4**, on Mac or Linux for now: a 4.2 GB download from the Output page.
 
-The first time, Enbate7 downloads its speech model, about 2.2 GB.
+The first time, Enbate7 asks which speech model to download, and General changes
+it later:
+
+- **QwenCleo**, the recommended one: 2.2 GB, and better at the English words you
+  mix in.
+- **[TinyASR Arabic](https://huggingface.co/TelegramMessenger/TinyASR)**: 33 MB,
+  and runs without a graphics card, but weaker on English words.
 
 **macOS** 15 or later, on Apple silicon, and **Linux** x64 with glibc 2.36 or
 newer (Debian 12, Ubuntu 23.04, Fedora 37, or later):

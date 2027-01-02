@@ -39,6 +39,7 @@ pub enum TranscriptionModelId {
     Qwen3Asr06B,
     Qwen3Asr17B,
     QwenCleoAsr17B,
+    TinyAsrArabic,
     IvritWhisperLargeV3Turbo,
     CohereTranscribe,
     CohereTranscribe2,
@@ -81,6 +82,7 @@ impl TranscriptionModelId {
             Self::Qwen3Asr06B => "qwen3_asr06_b",
             Self::Qwen3Asr17B => "qwen3_asr_1_7b",
             Self::QwenCleoAsr17B => "qwencleo_asr_1_7b",
+            Self::TinyAsrArabic => "tinyasr_arabic",
             Self::IvritWhisperLargeV3Turbo => "ivrit_whisper_large_v3_turbo",
             Self::CohereTranscribe => "cohere_transcribe",
             Self::CohereTranscribe2 => "cohere_transcribe_2",
@@ -125,6 +127,7 @@ impl FromStr for TranscriptionModelId {
             "qwen3_asr06_b" => Ok(Self::Qwen3Asr06B),
             "qwen3_asr_1_7b" => Ok(Self::Qwen3Asr17B),
             "qwencleo_asr_1_7b" => Ok(Self::QwenCleoAsr17B),
+            "tinyasr_arabic" => Ok(Self::TinyAsrArabic),
             "ivrit_whisper_large_v3_turbo" => Ok(Self::IvritWhisperLargeV3Turbo),
             "cohere_transcribe" => Ok(Self::CohereTranscribe),
             "cohere_transcribe_2" => Ok(Self::CohereTranscribe2),
@@ -342,14 +345,24 @@ pub(crate) fn choices_for_runtime(language: &str) -> Vec<ModelChoice> {
         .collect()
 }
 
+/// The model offered straight after the recommended one for `language`, with
+/// no badge. TinyASR Arabic is the small download beside QwenCleo, but the
+/// catalog's figures don't make it "Fastest": Cohere Transcribe 2's, taken on a
+/// GPU, is higher.
+pub(crate) fn beside_recommended(language: &str) -> Option<TranscriptionModelId> {
+    (language == "ar").then_some(TranscriptionModelId::TinyAsrArabic)
+}
+
 /// Every available model in the picker's order for `language`: its
 /// recommendations first, each with its badge, then the other models that
-/// support it, then those that would change the language.
+/// support it, then those that would change the language. The one exception is
+/// [`beside_recommended`].
 pub(crate) fn picker_models(language: &str) -> Vec<(ModelRef, Option<Recommendation>)> {
     let recommended = choices_for_runtime(language);
+    let beside = beside_recommended(language);
     let others = MODELS
         .iter()
-        .filter(|model| model.available())
+        .filter(|model| model.available() && Some(model.id) != beside)
         .filter(|model| recommended.iter().all(|choice| choice.model.id != model.id));
     let (supporting, switching): (Vec<_>, Vec<_>) =
         others.partition(|model| model.supports_language(language));
@@ -357,7 +370,7 @@ pub(crate) fn picker_models(language: &str) -> Vec<(ModelRef, Option<Recommendat
     let imported = super::custom_models::imported()
         .into_iter()
         .map(|import| import.definition);
-    recommended
+    let mut models: Vec<_> = recommended
         .iter()
         .map(|choice| (choice.model.clone(), Some(choice.recommendation)))
         .chain(
@@ -368,7 +381,11 @@ pub(crate) fn picker_models(language: &str) -> Vec<(ModelRef, Option<Recommendat
                 .chain(imported)
                 .map(|model| (model, None)),
         )
-        .collect()
+        .collect();
+    if let Some(beside) = beside {
+        models.insert(1, (definition(beside), None));
+    }
+    models
 }
 
 /// Whisper large-v3's language codes, for its `"*"` catalog entry: the local
@@ -482,8 +499,10 @@ pub fn max_audio_chunk_samples(architecture: &str, max_audio_ms: i64) -> Option<
         .checked_mul(16)
 }
 
+/// Where `model` is: its one file, or the first of several ([`model_files`]).
 pub fn model_path(model: &ModelDefinition) -> Result<PathBuf> {
-    let ModelRuntime::Gguf(artifact) = &model.runtime else {
+    let artifacts = model.runtime.artifacts();
+    let Some(artifact) = artifacts.first() else {
         bail!("{} is managed by macOS and has no model path", model.name);
     };
     let managed = models_dir()?.join(artifact.local_name());
@@ -496,6 +515,43 @@ pub fn model_path(model: &ModelDefinition) -> Result<PathBuf> {
         return Ok(found);
     }
     Ok(managed)
+}
+
+/// Every file `model` runs from, in the order of its pins.
+pub fn model_files(model: &ModelDefinition) -> Result<Vec<PathBuf>> {
+    let path = model_path(model)?;
+    Ok(files_at(&path, model)
+        .into_iter()
+        .map(|(file, _)| file)
+        .collect())
+}
+
+/// `model`'s files with their pins, when its first is at `path`; any others
+/// are beside it.
+fn files_at<'a>(path: &Path, model: &'a ModelDefinition) -> Vec<(PathBuf, &'a GgufArtifact)> {
+    model
+        .runtime
+        .artifacts()
+        .into_iter()
+        .enumerate()
+        .map(|(index, artifact)| match index {
+            0 => (path.to_path_buf(), artifact),
+            _ => (path.with_file_name(artifact.local_name()), artifact),
+        })
+        .collect()
+}
+
+/// Whether any of `model`'s files, or a part of one, is in the models folder.
+pub fn has_files(model: &ModelDefinition) -> Result<bool> {
+    Ok(model_files(model)?
+        .iter()
+        .any(|file| file.exists() || partial_path(file).exists()))
+}
+
+/// Whether any of `model`'s files is in place, whole or not. The part of an
+/// unfinished download is not.
+pub fn has_a_file(model: &ModelDefinition) -> bool {
+    model_files(model).is_ok_and(|files| files.iter().any(|file| file.is_file()))
 }
 
 /// Whether `model` runs from a file another app downloaded (Delete forgets it).
@@ -513,9 +569,11 @@ pub fn is_installed(model: &ModelDefinition, language: &str) -> bool {
     #[cfg(not(target_os = "macos"))]
     let _ = language;
     match &model.runtime {
-        ModelRuntime::Gguf(artifact) => model_path(model)
-            .and_then(|path| Ok(fs::metadata(path)?.len() == artifact.bytes))
-            .unwrap_or(false),
+        ModelRuntime::Gguf(_) | ModelRuntime::TinyAsr(_) => model_path(model).is_ok_and(|path| {
+            files_at(&path, model).iter().all(|(file, artifact)| {
+                fs::metadata(file).is_ok_and(|metadata| metadata.len() == artifact.bytes)
+            })
+        }),
         #[cfg(target_os = "macos")]
         ModelRuntime::AppleSpeech => crate::apple_speech::AppleSpeech::is_ready(language),
         #[cfg(not(target_os = "macos"))]
@@ -552,9 +610,43 @@ pub fn verify_installed(model: &ModelDefinition, canceled: &AtomicBool) -> Resul
     Ok(path)
 }
 
+/// What [`recheck_installed`] found.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Recheck {
+    /// Nothing of the model is here, or only part of an unfinished download.
+    Missing,
+    /// It is here, but one of its files is damaged, cut short or gone.
+    Damaged,
+    Ready,
+}
+
+/// Checks `model`'s files again when they are here but a receipt no longer
+/// matches, as after a backup or a sync tool rounded their times. It never
+/// downloads: a damaged or missing file stays as it is.
+pub fn recheck_installed(model: &ModelDefinition, language: &str) -> Recheck {
+    if is_ready(model, language) {
+        return Recheck::Ready;
+    }
+    if !has_a_file(model) {
+        return Recheck::Missing;
+    }
+    if !is_installed(model, language) {
+        return Recheck::Damaged;
+    }
+    match verify_installed(model, &AtomicBool::new(false)) {
+        Ok(_) if is_ready(model, language) => Recheck::Ready,
+        Ok(_) => Recheck::Damaged,
+        Err(error) => {
+            tracing::warn!(%error, model = model.id.as_str(), "an installed model failed its check");
+            Recheck::Damaged
+        }
+    }
+}
+
 fn verify_installed_at(path: &Path, model: &ModelDefinition, canceled: &AtomicBool) -> Result<()> {
     check_canceled(canceled)?;
-    if !path.is_file() {
+    let files = files_at(path, model);
+    if files.iter().any(|(file, _)| !file.is_file()) {
         if model.id.is_custom() {
             bail!("{} is missing. Import it again.", model.name);
         }
@@ -564,20 +656,66 @@ fn verify_installed_at(path: &Path, model: &ModelDefinition, canceled: &AtomicBo
         );
     }
     let _lock = lock_downloads(path.parent().expect("model directory"), canceled, || {})?;
-    if !verification_receipt_matches(path, model) {
-        verify_file_with_cancel(path, model, canceled)?;
-        write_verification_receipt(path, model)?;
+    for (file, artifact) in files {
+        if !artifact_receipt_matches(&file, artifact) {
+            verify_artifact(&file, artifact, &model.name, canceled)?;
+            write_artifact_receipt(&file, artifact)?;
+        }
     }
     Ok(())
 }
 
-/// Deletes a downloaded model with its verification receipt and any partial
-/// download. Refuses instead of waiting while a download owns the directory.
+/// The contents of `model`'s files in the order of its pins, each read once and
+/// checked against its pin, so a loader runs exactly the bytes that were
+/// checked. Only for models small enough to hash at every load.
+///
+/// A file that fails stays where it is, but the record of its last check goes:
+/// it would otherwise vouch for the file, and a download would keep it.
+pub(super) fn read_checked(model: &ModelDefinition) -> Result<Vec<Vec<u8>>> {
+    files_at(&model_path(model)?, model)
+        .into_iter()
+        .map(|(file, artifact)| {
+            if let Some(bytes) = read_pinned(&file, artifact)
+                .wrap_err_with(|| format!("could not read {}", file.display()))?
+            {
+                return Ok(bytes);
+            }
+            tracing::warn!(path = %file.display(), "a model file is not the one Enbate7 downloaded");
+            if let Err(error) = fs::remove_file(verification_receipt_path(&file))
+                && error.kind() != ErrorKind::NotFound
+            {
+                tracing::warn!(%error, "could not forget a model file's last check");
+            }
+            bail!(
+                "{} can't be used: one of its files is damaged or was changed. \
+                 Download it again to fix it.",
+                model.name
+            )
+        })
+        .collect()
+}
+
+/// The bytes of the file at `path`, or none when it isn't there or isn't the
+/// pinned one. It never reads much more than the pinned size.
+fn read_pinned(path: &Path, artifact: &GgufArtifact) -> std::io::Result<Option<Vec<u8>>> {
+    let file = match File::open(path) {
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
+        file => file?,
+    };
+    let mut bytes = Vec::with_capacity(artifact.bytes as usize + 1);
+    file.take(artifact.bytes + 1).read_to_end(&mut bytes)?;
+    let pinned = bytes.len() as u64 == artifact.bytes
+        && hex(Sha256::new_with_prefix(&bytes)) == artifact.sha256;
+    Ok(pinned.then_some(bytes))
+}
+
+/// Deletes a downloaded model's files with their verification receipts and any
+/// partial download. Refuses instead of waiting while a download owns the directory.
 pub fn remove_installed(model: &ModelDefinition) -> Result<()> {
     if let TranscriptionModelId::Custom(id) = model.id {
         return super::custom_models::remove(id);
     }
-    if !model.runtime.is_gguf() {
+    if !model.runtime.keeps_files() {
         bail!("{} is managed by macOS and cannot be deleted", model.name);
     }
     let path = model_path(model)?;
@@ -585,7 +723,32 @@ pub fn remove_installed(model: &ModelDefinition) -> Result<()> {
     if in_place(&path) {
         return super::found_models::forget_catalog(model);
     }
-    remove_installed_at(&path)
+    remove_files_with(&model_files(model)?, crate::meeting::move_to_trash)
+}
+
+/// Deletes the unfinished downloads of `model`'s files, unless a download owns
+/// the folder. Finished files stay.
+pub fn discard_partial(model: &ModelDefinition) -> Result<()> {
+    let directory = models_dir()?;
+    let partials: Vec<_> = model
+        .runtime
+        .artifacts()
+        .into_iter()
+        .map(|artifact| partial_path(&directory.join(artifact.local_name())))
+        .filter(|partial| partial.is_file())
+        .collect();
+    if partials.is_empty() {
+        return Ok(());
+    }
+    let lock = File::create(directory.join(".download.lock"))?;
+    match lock.try_lock_exclusive() {
+        Err(error) if lock_contended(&error) => return Ok(()),
+        locked => locked?,
+    }
+    for partial in partials {
+        fs::remove_file(partial)?;
+    }
+    Ok(())
 }
 
 pub(crate) fn remove_installed_at(path: &Path) -> Result<()> {
@@ -598,9 +761,19 @@ pub(crate) fn remove_installed_at(path: &Path) -> Result<()> {
 /// mistake comes back out of the Trash, as a meeting's folder does.
 pub(crate) fn remove_installed_at_with(
     path: &Path,
+    move_to_trash: impl FnMut(&Path) -> Result<()>,
+) -> Result<()> {
+    remove_files_with(&[path.to_path_buf()], move_to_trash)
+}
+
+/// Removes every file of one model under one hold of the download lock.
+fn remove_files_with(
+    files: &[PathBuf],
     mut move_to_trash: impl FnMut(&Path) -> Result<()>,
 ) -> Result<()> {
-    let directory = path.parent().expect("model directory");
+    let Some(directory) = files.first().and_then(|file| file.parent()) else {
+        return Ok(());
+    };
     if !directory.is_dir() {
         return Ok(());
     }
@@ -613,11 +786,13 @@ pub(crate) fn remove_installed_at_with(
         Err(error) => return Err(error.into()),
     }
     delete_set_aside_in(directory);
-    for file in [
-        path.to_path_buf(),
-        verification_receipt_path(path),
-        path.with_extension("gguf.partial"),
-    ] {
+    for file in files.iter().flat_map(|file| {
+        [
+            file.clone(),
+            verification_receipt_path(file),
+            partial_path(file),
+        ]
+    }) {
         if !file.exists() {
             continue;
         }
@@ -707,10 +882,11 @@ fn lock_downloads(directory: &Path, canceled: &AtomicBool, waiting: impl Fn()) -
 }
 
 fn verification_receipt_matches(path: &Path, model: &ModelDefinition) -> bool {
-    let ModelRuntime::Gguf(artifact) = &model.runtime else {
-        return false;
-    };
-    artifact_receipt_matches(path, artifact)
+    let files = files_at(path, model);
+    !files.is_empty()
+        && files
+            .iter()
+            .all(|(file, artifact)| artifact_receipt_matches(file, artifact))
 }
 
 fn artifact_receipt_matches(path: &Path, artifact: &GgufArtifact) -> bool {
@@ -743,13 +919,27 @@ pub fn download_with_progress(
     )
 }
 
+/// How much of a model is downloaded, over all its files: a file's own count
+/// goes on top of the files `before` it.
+#[derive(Clone, Copy)]
+struct Progress<'a> {
+    bytes: &'a AtomicU64,
+    before: u64,
+}
+
+impl Progress<'_> {
+    fn set(self, bytes: u64) {
+        self.bytes.store(self.before + bytes, Ordering::Relaxed);
+    }
+}
+
 pub fn download_with_stage_progress(
     model: &ModelDefinition,
     canceled: &AtomicBool,
     downloaded_bytes: &AtomicU64,
     stage: &AtomicU8,
 ) -> Result<PathBuf> {
-    let ModelRuntime::Gguf(artifact) = &model.runtime else {
+    let Some(bytes) = model.download_bytes() else {
         bail!("{} is installed and managed by macOS", model.name);
     };
     // An import has nothing to download: Enbate7 checks its own copy. A catalog
@@ -757,10 +947,20 @@ pub fn download_with_stage_progress(
     let path = if model.id.is_custom() || model_path(model).is_ok_and(|path| in_place(&path)) {
         ModelPreparationStage::Verifying.store(stage);
         let path = verify_installed(model, canceled)?;
-        downloaded_bytes.store(artifact.bytes, Ordering::Relaxed);
+        downloaded_bytes.store(bytes, Ordering::Relaxed);
         path
     } else {
-        download_artifact(artifact, &model.name, canceled, downloaded_bytes, stage)?
+        let mut progress = Progress {
+            bytes: downloaded_bytes,
+            before: 0,
+        };
+        // The file the model's path names comes last: it is the large one, so
+        // the stages and the percentage people see follow it to the end.
+        for artifact in model.runtime.artifacts().into_iter().rev() {
+            download_artifact(artifact, &model.name, canceled, progress, stage)?;
+            progress.before += artifact.bytes;
+        }
+        model_path(model)?
     };
     // In the background, so an installed model activates at once even
     // offline. Until the detector lands, dictation and meetings keep their
@@ -778,7 +978,10 @@ pub fn download_speech_detector(canceled: &AtomicBool) -> Result<PathBuf> {
         &SPEECH_DETECTOR_ARTIFACT,
         SPEECH_DETECTOR_NAME,
         canceled,
-        &AtomicU64::new(0),
+        Progress {
+            bytes: &AtomicU64::new(0),
+            before: 0,
+        },
         &AtomicU8::new(ModelPreparationStage::Downloading as u8),
     )
 }
@@ -799,7 +1002,7 @@ fn download_artifact(
     artifact: &GgufArtifact,
     name: &str,
     canceled: &AtomicBool,
-    downloaded_bytes: &AtomicU64,
+    progress: Progress<'_>,
     stage: &AtomicU8,
 ) -> Result<PathBuf> {
     ModelPreparationStage::Downloading.store(stage);
@@ -807,26 +1010,26 @@ fn download_artifact(
     let directory = models_dir()?;
     fs::create_dir_all(&directory)?;
     let destination = directory.join(artifact.local_name());
-    let partial = destination.with_extension("gguf.partial");
+    let partial = partial_path(&destination);
     // Another process may be writing this same partial file: its bytes are
     // this download's progress too, so waiting shows them instead of 0.
     let _lock = lock_downloads(&directory, canceled, || {
         if let Ok(metadata) = fs::metadata(&partial) {
-            downloaded_bytes.store(metadata.len().min(artifact.bytes), Ordering::Relaxed);
+            progress.set(metadata.len().min(artifact.bytes));
         }
     })?;
     check_canceled(canceled)?;
     delete_set_aside_in(&directory);
     if destination.exists() {
         if artifact_receipt_matches(&destination, artifact) {
-            downloaded_bytes.store(artifact.bytes, Ordering::Relaxed);
+            progress.set(artifact.bytes);
             return Ok(destination);
         }
         ModelPreparationStage::Verifying.store(stage);
         match verify_artifact(&destination, artifact, name, canceled) {
             Ok(()) => {
                 write_artifact_receipt(&destination, artifact)?;
-                downloaded_bytes.store(artifact.bytes, Ordering::Relaxed);
+                progress.set(artifact.bytes);
                 return Ok(destination);
             }
             Err(error) if canceled.load(Ordering::Relaxed) => return Err(error),
@@ -840,7 +1043,7 @@ fn download_artifact(
         fs::remove_file(&partial)?;
         partial_len = None;
     }
-    downloaded_bytes.store(partial_len.unwrap_or(0), Ordering::Relaxed);
+    progress.set(partial_len.unwrap_or(0));
     if partial_len == Some(artifact.bytes) {
         match verify_and_promote_partial(
             &partial,
@@ -849,7 +1052,7 @@ fn download_artifact(
             artifact,
             name,
             canceled,
-            downloaded_bytes,
+            progress,
             stage,
         ) {
             Ok(()) => return Ok(destination),
@@ -857,7 +1060,7 @@ fn download_artifact(
             Err(error) => {
                 tracing::warn!(%error, path = %partial.display(), "replacing invalid partial transcription model");
                 fs::remove_file(&partial)?;
-                downloaded_bytes.store(0, Ordering::Relaxed);
+                progress.set(0);
             }
         }
     }
@@ -873,14 +1076,14 @@ fn download_artifact(
             canceled: Some(canceled),
         },
         &partial,
-        |bytes| downloaded_bytes.store(bytes, Ordering::Relaxed),
+        |bytes| progress.set(bytes),
     );
     if let Err(error) = fetched {
         check_canceled(canceled)?;
         // The first line is the reason onboarding and Settings show.
         let host = super::hf_endpoint::endpoint_host();
         bail!(
-            "{error}\n\nCheck your connection, then retry, or choose a model file. \
+            "{error}\n\nCheck your connection, then retry. \
              On a managed network, ask IT to allow downloads from {host} and \
              its download CDN. Download progress is kept for retry."
         );
@@ -893,7 +1096,7 @@ fn download_artifact(
         artifact,
         name,
         canceled,
-        downloaded_bytes,
+        progress,
         stage,
     ) {
         if !canceled.load(Ordering::Relaxed) {
@@ -912,7 +1115,7 @@ fn verify_and_promote_partial(
     artifact: &GgufArtifact,
     name: &str,
     canceled: &AtomicBool,
-    downloaded_bytes: &AtomicU64,
+    progress: Progress<'_>,
     stage: &AtomicU8,
 ) -> Result<()> {
     ModelPreparationStage::Verifying.store(stage);
@@ -921,12 +1124,29 @@ fn verify_and_promote_partial(
     replace_file(partial, destination)?;
     sync_directory(directory)?;
     write_artifact_receipt(destination, artifact)?;
-    downloaded_bytes.store(artifact.bytes, Ordering::Relaxed);
+    progress.set(artifact.bytes);
     Ok(())
 }
 
 fn verification_receipt_path(model_path: &Path) -> PathBuf {
-    model_path.with_extension("gguf.verified.json")
+    beside(model_path, "verified.json")
+}
+
+/// The unfinished download of the file at `path`.
+fn partial_path(path: &Path) -> PathBuf {
+    beside(path, "partial")
+}
+
+/// The file Enbate7 keeps beside a model file. Installed models already have
+/// theirs as `<name>.gguf.<suffix>`, whatever their own extension; a `.gz`
+/// keeps its whole name.
+fn beside(path: &Path, suffix: &str) -> PathBuf {
+    if path.extension().is_some_and(|extension| extension == "gz") {
+        let mut name = path.as_os_str().to_owned();
+        name.push(format!(".{suffix}"));
+        return name.into();
+    }
+    path.with_extension(format!("gguf.{suffix}"))
 }
 
 /// The best starting selection for a dictation language: its first
@@ -986,18 +1206,23 @@ pub(crate) fn sha256_hex(path: &Path, canceled: Option<&AtomicBool>) -> Result<S
         }
         digest.update(&buffer[..read]);
     }
-    Ok(digest
+    Ok(hex(digest))
+}
+
+fn hex(digest: Sha256) -> String {
+    digest
         .finalize()
         .iter()
         .map(|byte| format!("{byte:02x}"))
-        .collect())
+        .collect()
 }
 
+#[cfg(test)]
 pub(crate) fn write_verification_receipt(path: &Path, model: &ModelDefinition) -> Result<()> {
-    let ModelRuntime::Gguf(artifact) = &model.runtime else {
-        bail!("{} has no artifact verification receipt", model.name);
-    };
-    write_artifact_receipt(path, artifact)
+    for (file, artifact) in files_at(path, model) {
+        write_artifact_receipt(&file, artifact)?;
+    }
+    Ok(())
 }
 
 fn write_artifact_receipt(path: &Path, artifact: &GgufArtifact) -> Result<()> {
@@ -1020,18 +1245,10 @@ fn check_canceled(canceled: &AtomicBool) -> Result<()> {
 
 #[cfg(test)]
 fn verify_file(path: &Path, model: &ModelDefinition) -> Result<()> {
-    verify_file_with_cancel(path, model, &AtomicBool::new(false))
-}
-
-fn verify_file_with_cancel(
-    path: &Path,
-    model: &ModelDefinition,
-    canceled: &AtomicBool,
-) -> Result<()> {
-    let ModelRuntime::Gguf(artifact) = &model.runtime else {
-        bail!("{} has no artifact to verify", model.name);
-    };
-    verify_artifact(path, artifact, &model.name, canceled)
+    for (file, artifact) in files_at(path, model) {
+        verify_artifact(&file, artifact, &model.name, &AtomicBool::new(false))?;
+    }
+    Ok(())
 }
 
 fn verify_artifact(
@@ -1064,6 +1281,8 @@ mod tests {
     static NEXT_TEMP_FILE: AtomicU64 = AtomicU64::new(0);
 
     /// A five-byte artifact whose checksum is `sha256("hello")`.
+    use crate::transcription::definitions::TinyAsrFiles;
+
     const FIXTURE_ARTIFACT: GgufArtifact = GgufArtifact {
         filename: Cow::Borrowed("fixture.gguf"),
         stored_as: None,
@@ -1442,10 +1661,7 @@ mod tests {
         let mut stored = std::collections::HashMap::new();
         let artifacts = MODELS
             .iter()
-            .filter_map(|model| match &model.runtime {
-                ModelRuntime::Gguf(artifact) => Some(artifact.as_ref()),
-                ModelRuntime::AppleSpeech => None,
-            })
+            .flat_map(|model| model.runtime.artifacts())
             .chain([&SPEECH_DETECTOR_ARTIFACT]);
         for artifact in artifacts {
             if let Some(other) = stored.insert(artifact.local_name(), artifact.filename.as_ref()) {
@@ -1470,7 +1686,7 @@ mod tests {
         assert_eq!(nb.local_name(), &*nb.filename);
     }
 
-    /// Every GGUF Enbate7 downloads must carry its notice with the exact
+    /// Every model file Enbate7 downloads must carry its notice with the exact
     /// repository and pinned revision, so a catalog addition cannot ship
     /// undisclosed weights.
     #[test]
@@ -1481,10 +1697,7 @@ mod tests {
         .expect("THIRD_PARTY_NOTICES.md is in the repository root");
         let artifacts = MODELS
             .iter()
-            .filter_map(|model| match &model.runtime {
-                ModelRuntime::Gguf(artifact) => Some(artifact.as_ref()),
-                ModelRuntime::AppleSpeech => None,
-            })
+            .flat_map(|model| model.runtime.artifacts())
             .chain([&SPEECH_DETECTOR_ARTIFACT]);
         for artifact in artifacts {
             let url = format!(
@@ -1511,7 +1724,9 @@ mod tests {
             .filter(|model| model.streams)
             .map(|model| match &model.runtime {
                 ModelRuntime::Gguf(artifact) => artifact.variant.to_string(),
-                ModelRuntime::AppleSpeech => panic!("a streaming model has a GGUF artifact"),
+                ModelRuntime::TinyAsr(_) | ModelRuntime::AppleSpeech => {
+                    panic!("a streaming model has a GGUF artifact")
+                }
             })
             .collect::<Vec<_>>();
         assert_eq!(
@@ -1561,6 +1776,7 @@ mod tests {
             (TranscriptionModelId::Qwen3Asr06B, "qwen3_asr06_b"),
             (TranscriptionModelId::Qwen3Asr17B, "qwen3_asr_1_7b"),
             (TranscriptionModelId::QwenCleoAsr17B, "qwencleo_asr_1_7b"),
+            (TranscriptionModelId::TinyAsrArabic, "tinyasr_arabic"),
             (
                 TranscriptionModelId::IvritWhisperLargeV3Turbo,
                 "ivrit_whisper_large_v3_turbo",
@@ -2009,6 +2225,7 @@ mod tests {
                 ParakeetV3,
                 Orukeet,
                 FluidSpeechPro,
+                TinyAsrArabic,
                 UnderdogBark3Pro,
                 UnderdogBark3Clean,
                 ParakeetUltra,
@@ -2301,7 +2518,10 @@ mod tests {
                 &FIXTURE_ARTIFACT,
                 "the fixture",
                 &worker_canceled,
-                &worker_downloaded,
+                Progress {
+                    bytes: &worker_downloaded,
+                    before: 0,
+                },
                 &AtomicU8::new(ModelPreparationStage::Downloading as u8),
             )
         });
@@ -2322,6 +2542,313 @@ mod tests {
         assert!(error.contains("canceled"), "{error}");
         assert!(!directory.join("fixture.gguf").exists());
         fs::remove_dir_all(directory).unwrap();
+    }
+
+    /// Two files whose contents are "hello" and "world!".
+    static FIXTURE_FILES: TinyAsrFiles = TinyAsrFiles {
+        pack: GgufArtifact {
+            filename: Cow::Borrowed("models/pack.gz"),
+            stored_as: Some("fixture-pack.gz"),
+            ..FIXTURE_ARTIFACT
+        },
+        vad: GgufArtifact {
+            filename: Cow::Borrowed("models/vad.gz"),
+            stored_as: Some("fixture-vad.gz"),
+            bytes: 6,
+            sha256: Cow::Borrowed(
+                "711e9609339e92b03ddc0a211827dba421f38f9ed8b9d806e1ffdd8c15ffa03d",
+            ),
+            ..FIXTURE_ARTIFACT
+        },
+    };
+
+    fn two_file_model() -> ModelDefinition {
+        ModelDefinition {
+            runtime: ModelRuntime::TinyAsr(&FIXTURE_FILES),
+            ..(*definition(TranscriptionModelId::TinyAsrArabic)).clone()
+        }
+    }
+
+    /// A models folder of this test's own, whose thread it is set for.
+    fn two_file_folder(name: &str) -> PathBuf {
+        let directory = std::env::temp_dir().join(format!(
+            "hex-two-files-{name}-{}-{}",
+            std::process::id(),
+            NEXT_TEMP_FILE.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&directory).unwrap();
+        set_test_models_dir(Some(directory.clone()));
+        directory
+    }
+
+    #[test]
+    fn a_model_of_two_files_is_installed_and_ready_only_with_both() {
+        let model = two_file_model();
+        let directory = two_file_folder("ready");
+        let (pack, vad) = (
+            directory.join("fixture-pack.gz"),
+            directory.join("fixture-vad.gz"),
+        );
+        assert_eq!(model_path(&model).unwrap(), pack);
+        assert_eq!(model_files(&model).unwrap(), [pack.clone(), vad.clone()]);
+        assert!(!has_files(&model).unwrap());
+
+        fs::write(&vad, b"world!").unwrap();
+        assert!(has_files(&model).unwrap());
+        assert!(!is_installed(&model, "ar"));
+        fs::write(&pack, b"hello").unwrap();
+        assert!(is_installed(&model, "ar"));
+        assert!(!is_ready(&model, "ar"));
+
+        let canceled = AtomicBool::new(false);
+        assert_eq!(verify_installed(&model, &canceled).unwrap(), pack);
+        assert!(is_ready(&model, "ar"));
+        // Each file keeps its own receipt, so one damaged file is noticed.
+        assert!(directory.join("fixture-pack.gz.verified.json").is_file());
+        assert!(directory.join("fixture-vad.gz.verified.json").is_file());
+        thread::sleep(Duration::from_millis(2));
+        fs::write(&vad, b"damage").unwrap();
+        assert!(!is_ready(&model, "ar"));
+        let error = verify_installed(&model, &canceled).unwrap_err().to_string();
+        assert!(error.contains("checksum mismatch"), "{error}");
+        fs::remove_file(&vad).unwrap();
+        assert!(!is_installed(&model, "ar"));
+        assert!(verify_installed(&model, &canceled).is_err());
+
+        set_test_models_dir(None);
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn a_stale_receipt_is_checked_again_and_a_damaged_file_is_left_alone() {
+        let model = two_file_model();
+        let directory = two_file_folder("stale");
+        let pack = directory.join("fixture-pack.gz");
+        assert_eq!(recheck_installed(&model, "ar"), Recheck::Missing);
+        fs::write(partial_path(&pack), b"he").unwrap();
+        assert_eq!(recheck_installed(&model, "ar"), Recheck::Missing);
+        fs::write(&pack, b"hello").unwrap();
+        assert_eq!(
+            recheck_installed(&model, "ar"),
+            Recheck::Damaged,
+            "one of its two files is missing"
+        );
+        fs::write(directory.join("fixture-vad.gz"), b"world!").unwrap();
+        verify_installed(&model, &AtomicBool::new(false)).unwrap();
+        assert_eq!(recheck_installed(&model, "ar"), Recheck::Ready);
+
+        // A tool that keeps times as fractions moves one by a few nanoseconds.
+        let file = File::options().write(true).open(&pack).unwrap();
+        let written = file.metadata().unwrap().modified().unwrap();
+        file.set_modified(written + Duration::from_micros(1))
+            .unwrap();
+        assert!(is_installed(&model, "ar") && !is_ready(&model, "ar"));
+        assert_eq!(recheck_installed(&model, "ar"), Recheck::Ready);
+        assert!(is_ready(&model, "ar"));
+
+        fs::write(&pack, b"jello").unwrap();
+        file.set_modified(written + Duration::from_secs(1)).unwrap();
+        assert_eq!(recheck_installed(&model, "ar"), Recheck::Damaged);
+        assert!(!is_ready(&model, "ar"));
+        assert_eq!(fs::read(&pack).unwrap(), b"jello");
+        fs::write(&pack, b"hell").unwrap();
+        assert_eq!(recheck_installed(&model, "ar"), Recheck::Damaged);
+        assert_eq!(fs::read(&pack).unwrap(), b"hell");
+
+        // A model of one file is told apart the same way.
+        let model = fixture_model();
+        let path = directory.join("fixture.gguf");
+        assert_eq!(recheck_installed(&model, "en"), Recheck::Missing);
+        for (bytes, found) in [
+            (&b"hell"[..], Recheck::Damaged),
+            (b"jello", Recheck::Damaged),
+            (b"hello", Recheck::Ready),
+        ] {
+            fs::write(&path, bytes).unwrap();
+            assert_eq!(recheck_installed(&model, "en"), found);
+        }
+        set_test_models_dir(None);
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn a_models_files_are_read_only_as_pinned_and_a_changed_one_is_never_trusted_again() {
+        let model = two_file_model();
+        let directory = two_file_folder("read");
+        let (pack, vad) = (
+            directory.join("fixture-pack.gz"),
+            directory.join("fixture-vad.gz"),
+        );
+        fs::write(partial_path(&pack), b"he").unwrap();
+        assert!(!has_a_file(&model), "only a part of one is here");
+        fs::write(&pack, b"hello").unwrap();
+        assert!(has_a_file(&model));
+        fs::write(&vad, b"world!").unwrap();
+        verify_installed(&model, &AtomicBool::new(false)).unwrap();
+        assert_eq!(
+            read_checked(&model).unwrap(),
+            [b"hello".to_vec(), b"world!".to_vec()]
+        );
+
+        // A changed byte with the size and the time kept: the record of the
+        // last check still matches, so only reading the file finds it.
+        let written = fs::metadata(&pack).unwrap().modified().unwrap();
+        fs::write(&pack, b"jello").unwrap();
+        let file = File::options().write(true).open(&pack).unwrap();
+        file.set_modified(written).unwrap();
+        assert!(is_ready(&model, "ar"));
+        let error = read_checked(&model).unwrap_err().to_string();
+        assert_eq!(
+            error,
+            "TinyASR Arabic can't be used: one of its files is damaged or was changed. \
+             Download it again to fix it."
+        );
+        assert_eq!(fs::read(&pack).unwrap(), b"jello", "the file stays");
+        assert!(
+            !is_ready(&model, "ar"),
+            "so a download replaces it instead of keeping it"
+        );
+
+        for damaged in [&b"hell"[..], b"hello!", b""] {
+            fs::write(&pack, damaged).unwrap();
+            assert_eq!(read_checked(&model).unwrap_err().to_string(), error);
+        }
+        fs::write(&pack, b"hello").unwrap();
+        fs::remove_file(&vad).unwrap();
+        assert_eq!(read_checked(&model).unwrap_err().to_string(), error);
+        set_test_models_dir(None);
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn discarding_a_download_deletes_only_what_is_unfinished() {
+        let model = two_file_model();
+        let directory = two_file_folder("discard");
+        discard_partial(&model).unwrap();
+        let partial = directory.join("fixture-pack.gz.partial");
+        let others = [
+            directory.join("fixture-vad.gz"),
+            directory.join("another-model.gguf.partial"),
+        ];
+        for path in others.iter().chain([&partial]) {
+            fs::write(path, b"half").unwrap();
+        }
+        // While a download owns the folder nothing is deleted under it.
+        let lock = File::create(directory.join(".download.lock")).unwrap();
+        lock.lock_exclusive().unwrap();
+        discard_partial(&model).unwrap();
+        assert!(partial.exists());
+        drop(lock);
+        discard_partial(&model).unwrap();
+        assert!(!partial.exists());
+        assert!(others.iter().all(|path| path.exists()));
+        set_test_models_dir(None);
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn a_model_of_two_files_downloads_what_is_missing_and_counts_both() {
+        let model = two_file_model();
+        assert_eq!(model.download_bytes(), Some(11));
+        let directory = two_file_folder("download");
+        // Both are complete but never checked, as after a download that
+        // stopped at the end, so the test never touches the network.
+        fs::write(directory.join("fixture-vad.gz.partial"), b"world!").unwrap();
+        fs::write(directory.join("fixture-pack.gz.partial"), b"hello").unwrap();
+        let (canceled, bytes) = (AtomicBool::new(false), AtomicU64::new(0));
+        let stage = AtomicU8::new(ModelPreparationStage::Downloading as u8);
+        let mut progress = Progress {
+            bytes: &bytes,
+            before: 0,
+        };
+        for (artifact, total) in [(&FIXTURE_FILES.vad, 6), (&FIXTURE_FILES.pack, 11)] {
+            download_artifact(artifact, "the fixture", &canceled, progress, &stage).unwrap();
+            progress.before += artifact.bytes;
+            assert_eq!(bytes.load(Ordering::Relaxed), total);
+        }
+        assert!(is_ready(&model, "ar"));
+        set_test_models_dir(None);
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn deleting_a_model_of_two_files_leaves_nothing_of_it() {
+        let model = two_file_model();
+        let directory = two_file_folder("delete");
+        fs::write(directory.join("fixture-pack.gz"), b"hello").unwrap();
+        fs::write(directory.join("fixture-vad.gz"), b"world!").unwrap();
+        fs::write(directory.join("fixture-pack.gz.partial"), b"he").unwrap();
+        fs::write(directory.join("another.gguf"), b"kept").unwrap();
+        verify_installed(&model, &AtomicBool::new(false)).unwrap();
+        remove_files_with(&model_files(&model).unwrap(), |file| {
+            fs::remove_file(file).map_err(Into::into)
+        })
+        .unwrap();
+        assert!(!has_files(&model).unwrap());
+        let mut left = fs::read_dir(&directory)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .filter(|name| !name.contains("lock"))
+            .collect::<Vec<_>>();
+        left.sort();
+        assert_eq!(left, ["another.gguf"]);
+        set_test_models_dir(None);
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn installed_models_keep_the_names_of_the_files_beside_them() {
+        for (model, receipt, partial) in [
+            (
+                "a-Q8_0.gguf",
+                "a-Q8_0.gguf.verified.json",
+                "a-Q8_0.gguf.partial",
+            ),
+            (
+                "kb-whisper-medium-q5_0.bin",
+                "kb-whisper-medium-q5_0.gguf.verified.json",
+                "kb-whisper-medium-q5_0.gguf.partial",
+            ),
+            (
+                "tinyasr-ar.tzf.gz",
+                "tinyasr-ar.tzf.gz.verified.json",
+                "tinyasr-ar.tzf.gz.partial",
+            ),
+        ] {
+            assert_eq!(
+                verification_receipt_path(Path::new(model)),
+                Path::new(receipt)
+            );
+            assert_eq!(partial_path(Path::new(model)), Path::new(partial));
+        }
+    }
+
+    #[test]
+    fn tinyasr_arabic_is_second_for_arabic_after_qwencleo_and_never_first() {
+        use TranscriptionModelId::{QwenCleoAsr17B, TinyAsrArabic};
+        let arabic = picker_models("ar");
+        assert_eq!(arabic[0].0.id, QwenCleoAsr17B);
+        assert_eq!(arabic[0].1, Some(Recommendation::Recommended));
+        assert_eq!(arabic[1].0.id, TinyAsrArabic);
+        assert_eq!(arabic[1].1, None);
+        let times = |language| {
+            picker_models(language)
+                .iter()
+                .filter(|(model, _)| model.id == TinyAsrArabic)
+                .count()
+        };
+        for language in ["ar", "en", AUTO_LANGUAGE] {
+            assert_eq!(times(language), 1, "{language}");
+        }
+
+        let tiny = definition(TinyAsrArabic);
+        assert_eq!(&*tiny.languages, ["ar"]);
+        assert!(!tiny.supports_language(AUTO_LANGUAGE));
+        assert!(!tiny.streams);
+        assert_eq!(tiny.word_error_rate, None);
+        assert_eq!(tiny.vocabulary_use(), VocabularyUse::Bias);
+        assert!(tiny.available());
+        assert_eq!(tiny.download_bytes(), Some(31_288_180 + 1_936_861));
     }
 
     fn set_aside_count(directory: &Path) -> usize {

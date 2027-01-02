@@ -1,3 +1,5 @@
+mod dispatch;
+
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
@@ -14,10 +16,14 @@ use crate::transcription::models::{
 };
 use crate::transcription::{pad_gguf_samples, requires_closing_mark, trailing_silence_samples};
 
+use dispatch::device_for;
+pub use dispatch::{LocalTranscriber, uses_gpu};
+
 /// A word or segment's start and end (ms from the clip's start) and text.
 pub type TimedSpan = (i64, i64, String);
 
-pub struct LocalTranscriber {
+/// A GGUF model on transcribe.cpp, on a GPU or the CPU.
+pub struct GgufTranscriber {
     session: OfflineGgufSession,
     selection: TranscriptionSelection,
     options: RunOptions,
@@ -405,20 +411,13 @@ fn read_wav(reader: impl std::io::Read + std::io::Seek) -> Result<Vec<f32>> {
     Ok(samples)
 }
 
-impl LocalTranscriber {
+impl GgufTranscriber {
     /// Loads and prewarms `selection` where Settings › Speech engine says:
     /// on Auto a GPU unless it failed before under its current driver
     /// ([`gpu_health`], #856), on GPU the best GPU, on CPU the CPU. A GPU load
     /// or prewarm that fails retries on the CPU, and when the CPU works the
     /// GPU is remembered as failed.
-    pub fn load(selection: &TranscriptionSelection) -> Result<Self> {
-        Self::load_cancellable(selection, &AtomicBool::new(false))
-    }
-
-    pub(crate) fn load_cancellable(
-        selection: &TranscriptionSelection,
-        canceled: &AtomicBool,
-    ) -> Result<Self> {
+    fn load_cancellable(selection: &TranscriptionSelection, canceled: &AtomicBool) -> Result<Self> {
         let loaded = Self::load_where(selection, canceled)?;
         gpu_health::set_auto_on_cpu(
             loaded.preference == TranscriptionDevice::Auto && loaded.gpu.is_none(),
@@ -700,7 +699,7 @@ impl LocalTranscriber {
 
     /// The selection this model was loaded for, so the transcription engine
     /// can say which model it holds.
-    pub(crate) fn gguf_selection(&self) -> Option<&TranscriptionSelection> {
+    pub(crate) fn own_selection(&self) -> Option<&TranscriptionSelection> {
         Some(&self.selection)
     }
 
@@ -1157,7 +1156,7 @@ impl ModelSwap {
     pub(crate) fn new(loaded: &TranscriptionSelection) -> Self {
         Self {
             loaded: super::custom_models::runnable(loaded),
-            device: device(),
+            device: device_for(loaded),
             state: SwapState::Idle,
         }
     }
@@ -1181,7 +1180,7 @@ impl ModelSwap {
             SwapState::Ready {
                 selection,
                 transcriber,
-            } => (selection, transcriber.preference),
+            } => (selection, transcriber.preference()),
             SwapState::NeedsReload { selection, device } => (selection, *device),
             SwapState::Reloading {
                 wanted,
@@ -1213,11 +1212,11 @@ impl ModelSwap {
     /// because the running model fills the GPU: then it is dropped, and the
     /// engine reloads the selection once its own model is gone.
     fn place(&mut self, selection: TranscriptionSelection, transcriber: LocalTranscriber) {
-        if transcriber.gpu_full {
+        if transcriber.gpu_full() {
             tracing::info!(
                 "the GPU has no room for the new model beside the running one; loading it in its place"
             );
-            let device = transcriber.preference;
+            let device = transcriber.preference();
             drop(transcriber);
             self.state = SwapState::NeedsReload { selection, device };
         } else {
@@ -1242,7 +1241,7 @@ impl ModelSwap {
         // An import that can't run stays saved; the listener runs the
         // default model meanwhile.
         let selection = super::custom_models::runnable(selection);
-        let next_device = device();
+        let next_device = device_for(&selection);
         if (&selection, next_device) == self.target() {
             return;
         }
@@ -1416,7 +1415,7 @@ impl ModelSwap {
             unreachable!();
         };
         self.loaded = selection;
-        self.device = transcriber.preference;
+        self.device = transcriber.preference();
         Some(*transcriber)
     }
 
