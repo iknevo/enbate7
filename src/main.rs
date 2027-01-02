@@ -461,11 +461,10 @@ fn mcp_alias_arguments(mut arguments: Vec<std::ffi::OsString>) -> Vec<std::ffi::
     arguments
 }
 
-/// Whether the program is the app: `enbate7` in the bundle, `hex` as cargo
-/// builds it.
+/// Whether the program is the app, in the bundle or as cargo builds it.
 #[cfg(target_os = "macos")]
 fn is_bundled_app_executable(name: Option<&std::ffi::OsStr>) -> bool {
-    name.is_some_and(|name| name == "enbate7" || name == "hex")
+    name.is_some_and(|name| name == "enbate7")
 }
 
 /// Whether this launch runs the app: `enbate7 app` without `--hidden` or Rune's
@@ -703,8 +702,7 @@ mod tests {
     #[test]
     fn the_packaged_executable_launches_the_app() {
         assert!(is_bundled_app_executable(Some("enbate7".as_ref())));
-        assert!(is_bundled_app_executable(Some("hex".as_ref())));
-        assert!(!is_bundled_app_executable(Some("hex-service".as_ref())));
+        assert!(!is_bundled_app_executable(Some("enbate7-service".as_ref())));
     }
 
     #[test]
