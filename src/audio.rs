@@ -6,7 +6,6 @@ pub(crate) mod airpods_stereo;
 mod backup;
 #[cfg(target_os = "macos")]
 pub(crate) mod browser_media;
-mod call_input;
 pub(crate) mod capture_marker;
 #[cfg(target_os = "windows")]
 mod default_endpoint;
@@ -43,6 +42,8 @@ mod stream;
 #[cfg(any(target_os = "macos", test))]
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod stream_clock;
+#[cfg(target_os = "macos")]
+pub(crate) mod system_audio;
 pub(crate) mod system_idle;
 mod transport;
 #[cfg_attr(any(target_os = "linux", target_os = "windows"), allow(dead_code))]
@@ -67,11 +68,12 @@ pub(crate) use interruption::capture_idle;
 pub(crate) use open::bluetooth_idle_device;
 #[cfg(target_os = "macos")]
 pub use open::open_dictation_input;
-pub use open::open_meeting_input;
 #[cfg(target_os = "macos")]
 pub use open::open_named_input;
 pub(crate) use open::{LID_CLOSED_ERROR, NO_MICROPHONE_ERROR};
 pub use recovering::{RecoveringAudioInput, RecoveringAudioInputEvent};
+#[cfg_attr(not(target_os = "linux"), allow(unused_imports))]
+pub(crate) use routes::input_route_generation;
 #[cfg(target_os = "macos")]
 pub use routes::notify_audio_service_restarted;
 #[cfg_attr(not(target_os = "linux"), allow(unused_imports))]
@@ -79,18 +81,20 @@ pub(crate) use routes::notify_input_listing_changed;
 #[cfg_attr(not(target_os = "linux"), allow(unused_imports))]
 pub(crate) use routes::notify_input_route_changed;
 pub use routes::{
-    audio_service_restart_generation, input_listing_generation, input_route_generation,
-    output_route_generation, set_avoid_bluetooth_microphone,
+    audio_service_restart_generation, input_listing_generation, output_route_generation,
+    set_avoid_bluetooth_microphone,
 };
 
 #[cfg(target_os = "windows")]
 pub(crate) fn watching_endpoints() -> bool {
     default_endpoint::watching()
 }
+#[cfg_attr(target_os = "linux", allow(unused_imports))]
+pub use stream::AudioInputEvent;
 pub(crate) use stream::STREAM_STALL_TIMEOUT;
 #[cfg(target_os = "linux")]
 pub(crate) use stream::StreamError;
-pub use stream::{AudioInput, AudioInputEvent, Opened, Selection};
+pub use stream::{AudioInput, Opened, Selection};
 #[cfg(all(test, target_os = "macos"))]
 pub(crate) use transport::Transport;
 

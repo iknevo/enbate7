@@ -840,7 +840,7 @@ pub(super) fn view(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> (Vec<El>, El) {
         _ if words.is_some() => words.unwrap_or_else(col),
         Some(entry) => file_detail(ui, p, entry),
         None if chosen => detail(ui, p, layer),
-        // Nothing matches: said once, where a meeting search says it.
+        // Nothing matches: said once.
         None if n == 0 => ld::empty_state(
             p,
             "history-empty",

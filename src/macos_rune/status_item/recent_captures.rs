@@ -95,7 +95,7 @@ pub(super) fn format_meta(entry: &CaptureEntry) -> String {
             let fmt = ext.as_deref().filter(|e| !e.is_empty()).unwrap_or("MP4");
             format!(
                 "{} · {fmt}",
-                crate::meeting::format_duration(entry.duration_ms)
+                crate::local_time::format_duration(entry.duration_ms)
             )
         }
     }

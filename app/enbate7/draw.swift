@@ -149,16 +149,11 @@ func appIcon(_ size: Int, filling: Bool = false) -> Data {
     }
 }
 
-/// The menu bar's 18-point template at 2x; recording adds a dot in a gap.
-func menuBar(recording: Bool) -> Data {
+/// The menu bar's 18-point template at 2x.
+func menuBar() -> Data {
     picture(36) { c in
         c.setFillColor(CGColor(gray: 0, alpha: 1))
         drawMark(c, side: 2, inset: 2)
-        if recording {
-            c.clear(CGRect(x: 22, y: 0, width: 14, height: 14))
-            c.fill(CGRect(x: 26, y: 0, width: 8, height: 12))
-            c.fill(CGRect(x: 24, y: 2, width: 12, height: 8))
-        }
     }
 }
 
@@ -175,8 +170,7 @@ pack.waitUntilExit()
 try FileManager.default.removeItem(at: set)
 guard pack.terminationStatus == 0 else { fatalError("iconutil failed") }
 let icons = root.appendingPathComponent("assets/icons")
-try menuBar(recording: false).write(to: icons.appendingPathComponent("enbate7-menubar-idle@2x.png"))
-try menuBar(recording: true).write(to: icons.appendingPathComponent("enbate7-menubar-recording@2x.png"))
+try menuBar().write(to: icons.appendingPathComponent("enbate7-menubar-idle@2x.png"))
 
 /// `png` with a text chunk, by which the Linux app knows the icons it wrote.
 func marked(_ png: Data) -> Data {

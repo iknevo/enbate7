@@ -31,24 +31,20 @@ fn show(rt: &mut Runtime<Ui>, pane: Pane) {
     rt.update(move |ui, tx| {
         ui.close_modal();
         ui.select_pane(pane, tx);
-        if pane == Pane::Meetings {
-            meetings::select_view(ui, meetings::View::Settings, tx);
-        }
     });
     rt.settle_all();
     rt.frame(0.0);
 }
 
 /// Rows that show the person's own things or a status, not a setting:
-/// the next meetings on their calendar, each keyboard input source and
+/// each keyboard input source and
 /// coding agent on this computer, and status lines.
 fn not_a_setting(key: &str) -> bool {
     let numbered = |prefix: &str| {
         key.strip_prefix(prefix)
             .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
     };
-    numbered("upcoming")
-        || numbered("input-source")
+    numbered("input-source")
         || (key.starts_with("agent-") && !key.starts_with("agent-prompt"))
         || matches!(
             key,
@@ -147,8 +143,6 @@ fn indexed_settings_focus_their_own_control_without_saving() {
         "windows-settings",
         "portal",
         "commands",
-        "meetings-settings",
-        "meetings-off",
         #[cfg(hex_capture)]
         "mac-annotate",
         #[cfg(hex_capture)]
@@ -287,34 +281,28 @@ fn english_words_find_rows_in_another_interface_language() {
     );
 }
 
+#[cfg(hex_capture)]
 #[test]
 fn settings_of_a_feature_that_is_off_lead_to_turning_it_on() {
-    let mut rt = runtime("meetings-off");
+    let mut rt = runtime("mac-scrawl-off");
     let before = rt.state.settings.clone();
     let all = entries(&rt.state);
-    let summaries = rank(&all, "summaries")[0].clone();
-    assert_eq!(summaries.title, "Summaries");
-    assert_eq!(summaries.off, Some("Meetings is off"));
-    assert_eq!(
-        summaries.link,
-        Link::Setting(Pane::Meetings, "meetings-turn-on")
-    );
+    let rules = rank(&all, "auto-send rules")[0].clone();
+    assert_eq!(rules.title, "Auto-send rules");
+    assert_eq!(rules.off, Some("Annotate is off"));
+    assert_eq!(rules.link, Link::Setting(Pane::Annotate, "capture-turn-on"));
     // A row the setup screen already has leads there.
-    let calls = rank(&all, "calls")[0].clone();
-    assert_eq!(
-        calls.link,
-        Link::Setting(Pane::Meetings, "setup-call-start")
-    );
+    let shortcut = all
+        .iter()
+        .find(|e| matches!(e.link, Link::Setting(Pane::Annotate, "capture-shortcut")))
+        .expect("the setup screen's shortcut");
+    assert_eq!(shortcut.off, Some("Annotate is off"));
     rt.update(move |ui, tx| {
-        reveal(ui, tx, summaries.link);
+        reveal(ui, tx, rules.link);
     });
     rt.settle_all();
     rt.frame(0.0);
-    assert!(
-        focus(&rt)
-            .unwrap_or_default()
-            .ends_with("/meetings-turn-on")
-    );
+    assert!(focus(&rt).unwrap_or_default().ends_with("/capture-turn-on"));
     assert!(rt.state.settings == before);
 }
 

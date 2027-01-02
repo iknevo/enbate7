@@ -34,7 +34,7 @@ pub(in crate::rune_ui) use self::header::{header_actions, view_switch};
 pub(super) use self::store::page;
 use super::controls::{self, Paint};
 use super::icons::{
-    BOOK, CAMERA, CIRCLE_X, CLOCK, FOLDER, GLOBE, KEYBOARD, LANGUAGES, MIC, MOUSE, PANEL, SPARKLES,
+    BOOK, CAMERA, CIRCLE_X, FOLDER, GLOBE, KEYBOARD, LANGUAGES, MIC, MOUSE, PANEL, SPARKLES,
     TERMINAL, TIMER, VOLUME, WAVE,
 };
 use super::sidebar::VOICE_FILTER_ICON;
@@ -65,7 +65,6 @@ pub(super) fn main_panes(ui: &Ui) -> Vec<Pane> {
     }
     panes.push(Pane::History);
     let optional = [
-        Pane::Meetings,
         #[cfg(hex_capture)]
         Pane::Annotate,
         #[cfg(hex_capture)]
@@ -707,55 +706,6 @@ fn rows(ui: &Ui) -> Vec<Row> {
     // Every OS's dictation can read text from the focused window screenshot
     // locally and add it as context.
     rows.push(row(Feature::LocalOcr, Some(&BOOK)));
-    if caps.meetings {
-        rows.push(row(Feature::MeetingShortcut, Some(&KEYBOARD)));
-        rows.push(row(Feature::MeetingAudioSource, None));
-        rows.push(row(Feature::StopAnyCallRecording, None));
-        rows.push(row(Feature::MeetingApiStatus, None));
-        // macOS's menu bar, capsule, and Meetings pane offer the switch.
-        if cfg!(target_os = "macos") {
-            rows.push(row(Feature::MeetingMicrophoneMute, None));
-            rows.push(row(Feature::MeetingPause, None));
-        }
-        // The macOS and Windows dictation loops both mark their captures for
-        // the meeting track.
-        if cfg!(any(target_os = "macos", target_os = "windows")) {
-            rows.push(row(Feature::MeetingExcludeDictation, None));
-        }
-        if cfg!(target_os = "macos") {
-            rows.push(row(Feature::MeetingRadar, None));
-        }
-        // macOS's status item shows the elapsed time beside the mark.
-        if cfg!(target_os = "macos") {
-            rows.push(row(Feature::HideMeetingMenuBarTimer, None));
-        }
-        // macOS's status item lists them, from the meeting controller's own
-        // calendar read.
-        if cfg!(target_os = "macos") {
-            rows.push(row(Feature::CalendarMenu, Some(&CLOCK)));
-            // macOS's calendar read leaves the user's unanswered invitations out.
-            rows.push(row(Feature::HideUnansweredInvites, None));
-            // macOS's calendar read names the account a Meet call opens in.
-            rows.push(row(Feature::MeetCalendarAccount, None));
-        }
-        // Windows' UI Automation reader finds the Google Meet app's window.
-        if caps.os == super::platform::Os::Windows && caps.meeting_speaker_names {
-            rows.push(row(Feature::MeetAppSpeakerNames, None));
-        }
-        // Every OS's recorder reports through the same local API.
-        rows.push(row(Feature::MeetingLifecycleEvents, None));
-        rows.push(row(Feature::MeetingTags, None));
-        rows.push(row(Feature::MeetingRetranscribe, None));
-        rows.push(row(Feature::SpeakerDiarization, None));
-        // Only call-app speaker names (macOS and Windows) have names to lend.
-        if caps.meeting_speaker_names {
-            rows.push(row(Feature::SpeakerVoiceNames, None));
-        }
-        // Only macOS decodes imported audio.
-        if caps.meeting_import {
-            rows.push(row(Feature::MeetingImportCli, None));
-        }
-    }
     rows.push(row(Feature::VocabularyFiles, Some(&BOOK)));
     rows.push(row(Feature::VocabularySpellings, None));
     rows.push(row(Feature::SoundAlikeVocabulary, None));
@@ -912,7 +862,6 @@ fn rows(ui: &Ui) -> Vec<Row> {
         }
         rows.push(row(Feature::GnomeClipboardRestore, None));
         rows.push(row(Feature::TypedText, Some(&KEYBOARD)));
-        rows.push(row(Feature::GnomeMeetingCapsules, None));
         rows.push(row(Feature::GnomeAnnotate, None));
         // Wayland's ScreenCast keeps one remembered screen; this one asks for
         // the monitor under the pointer at each screen capture.

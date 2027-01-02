@@ -261,7 +261,7 @@ pub(in crate::rune_ui) fn apply_chosen_folder(ui: &mut Ui, choice: Choice) -> bo
 }
 
 /// Opens the saves folder in the file manager, making it first as a save would; a
-/// failure reads on the card, as Meetings' and Annotate's folders' do.
+/// failure reads on the card, as Annotate's folder's does.
 fn open_folder(ui: &mut Ui, folder: &Path) {
     // A fixture replay must never create its synthetic output directory.
     #[cfg(not(test))]
@@ -276,7 +276,7 @@ fn open_folder(ui: &mut Ui, folder: &Path) {
             }
             if ui.live() {
                 #[cfg(target_os = "macos")]
-                crate::meeting::open_folder(folder);
+                crate::desktop::files::open_folder(folder);
                 #[cfg(not(target_os = "macos"))]
                 if let Err(error) = scrawl_capture::handoff::open_path(folder) {
                     folder_state(ui).error = Some(error.to_string());

@@ -159,9 +159,6 @@ impl Feature {
             Self::NotchIndicator => {
                 "On a screen with a notch, the recording indicator grows out of the notch instead of sitting below the menu bar"
             }
-            Self::GnomeMeetingCapsules => {
-                "On GNOME, float the recording offer and the small recording indicator over your call, through XWayland while XWayland is running"
-            }
             Self::AnnotatePointerScreen => {
                 "On Wayland, a screen capture records the monitor the pointer is on, and each monitor keeps its own ScreenCast choice (Linux)"
             }
@@ -200,15 +197,6 @@ impl Feature {
             }
             Self::PauseMenu => {
                 "Add Pause Enbate7 to the menu bar. While paused, Enbate7 ignores its shortcuts so other apps get the keys"
-            }
-            Self::CalendarMenu => {
-                "Show your next calendar meetings in the menu bar menu. Choosing one with a call link opens it; that click doesn't start a recording (macOS, with Meetings on and a calendar connected)"
-            }
-            Self::HideUnansweredInvites => {
-                "Calendar invitations you were sent but haven't accepted, declined, or marked maybe no longer count as meetings: they leave the upcoming list, the menu bar, reminders, and call matching. Meetings you organize, ones you accepted or marked maybe, and ones whose calendar doesn't report an answer either way are unchanged (macOS, with Meetings on and a calendar connected)"
-            }
-            Self::MeetCalendarAccount => {
-                "Join and Join & record on a reminder, and the menu bar's upcoming meetings, open a Google Meet call in the Google account of the event's calendar, so a browser signed in to several accounts picks the right one. It only chooses among accounts signed in to the same browser profile. When Enbate7 can't tell the account's address, or for other call services, the link opens unchanged (macOS, with Meetings on and a calendar connected)"
             }
             Self::VoicePrompt => {
                 "Say \"rewrite this\" and then what you want. Enbate7 redoes the text with the mode's AI model."
@@ -273,38 +261,14 @@ impl Feature {
             Self::VoiceIsolation => {
                 "Open dictation's microphone through Apple's voice processing, so Control Center's Mic Mode can offer Voice Isolation and background noise is reduced (macOS; falls back to normal capture when voice processing won't start, and may lower other audio)"
             }
-            Self::StopAnyCallRecording if !cfg!(target_os = "macos") => {
-                "An offered or by-hand call recording stops on its own 30 s after its call app leaves the microphone, as Always record's Stop when the call ends does, which still governs Always record; a recording started by hand watches the one call app holding the microphone when it starts"
-            }
-            Self::StopAnyCallRecording => {
-                "An offered, calendar, or by-hand call recording stops on its own 30 s after its call app leaves the microphone, as Always record's Stop when the call ends does, which still governs Always record; a recording started by hand watches the one call app holding the microphone when it starts"
-            }
-            Self::MeetingApiStatus => {
-                "Let apps using Enbate7's local API read a recording meeting's microphone and system audio levels and when it started, and how much of the recording the final transcript has covered after you stop; no audio or transcript text is shared"
-            }
             Self::ClipboardPhrase => {
                 "Each time you say the phrase in a normal dictation (\"my clipboard\" by default, at least two words), Enbate7 puts the clipboard's text there in double quotes after processing and before it pastes, and Paste Last and History keep the same text. An empty clipboard leaves the words as spoken; raw and API output are left alone"
-            }
-            Self::MeetingMicrophoneMute => {
-                "Mute Enbate7's microphone while a meeting records, from the recording capsule, the Meetings pane, or the menu bar: the call's audio keeps recording and transcribing, and the microphone's packets stay in place as silence until you unmute (macOS)"
-            }
-            Self::MeetingImportCli => {
-                "enbate7 meetings import <file> hands a WAV, M4A, MP3, AIFF, or CAF file to the running Enbate7, which imports it exactly as Meetings › Import audio… does: transcribed locally with your speech model, then summarized and exported like any meeting. --title names the meeting, --started-at places it in the list (the file's creation time by default), and --json prints the new meeting's id. Off, only the Import audio… button imports (macOS)"
-            }
-            Self::MeetingPause => {
-                "Pause a meeting recording from its capsule without ending it: until Resume, both the microphone and the call's audio stay in place as silence, so nothing said reaches the transcript, and the recording carries on as one meeting with one transcript (macOS)"
-            }
-            Self::MeetingAudioSource => {
-                "Record one app or one output device in a meeting instead of all computer audio (labs.meeting_audio_source_choice); a chosen source that isn't playing records silence until it returns"
             }
             Self::MiddleMouseDictation => {
                 "Hold the middle mouse button for half a second to start a hands-free dictation and long-press again to finish; the dictation shortcut can finish it too, and a long press finishes a hands-free dictation the shortcut started. Clicks still reach the app, and Escape cancels a hands-free dictation and stays out of the app (macOS)"
             }
             Self::RecordingShiftInk => {
                 "With Screenshots on, holding Shift by itself during a screen recording draws short-lived ink wherever the pointer moves over the recorded area, as Annotate does, with no click needed. Releasing Shift ends the line, which fades shortly after. Shift with a click and drag and the Draw button work as before. Off, Shift ink needs a click and drag (macOS)"
-            }
-            Self::HideMeetingMenuBarTimer => {
-                "Show only Enbate7's recording icon in the menu bar while a meeting records, without the elapsed time beside it; the menu still shows the elapsed time (macOS)"
             }
             Self::DictationMenu => {
                 "Add Start Dictation to the menu bar, which reads Stop Dictation while a dictation records. It does what the dictation shortcut and enbate7 dictation toggle do, into the app that was in front, with the same sounds and indicator (macOS)"
@@ -314,15 +278,6 @@ impl Feature {
             }
             Self::VoiceRemote => {
                 "Run short standalone spoken commands such as \"scroll down\", \"scroll to bottom\", \"go to <session>\", and \"go back\" silently without touching the clipboard or moving the pointer, with a brief HUD echo (macOS, developer builds)"
-            }
-            Self::MeetingRadar => {
-                "Mute a call's playback to your ears from the recording indicator while Enbate7 keeps recording and transcribing, and show a quiet alert card when remote speakers mention your watched names or topics (labs.meeting_radar_terms, macOS, developer builds)"
-            }
-            Self::MeetingShortcut => {
-                "Start a meeting recording when idle, or stop and transcribe the active one, with a keyboard shortcut (meetings.hotkey)"
-            }
-            Self::MeetAppSpeakerNames => {
-                "With Speaker names on, a meeting recorded while Chrome, Edge or Brave holds the microphone reads the installed Google Meet app's own window (never a browser tab) through UI Automation every half second, and names remote speakers from who it marks as speaking, as Speaker names does for Slack huddles. Meet shows no account ids, so two remote people with the same name count as one. Off, no Meet window is read (Windows)"
             }
             Self::RiseAndFallSounds => {
                 "General › Sounds lists Rise and fall: Soft tone's rising start, a stop falling from A4 to E4 an octave under Soft tone's, and Classic keys' cancel and error, with no done sound. Turning it on changes no sounds until you choose the set; off, a saved Rise and fall plays Classic keys and stays chosen for when it is back on"
@@ -345,15 +300,6 @@ impl Feature {
             Self::AirpodsStereo => {
                 "On macOS 26 or later, with supported AirPods that expose Stereo HFP, keep them in 48 kHz stereo while Enbate7 uses their microphone to dictate instead of switching output to call-quality mono, and hold the microphone transport warm so recording starts sooner. Activation is capability-gated and also attempted while audio is playing. Enbate7 verifies a settled 48 kHz link before opening the microphone; if the headset cannot provide it, Enbate7 releases the upgrade and uses the default profile. macOS's orange microphone indicator shows while the warm transport is held. Output volume and balance carry across each switch, and Enbate7 returns the AirPods to standard playback when dictation goes idle, on sleep, or on quit. With \"avoid Bluetooth microphone\" on (the default) it activates only when AirPods are the chosen or resolved microphone, for example with the lid closed. Spatial Audio is off while the lab is active, and squeezing a single stem acts as mute. Off, Enbate7 behaves as before (macOS)"
             }
-            Self::MeetingLifecycleEvents => {
-                "For apps using Enbate7's local API: enbate7 status and /control also name a transcribing meeting by its id (a recording or stopping one is always named), and GET /meetings/events?events=lifecycle also sends meeting.starting, meeting.started, meeting.stopping, meeting.transcribing, meeting.discarded, and meeting.failed beside meeting.finished. Only ids leave Enbate7, never a title, path, transcript, error, or audio. Off, status and the events stream are as before"
-            }
-            Self::MeetingTags => {
-                "Add, change, or remove your own tags on any finished recording from its detail, older meetings included. Typing suggests tags you used before, and a tag that doesn't exist yet is added right there. The Recordings list gains a tag filter beside search, and search matches tags too. Tags are also written to the exported Markdown as YAML frontmatter (tags:), while Enbate7 still owns the file or merges only that key into one you edited. Off, the pane and new exports are as before, and tags already saved stay in each recording"
-            }
-            Self::MeetingRetranscribe => {
-                "Meetings › ⋯ › Transcribe again runs a meeting's saved audio through your speech model once more, in a language you pick, for a meeting recorded with the wrong language, or as the retry for a meeting whose transcription failed, which then gets its transcript and is marked finished. The model already loaded for dictation does the work between dictations, so dictation keeps priority. The transcript it replaces, with its summary and chapters, is kept as Previous until the meeting expires, and Restore previous transcript swaps them back. The new transcript rebuilds speaker names, clears the summary and chapters it no longer matches (a summary is written again when meetings are summarized automatically), and updates the exported Markdown unless you edited it. Only while the meeting's audio is still kept. Also enbate7 meetings retranscribe. Off, meetings are transcribed once as before"
-            }
             Self::HorizonTyping => {
                 "In Omnissa Horizon's Mac client, type each dictation into the remote session one paced key at a time instead of pasting it, so it lands even where the deployment turns off clipboard redirection. Typing is slower than a paste, and a character your Mac's keyboard layout can't type may arrive differently in the session. Off, Horizon gets a clipboard paste as before (macOS)"
             }
@@ -369,20 +315,11 @@ impl Feature {
             Self::ShortcutPicksMode => {
                 "Give each extra dictation shortcut its own mode, so its dictations use that mode's vocabulary, replacements, and rewrite instead of the ones matching the app in front"
             }
-            Self::SpeakerVoiceNames => {
-                "With Speaker names and Labs › Speaker diarization both on, Enbate7 still tells voices apart after the call app named someone. When the lines the call app named in one voice are almost all the same person, that voice's other lines take their name instead of Them. A voice whose named lines disagree gets no name, other voices show as Speaker 1, Speaker 2, and so on, overlapping speech stays Them, and lines the call app named keep that name. Voices are matched in memory within one meeting and never saved. Off, a meeting where the call app named anyone is not split by voice (macOS and Windows)"
-            }
-            Self::SpeakerDiarization => {
-                "Tell remote speakers apart by voice in any recorded call or imported audio as Speaker 1, Speaker 2, and so on, using local voice clustering on this device. Voices are matched strictly in memory within one meeting and discarded when done; no voiceprints are saved or reused. Named call-app speakers still take priority when available. Off, unattributed remote turns stay Them"
-            }
             Self::OnlyMyLanguages => {
                 "With Language on Auto, choose the languages you speak under General › Language, and dictations come out only in those. Whisper, Qwen3-ASR and Cohere Transcribe 2 guess among your languages alone and say which one they heard; a clip too short or unclear to tell keeps the language the model last heard. Parakeet v3, Nemotron 3.5, Granite and the other models that don't say which language they heard block alphabets none of your languages use instead, such as Cyrillic or Chinese characters when you speak English and Spanish; Latin letters, digits and punctuation are never blocked. The list is shared by every model, and each uses the languages it knows. Only dictation is limited: meetings, Annotate and transcribed files keep plain Auto. Also enbate7 model use <model> --language en,es. Off, or with none of your languages on the model, Auto guesses among every language the model knows, as before"
             }
             Self::NewSettingsWindow => {
                 "Draw every settings view in flat groups with headings on the rows' text edge, roomier iconless rows (with optional row icons), and compact flat shortcut keys. General is regrouped to follow a dictation: Shortcut, Microphone, Transcription, Spelling, While dictating, History, App, then Agents. Rows get plainer names and subtitles, the update channel becomes a Get Dev builds switch, and an optional shortcut's recorder has a ⌫ key that turns it off. The sidebar gets a Search field whose results replace its items until it's cleared (Command-F or Ctrl+F focuses it, Command-K or Ctrl+K still opens the search pop-up), taller items with plain outline icons, Labs last, and a quieter footer with a compact Restart to update button"
-            }
-            Self::MeetingExcludeDictation => {
-                "While a meeting records, the microphone's packets go silent in place from the moment a dictation starts recording until its clip is submitted or cancelled, so dictated words stay out of the meeting's transcript; the call's audio keeps recording, the timeline stays aligned, and a microphone muted by hand stays muted after the dictation (macOS and Windows)"
             }
             Self::ToggleStopImmediately => {
                 "In Toggle mode, the press that stops a dictation keeps the audio up to that press and starts transcribing at once, instead of listening a moment longer (up to 0.6 s while speech continues) for a last word. Text can appear sooner, but a press made while still speaking cuts off the end. Holding the shortcut under Tap or hold, Hold mode, the stop phrase, and meetings are unchanged (macOS)"

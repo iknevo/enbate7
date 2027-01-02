@@ -112,7 +112,7 @@ impl ReleaseWait {
 }
 
 /// Speech flags of a recording's 16 kHz audio, one per 20 ms frame, against
-/// the meeting detector's adaptive noise floor. Only recent frames are kept.
+/// the pause detector's adaptive noise floor. Only recent frames are kept.
 #[derive(Default)]
 pub(super) struct VoiceTrack {
     speech: crate::transcription::pause_segmenter::SpeechFrames,

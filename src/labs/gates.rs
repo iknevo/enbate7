@@ -23,132 +23,6 @@ pub fn live_typing() -> bool {
     feature_on(Feature::LiveTyping)
 }
 
-/// Stop an offered, calendar, or by-hand call recording once its call app
-/// leaves the microphone (read as each recording's start and every
-/// controller pass while it runs).
-pub fn stop_any_call_recording() -> bool {
-    feature_on(Feature::StopAnyCallRecording)
-}
-
-/// The local API's `GET /meetings/active/levels` answers with a recording
-/// meeting's per-source levels, and `/control` status adds the final
-/// transcript's progress (read per request and as the final transcript
-/// starts).
-pub fn meeting_api_status() -> bool {
-    feature_on(Feature::MeetingApiStatus)
-}
-
-/// A meeting recording can mute Enbate7's microphone without stopping: its
-/// packets stay the same length and go silent, so the call's audio keeps
-/// recording and no "You" line is produced (macOS; read as each microphone
-/// packet reaches the track, so turning the lab off restores audio at once,
-/// once per controller pass, which clears the switch, and where the pane and
-/// menu bar offer the switch and the capsule shows its notice).
-pub fn meeting_microphone_mute() -> bool {
-    feature_on(Feature::MeetingMicrophoneMute)
-}
-
-/// A meeting recording can pause from its capsule without ending: both
-/// tracks keep their packets' length and go silent until Resume (macOS; read
-/// as each packet reaches its track, so turning the lab off resumes at once).
-pub fn meeting_pause() -> bool {
-    feature_on(Feature::MeetingPause)
-}
-
-/// `enbate7 meetings import` hands an audio file to the running Enbate7 (macOS; read
-/// when the command arrives).
-pub fn meeting_import_cli() -> bool {
-    feature_on(Feature::MeetingImportCli)
-}
-
-/// While a meeting records, a dictation's capture leaves the microphone out
-/// of the meeting's track (macOS and Windows; read as each microphone packet
-/// reaches the track, so turning the lab off restores audio at once).
-pub fn meeting_exclude_dictation() -> bool {
-    feature_on(Feature::MeetingExcludeDictation)
-}
-
-/// Labs › Meeting shortcut: start or stop recording a meeting with
-/// `meetings.hotkey` (every OS; read where the shortcut is activated and at
-/// the meeting controller).
-pub fn meeting_shortcut() -> bool {
-    feature_on(Feature::MeetingShortcut)
-}
-
-/// Labs › Meeting events for other apps: `enbate7 status` and `/control` name
-/// the meeting being recorded or transcribed, and `GET /meetings/events?events=lifecycle`
-/// also streams its start, stop, transcribing, discard, and failure (every
-/// OS; read as each status answers, each subscriber connects, and each
-/// recorder event passes).
-pub fn meeting_lifecycle_events() -> bool {
-    feature_on(Feature::MeetingLifecycleEvents)
-}
-
-/// Labs › Meeting tags: the Meetings pane edits and filters by a recording's
-/// tags, and exports write them as YAML frontmatter (every OS; read as the
-/// pane draws and each export is written).
-pub fn meeting_tags() -> bool {
-    feature_on(Feature::MeetingTags)
-}
-
-/// Labs › Transcribe meetings again: a finished meeting's saved audio runs
-/// through the final pass again in a chosen language, keeping the old
-/// transcript (every OS; read as each run or restore starts and where the
-/// meeting's menu offers it).
-pub fn meeting_retranscribe() -> bool {
-    feature_on(Feature::MeetingRetranscribe)
-}
-
-/// Labs › Speaker diarization: cluster remote voices on `system.wav` into
-/// ephemeral per-meeting `Speaker 1`, `Speaker 2`, … turns when no
-/// higher-priority call-app adapter already named them (every OS; read at
-/// meeting start, on live rolling naming passes, and at finalization).
-pub fn speaker_diarization() -> bool {
-    feature_on(Feature::SpeakerDiarization)
-}
-
-/// Labs › Name voices from call apps: with Speaker names and Speaker
-/// diarization on, cluster voices even after the call app named someone and
-/// lend a cluster's consistent call-app name to its unnamed lines (macOS and
-/// Windows; read on live naming passes and at finalization).
-pub fn speaker_voice_names() -> bool {
-    feature_on(Feature::SpeakerVoiceNames)
-}
-
-/// Labs › Meeting radar: mute call playback to your ears while Enbate7 keeps
-/// recording and transcribing, and show a quiet alert card on the recording
-/// pill when remote speakers mention watched names or topics (macOS developer
-/// builds; read at capture, the recording pill, and the watcher).
-pub fn meeting_radar() -> bool {
-    feature_on(Feature::MeetingRadar)
-}
-
-/// Normalized watch terms for Labs › Meeting radar.
-pub fn meeting_radar_terms() -> Vec<String> {
-    ensure_loaded();
-    MEETING_RADAR_TERMS
-        .read()
-        .unwrap_or_else(|error| error.into_inner())
-        .clone()
-}
-
-/// Labs › Google Meet speaker names: while a meeting records a
-/// call in a browser, read the installed Google Meet app's window for who is
-/// speaking (Windows; read where the speaker reader starts and at each of
-/// its looks).
-#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-pub fn meet_app_speaker_names() -> bool {
-    feature_on(Feature::MeetAppSpeakerNames)
-}
-
-/// Labs › Hide meeting timer in menu bar: while a meeting records on macOS,
-/// omit the elapsed-time text beside Enbate7's recording icon in the menu bar
-/// (read on each status-item refresh, so toggling takes effect at once).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn hide_meeting_menu_bar_timer() -> bool {
-    feature_on(Feature::HideMeetingMenuBarTimer)
-}
-
 /// Mouse buttons may be recorded as shortcuts (macOS).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn mouse_shortcuts() -> bool {
@@ -624,13 +498,6 @@ pub fn typed_text() -> bool {
     feature_on(Feature::TypedText)
 }
 
-/// On a Wayland desktop without layer-shell (GNOME), the meeting capsules
-/// float on an already running XWayland (Linux; read as each capsule shows).
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-pub fn gnome_meeting_capsules() -> bool {
-    feature_on(Feature::GnomeMeetingCapsules)
-}
-
 /// On a Wayland desktop without layer-shell (GNOME), Annotate's capsule and
 /// ink float on an already running XWayland (Linux; read as each overlay
 /// shows).
@@ -695,29 +562,6 @@ pub fn pause_menu() -> bool {
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn dictation_menu() -> bool {
     feature_on(Feature::DictationMenu)
-}
-
-/// The menu bar lists the next calendar meetings, and choosing one with a
-/// call link joins it (macOS; read each time the status item refreshes and
-/// as the menu opens, and by the meeting controller before it reads its
-/// calendar).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn calendar_menu() -> bool {
-    feature_on(Feature::CalendarMenu)
-}
-
-/// Calendar invitations the user hasn't answered don't count as meetings
-/// (macOS; read at each calendar read).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn hide_unanswered_invites() -> bool {
-    feature_on(Feature::HideUnansweredInvites)
-}
-
-/// Google Meet calls joined from Enbate7 name the calendar's Google account
-/// (macOS; read each time a call is opened).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn meet_calendar_account() -> bool {
-    feature_on(Feature::MeetCalendarAccount)
 }
 
 /// A physical Caps Lock press starts and stops dictation, and its light
@@ -855,18 +699,6 @@ pub fn clipboard_phrase_text() -> String {
         .read()
         .unwrap_or_else(|error| error.into_inner())
         .clone()
-}
-
-/// Labs › Choose meeting audio: the app or output a meeting's computer
-/// audio records, or None while the lab is off (every OS; read by each
-/// system capture source as it opens and on its route check).
-pub fn meeting_audio_source() -> Option<crate::meeting::audio_source::SourceChoice> {
-    feature_on(Feature::MeetingAudioSource).then(|| {
-        MEETING_AUDIO_SOURCE_CHOICE
-            .read()
-            .unwrap_or_else(|error| error.into_inner())
-            .clone()
-    })
 }
 
 /// Labs › Dictation style: the style each normal dictation is written as,

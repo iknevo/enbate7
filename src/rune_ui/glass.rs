@@ -1,5 +1,5 @@
 //! Smoked obsidian Liquid Glass: the one shell every floating surface wears
-//! while Labs › Liquid Glass HUD is on (the meeting capsules, the capture
+//! while Labs › Liquid Glass HUD is on (the capture
 //! capsule and its session list, the Paste Last picker, the screenshot card,
 //! and the voice remote echo). The dictation HUD draws the same recipe in
 //! `rune_hud.wgsl`; the numbers here are that shader's, so a capsule beside
@@ -205,12 +205,6 @@ pub(crate) fn lift_for(height: f32) -> Lift {
     } else {
         Lift::Card
     }
-}
-
-/// Runs `f` with the lab on, for a surface's own tests.
-#[cfg(test)]
-pub(crate) fn worn<R>(f: impl FnOnce() -> R) -> R {
-    tests::worn(f)
 }
 
 #[cfg(test)]

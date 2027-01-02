@@ -6,15 +6,10 @@
 //! here or in the app's own setters.
 
 pub mod cli;
-#[cfg(all(debug_assertions, target_os = "macos"))]
-pub(crate) mod dashboard;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) mod developer_control;
 #[cfg(not(target_os = "macos"))]
 pub(crate) mod host;
-/// `enbate7 meetings record|stop` and `enbate7 status`'s meeting state, as the
-/// state the app mirrors answers them.
-pub(crate) mod meetings;
 pub mod settings;
 pub(crate) mod transcript_cli;
 
@@ -28,7 +23,7 @@ use crate::dictation::vocabulary::{self, VocabularyEntry};
 
 /// The wire version of [`ControlRequest`] and [`ControlResponse`]. A change
 /// that breaks either shape increments it.
-pub const CONTROL_VERSION: u32 = 6;
+pub const CONTROL_VERSION: u32 = 7;
 
 /// What a capture command does. Commands are idempotent: starting while
 /// recording or stopping while idle changes nothing and succeeds.
@@ -76,7 +71,6 @@ pub enum Pane {
     #[value(alias = "replacements")]
     Modes,
     History,
-    Meetings,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -119,62 +113,6 @@ pub enum ControlCommand {
     Screenshot {
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         pick: bool,
-    },
-    MeetingRecord {
-        #[serde(default)]
-        title: Option<String>,
-    },
-    /// Stop & Transcribe. With `id` (the id `enbate7 status` and
-    /// `enbate7 meetings list --json` print), only that meeting: another one
-    /// recording answers `meeting-mismatch` and keeps recording.
-    MeetingStop {
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        id: Option<String>,
-    },
-    /// Labs › Mute the microphone while recording (macOS): leave the
-    /// recording meeting's microphone out (`muted`) or bring it back; the
-    /// call's audio keeps recording. With `id`, only that meeting: another
-    /// one recording answers `meeting-mismatch`. Nothing recording answers
-    /// `not-recording`.
-    MeetingMicrophone {
-        muted: bool,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        id: Option<String>,
-    },
-    MeetingCopyLast,
-    /// Move a finished meeting to the Trash, as the Meetings pane's Delete
-    /// does: its exported Markdown and notes file, then its recording folder.
-    MeetingDelete {
-        /// The exact id `enbate7 meetings list --json` prints.
-        id: String,
-    },
-    /// Labs › Transcribe meetings again: transcribe finished or failed
-    /// meeting `id` again from its saved audio, in `language` or
-    /// dictation's. Answers once it is under way.
-    MeetingRetranscribe {
-        id: String,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        language: Option<String>,
-    },
-    /// Stop meeting `id`'s run of Transcribe again; nothing changes.
-    MeetingRetranscribeCancel {
-        id: String,
-    },
-    /// Swap meeting `id`'s transcript with the one Transcribe again replaced.
-    MeetingRestoreTranscript {
-        id: String,
-    },
-    /// Labs › Import audio from the command line (macOS): import the audio
-    /// file at absolute `path` as a meeting, as Meetings › Import audio…
-    /// does. Answers with the new meeting's id once the import is under way.
-    MeetingImport {
-        path: std::path::PathBuf,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        title: Option<String>,
-        /// Where the meeting sits in the list, in Unix milliseconds; the
-        /// moment of import when absent.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        started_at_ms: Option<u64>,
     },
     SettingsGet {
         #[serde(default)]
@@ -283,10 +221,6 @@ pub enum ControlReply {
     Done {
         message: String,
         changed: bool,
-        /// `meeting-record`: the recording's id, once it is confirmed
-        /// recording (absent on a reply sent before then).
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        id: Option<String>,
     },
     Status(Box<StatusReport>),
     Settings {
@@ -322,17 +256,6 @@ impl ControlReply {
         Self::Done {
             message: message.into(),
             changed: true,
-            id: None,
-        }
-    }
-
-    /// A done reply naming what it acted on, such as the recording a
-    /// `meeting-record` confirmed.
-    pub fn done_with_id(message: impl Into<String>, id: impl Into<String>) -> Self {
-        Self::Done {
-            message: message.into(),
-            changed: true,
-            id: Some(id.into()),
         }
     }
 
@@ -340,7 +263,6 @@ impl ControlReply {
         Self::Done {
             message: message.into(),
             changed: false,
-            id: None,
         }
     }
 
@@ -355,44 +277,6 @@ impl ControlReply {
 impl From<ControlError> for ControlReply {
     fn from(error: ControlError) -> Self {
         Self::error(error.code, error.message)
-    }
-}
-
-/// `enbate7 meetings delete`: the meeting module's typed answer as a reply, so
-/// the refusal codes travel with the reply the wire and the CLI print.
-pub fn meeting_deleted(
-    answer: Result<crate::meeting::TrashedMeeting, crate::meeting::DeleteError>,
-) -> ControlReply {
-    match answer {
-        Ok(meeting) => {
-            ControlReply::done(format!("Deleted “{}”; moved to the Trash", meeting.title))
-        }
-        Err(error) => ControlReply::error(error.code(), error.message()),
-    }
-}
-
-/// `enbate7 meetings retranscribe` and `restore-transcript`: the meeting
-/// module's answer as a reply, with its refusal code.
-pub fn meeting_again(request: crate::meeting::retranscribe::Request) -> ControlReply {
-    use crate::meeting::retranscribe::Request;
-    let message = match &request {
-        Request::Start {
-            language: Some(language),
-            ..
-        } => format!(
-            "Transcribing the meeting again in {}; Meetings shows its progress",
-            crate::transcription::models::language_name(language)
-        ),
-        Request::Start { .. } => {
-            "Transcribing the meeting again; Meetings shows its progress".to_string()
-        }
-        Request::Cancel(_) => "Stopped transcribing the meeting again".to_string(),
-        Request::Restore(_) => "Restored the previous transcript".to_string(),
-        Request::Dismiss(_) => String::new(),
-    };
-    match crate::meeting::retranscribe::perform_typed(request) {
-        Ok(()) => ControlReply::done(message),
-        Err(refusal) => ControlReply::error(refusal.code(), refusal.message()),
     }
 }
 
@@ -768,7 +652,6 @@ pub struct StatusReport {
     pub memory_footprint_bytes: Option<u64>,
     pub listener: ListenerReport,
     pub capture: CaptureReport,
-    pub meeting: MeetingReport,
     pub model: ModelReport,
     pub features: FeatureReport,
     pub permissions: PermissionReport,
@@ -883,39 +766,6 @@ impl From<CaptureSnapshot> for CaptureReport {
 }
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
-pub struct MeetingReport {
-    /// idle, starting, recording, stopping, or transcribing.
-    pub state: String,
-    /// The recording's meeting id (recording or stopping, and with Labs ›
-    /// Meeting events for other apps transcribing), as
-    /// `enbate7 meetings list --json` prints it.
-    pub id: Option<String>,
-    pub title: Option<String>,
-    pub elapsed_seconds: Option<u64>,
-    /// While recording or stopping with Labs › Meeting status in the API
-    /// on: when the recording started, in Unix epoch milliseconds, the same
-    /// on every poll.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub started_at_ms: Option<u64>,
-    /// While `transcribing` with Labs › Meeting status in the API on: how
-    /// much of the recording the final transcript has covered.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub transcription: Option<TranscriptionProgress>,
-    /// While recording or stopping with Labs › Mute the microphone while
-    /// recording on (macOS): whether the meeting's microphone is muted.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub microphone_muted: Option<bool>,
-}
-
-/// The audio a meeting's final transcript has covered, out of what it reads
-/// again after the stop (tracks the live transcript finished count for none).
-#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
-pub struct TranscriptionProgress {
-    pub transcribed_ms: u64,
-    pub total_ms: u64,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 pub struct ModelReport {
     pub id: String,
     pub name: String,
@@ -969,7 +819,6 @@ pub struct FallbackReport {
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 pub struct FeatureReport {
-    pub meetings: bool,
     pub release_microphone_while_idle: bool,
     pub history_retention: String,
 }
@@ -1317,25 +1166,11 @@ fn model_selection_where(
 /// listener's answer (idle when no listener runs or setup gates it); a
 /// listener that couldn't answer might be recording, so it refuses too.
 pub fn check_quit(
-    meeting: &MeetingReport,
     capture: Result<CaptureSnapshot, ControlError>,
     force: bool,
 ) -> Result<(), ControlError> {
     if force {
         return Ok(());
-    }
-    if meeting.state != "idle" {
-        // A stop under way has nothing to stop, and a transcription has
-        // already begun: both finish before Enbate7 can quit with them saved.
-        let advice = if matches!(meeting.state.as_str(), "stopping" | "transcribing") {
-            "wait for it to finish, or pass --force"
-        } else {
-            "stop it first (`enbate7 meetings stop`) or pass --force"
-        };
-        return Err(ControlError::new(
-            "meeting-active",
-            format!("a meeting is {}; {advice}", meeting.state),
-        ));
     }
     match capture {
         Ok(capture) if capture.recording.is_some() || capture.pending_jobs > 0 => {
@@ -1834,40 +1669,6 @@ mod tests {
             ControlCommand::ModelSwitch,
             ControlCommand::Screenshot { pick: false },
             ControlCommand::Screenshot { pick: true },
-            ControlCommand::MeetingRecord {
-                title: Some("Design sync".into()),
-            },
-            ControlCommand::MeetingStop { id: None },
-            ControlCommand::MeetingStop {
-                id: Some("1790000500000-1002".into()),
-            },
-            ControlCommand::MeetingMicrophone {
-                muted: true,
-                id: None,
-            },
-            ControlCommand::MeetingMicrophone {
-                muted: false,
-                id: Some("1790000500000-1002".into()),
-            },
-            ControlCommand::MeetingCopyLast,
-            ControlCommand::MeetingDelete {
-                id: "1790000500000-1002".into(),
-            },
-            ControlCommand::MeetingRetranscribe {
-                id: "1790000500000-1002".into(),
-                language: Some("nl".into()),
-            },
-            ControlCommand::MeetingRetranscribeCancel {
-                id: "1790000500000-1002".into(),
-            },
-            ControlCommand::MeetingRestoreTranscript {
-                id: "1790000500000-1002".into(),
-            },
-            ControlCommand::MeetingImport {
-                path: "/Users/someone/Recordings/standup.m4a".into(),
-                title: Some("Weekly standup".into()),
-                started_at_ms: Some(1_790_000_500_000),
-            },
             ControlCommand::SettingsGet { key: None },
             ControlCommand::SettingsSet {
                 key: "release_microphone_while_idle".into(),
@@ -1958,37 +1759,15 @@ mod tests {
 
     #[test]
     fn requests_are_flat_and_versioned() {
-        let json = serde_json::to_value(ControlRequest::new(ControlCommand::MeetingRecord {
-            title: Some("Standup".into()),
+        let json = serde_json::to_value(ControlRequest::new(ControlCommand::SettingsSet {
+            key: "sound_effects".into(),
+            value: "off".into(),
         }))
         .unwrap();
         assert_eq!(
             json,
-            serde_json::json!({"version": CONTROL_VERSION, "command": "meeting-record",
-                "title": "Standup"})
-        );
-        // A plain stop stays as it was; one naming a meeting adds its id.
-        let stop: ControlRequest = serde_json::from_value(
-            serde_json::json!({"version": CONTROL_VERSION, "command": "meeting-stop"}),
-        )
-        .unwrap();
-        assert_eq!(stop.command, ControlCommand::MeetingStop { id: None });
-        assert_eq!(
-            serde_json::to_value(ControlRequest::new(ControlCommand::MeetingStop {
-                id: None
-            }))
-            .unwrap(),
-            serde_json::json!({"version": CONTROL_VERSION, "command": "meeting-stop"})
-        );
-        // A meeting delete names its id, and nothing else.
-        let json = serde_json::to_value(ControlRequest::new(ControlCommand::MeetingDelete {
-            id: "1790000500000-1002".into(),
-        }))
-        .unwrap();
-        assert_eq!(
-            json,
-            serde_json::json!({"version": CONTROL_VERSION, "command": "meeting-delete",
-                "id": "1790000500000-1002"})
+            serde_json::json!({"version": CONTROL_VERSION, "command": "settings-set",
+                "key": "sound_effects", "value": "off"})
         );
         // Optional fields may be left out.
         let request: ControlRequest = serde_json::from_str(&format!(
@@ -2027,53 +1806,10 @@ mod tests {
     }
 
     #[test]
-    fn deleting_a_meeting_answers_its_refusal_code() {
-        let deleted = meeting_deleted(Ok(crate::meeting::TrashedMeeting {
-            id: "1790000500000-1002".into(),
-            title: "Design sync".into(),
-            markdown: true,
-        }));
-        assert_eq!(
-            deleted,
-            ControlReply::done("Deleted “Design sync”; moved to the Trash")
-        );
-        for (refusal, code) in [
-            (crate::meeting::DeleteRefusal::Unknown, "not-found"),
-            (
-                crate::meeting::DeleteRefusal::Recording,
-                "meeting-recording",
-            ),
-            (
-                crate::meeting::DeleteRefusal::Transcribing,
-                "meeting-transcribing",
-            ),
-            (crate::meeting::DeleteRefusal::Notes, "meeting-notes"),
-            (
-                crate::meeting::DeleteRefusal::FinalPending,
-                "meeting-final-pending",
-            ),
-            (crate::meeting::DeleteRefusal::Busy, "busy"),
-        ] {
-            assert_eq!(
-                meeting_deleted(Err(refusal.into())),
-                ControlReply::error(code, refusal.message()),
-                "{refusal:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn done_names_an_id_only_when_it_has_one() {
+    fn done_names_no_id() {
         let plain = ControlResponse::from(ControlReply::done("Started"));
         let plain = serde_json::to_value(plain).unwrap();
         assert_eq!(plain.get("id"), None);
-        let named = serde_json::to_value(ControlResponse::from(ControlReply::done_with_id(
-            "Recording “Design sync”",
-            "1790000500000-1002",
-        )))
-        .unwrap();
-        assert_eq!(named["id"], "1790000500000-1002");
-        assert_eq!(named["changed"], true);
         let old: ControlResponse = serde_json::from_value(serde_json::json!(
             {"version": CONTROL_VERSION, "status": "done", "message": "Started", "changed": true}
         ))
@@ -2086,7 +1822,6 @@ mod tests {
         for reply in [
             ControlReply::done("Started dictation"),
             ControlReply::unchanged("Already recording"),
-            ControlReply::done_with_id("Recording “Design sync”", "1790000500000-1002"),
             ControlReply::Status(Box::default()),
             ControlReply::Settings {
                 settings: vec![settings::SettingValue {
@@ -2188,38 +1923,14 @@ mod tests {
 
     #[test]
     fn quitting_waits_for_recordings_unless_forced() {
-        let idle = MeetingReport {
-            state: "idle".into(),
-            ..Default::default()
-        };
-        let recording = MeetingReport {
-            state: "recording".into(),
-            ..Default::default()
-        };
         let quiet = || Ok(CaptureSnapshot::default());
-        assert!(check_quit(&idle, quiet(), false).is_ok());
-        assert_eq!(
-            check_quit(&recording, quiet(), false).unwrap_err().code,
-            "meeting-active"
-        );
-        // A stop under way still holds the recorder, and a transcription has
-        // nothing left to stop: both wait rather than name a stop.
-        for waiting in ["stopping", "transcribing"] {
-            let state = MeetingReport {
-                state: waiting.into(),
-                ..Default::default()
-            };
-            let refusal = check_quit(&state, quiet(), false).unwrap_err();
-            assert_eq!(refusal.code, "meeting-active");
-            assert!(refusal.message.contains("wait for it to finish"));
-        }
-        assert!(check_quit(&recording, quiet(), true).is_ok());
+        assert!(check_quit(quiet(), false).is_ok());
         let busy = CaptureSnapshot {
             recording: None,
             pending_jobs: 1,
             microphone_unavailable: false,
         };
-        assert_eq!(check_quit(&idle, Ok(busy), false).unwrap_err().code, "busy");
+        assert_eq!(check_quit(Ok(busy), false).unwrap_err().code, "busy");
         // A listener that can't answer may be recording: only --force quits.
         let unanswered = || {
             Err(ControlError::new(
@@ -2227,11 +1938,8 @@ mod tests {
                 "the listener didn't answer",
             ))
         };
-        assert_eq!(
-            check_quit(&idle, unanswered(), false).unwrap_err().code,
-            "busy"
-        );
-        assert!(check_quit(&idle, unanswered(), true).is_ok());
+        assert_eq!(check_quit(unanswered(), false).unwrap_err().code, "busy");
+        assert!(check_quit(unanswered(), true).is_ok());
     }
 
     #[test]

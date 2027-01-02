@@ -27,15 +27,6 @@ fn leaving_a_recorder_releases_the_keyboard() {
     key(&mut general, Key::Command('f'), Mods::default());
     assert!(general.state.lab_store.search.focused);
 
-    let mut meetings = runtime("meetings-settings", true, PANE_SIZE);
-    meetings.state.settings.labs.meeting_shortcut = true;
-    meetings.invalidate();
-    settle(&mut meetings);
-    tap(&mut meetings, "meeting-hotkey");
-    assert!(matches!(meetings.state.capture, Capture::Listening { .. }));
-    tap(&mut meetings, "meetings-view/segment0");
-    assert_eq!(meetings.state.capture, Capture::Idle);
-
     #[cfg(hex_capture)]
     {
         let mut annotate = runtime("mac-scrawl", true, PANE_SIZE);
@@ -49,49 +40,44 @@ fn leaving_a_recorder_releases_the_keyboard() {
     }
 }
 
+#[cfg(hex_capture)]
 #[test]
 fn search_has_a_visible_anchor_even_during_setup() {
-    for scene in [
-        "meetings-off",
-        #[cfg(hex_capture)]
-        "mac-scrawl-off",
-    ] {
-        let mut rt = runtime(scene, true, (860.0, 560.0));
-        assert!(rt.find("pane-header").is_none());
-        let initial = rt.state.settings.clone();
-        key(&mut rt, Key::Tab, Mods::default());
-        let pane = focused(&rt);
-        key(&mut rt, Key::Command('k'), Mods::default());
-        settle(&mut rt);
-        let field = element(&rt, "find-field").rect;
-        assert!(
-            field[0] >= 0.0
-                && field[1] > 0.0
-                && field[0] + field[2] < 860.0
-                && field[1] + field[3] < 560.0,
-            "{scene}: {field:?}"
-        );
-        assert!(focused(&rt).contains("find-field"));
-        key(&mut rt, Key::Escape, Mods::default());
-        settle(&mut rt);
-        assert_eq!(focused(&rt), pane);
-        tap(&mut rt, "find-settings");
-        key(
-            &mut rt,
-            Key::Text("History retention".into()),
-            Mods::default(),
-        );
-        key(&mut rt, Key::Enter, Mods::default());
-        settle(&mut rt);
-        assert_eq!(rt.state.pane, Pane::General);
-        assert!(focused(&rt).contains("history-retention-row"));
-        let control = element(&rt, "history-retention-row").rect;
-        assert!(
-            control[1] > METRICS.header_h && control[1] + control[3] <= 560.0 - SCROLL_FADE.1,
-            "{scene}: {control:?}"
-        );
-        assert!(initial == rt.state.settings);
-    }
+    let mut rt = runtime("mac-scrawl-off", true, (860.0, 560.0));
+    assert!(rt.find("pane-header").is_none());
+    let initial = rt.state.settings.clone();
+    key(&mut rt, Key::Tab, Mods::default());
+    let pane = focused(&rt);
+    key(&mut rt, Key::Command('k'), Mods::default());
+    settle(&mut rt);
+    let field = element(&rt, "find-field").rect;
+    assert!(
+        field[0] >= 0.0
+            && field[1] > 0.0
+            && field[0] + field[2] < 860.0
+            && field[1] + field[3] < 560.0,
+        "{field:?}"
+    );
+    assert!(focused(&rt).contains("find-field"));
+    key(&mut rt, Key::Escape, Mods::default());
+    settle(&mut rt);
+    assert_eq!(focused(&rt), pane);
+    tap(&mut rt, "find-settings");
+    key(
+        &mut rt,
+        Key::Text("History retention".into()),
+        Mods::default(),
+    );
+    key(&mut rt, Key::Enter, Mods::default());
+    settle(&mut rt);
+    assert_eq!(rt.state.pane, Pane::General);
+    assert!(focused(&rt).contains("history-retention-row"));
+    let control = element(&rt, "history-retention-row").rect;
+    assert!(
+        control[1] > METRICS.header_h && control[1] + control[3] <= 560.0 - SCROLL_FADE.1,
+        "{control:?}"
+    );
+    assert!(initial == rt.state.settings);
 }
 
 /// A missing groove is too small to trip the whole-window pixel threshold.
@@ -204,8 +190,8 @@ fn system_text_scale_zooms_the_window_and_keeps_panes_unclipped() {
         );
     }
 
-    // History and Meetings keep both list and detail inside the panel at 1.5× and 2.0×.
-    for scene in ["history", "meetings"] {
+    // History keeps both list and detail inside the panel at 1.5× and 2.0×.
+    for scene in ["history"] {
         for scale in [1.5_f32, 2.0] {
             let mut rt = runtime(scene, true, PANE_SIZE);
             rt.set_system_text_scale(scale);
@@ -228,7 +214,6 @@ fn system_text_scale_zooms_the_window_and_keeps_panes_unclipped() {
 
     // Setup screens fit inside the panel gutters at 1.5× and 2.0×.
     for scene in [
-        "meetings-off",
         #[cfg(hex_capture)]
         "mac-scrawl-off",
     ] {
@@ -264,7 +249,7 @@ fn system_text_scale_zooms_the_window_and_keeps_panes_unclipped() {
         );
     }
 
-    // Modals (picker compare/all, shortcut mode, vocabulary, calls, stats) stay
+    // Modals (picker compare/all, shortcut mode, vocabulary, stats) stay
     // inside the zoomed viewport margins at 1.5× and 2.0×.
     let modals = [
         ("picker", "transcription-picker", Some("close-picker")),
@@ -283,7 +268,6 @@ fn system_text_scale_zooms_the_window_and_keeps_panes_unclipped() {
             "vocabulary",
             Some("close-vocabulary"),
         ),
-        ("meetings-calls", "calls-sheet", Some("close-calls")),
         (
             "history-stats",
             "history-stats-dialog",

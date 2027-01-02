@@ -106,9 +106,8 @@ impl Switcher {
             .flatten()
     }
 
-    /// `take_due` for the hosts: while a dictation or a meeting holds the
-    /// model, a due choice stays due and applies once both are idle, so a
-    /// call keeps the model it started with (#3201).
+    /// `take_due` for the hosts: while a dictation holds the model, a
+    /// due choice stays due and applies once it is idle (#3201).
     pub(crate) fn take_due_when_idle(&mut self, now: Instant) -> Option<KeyboardModelChoice> {
         if crate::transcription::app_model_switching::automatic_switch_held() {
             return None;

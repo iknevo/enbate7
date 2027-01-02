@@ -305,16 +305,6 @@ fn redirected_profile() -> Option<PathBuf> {
     (!name(&profile).eq_ignore_ascii_case(&name(&own))).then_some(profile)
 }
 
-/// The Documents folder: `dirs::document_dir`, or `Documents` in a Windows
-/// profile `USERPROFILE` points to that is not the signed-in user's own.
-pub fn document_dir() -> Option<PathBuf> {
-    #[cfg(windows)]
-    if let Some(profile) = redirected_profile() {
-        return Some(profile.join("Documents"));
-    }
-    dirs::document_dir()
-}
-
 /// The Downloads folder (Labs › Transcribe dropped audio saves there when a
 /// dropped file's own folder can't take its transcript): `dirs::download_dir`,
 /// else `Downloads` in the home folder, and in a redirected Windows profile

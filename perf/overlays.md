@@ -92,7 +92,6 @@ stages its hidden pose and fades in on a subsequent poll.
 | Recording dim | Target placement on open, timed fade and hide. |
 | Screenshot cards / shutter / Trash | Motion and expiry schedule their next wake; resting geometry is retained. |
 | Screenshot editor | Playback and leave deadlines drive polling; hidden GPU resources are released. |
-| Meeting capsules / offers | Display reads on placement/drag release; app icons load on workers; waveform and radar have explicit active cadence. |
 | Dictation HUD | Native placement is separate from compositor animation; display retargeting is explicit. |
 | Paste Last picker | ImageCache decodes images asynchronously and wakes on completion; the view holds per-invocation image handles. |
 | Live text | Updates arrive from transcript publications; placement runs only when showing; empty repeated publications are skipped. |

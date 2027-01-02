@@ -1,6 +1,5 @@
 //! The OpenCode model catalog and the model and thinking pickers that each
-//! mode's rewriting uses, and Meetings › Settings' summary model picker:
-//! the catalog loads off the UI thread only while a pane that uses it shows,
+//! mode's rewriting uses: the catalog loads off the UI thread only while a pane that uses it shows,
 //! a stopped OpenCode is looked for again at a coarse interval, failures
 //! wait for an explicit retry, and choosing a mode's model also picks its
 //! recommended thinking variant.
@@ -19,9 +18,8 @@ use super::{Menu, Ui};
 use crate::app_settings::AppSettings;
 use crate::desktop::i18n::tr;
 use crate::desktop::opencode_catalog::{
-    ModelCatalogState, ModelDefault, OPENCODE_RETRY_INTERVAL, OpenCodeFeature, model_presentation,
-    model_variants, open_opencode_docs, opencode_unavailable_copy, provider_label,
-    start_model_catalog_load,
+    ModelCatalogState, ModelDefault, OPENCODE_RETRY_INTERVAL, model_presentation, model_variants,
+    open_opencode_docs, opencode_unavailable_copy, provider_label, start_model_catalog_load,
 };
 use crate::dictation::local_model;
 use crate::dictation::processor::{ModelCatalog, ModelChoice};
@@ -32,15 +30,7 @@ const MODEL_FIELD_WIDTH: f32 = 240.0;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum Target {
     Mode(Selection),
-    /// `meetings.opencode_model` (Meetings › Settings › Summaries): no
-    /// thinking variant, and its default entry clears it, so OpenCode's own
-    /// default model writes them.
-    MeetingSummary,
 }
-
-/// The meeting summary picker's default entry, and the field while it is
-/// chosen.
-pub(super) const SUMMARY_AUTOMATIC: &str = "OpenCode's default model";
 
 pub(super) struct Models {
     state: ModelCatalogState,
@@ -284,14 +274,6 @@ fn selected(settings: &AppSettings, target: Target) -> (Option<&str>, Option<&st
             let processing = &mode.post_processing;
             (processing.model.as_deref(), processing.variant.as_deref())
         }
-        Target::MeetingSummary => (
-            settings
-                .meetings
-                .opencode_model
-                .as_deref()
-                .filter(|model| !model.trim().is_empty()),
-            None,
-        ),
     }
 }
 
@@ -310,7 +292,6 @@ fn set_model(
             processing.model = model;
             processing.variant = variant;
         }
-        Target::MeetingSummary => settings.meetings.opencode_model = model,
     }
 }
 
@@ -356,19 +337,8 @@ fn close_menu(ui: &mut Ui) {
 /// The model row (and the thinking row when the model has variants).
 pub(super) fn rows(ui: &Ui, p: Paint, target: Target, layer: &mut Vec<El>) -> Vec<El> {
     let (model, variant) = selected(&ui.settings, target);
-    let meeting = target == Target::MeetingSummary;
-    // An unset meeting summary uses OpenCode's own default model, so the field
-    // names that instead of a mode's automatic or default presentation.
-    let presentation = if meeting && model.is_none() {
-        None
-    } else {
-        model_presentation(&ui.models.state, model)
-    };
-    let field_label = if meeting {
-        tr("Summary model")
-    } else {
-        tr("OpenCode model")
-    };
+    let presentation = model_presentation(&ui.models.state, model);
+    let field_label = tr("OpenCode model");
     let c = &p.k.c;
     let mut field = row()
         .key("model-value")
@@ -410,14 +380,6 @@ pub(super) fn rows(ui: &Ui, p: Paint, target: Target, layer: &mut Vec<El>) -> Ve
                 .build(p.k)
             }))
             .children(is_default.then(|| Badge::new(tr("Default")).build(p.k))),
-        None if meeting => field.child(
-            text(tr(SUMMARY_AUTOMATIC))
-                .key("name")
-                .font(p.k.ty.ui_medium)
-                .color(p.text())
-                .grow(1.0)
-                .truncate(),
-        ),
         None => field.child(
             text(tr("Search available models"))
                 .key("placeholder")
@@ -434,9 +396,8 @@ pub(super) fn rows(ui: &Ui, p: Paint, target: Target, layer: &mut Vec<El>) -> Ve
         )
         .label(field_label);
     let picker = model_picker(ui, p, target, field, layer);
-    // The meeting picker reads the catalog again each time it opens instead.
     // Enbate7's own list needs no service: nothing in it goes stale.
-    let refresh = (!meeting && !ui.output.english && ui.models.available()).then(|| {
+    let refresh = (!ui.output.english && ui.models.available()).then(|| {
         button(
             p,
             "refresh-models",
@@ -451,16 +412,6 @@ pub(super) fn rows(ui: &Ui, p: Paint, target: Target, layer: &mut Vec<El>) -> Ve
         .center_y()
         .child(picker)
         .children(refresh);
-    if meeting {
-        let about = super::platform_settings::summary_model_problem(model.unwrap_or_default());
-        return vec![setting_row(
-            p,
-            "meeting-summary-model",
-            tr("Model"),
-            about,
-            control,
-        )];
-    }
     let mut rows = vec![setting_row(
         p,
         "opencode-model",
@@ -522,10 +473,7 @@ fn model_picker(ui: &Ui, p: Paint, target: Target, field: El, layer: &mut Vec<El
     let mut keys = Vec::new();
     let mut options = Vec::new();
     if let Some(catalog) = catalog {
-        if target == Target::MeetingSummary {
-            keys.push(None);
-            options.push(ComboboxOption::new("0", tr(SUMMARY_AUTOMATIC)));
-        } else if let Some(name) = &catalog.default_name {
+        if let Some(name) = &catalog.default_name {
             keys.push(None);
             let mut option = ComboboxOption::new("0", default_entry_label(catalog));
             option.detail = name.clone();
@@ -570,16 +518,16 @@ fn model_picker(ui: &Ui, p: Paint, target: Target, field: El, layer: &mut Vec<El
     .build(p.k, layer)
 }
 
-/// Why `feature` is unavailable in a few words, for beside its switch;
+/// Why OpenCode features are unavailable in a few words, for beside its switch;
 /// `None` once the catalog loads.
-pub(super) fn unavailable_reason(ui: &Ui, feature: OpenCodeFeature) -> Option<&'static str> {
-    opencode_unavailable_copy(&ui.models.state, feature).map(|copy| copy.reason)
+pub(super) fn unavailable_reason(ui: &Ui) -> Option<&'static str> {
+    opencode_unavailable_copy(&ui.models.state).map(|copy| copy.reason)
 }
 
 /// Why OpenCode features are unavailable, with retry and setup actions;
 /// `None` once the catalog loads.
-pub(super) fn unavailable(ui: &Ui, p: Paint, feature: OpenCodeFeature) -> Option<El> {
-    let copy = opencode_unavailable_copy(&ui.models.state, feature)?;
+pub(super) fn unavailable(ui: &Ui, p: Paint) -> Option<El> {
+    let copy = opencode_unavailable_copy(&ui.models.state)?;
     let mut actions = row().key("actions").gap(8.0);
     if copy.can_retry {
         actions = actions.child(button(

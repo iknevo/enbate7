@@ -20,6 +20,11 @@ macro_rules! line_icon {
     };
 }
 
+pub(super) static MORE: Icon = Icon {
+    name: "hex-more",
+    view: 16.0,
+    body: r#"<circle cx="3.5" cy="8" r="1.25" fill="currentColor"/><circle cx="8" cy="8" r="1.25" fill="currentColor"/><circle cx="12.5" cy="8" r="1.25" fill="currentColor"/>"#,
+};
 line_icon!(
     KEYBOARD,
     "hex-row-keyboard",
@@ -188,14 +193,6 @@ line_icon!(
     ["M6 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L7.5 3.64A1 1 0 0 0 6 4.5z"]
 );
 line_icon!(
-    BELL,
-    "hex-row-bell",
-    [
-        "M10.268 21a2 2 0 0 0 3.464 0",
-        "M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326",
-    ]
-);
-line_icon!(
     GLOBE,
     "hex-row-globe",
     [
@@ -228,16 +225,6 @@ line_icon!(
         "M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z",
     ]
 );
-// [`SPARKLES`] at the theme's outline weight, 1 pt drawn at 16 pt, so it
-// sits beside `OUTLINE_COPY` in a detail's quiet actions.
-line_icon!(
-    SPARKLES_OUTLINE,
-    "hex-sparkles-outline",
-    "1.5",
-    [
-        "M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"
-    ]
-);
 line_icon!(
     SPEAKER,
     "hex-row-speaker",
@@ -245,21 +232,6 @@ line_icon!(
         "M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z",
         "M12 6h.01",
         "M9 14a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
-    ]
-);
-line_icon!(
-    PILL,
-    "hex-row-pill",
-    ["M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7z", "M9 12h.01",]
-);
-line_icon!(
-    CALENDAR,
-    "hex-row-calendar",
-    [
-        "M8 2v4",
-        "M16 2v4",
-        "M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",
-        "M3 10h18",
     ]
 );
 line_icon!(
@@ -289,26 +261,6 @@ line_icon!(
     [
         "M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21",
         "m5.082 11.09 8.828 8.828",
-    ]
-);
-line_icon!(
-    TAG,
-    "hex-row-tag",
-    [
-        "M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z",
-        "M7.5 7.5h.01",
-    ]
-);
-line_icon!(
-    LIST,
-    "hex-row-list",
-    [
-        "M3 5h.01",
-        "M3 12h.01",
-        "M3 19h.01",
-        "M8 5h13",
-        "M8 12h13",
-        "M8 19h13"
     ]
 );
 line_icon!(

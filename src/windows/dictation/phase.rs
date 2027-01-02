@@ -33,8 +33,7 @@ pub(super) struct ActiveCapture {
     pub(super) start_tone_played: bool,
     /// Labs › Stop phrase: this capture's detector, fresh for every capture.
     pub(super) stop_phrase: crate::dictation::stop_phrase::Detector,
-    /// Marks the capture until its clip is submitted or cancelled, so Labs ›
-    /// Leave dictation out of meetings silences the meeting's microphone.
+    /// Marks the capture until its clip is submitted or cancelled.
     pub(super) marker: CaptureMarker,
     pub(super) remote: Option<crate::transcription::remote::RemoteCapture>,
 }

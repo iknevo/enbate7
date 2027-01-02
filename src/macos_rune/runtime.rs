@@ -502,8 +502,7 @@ impl Runtime {
     /// Feeds one foreground read to the app switcher. Enbate7's own window and a
     /// moment with no application in front carry no mode, so they leave the
     /// last match and any switch it scheduled alone. A dictation that records
-    /// or transcribes, or a meeting that records, holds a due switch until it
-    /// finishes.
+    /// or transcribes holds a due switch until it finishes.
     pub(super) fn follow_app(
         &mut self,
         observation: crate::transcription::app_model_switching::Observation<'_>,

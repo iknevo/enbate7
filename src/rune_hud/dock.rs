@@ -1,11 +1,11 @@
 //! The dictation HUD in the overlay dock (`desktop::overlay_dock`). It ranks
-//! last: on its edge of its display it sits past every meeting capsule and
-//! Annotate surface there, so a dictation during a meeting or a capture shows
-//! whole beside them, and it claims where it ends up. On macOS the pump places
+//! last: on its edge of its display it sits past every Annotate surface there,
+//! so a dictation during a capture shows whole beside them, and it claims
+//! where it ends up. On macOS the pump places
 //! a shown HUD every frame, and on Linux and Windows every `FOLLOW_EVERY`, so
 //! a surface that moves, hides, or shows moves the HUD with it.
 
-use crate::desktop::overlay_dock::{self, Align, Claim, Edge, Surface};
+use crate::desktop::overlay_dock::{self, Claim, Edge, Surface};
 
 /// Lets the HUD's claim go: it hid.
 pub(super) fn release() {
@@ -69,9 +69,7 @@ fn macos_claim(
         display: display.map_or(overlay_dock::Display::Primary, |id| {
             overlay_dock::Display::Id(id.to_string())
         }),
-        display_width: Some(frame.width as f32),
         edge: if on_top { Edge::Top } else { Edge::Bottom },
-        align: Align::Center,
         inset: (middle - (frame.x + frame.width / 2.0)) as f32,
         margin: if on_top {
             frame.y + frame.height - top
@@ -99,10 +97,8 @@ pub(super) fn edge_margin(
         }
         _ => (rune::ScreenEdge::Top, Edge::Top, TOP_OFFSET),
     };
-    let (display, display_width) = overlay_dock::pointer_display();
     let natural = window_claim(
-        display,
-        display_width,
+        overlay_dock::pointer_display(),
         dock_edge,
         base,
         WINDOW,
@@ -124,7 +120,6 @@ pub(super) fn edge_margin(
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 fn window_claim(
     display: overlay_dock::Display,
-    display_width: Option<f32>,
     edge: Edge,
     base: f32,
     window: (f32, f32),
@@ -132,9 +127,7 @@ fn window_claim(
 ) -> Claim {
     Claim {
         display,
-        display_width,
         edge,
-        align: Align::Center,
         inset: 0.0,
         margin: base + (window.1 - plate_height) / 2.0,
         size: (window.0, plate_height),
@@ -155,27 +148,18 @@ mod tests {
             Surface::AnnotateCapsule,
             Some(Claim {
                 display: Display::Primary,
-                display_width: None,
                 edge: Edge::Top,
-                align: Align::Center,
                 inset: 0.0,
                 margin: 14.0,
                 size: (300.0, 44.0),
             }),
         );
-        let natural = window_claim(Display::Primary, None, Edge::Top, 12.0, (304.0, 80.0), 26.0);
+        let natural = window_claim(Display::Primary, Edge::Top, 12.0, (304.0, 80.0), 26.0);
         assert_eq!(natural.margin, 12.0 + 27.0);
         let shift = dock.clearance(Surface::Dictation, &natural);
         assert_eq!(natural.margin + shift, 14.0 + 44.0 + GAP);
         // At the bottom edge the capsule is nowhere near.
-        let bottom = window_claim(
-            Display::Primary,
-            None,
-            Edge::Bottom,
-            24.0,
-            (304.0, 80.0),
-            26.0,
-        );
+        let bottom = window_claim(Display::Primary, Edge::Bottom, 24.0, (304.0, 80.0), 26.0);
         assert_eq!(dock.clearance(Surface::Dictation, &bottom), 0.0);
     }
 
@@ -212,9 +196,7 @@ mod tests {
         };
         let capsule = Claim {
             display: Display::Id("1".into()),
-            display_width: Some(1512.0),
             edge: Edge::Top,
-            align: Align::Center,
             inset: 0.0,
             margin: 0.0,
             size: (209.0, 80.0),

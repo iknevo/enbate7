@@ -1,5 +1,5 @@
 //! Argument schema, separate from process startup and dispatch.
-use crate::{accessibility, control, dev_build, dictation};
+use crate::{control, dictation};
 use clap::{Parser, Subcommand, ValueEnum};
 use std::path::PathBuf;
 
@@ -11,7 +11,7 @@ use std::path::PathBuf;
     long_version = option_env!("HEX_LOCAL_LONG_VERSION"),
     about = "Local, observable voice control",
     long_about = "Local, observable voice control.\n\n\
-        Control commands (status, dictation, meetings record, settings, model, window, …) drive \
+        Control commands (status, dictation, settings, model, window, …) drive \
         the one running Enbate7 over its owner-only local API and never launch it, except `start` \
         and `restart`. Every one takes --json for a versioned reply (docs/cli.md). Exit codes: \
         0 done or nothing to change, 1 refused or failed, 2 usage, 3 Enbate7 isn't running.",
@@ -57,12 +57,6 @@ pub(super) enum Command {
         #[command(subcommand)]
         command: DevCommand,
     },
-    #[cfg(debug_assertions)]
-    /// Record, transcribe, and browse local meetings.
-    Meeting {
-        #[command(subcommand)]
-        command: MeetingCommand,
-    },
     /// Measure the local transcription runtime against a fixed WAV corpus.
     #[command(hide = true)]
     BenchmarkTranscription {
@@ -104,9 +98,6 @@ pub(super) enum DevCommand {
     /// Inspect the running app and window state.
     Status,
     #[cfg(debug_assertions)]
-    /// Show the developer recognition dashboard.
-    Dashboard,
-    #[cfg(debug_assertions)]
     /// Drive a deterministic HUD state.
     Hud {
         #[arg(value_enum)]
@@ -130,56 +121,5 @@ pub(super) enum DevCommand {
     VoiceFilter {
         #[command(subcommand)]
         command: control::developer_control::VoiceFilterCommand,
-    },
-    /// Read a call app's windows through Accessibility and report what is there.
-    #[command(
-        name = "call-window",
-        long_about = accessibility::probe::cli::ABOUT,
-        hide = !dev_build::is_dev_build()
-    )]
-    CallWindow(accessibility::probe::cli::Args),
-}
-
-#[cfg(debug_assertions)]
-#[cfg(target_os = "macos")]
-#[derive(Subcommand)]
-pub(super) enum MeetingCommand {
-    /// Record microphone and system audio until Ctrl-C.
-    Record {
-        /// Human-readable meeting title.
-        #[arg(long)]
-        title: Option<String>,
-    },
-    /// List recorded meetings.
-    List,
-    /// Print one meeting transcript.
-    Show { id: String },
-    /// Print applications currently using microphone input.
-    Probe,
-    /// Transcribe a meeting's recorded WAV tracks and publish its transcript.
-    Transcribe { id: String },
-    /// Write an Apple Intelligence title and summary for a meeting id, or
-    /// time the provisional title and the final title and summary for a
-    /// transcript Markdown file without saving them.
-    Summarize {
-        target: String,
-        /// Override the excerpt character budget (file targets only).
-        #[arg(long)]
-        excerpt_chars: Option<usize>,
-    },
-    /// Run live chapter passes and the boundary pass over a transcript
-    /// Markdown file as a recording would, with timings, without saving.
-    Chapters { path: PathBuf },
-    /// Replay a meeting folder's tracks and report which microphone lines
-    /// echo suppression keeps.
-    Echo {
-        directory: PathBuf,
-        /// Microphone start after the system track, when the manifest has
-        /// no arrival times.
-        #[arg(long)]
-        microphone_offset_ms: Option<u64>,
-        /// Also transcribe both tracks with the selected model.
-        #[arg(long)]
-        transcribe: bool,
     },
 }

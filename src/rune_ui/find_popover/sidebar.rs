@@ -43,18 +43,14 @@ pub(super) fn focus(ui: &mut Ui) {
 
 /// The sidebar search's snapshot scenes, by the name after
 /// `mac-sidebar-search-` ("results" for `mac-sidebar-search` itself): results in place of the
-/// navigation, one letter, none found, a result opened, Meetings off, and a
-/// long German query.
+/// navigation, one letter, none found, a result opened, and a long German
+/// query.
 pub(in crate::rune_ui) fn scene(ui: &mut Ui, name: &str) {
     *ui = crate::rune_ui::scenes::mac_fixture();
     let typed = match name {
         "idle" => "",
         "letter" => "s",
         "empty" => "xylophone",
-        "meetings-off" => {
-            ui.settings.meetings.enabled = false;
-            "summar"
-        }
         "german" => {
             ui.settings.ui_language = Some("de".into());
             crate::desktop::i18n::apply(Some("de"));

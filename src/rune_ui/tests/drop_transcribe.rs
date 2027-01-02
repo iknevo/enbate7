@@ -432,8 +432,7 @@ fn a_saved_transcript_says_where_it_is_and_dismisses() {
     assert!(rt.state.drop.running().is_none());
     assert!(rt.find("drop-transcribe-running").is_none());
 
-    // Show in folder goes through the host, as the Meetings pane's reveal
-    // does: a headless window records the request instead of opening a file
+    // Show in folder goes through the host, so a headless window records the request instead of opening a file
     // manager.
     press_labelled(&mut rt, "Show in folder");
     let asked: Vec<_> = match &rt.state.host {
@@ -442,11 +441,7 @@ fn a_saved_transcript_says_where_it_is_and_dismisses() {
     };
     assert_eq!(
         asked,
-        [crate::rune_ui::platform::PlatformRequest::Meeting(
-            crate::rune_ui::platform::MeetingRequest::Reveal(
-                crate::meeting::RevealTarget::Markdown(saved)
-            )
-        )]
+        [crate::rune_ui::platform::PlatformRequest::RevealFile(saved)]
     );
 
     tap(&mut rt, "close");

@@ -117,12 +117,10 @@ pub(super) fn open() -> bool {
 /// primary when none) in the overlay dock while it shows, so a dictation HUD
 /// at the bottom clears it; nothing once it closes.
 fn dock(shown: bool, on: Option<u32>) {
-    use crate::desktop::overlay_dock::{self, Align, Claim, Display, Edge, Surface};
+    use crate::desktop::overlay_dock::{self, Claim, Display, Edge, Surface};
     let claim = shown.then(|| Claim {
         display: on.map_or(Display::Primary, |id| Display::Id(id.to_string())),
-        display_width: None,
         edge: Edge::Bottom,
-        align: Align::Center,
         inset: 0.0,
         margin: toolbar::MARGIN,
         size: toolbar::SIZE,

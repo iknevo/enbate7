@@ -1,19 +1,15 @@
-//! Annotate's capsule in the overlay dock (`desktop::overlay_dock`). Under
-//! the menu bar it ranks after the meeting capsules: when its pill would meet
-//! one there (a wide list, a narrow display, a meeting panel thrown to the
-//! middle), the panel drops just below it and comes back once it has gone.
-//! It claims the pill it draws, so the dictation HUD clears it.
+//! Annotate's capsule in the overlay dock (`desktop::overlay_dock`). It claims
+//! the pill it draws under the menu bar, so the dictation HUD clears it.
 
 use super::PANEL_MARGIN;
 use super::surface::PANEL_W;
-use crate::desktop::overlay_dock::{self, Align, Claim, Display, Edge, Surface};
+use crate::desktop::overlay_dock::{self, Claim, Display, Edge, Surface};
 
 /// Where the capsule sits in the dock.
 #[derive(Debug, Default)]
 pub(super) struct Docked {
-    /// The display it was last placed on and that display's width, as
-    /// measured just before the placement.
-    on: Option<(Display, Option<f32>)>,
+    /// The display it was last placed on, as read just before the placement.
+    on: Option<Display>,
     /// How far below its natural place it was put under the menu bar.
     shift: f32,
 }
@@ -36,7 +32,7 @@ impl Docked {
     /// again: something in its way moved, showed, or went.
     pub(super) fn sync(&mut self, shown: bool, shell: [f32; 4], bottom: Option<f32>) -> bool {
         let claim = match (shown, &self.on) {
-            (true, Some((display, width))) => natural(shell, display, *width),
+            (true, Some(display)) => Some(natural(shell, display)),
             _ => None,
         };
         let Some(natural) = claim else {
@@ -65,17 +61,15 @@ impl Docked {
 }
 
 /// The pill `shell` (panel points) under the menu bar, centred.
-fn natural(shell: [f32; 4], display: &Display, display_width: Option<f32>) -> Option<Claim> {
+fn natural(shell: [f32; 4], display: &Display) -> Claim {
     let [x, y, width, height] = shell;
-    Some(Claim {
+    Claim {
         display: display.clone(),
-        display_width,
         edge: Edge::Top,
-        align: Align::Center,
         inset: x + width / 2.0 - PANEL_W / 2.0,
         margin: PANEL_MARGIN + y,
         size: (width, height.max(0.0)),
-    })
+    }
 }
 
 #[cfg(test)]
@@ -92,39 +86,19 @@ mod tests {
 
     #[test]
     fn under_the_menu_bar_the_pill_is_centred_past_the_panel_margin() {
-        let claim = natural(SHELL, &laptop(), Some(1512.0)).unwrap();
-        assert_eq!(claim.align, Align::Center);
+        let claim = natural(SHELL, &laptop());
         assert_eq!(claim.inset, 0.0);
         assert_eq!(claim.margin, PANEL_MARGIN + 20.0);
         assert_eq!(claim.size, (300.0, 44.0));
     }
 
-    /// A meeting panel in the middle of the top edge moves the capsule down
-    /// below it; once it goes, the capsule moves back, and both changes ask
-    /// for a placement.
     #[test]
-    fn the_capsule_drops_below_a_meeting_and_returns() {
-        let meeting = Claim {
-            display: laptop(),
-            display_width: Some(1512.0),
-            edge: Edge::Top,
-            align: Align::Center,
-            inset: 0.0,
-            margin: 40.0,
-            size: (360.0, 60.0),
-        };
+    fn an_open_list_moves_what_the_capsule_outranks() {
         let mut docked = Docked {
-            on: Some((laptop(), Some(1512.0))),
+            on: Some(laptop()),
             shift: 0.0,
         };
         assert!(!docked.sync(true, SHELL, None));
-        assert_eq!(docked.margin(), PANEL_MARGIN);
-        overlay_dock::claim(Surface::MeetingPanel, Some(meeting));
-        assert!(docked.sync(true, SHELL, None), "placed again");
-        assert_eq!(docked.margin() + SHELL[1], 40.0 + 60.0 + GAP);
-        assert!(!docked.sync(true, SHELL, None), "settled");
-        overlay_dock::claim(Surface::MeetingPanel, None);
-        assert!(docked.sync(true, SHELL, None), "back to its place");
         assert_eq!(docked.margin(), PANEL_MARGIN);
         // With an open list hanging down to y = 260, lower-ranked surfaces
         // (CaptureBar, Dictation HUD) step past the open list, while the
@@ -132,9 +106,7 @@ mod tests {
         assert!(!docked.sync(true, SHELL, Some(260.0)));
         let below = Claim {
             display: laptop(),
-            display_width: Some(1512.0),
             edge: Edge::Top,
-            align: Align::Center,
             inset: 0.0,
             margin: PANEL_MARGIN + SHELL[1],
             size: (200.0, 40.0),

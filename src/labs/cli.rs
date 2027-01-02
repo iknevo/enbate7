@@ -137,18 +137,10 @@ fn live_typing_note() -> Option<&'static str> {
 
 /// The feature `name` names, if this OS has it and `reaches` admits it.
 /// Features that left Labs: `enbate7 labs` still knows their names.
-const GRADUATED: [(&str, &str); 47] = [
-    (
-        "meetings",
-        "meetings graduated: turn on Meetings in the Meetings pane, or enbate7 settings set meetings.enabled true",
-    ),
+const GRADUATED: [(&str, &str); 29] = [
     (
         "custom-models",
         "custom-models graduated: adding a model file and models found on this computer are always on now",
-    ),
-    (
-        "meeting-platform-icons",
-        "meeting-platform-icons graduated: the Meetings list always shows each recording's call app icon now",
     ),
     (
         "transcribe-files",
@@ -157,46 +149,6 @@ const GRADUATED: [(&str, &str); 47] = [
     (
         "restore-shortcut-default",
         "restore-shortcut-default graduated: Paste last dictation's shortcut always offers Reset when it isn't the default now",
-    ),
-    (
-        "follow-live-transcript",
-        "follow-live-transcript graduated: a recording meeting's transcript always follows the newest line now",
-    ),
-    (
-        "more-call-apps",
-        "more-call-apps graduated: Enbate7 always offers to record calls in every call app and website it knows now",
-    ),
-    (
-        "meeting-notes-vocabulary",
-        "meeting-notes-vocabulary graduated: meeting titles and summaries always read your vocabulary now",
-    ),
-    (
-        "meeting-finished-event",
-        "meeting-finished-event graduated: the local API's GET /meetings/events is always available now",
-    ),
-    (
-        "subtitle-export",
-        "subtitle-export graduated: enbate7 meetings show --srt and --vtt are always available now",
-    ),
-    (
-        "movable-meeting-capsules",
-        "movable-meeting-capsules graduated: every meeting capsule can be thrown to another corner now",
-    ),
-    (
-        "expire-meeting-audio",
-        "expire-meeting-audio moved: set Keep audio in Meetings › Settings › After a meeting, or enbate7 settings set meetings.audio_retention",
-    ),
-    (
-        "stop-when-call-ends",
-        "stop-when-call-ends moved: turn on Stop when the call ends in Meetings › Settings › Calls, or enbate7 settings set meetings.stop_when_call_ends true",
-    ),
-    (
-        "meeting-descriptive-filenames",
-        "meeting-descriptive-filenames moved: turn on Descriptive meeting file names in Meetings › Settings › Export, or enbate7 settings set meetings.export.descriptive_filenames true",
-    ),
-    (
-        "meeting-notes-file",
-        "meeting-notes-file moved: turn on Separate notes file in Meetings › Settings › Export, or enbate7 settings set meetings.export.notes_file true",
     ),
     (
         "yearly-stats",
@@ -263,36 +215,12 @@ const GRADUATED: [(&str, &str); 47] = [
         "learn-from-corrections graduated: Learn from corrections is on by default in General › Advanced › Dictation on macOS, or enbate7 settings set learn_from_corrections false",
     ),
     (
-        "speaker-names",
-        "speaker-names graduated: Speaker names is on by default in Meetings › Settings on macOS and Windows, or enbate7 settings set meetings.speaker_names false",
-    ),
-    (
-        "live-chapters",
-        "live-chapters graduated: Live chapters is on by default in Meetings › Settings, or enbate7 settings set meetings.live_chapters false",
-    ),
-    (
-        "transcript-edits",
-        "transcript-edits graduated: Select lines is always available on finished transcripts in Meetings now",
-    ),
-    (
-        "meeting-import",
-        "meeting-import graduated: Import audio… is always available in Meetings on macOS now",
-    ),
-    (
         "failure-notices",
         "failure-notices graduated: Failure notices are always on now, and a failed dictation says why beside the HUD",
     ),
     (
         "confirm-long-cancels",
         "confirm-long-cancels graduated: once a dictation has recorded for 5 seconds, cancelling takes two presses",
-    ),
-    (
-        "meeting-indicator-display",
-        "meeting-indicator-display graduated: a meeting capsule can be thrown to any display on macOS and Windows",
-    ),
-    (
-        "calendar-select-all",
-        "calendar-select-all graduated: Select all and Deselect all are in the Calendars menu in Meetings › Settings on macOS",
     ),
     (
         "paste-last-picker",

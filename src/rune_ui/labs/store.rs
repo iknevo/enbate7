@@ -383,7 +383,6 @@ fn group_tab_key(group: Group) -> &'static str {
         Group::Dictation => "labs-tab-dictation",
         Group::Output => "labs-tab-output",
         Group::History => "labs-tab-history",
-        Group::Meetings => "labs-tab-meetings",
         Group::Annotate => "labs-tab-annotate",
         Group::Shortcuts => "labs-tab-shortcuts",
         Group::Models => "labs-tab-models",

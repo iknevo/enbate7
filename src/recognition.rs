@@ -2045,11 +2045,11 @@ mod tests {
 
     /// Paste Last's picker stands down for a suspension, a programmatic
     /// dictation, or a shortcut dictation, and for nothing else: an Annotate
-    /// capture or a meeting recording isn't even an input, so a tap or a hold
-    /// works over either and leaves it recording.
+    /// capture isn't even an input, so a tap or a hold works over it and
+    /// leaves it recording.
     #[cfg(hex_capture)]
     #[test]
-    fn the_paste_picker_works_over_annotate_and_meetings() {
+    fn the_paste_picker_works_over_annotate() {
         assert!(!paste_picker_paused(false, false, false));
         assert!(paste_picker_paused(true, false, false));
         assert!(paste_picker_paused(false, true, false));

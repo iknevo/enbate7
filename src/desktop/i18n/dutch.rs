@@ -1,6 +1,6 @@
 //! Dutch (nl) interface strings; not yet reviewed by a native speaker.
 //! Terms: dictation "dictatie", shortcut "sneltoets", Settings
-//! "Instellingen", meetings "vergaderingen", vocabulary "woordenlijst", modes
+//! "Instellingen", vocabulary "woordenlijst", modes
 //! "modi", and history "geschiedenis". Annotate, Labs, and model names stay
 //! in English. Split into parts so each stays under the source cap.
 

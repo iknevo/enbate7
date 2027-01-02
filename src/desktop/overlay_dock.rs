@@ -1,19 +1,19 @@
 //! The overlay dock: where Enbate7's floating surfaces sit when two of them want
 //! the same edge of the same display.
 //!
-//! Every surface that rests on a screen edge (the meeting capsules, Annotate's
-//! capsule and recording toolbar, the capture bar, the dictation HUD) claims
-//! the body it draws there: its display, its edge, how it aligns along that edge, its size, and
-//! its distance from the edge. A surface asks [`clearance`] how much farther
-//! from the edge than its natural place it must sit to clear every surface that
+//! Every surface that rests on a screen edge (Annotate's capsule and recording
+//! toolbar, the capture bar, the dictation HUD) claims the body it draws there:
+//! its display, its edge, how far it sits from the middle of that edge, its
+//! size, and its distance from the edge. A surface asks [`clearance`] how much
+//! farther from the edge than its natural place it must sit to clear every
+//! surface that
 //! outranks it on that edge of that display, [`GAP`] apart. Ranks are fixed:
 //!
 //! ```text
-//! Meeting capsules     rank 0  anchored where the person put them; never move
-//! Annotate capsule,    rank 1  clear the meeting capsules
+//! Annotate capsule,    rank 0  never move for another surface
 //!   recording toolbar
-//! Capture bar          rank 2  clears both (Labs › Unified capture's picker)
-//! Dictation HUD        rank 3  clears them all
+//! Capture bar          rank 1  clears both (Labs › Unified capture's picker)
+//! Dictation HUD        rank 2  clears them all
 //! ```
 //!
 //! A surface only ever moves for one that outranks it, and claims where it
@@ -38,11 +38,6 @@ pub(crate) const GAP: f32 = 8.0;
 /// A surface that floats on a screen edge.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum Surface {
-    /// The meeting recording capsule (the pill and the finished panel it grows
-    /// into).
-    MeetingPill,
-    /// The meeting panel: an offer, a reminder, a call that ended.
-    MeetingPanel,
     /// Annotate's capture capsule under the menu bar or in the notch.
     AnnotateCapsule,
     /// The screen recording toolbar (Labs › Screenshots), which Annotate
@@ -61,10 +56,9 @@ impl Surface {
     /// Lower ranks stay put; a surface clears every one ranked below it.
     pub(crate) const fn rank(self) -> u8 {
         match self {
-            Self::MeetingPill | Self::MeetingPanel => 0,
-            Self::AnnotateCapsule | Self::AnnotateToolbar => 1,
-            Self::CaptureBar => 2,
-            Self::Dictation => 3,
+            Self::AnnotateCapsule | Self::AnnotateToolbar => 0,
+            Self::CaptureBar => 1,
+            Self::Dictation => 2,
         }
     }
 }
@@ -76,23 +70,13 @@ pub(crate) enum Edge {
     Bottom,
 }
 
-/// How a surface sits along its edge.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum Align {
-    /// `inset` points from the display's left.
-    Start,
-    /// Its middle `inset` points right of the display's middle.
-    Center,
-    /// `inset` points from the display's right.
-    End,
-}
-
 /// The display a claim is on.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Display {
     /// The primary display, by a surface that can't name it.
     Primary,
-    /// The OS's own name for the display.
+    /// The OS's own name for the display. Linux has no surface that knows it.
+    #[cfg_attr(target_os = "linux", allow(dead_code))]
     Id(String),
 }
 
@@ -100,12 +84,8 @@ pub(crate) enum Display {
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Claim {
     pub(crate) display: Display,
-    /// The display's width in points, when the surface measured it. A centred
-    /// surface and a cornered one can only be compared with it.
-    pub(crate) display_width: Option<f32>,
     pub(crate) edge: Edge,
-    pub(crate) align: Align,
-    /// See [`Align`].
+    /// How far right of the display's middle the body's middle sits, points.
     pub(crate) inset: f32,
     /// Points from the edge to the body's near side.
     pub(crate) margin: f32,
@@ -114,65 +94,38 @@ pub(crate) struct Claim {
 }
 
 impl Claim {
-    /// The body's left and right, in points from the display's left on a
-    /// display `width` wide.
-    fn span(&self, width: f32) -> (f32, f32) {
-        let w = self.size.0;
-        let left = match self.align {
-            Align::Start => self.inset,
-            Align::Center => (width - w) / 2.0 + self.inset,
-            Align::End => width - self.inset - w,
-        };
-        (left, left + w)
+    /// The body's left and right, in points right of the display's middle.
+    fn span(&self) -> (f32, f32) {
+        let half = self.size.0 / 2.0;
+        (self.inset - half, self.inset + half)
     }
 
     /// Whether this body and `other`'s share any of the edge, `GAP` included.
-    /// Without either display's width, two bodies aligned alike compare by
-    /// their insets, opposite sides never meet, and a centred body is taken to
-    /// meet a cornered one: a needless move is better than an overlap.
     fn meets_along(&self, other: &Self) -> bool {
-        let width = match (
-            self.display_width.or(other.display_width),
-            self.align,
-            other.align,
-        ) {
-            (Some(width), _, _) => width,
-            (None, a, b) if a == b => 0.0,
-            (None, Align::Start, Align::End) | (None, Align::End, Align::Start) => return false,
-            (None, _, _) => return true,
-        };
-        let (a0, a1) = self.span(width);
-        let (b0, b1) = other.span(width);
+        let (a0, a1) = self.span();
+        let (b0, b1) = other.span();
         a0 < b1 + GAP && b0 < a1 + GAP
     }
 }
 
-/// Whether two claims' displays are one, `primary` naming the primary display
-/// when some surface could. An unnamed primary display is taken to be any
-/// display nobody could tell apart from it.
-fn same_display(a: &Display, b: &Display, primary: Option<&str>) -> bool {
+/// Whether two claims' displays are one. A surface that only knows it is on
+/// the primary display is taken to share any other's.
+fn same_display(a: &Display, b: &Display) -> bool {
     match (a, b) {
-        (Display::Primary, Display::Primary) => true,
         (Display::Id(a), Display::Id(b)) => a == b,
-        (Display::Primary, Display::Id(id)) | (Display::Id(id), Display::Primary) => {
-            primary.is_none_or(|primary| primary == id)
-        }
+        (Display::Primary, _) | (_, Display::Primary) => true,
     }
 }
 
-/// Every surface's claim, and the primary display's name once one is known.
+/// Every surface's claim.
 #[derive(Debug, Default)]
 pub(crate) struct Dock {
     claims: Vec<(Surface, Claim)>,
-    primary: Option<String>,
 }
 
 impl Dock {
     pub(crate) const fn new() -> Self {
-        Self {
-            claims: Vec::new(),
-            primary: None,
-        }
+        Self { claims: Vec::new() }
     }
 
     /// Sets `surface`'s claim, `None` when it hides. True when it changed.
@@ -196,15 +149,6 @@ impl Dock {
         }
     }
 
-    /// Names the primary display. True when it changed.
-    pub(crate) fn set_primary(&mut self, primary: Option<String>) -> bool {
-        if self.primary == primary {
-            return false;
-        }
-        self.primary = primary;
-        true
-    }
-
     /// How many points farther from its edge than `natural` the body of
     /// `surface` must sit to clear every outranking surface on that edge of
     /// that display, [`GAP`] apart; 0 when nothing is in the way. A blocker
@@ -217,7 +161,7 @@ impl Dock {
             .filter(|(held, claim)| {
                 held.rank() < surface.rank()
                     && claim.edge == natural.edge
-                    && same_display(&claim.display, &natural.display, self.primary.as_deref())
+                    && same_display(&claim.display, &natural.display)
                     && claim.meets_along(natural)
             })
             .map(|(_, claim)| claim)
@@ -240,15 +184,6 @@ impl Dock {
         }
         margin - natural.margin
     }
-
-    /// The claim `surface` holds, if it shows.
-    #[cfg(test)]
-    pub(crate) fn held(&self, surface: Surface) -> Option<&Claim> {
-        self.claims
-            .iter()
-            .find(|(held, _)| *held == surface)
-            .map(|(_, claim)| claim)
-    }
 }
 
 static DOCK: Mutex<Dock> = Mutex::new(Dock::new());
@@ -262,27 +197,21 @@ pub(crate) fn claim(surface: Surface, claim: Option<Claim>) {
     dock().claim(surface, claim);
 }
 
-/// Names the primary display, for claims that only know they are on it.
-#[cfg_attr(target_os = "linux", allow(dead_code))]
-pub(crate) fn set_primary(primary: Option<String>) {
-    dock().set_primary(primary);
-}
-
 /// See [`Dock::clearance`], against this process's claims.
 pub(crate) fn clearance(surface: Surface, natural: &Claim) -> f32 {
     dock().clearance(surface, natural)
 }
 
-/// The display under the pointer, and its width in points where it can be
-/// read: what a surface Rune places `UnderPointer` is on. Main thread on
-/// macOS; Linux can't name its displays, so it answers the primary display.
-pub(crate) fn pointer_display() -> (Display, Option<f32>) {
+/// The display under the pointer: what a surface Rune places `UnderPointer`
+/// is on. Main thread on macOS; Linux can't name its displays, so it answers
+/// the primary display.
+pub(crate) fn pointer_display() -> Display {
     #[cfg(target_os = "macos")]
     {
-        if let Some((screen, _, _, Some(id))) =
+        if let Some((_, _, _, Some(id))) =
             objc2::MainThreadMarker::new().and_then(crate::rune_hud::pointer_screen)
         {
-            return (Display::Id(id.to_string()), Some(screen.frame.width as f32));
+            return Display::Id(id.to_string());
         }
     }
     #[cfg(target_os = "windows")]
@@ -295,39 +224,27 @@ pub(crate) fn pointer_display() -> (Display, Option<f32>) {
             })
         });
         if let Some(monitor) = under {
-            let scale = if monitor.scale > 0.0 {
-                monitor.scale
-            } else {
-                1.0
-            };
-            return (
-                Display::Id(monitor.device.clone()),
-                Some((monitor.rect[2] / scale) as f32),
-            );
+            return Display::Id(monitor.device.clone());
         }
     }
-    (Display::Primary, None)
+    Display::Primary
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    const LAPTOP: f32 = 1512.0;
-
     fn on(display: &str) -> Display {
         Display::Id(display.into())
     }
 
-    /// The meeting pill in a top corner: 12 pt in, under the 28 pt menu bar
-    /// allowance, 220 × 40.
-    fn meeting(align: Align, edge: Edge) -> Claim {
+    /// A body in the top-right corner of a 1512 pt laptop: 12 pt in, under the
+    /// 28 pt menu bar allowance, 220 × 40.
+    fn cornered() -> Claim {
         Claim {
             display: on("1"),
-            display_width: Some(LAPTOP),
-            edge,
-            align,
-            inset: 12.0,
+            edge: Edge::Top,
+            inset: 1512.0 / 2.0 - 12.0 - 110.0,
             margin: 40.0,
             size: (220.0, 40.0),
         }
@@ -337,9 +254,7 @@ mod tests {
     fn capsule(width: f32) -> Claim {
         Claim {
             display: on("1"),
-            display_width: Some(LAPTOP),
             edge: Edge::Top,
-            align: Align::Center,
             inset: 0.0,
             margin: 24.0,
             size: (width, 44.0),
@@ -350,9 +265,7 @@ mod tests {
     fn hud(edge: Edge) -> Claim {
         Claim {
             display: on("1"),
-            display_width: None,
             edge,
-            align: Align::Center,
             inset: 0.0,
             margin: 30.0,
             size: (120.0, 26.0),
@@ -369,78 +282,26 @@ mod tests {
         );
     }
 
-    /// The meeting pill in its top-right corner and a resting capsule in the
-    /// middle never meet on a laptop: neither moves.
+    /// A bar in the top-right corner and a resting HUD in the middle never meet
+    /// on a laptop; one that spans the middle pushes the HUD below it.
     #[test]
-    fn a_corner_meeting_and_a_centred_capsule_apart_stay_put() {
+    fn dictation_clears_only_what_it_meets_along_its_edge() {
         let mut dock = Dock::new();
-        dock.claim(Surface::MeetingPill, Some(meeting(Align::End, Edge::Top)));
-        assert_eq!(
-            dock.clearance(Surface::AnnotateCapsule, &capsule(300.0)),
-            0.0
-        );
-    }
-
-    /// A capsule wide enough to reach the meeting's corner (an open list, a
-    /// narrow display) drops below the meeting pill, 8 pt clear of it.
-    #[test]
-    fn annotate_clears_a_meeting_it_would_cover() {
-        let mut dock = Dock::new();
-        dock.claim(Surface::MeetingPill, Some(meeting(Align::End, Edge::Top)));
-        let wide = capsule(1100.0);
-        let clearance = dock.clearance(Surface::AnnotateCapsule, &wide);
-        assert_eq!(wide.margin + clearance, 40.0 + 40.0 + GAP);
-        // The meeting never moves for Annotate.
-        let mut annotate = Dock::new();
-        annotate.claim(Surface::AnnotateCapsule, Some(wide));
-        assert_eq!(
-            annotate.clearance(Surface::MeetingPill, &meeting(Align::End, Edge::Top)),
-            0.0
-        );
-    }
-
-    /// The HUD centred under the menu bar meets a meeting pill there only
-    /// when one sits in the middle of the same edge.
-    #[test]
-    fn dictation_clears_a_meeting_on_its_edge() {
-        let mut dock = Dock::new();
-        dock.claim(Surface::MeetingPill, Some(meeting(Align::End, Edge::Top)));
+        let corner = cornered();
+        dock.claim(Surface::CaptureBar, Some(corner.clone()));
         assert_eq!(dock.clearance(Surface::Dictation, &hud(Edge::Top)), 0.0);
-        // A meeting panel that spans the middle (the finished summary on a
-        // narrow display).
-        let mut wide = meeting(Align::End, Edge::Top);
+        let mut wide = corner;
         wide.size.0 = 900.0;
-        dock.claim(Surface::MeetingPanel, Some(wide));
+        wide.inset = 1512.0 / 2.0 - 12.0 - 450.0;
+        dock.claim(Surface::CaptureBar, Some(wide.clone()));
         let natural = hud(Edge::Top);
         assert_eq!(
             natural.margin + dock.clearance(Surface::Dictation, &natural),
             40.0 + 40.0 + GAP
         );
-    }
-
-    /// All three on the top edge: the meeting stays, Annotate drops below it,
-    /// and the HUD drops below where Annotate actually sits, so nothing
-    /// overlaps.
-    #[test]
-    fn all_three_stack_meeting_then_annotate_then_dictation() {
-        let mut dock = Dock::new();
-        let mut panel = meeting(Align::Center, Edge::Top);
-        panel.inset = 0.0;
-        dock.claim(Surface::MeetingPanel, Some(panel));
-        let natural = capsule(400.0);
-        let shift = dock.clearance(Surface::AnnotateCapsule, &natural);
-        let placed = Claim {
-            margin: natural.margin + shift,
-            ..natural
-        };
-        assert_eq!(placed.margin, 40.0 + 40.0 + GAP);
-        dock.claim(Surface::AnnotateCapsule, Some(placed.clone()));
-        let hud = hud(Edge::Top);
-        let margin = hud.margin + dock.clearance(Surface::Dictation, &hud);
-        assert_eq!(margin, placed.margin + placed.size.1 + GAP);
-        // Nothing overlaps along the edge.
-        assert!(margin >= placed.margin + placed.size.1 + GAP);
-        assert!(placed.margin >= 40.0 + 40.0 + GAP);
+        // The bar never moves for the HUD.
+        dock.claim(Surface::Dictation, Some(natural));
+        assert_eq!(dock.clearance(Surface::CaptureBar, &wide), 0.0);
     }
 
     /// The bottom edge stacks upward the same way, and never reads claims on
@@ -450,9 +311,7 @@ mod tests {
         let mut dock = Dock::new();
         let toolbar = Claim {
             display: on("1"),
-            display_width: None,
             edge: Edge::Bottom,
-            align: Align::Center,
             inset: 0.0,
             margin: 40.0,
             size: (520.0, 80.0),
@@ -469,23 +328,10 @@ mod tests {
         under.margin = 4.0;
         under.size.1 = 26.0;
         assert_eq!(dock.clearance(Surface::Dictation, &under), 0.0);
-        // A meeting pill in a bottom corner is clear of the centred toolbar.
-        dock.claim(
-            Surface::MeetingPill,
-            Some(meeting(Align::Start, Edge::Bottom)),
-        );
-        assert_eq!(
-            dock.clearance(
-                Surface::AnnotateToolbar,
-                &dock.held(Surface::AnnotateToolbar).unwrap().clone()
-            ),
-            0.0
-        );
     }
 
-    /// A surface on another display never moves for one here; the primary
-    /// display named by one surface matches another that only knows it is on
-    /// the primary.
+    /// A surface on another display never moves for one here; one that only
+    /// knows it is on the primary display may be on this one.
     #[test]
     fn different_displays_never_offset() {
         let mut dock = Dock::new();
@@ -495,11 +341,6 @@ mod tests {
         assert_eq!(dock.clearance(Surface::Dictation, &elsewhere), 0.0);
         let mut primary = hud(Edge::Top);
         primary.display = Display::Primary;
-        // Nobody named the primary display yet: it may be this one.
-        assert!(dock.clearance(Surface::Dictation, &primary) > 0.0);
-        dock.set_primary(Some("2".into()));
-        assert_eq!(dock.clearance(Surface::Dictation, &primary), 0.0);
-        dock.set_primary(Some("1".into()));
         assert!(dock.clearance(Surface::Dictation, &primary) > 0.0);
     }
 
@@ -550,25 +391,8 @@ mod tests {
         }
     }
 
-    /// Without a measured width, alike alignments compare by inset, opposite
-    /// corners never meet, and a centred body meets a cornered one.
-    #[test]
-    fn unmeasured_displays_compare_conservatively() {
-        let unmeasured = |align, inset| Claim {
-            display_width: None,
-            align,
-            inset,
-            ..meeting(align, Edge::Top)
-        };
-        assert!(!unmeasured(Align::Start, 12.0).meets_along(&unmeasured(Align::End, 12.0)));
-        assert!(unmeasured(Align::Start, 12.0).meets_along(&unmeasured(Align::Start, 100.0)));
-        assert!(!unmeasured(Align::Start, 12.0).meets_along(&unmeasured(Align::Start, 400.0)));
-        assert!(unmeasured(Align::Center, 0.0).meets_along(&unmeasured(Align::End, 12.0)));
-    }
-
     /// Labs › Unified capture's bar rests where Annotate's capsule does, so
-    /// it drops below a capsule that's up (and a meeting thrown to the
-    /// middle), and the HUD drops below the bar.
+    /// it drops below a capsule that's up, and the HUD drops below the bar.
     #[test]
     fn the_capture_bar_clears_the_capsule_and_the_hud_clears_the_bar() {
         let mut dock = Dock::new();

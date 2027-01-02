@@ -1,8 +1,7 @@
 # `hex` control CLI
 
-The control commands drive the one running Enbate7: start or stop a dictation or a
-meeting, change any setting, switch models, open the window, quit, or read its
-status. They are meant for agents and scripts as much as people, so every
+The control commands drive the one running Enbate7: start or stop a dictation,
+change any setting, switch models, open the window, quit, or read its status. They are meant for agents and scripts as much as people, so every
 command takes `--json`, is idempotent, and exits with a stable code.
 
 One command tree (`control::cli`) is compiled on macOS, Linux, and Windows,
@@ -18,10 +17,8 @@ CLI; `enbate7 status --json` lists the OS's `capabilities`. Today that is
 `screenshot` outside macOS, `typed-text` outside Linux, and the local `model`
 tools on macOS.
 
-The read-only `enbate7 history` and `enbate7 meetings list|show|chapters|search` commands, and
-`enbate7 mcp`, read files rather than the running Enbate7; see `docs/transcript-cli.md`.
-`enbate7 meetings tags add|remove` (Labs › Meeting tags) also work on the files
-directly, without the running Enbate7.
+The read-only `enbate7 history` command reads files rather than the running
+Enbate7; see `docs/transcript-cli.md`.
 
 ## Commands
 
@@ -29,7 +26,7 @@ directly, without the running Enbate7.
 hex
 ├── status                         what Enbate7 is doing (see Status below)
 ├── start                          open Enbate7 if it isn't running (macOS Enbate7.app, else `enbate7 app --hidden`); wait until it answers
-├── quit [--force]                 refused while a meeting or dictation is active, or unconfirmed
+├── quit [--force]                 refused while a dictation is active, or unconfirmed
 ├── restart [--force]              quit and reopen (opens Enbate7 when it isn't running)
 ├── dictation start|stop|toggle
 │   ├── start --print              (macOS) answer with the transcript when the recording ends
@@ -39,19 +36,9 @@ hex
 ├── paste-last                     paste the last dictation (Option-Shift-V); refused while recording
 ├── typed-text                     Labs › Transform typed text (Linux): replace the focused field's text
 ├── transcribe <file> [--model <id>] [--language L]  print an audio or video file's transcript
-├── meetings
-│   ├── record [--title T]         as the menu bar's Record Meeting; needs meetings.enabled
-│   │                              (busy while the last meeting stops or transcribes)
-│   ├── stop                       Stop & Transcribe; unchanged once it is stopping
-│   ├── mute|unmute [--id ID]      Labs (macOS): leave the recording's microphone out or bring it back (below)
-│   ├── copy-last                  copy the last meeting transcript to the clipboard
-│   ├── delete <id>                move a finished meeting's Markdown and recording to the Trash
-│   ├── import <file> [--title T] [--started-at TIME]  Labs (macOS): import an audio file as a meeting (below)
-│   ├── tags list|add|remove        Labs › Meeting tags: edits the meeting on disk (docs/transcript-cli.md)
-│   └── list | show | search       read-only (docs/transcript-cli.md)
 ├── settings
 │   ├── list                       every setting: key, value, kind, choices, writable, about
-│   ├── get <key|prefix>           one setting, or every key under a prefix (`meetings`)
+│   ├── get <key|prefix>           one setting, or every key under a prefix (`screenshots`)
 │   ├── set <key> <value>
 │   └── apply <file|->              a JSON object of key: value, all or none
 ├── model
@@ -69,7 +56,7 @@ hex
 │   ├── init                       create ~/.config/oolha (local, no running Enbate7 needed)
 │   └── check                      validate ~/.config/oolha/hex.config.ts transformations
 ├── window
-│   ├── show [settings|models|modes|history|meetings]
+│   ├── show [settings|models|modes|history]
 │   └── hide                       close the window; Enbate7 stays in the menu bar
 ├── onboarding reset (alias restart)  replay the first run now; every OS (below)
 ├── history clear --yes            delete every retained dictation
@@ -193,8 +180,6 @@ transcribed, pasted, or saved to History, and dictations already transcribing
 finish. With nothing recording it answers `unchanged`. In Toggle mode the
 cancel shortcut (`cancel_hotkey`, Escape by default) does the same; on Wayland,
 bind `enbate7 dictation cancel` to a key in the desktop instead (#786, #1022).
-`meetings cancel` doesn't exist because Enbate7 has no way to discard a
-meeting recording.
 
 `onboarding reset` (or `onboarding restart`) opens the window on the
 first-run onboarding at once, as on a new install, for trying it again, on
@@ -427,190 +412,6 @@ frames a call, and prints each path. With `--json`, `zoom` prints one object
 `from_ms`, `to_ms`, `fps`, and `paths`; without it the text is unchanged. `skill` prints the
 [`hex-annotate`](../skills/hex-annotate/SKILL.md) skill this Enbate7 ships.
 
-A CLI-started meeting is the same recording the menu bar starts: the menu-bar
-state, the recording capsule, and Stop & Transcribe all apply to it.
-`meetings record` replies once the recording has started (or after 8 s), and
-`meetings stop` replies once the recorder is transcribing or has discarded a
-recording with no speech (macOS answers a failure with its error; Linux and
-Windows answer a stop that ends without transcribing as done); after 8 s it
-answers anyway, and `meeting.state` may still read `stopping`. A stop leaves
-the recorder finishing that meeting before it takes another — including a
-stop asked while it is still starting — so until then `meeting.state` reads
-`stopping` and `record` is refused with `busy` (exit 1), never "Already
-recording" or "already starting". Once `meeting.state` is `transcribing`,
-`record` is refused the same way, naming the transcription; only `idle`
-starts a new recording.
-
-`meetings stop --id <id>` (`meeting-stop` with `"id"`) stops only that
-meeting, the id `meeting.id` in `enbate7 status --json` and `enbate7 meetings list
---json` print: a different meeting recording, or one still starting (it has no
-id yet), is left running and the stop answers `meeting-mismatch` (exit 1), so a
-caller's late stop never ends the next meeting. The recorder checks the id
-again when it stops, so a meeting that ends and is followed by another between
-the two checks keeps the new one running. Without `--id` it stops
-whatever is recording, as before. A `meetings record` reply sent once the
-recording has started carries that id as `"id"` (`--json`), ready for
-`meetings stop --id`; the reply sent after 8 s without a confirmed recording
-has no `"id"`.
-
-`meetings mute` and `meetings unmute` (`meeting-microphone` with `"muted"`
-and an optional `"id"`; Labs › Mute the microphone while recording,
-`labs.meeting_microphone_mute`, macOS) are the recording capsule's
-microphone switch: the recording leaves your microphone out, or takes it
-back, while the call's audio keeps recording. `--id` acts only on that
-meeting, as for `meetings stop --id`. Either answers at once; `changed` is
-false when the microphone was already so. Each recording starts with the
-microphone in, and the switch clears when it ends. So a caller never wrongly
-believes the microphone is muted, nothing changes and the command exits 1
-when the lab is off (`disabled`), Meetings is off (`feature-off`), no meeting
-is recording (`not-recording`), the meeting is still starting or is stopping
-(`busy`), or another meeting than `--id` records (`meeting-mismatch`). Linux
-and Windows answer `disabled`. While a meeting records or stops with the lab
-on, `enbate7 status --json` reports `meeting.microphone_muted`.
-
-`meetings delete <id>` is the Meetings pane's Delete, carried out by the
-running Enbate7 on every OS: it moves the meeting's exported Markdown, any
-separate notes file Enbate7 tracks, and then its recording folder to the Trash,
-never removing anything outright, so an open Meetings window drops the row at
-its next scan and the files stay recoverable from the Trash. The id is
-exactly the one `enbate7 meetings list --json` prints (no prefixes). An unknown
-id, or a meeting that is recording, transcribing, writing notes, or waiting for
-the final transcript of a run Enbate7 quit during, is refused with its own code
-(see Error codes) and exit 1, and nothing moves. It asks no confirmation and
-works whether or not Meetings is on, so a caller should ask the person first
-and offer the same two-step confirmation the pane does.
-
-`meetings retranscribe <id> [--language L]` (Labs › Transcribe meetings again,
-`labs.meeting_retranscribe`) transcribes a finished or failed meeting again
-from its saved WAV tracks, in language code `L` (such as `de` or `auto`, one
-the dictation model offers) or dictation's language, on the model dictation
-has loaded: it runs between dictations and never loads a second copy. It
-answers once the run is under way; the Meetings pane shows its progress and
-any failure. Nothing changes until it succeeds. The new transcript replaces
-the old one, rebuilds speaker names, clears the summary and chapters (a
-summary is written again when meetings are summarized automatically), and
-rewrites the exported Markdown unless it was edited. A meeting whose final
-transcription failed can run too, as its retry: the run publishes its first
-transcript, exports the Markdown, keeps its live chapters, and marks it
-finished. The old transcript, with its summary and chapters, is kept in the
-meeting's `previous/` folder until the meeting expires;
-`meetings restore-transcript <id>` swaps the two back, and swapping again
-returns the newer one. `--cancel` stops a run under way. It is refused, with
-exit 1 and nothing changed, when the lab or Meetings is off (`disabled`), for
-an unknown id (`not-found`), while a meeting records, another run is under
-way, or Enbate7 is writing the meeting's notes (`busy`), for a meeting that is
-neither finished nor failed (`meeting-not-finished`), once its audio is gone
-(`meeting-audio-gone`, see Keep audio in Meetings › Settings), for a language
-the model doesn't take (`invalid-value`) or a model that isn't installed
-(`not-installed`), and, for restore, when nothing was replaced
-(`no-previous-transcript`). There is no model override: another model would
-need a second copy in memory beside dictation's.
-
-`meetings import <file> [--title T] [--started-at TIME]` (Labs › Import audio
-from the command line, `labs.meeting_import_cli`, macOS) hands a WAV, M4A,
-MP3, AIFF, or CAF file to the running Enbate7, which imports it exactly as
-Meetings › Import audio… does: decoded, transcribed on the selected speech
-model, then summarized and exported to Markdown like any meeting. The CLI
-sends the file's full path, so a relative path works from any folder.
-`--title` names the meeting instead of the file's name, on one line with its
-whitespace collapsed as a rename's is, and notes never rename it. `--started-at` places it in the meetings list, in any form
-`enbate7 meetings list --since` reads (`2026-12-17T09:30` is local time); without
-it the file's creation time (or, where the filesystem keeps none, its last
-change) is used, never later than now. Retention counts from the import, so an old recording never
-expires the moment it arrives. It answers once the import is under way, with
-the new meeting's id in `"id"` (`--json`) for `enbate7 meetings show <id>`; the
-Meetings pane shows any later failure, as for the button. It is refused, with
-exit 1 and nothing imported, when the lab is off (`disabled`), when Meetings
-is off (`feature-off`), while a meeting records or transcribes or another
-import runs (`busy`), when the selected speech model isn't installed
-(`not-installed`), for a missing file (`not-found`), and for an unsupported
-file or a start time in the future (`invalid-value`). Only one import runs at
-a time, so a second command sent while one runs answers `busy` at once. A
-symlink keeps its own name, which titles the meeting, and its extension.
-Linux and Windows answer `unsupported`.
-
-## `hex dev call-window` (dev builds, macOS)
-
-`hex dev call-window` reads another app's windows through Accessibility and
-reports what is there. It exists to measure, before Enbate7 names speakers from a
-call app's tiles, what those tiles expose and what a read costs.
-It is not a control command and has no `/control` wire form.
-
-Dev builds only: a stable `hex` leaves it out of `hex dev --help` and refuses
-it as an unknown command (exit 2), and a stable Enbate7 answers its route with
-`404 accessibility-probe-unavailable`. macOS only: Windows and Linux Enbate7 have
-no Accessibility client (UI Automation, AT-SPI) to read another app with.
-
-```ts
-hex dev call-window
-├── dump  (--app <bundle-id> | --pid <pid>) --out <file>   one snapshot of every window's tree, as JSON
-└── watch (--app <bundle-id> | --pid <pid>) --out <file>   one JSON line per read, then a summary
-    ├── --interval-ms N (250, at least 50)   --duration SECONDS (60, at most 3600)
-    ├── --id-prefix P | --class-contains S | --label REGEX   report the elements any of these match
-    └── --cue-every SECONDS                  print "Speak now" and mark the moment in the file
-both:  --enable-web-accessibility            ask a Chromium or Electron app for its web tree
-       --max-nodes N (dump 20000, watch 4000; at most 20000)
-       --max-depth N (80; at most 200)       --deadline-ms N (dump 5000, watch 1000; at most 5000)
-```
-
-- **Where the read runs.** In the running Enbate7, on one of its local API workers,
-  not in the `hex` command. macOS grants Accessibility to the app; a command
-  started from a terminal is judged by that terminal's grant, and one over SSH
-  has none. The command posts each read to `POST /dev/accessibility-probe`
-  with the same discovery file and bearer token as every other route, and
-  writes the reply to the file itself. Enbate7 not running, or not allowed to use
-  Accessibility, is an error (exit 1) that says which; nothing prompts.
-- **It only reads.** It never clicks, focuses, raises or types, and it reads
-  every window the app lists, in front or not. Enbate7's own window is refused
-  (`own-process`).
-- **Web content is off until asked.** A Chromium or Electron app (Slack, Teams,
-  Chrome, Arc, Brave, Edge) builds its web accessibility tree only when an
-  assistive app asks. The command asks only with
-  `--enable-web-accessibility`, and only on its first read: that sets
-  `AXManualAccessibility` on the app, which changes how it behaves until it
-  quits (it keeps computing the tree, and may act as it does for a screen
-  reader). Without the flag, a read with no web content says so and names the
-  flag. With it, `dump` waits up to 3 s for the tree to appear.
-- **Privacy.** The output holds other people's names and on-screen text. It is
-  written only to `--out`, created or replaced with mode 0600; a path that is
-  a symbolic link is refused. Enbate7's logs get counts and timings (`pid`,
-  elements, elapsed, matches), never the tree, and no event is recorded. A
-  password field's value is never asked for, nor anything below it; a value
-  over 4,096 characters is not asked for, and other strings keep their first
-  512 UTF-16 units.
-- **Budgets.** One read asks at most `--max-nodes` elements across all windows,
-  breadth first, `--max-depth` levels below a window, for `--deadline-ms`
-  (checked between elements), with the Accessibility client's 0.25 s timeout on
-  each message. An element costs two messages: its attributes and children
-  together, then its value. One read runs at a time (`busy` otherwise).
-
-`dump` writes one JSON object: `time_ms` (Unix), `pid`, `frontmost`,
-`elapsed_ms` (the read alone, measured in Enbate7), `windows`, `nodes` (elements
-asked), `unreadable` (elements that did not answer), `cut_short` (the budgets
-that stopped it: `nodes`, `depth`, `deadline`; empty for a whole tree),
-`web_areas`, `web_nodes` (elements below a web area), and `tree`: each window
-as nested elements with `role`, `subrole`, `title`, `description`, `value`,
-`dom_id`, `dom_classes` and `children`, empty ones left out.
-
-`watch` writes one line per read, `{"type":"read", …}` with the same fields
-but `matches` in place of `tree`: each matching element without its children,
-and its `path` (the window's index, then each child's index on the way down,
-so an element is below another when its path starts with the other's). A read
-that fails after the first is `{"type":"error","code":…}` and is counted;
-the first read's failure ends the watch. `--cue-every` adds
-`{"type":"cue","time_ms":…}` lines. A read that overruns the interval skips
-ticks rather than queueing reads. It ends by printing reads and failures,
-median and worst elapsed milliseconds, median element count, reads cut short,
-and reads with a match. Ctrl-C ends it without the summary; the lines written
-stay.
-
-```sh
-hex dev call-window dump --app com.tinyspeck.slackmacgap --enable-web-accessibility --out ~/huddle-tree.json
-hex dev call-window watch --app com.tinyspeck.slackmacgap --out ~/huddle-watch.jsonl \
-  --duration 120 --interval-ms 100 --cue-every 15 \
-  --id-prefix huddle-grid-gridcell- --class-contains active_speaker --label "profile|audio is"
-```
-
 ## Exit codes
 
 ```ts
@@ -666,16 +467,15 @@ audio/wav`. The route answers each piece's transcript
 (`{"transcript": "…", "durationMs": …}`) or a code such as
 `model-not-ready`, `unsupported-audio`, `queue-full`, or `resource-exhausted`.
 
-## Wire format (version 6)
+## Wire format (version 7)
 
 Requests are flat objects tagged by `command` (kebab-case):
 
 ```json
-{"version": 6, "command": "meeting-record", "title": "Design sync"}
-{"version": 6, "command": "settings-set", "key": "sound_effects", "value": "off"}
-{"version": 6, "command": "dictation", "action": "start"}
-{"version": 6, "command": "dictation", "action": "start", "print": true}
-{"version": 6, "command": "dictation", "action": "stop", "print": true}
+{"version": 7, "command": "settings-set", "key": "sound_effects", "value": "off"}
+{"version": 7, "command": "dictation", "action": "start"}
+{"version": 7, "command": "dictation", "action": "start", "print": true}
+{"version": 7, "command": "dictation", "action": "stop", "print": true}
 ```
 
 ```ts
@@ -684,10 +484,6 @@ dictation {action, print?, raw?}                 action: start | stop | toggle |
                                                  print (start and stop) answers `transcript`
 paste-last
 typed-text
-meeting-record {title?} | meeting-stop {id?} | meeting-copy-last | meeting-delete {id}
-meeting-microphone {muted, id?}                  Labs › Mute the microphone while recording; macOS
-meeting-retranscribe {id, language?} | meeting-retranscribe-cancel {id} | meeting-restore-transcript {id}
-meeting-import {path, title?, started_at_ms?}     path absolute; macOS
 settings-get {key?} | settings-set {key, value} | settings-apply {values}
 model-list | model-use {model, language?} | model-switch {model, language?} | model-install {model, language?} | model-cancel
 window-show {pane?} | window-hide | screenshot {action?}
@@ -707,31 +503,30 @@ it sends the WAV itself to `POST /transcriptions` (see Transport above).
 Replies are tagged by `status`:
 
 ```json
-{"version": 6, "status": "done", "message": "Recording “Design sync”; …", "changed": true,
-  "id": "1790000500000-1002"}
-{"version": 6, "status": "error", "code": "feature-off", "message": "Meetings are off; …"}
-{"version": 6, "status": "settings", "settings": [{"key": "sound_effects", "value": true,
+{"version": 7, "status": "done", "message": "Started dictation", "changed": true}
+{"version": 7, "status": "error", "code": "not-recording", "message": "…"}
+{"version": 7, "status": "settings", "settings": [{"key": "sound_effects", "value": true,
   "kind": "bool", "writable": true, "about": "Play recording and error tones"}]}
-{"version": 6, "status": "models", "models": [{"id": "parakeet_v3", "name": "…",
+{"version": 7, "status": "models", "models": [{"id": "parakeet_v3", "name": "…",
   "languages": ["en", "…"], "size": "…", "installed": true, "selected": true,
   "streams": true, "vocabulary": "bias", "supports_recognition_hints": false,
   "source": "hex", "supports_language_detection": true, "accepts_language_hint": false,
   "realtime": 33.0, "architecture": "parakeet"}]}
-{"version": 6, "status": "vocabulary", "entries": [{"term": "OpenCode",
+{"version": 7, "status": "vocabulary", "entries": [{"term": "OpenCode",
   "sounds_like": ["open code"]}, {"term": "Rune"}]}
-{"version": 6, "status": "scrawl-capture", "changed": true, "state": "idle",
+{"version": 7, "status": "scrawl-capture", "changed": true, "state": "idle",
   "bundle": "…/captures/1792933491953.scrawl", "elapsed_ms": null,
   "finishing": ["…/captures/1792933491953.scrawl"], "last": null}
-{"version": 6, "status": "scrawl-captures", "captures": [{"id": "1792933491953.scrawl",
+{"version": 7, "status": "scrawl-captures", "captures": [{"id": "1792933491953.scrawl",
   "bundle": "…", "created_at_ms": 1792933491953, "duration_ms": 4000, "mode": "window",
   "app": "Brave", "words": 12, "sent_to": {"session": "ses_…", "title": "Enbate7"},
   "queued": false}]}
-{"version": 6, "status": "scrawl-capture-detail", "id": "…", "…": "the list's fields",
+{"version": 7, "status": "scrawl-capture-detail", "id": "…", "…": "the list's fields",
   "window_title": "…", "transcript": "…", "note": null, "missing_transcript": null,
   "marks": 2, "keyframes": 3, "video": "…/video.mp4", "audio": null,
   "contact_sheet": "…/contact-sheet.jpg"}
-{"version": 6, "status": "scrawl-capture-route", "explanation": "Capture   …"}
-{"version": 6, "status": "transcript", "text": "Ship it."}
+{"version": 7, "status": "scrawl-capture-route", "explanation": "Capture   …"}
+{"version": 7, "status": "transcript", "text": "Ship it."}
 ```
 
 `done.changed` is `false` when the command found things already so ("Already
@@ -743,12 +538,10 @@ recording", "The window isn't open"). Setting `kind` is one of `bool`,
 
 ```json
 {
-  "version": 6, "status": "status",
+  "version": 7, "status": "status",
   "app_version": "2.3.1", "pid": 31708, "memory_footprint_bytes": 412000000,
   "listener": {"running": true, "status": "Listening"},
   "capture": {"state": "idle", "recording": null, "pending_jobs": 0},
-  "meeting": {"state": "recording", "id": "1790000500000-1002", "title": "Design sync",
-              "elapsed_seconds": 723},
   "model": {"id": "parakeet_v3", "name": "…", "language": "en", "installed": true,
             "preparing": null, "downloaded_bytes": 0, "error": null,
             "backend": {"kind": "vulkan", "device": "AMD Radeon RX 9060 XT",
@@ -757,8 +550,7 @@ recording", "The window isn't open"). Setting `kind` is one of `bool`,
   "remote": {"backend": "console", "model": "gemini-helium",
              "readiness": {"state": "ready"},
              "use_for": {"dictation": true, "annotate": false}},
-  "features": {"meetings": true, "release_microphone_while_idle": false,
-               "history_retention": "week"},
+  "features": {"release_microphone_while_idle": false, "history_retention": "week"},
   "permissions": {"ready": true, "microphone": "ready", "accessibility": "ready",
                   "transcription_model": true},
   "window": {"open": false, "pane": null},
@@ -773,21 +565,6 @@ listener.shortcuts  Wayland portal only: [{"name": "Dictation", "trigger": "Supe
                     granted (changed in its settings or not); trigger null when it refused one
 capture.state       idle | recording | transcribing | unknown (the listener didn't answer or stopped)
 capture.recording   dictation | service | null
-meeting.state       idle | starting | recording | stopping | transcribing
-                    (stopping: stop was asked and the recorder is finishing that
-                    meeting, or the one it was still starting; a new recording
-                    can start once it reads idle)
-meeting.id          the recording's meeting id while recording or stopping (and, with Labs ›
-                    Meeting events for other apps on, while transcribing), else null;
-                    older Enbate7 omits it
-meeting.started_at_ms  Unix epoch milliseconds the recording started, the same on every poll,
-                    while recording or stopping with Labs › Meeting status in the API on;
-                    absent otherwise
-meeting.microphone_muted  whether the recording leaves the microphone out, while recording or
-                    stopping with Labs › Mute the microphone while recording on (macOS);
-                    absent otherwise
-meeting.transcription  {"transcribed_ms", "total_ms"} while transcribing with Labs › Meeting
-                    status in the API on and audio left to read; absent otherwise
 model               the saved selection; installed is about that model
 model.backend       {"kind", "device", "crash_fallback"} for the model actually loaded, or null before a
                     load and once it unloads; kind is cpu, vulkan, cuda, rocm, metal, or another backend's
@@ -803,7 +580,7 @@ remote              optional object when the Remote dictation lab is on: backend
                     reason: "open_code_processing_disabled"}), and use_for ({dictation, annotate});
                     absent when the lab is off
 permissions.*       ready | needs-request | needs-settings | needs-restart
-window.pane         settings | modes | history | meetings | …
+window.pane         settings | modes | history | …
 update              current | checking | available | unavailable
 ```
 
@@ -832,36 +609,20 @@ read-only              the key can't be set here (the message says where)
 invalid-value          the value doesn't parse or is out of range
 confirmation-required  clears history; pass --yes
 shortcut-in-use        another Enbate7 shortcut already uses that binding
-not-found              no such capture (or no readable supported annotation manifest), no meeting with that id,
+not-found              no such capture (or no readable supported annotation manifest),
                        or no connected microphone for `dictation --mic`
-meeting-recording      deleting a meeting that is still recording
-meeting-mismatch       `meeting-stop` or `meeting-microphone` named an id, but another meeting (or one still
-                       starting) is recording; it keeps recording
-meeting-transcribing   deleting a meeting that is still transcribing
-meeting-notes          deleting a meeting while Enbate7 writes its notes
-meeting-final-pending  deleting a meeting that is waiting for its final transcript
-                       (Enbate7 quit during it; the next launch finishes it)
-meeting-not-finished   `meeting-retranscribe` on a meeting neither finished nor failed,
-                       or `meeting-restore-transcript` on one not finished
-meeting-audio-gone     `meeting-retranscribe` on a meeting whose WAV tracks are gone
-no-previous-transcript `meeting-restore-transcript` with nothing replaced to restore
-not-running            `meeting-retranscribe-cancel` with no run for that meeting
 unknown-model          no such model id (`enbate7 model list`)
 model-unavailable      an imported model that is missing, changed, or behind its Labs toggle,
                        or one `enbate7 transcribe` named that isn't downloaded or ready
 not-installed          `model use` on a model that isn't downloaded (`enbate7 model install`)
-feature-off            the command needs an opt-in that is off (Meetings)
 disabled               a Labs toggle the command needs is off (the message names it)
 not-ready              Enbate7 is waiting for setup (permissions or the dictation model)
-meeting-active         quit/restart while a meeting records, stops, or transcribes (pass --force)
-busy                   something is in progress (recording, a meeting stopping or
-                       transcribing, a full queue), or the listener couldn't confirm
-                       it's idle
+busy                   something is in progress (recording, a full queue), or the
+                       listener couldn't confirm it's idle
 resource-exhausted     a running Enbate7 refused a `enbate7 transcribe` piece as too large or too long
 discarded              `stop` dropped the clip: no audio yet, or silent; nothing transcribes
 no-speech              `dictation start --print` or `stop --print` heard no speech, or `enbate7 transcribe`'s file had none; nothing printed (exit 4)
-not-recording          `dictation stop --print` with nothing recording, or `meeting-microphone`
-                       with no meeting recording
+not-recording          `dictation stop --print` with nothing recording
 unavailable            a part of Enbate7 the command needs isn't available
 unsupported            this build or OS can't do it (e.g. restart from a development binary)
 failed                 Enbate7 tried and failed (the message has the cause)
@@ -892,7 +653,7 @@ Source IDs are macOS input-source IDs, Windows keyboard layout handles
 (`04190419` for Russian), or X11 XKB layouts (`ru`, `de(neo)`). Omit a source
 for "Don't switch"; Apple Speech can't be mapped. Automatic switches load
 installed models only; they never download them. A due switch waits while a
-dictation or a meeting records, so a call keeps the model it started with.
+dictation records.
 Enabling or editing the active mapping applies it; launching Enbate7 does not
 reapply it. Wayland has no general
 protocol for the active layout, so there Enbate7 keeps the settings but does not
@@ -906,8 +667,7 @@ carry `speech`, a model and a language it supports, for example
 for "Don't switch". When the app in front changes, Enbate7 matches the mode by
 application, waits 300 ms, then prepares its choice through the same
 installed-only path as a manual pick; it never downloads a model and a
-dictation or meeting recording holds a due switch until it is idle, so a call
-keeps the model it started with. Matching is by application on
+dictation holds a due switch until it is idle. Matching is by application on
 both macOS and Windows, and a mode's website rules are ignored, so a mode
 chosen only by website never switches. Enbate7's own window, and a moment with no
 app in front, are ignored: they neither schedule nor cancel a switch, so
@@ -968,8 +728,7 @@ support this lab.
   `double_tap` needs a binding with a key and otherwise reads as
   `hold_or_double_tap`, except that Labs › Double-tap Option, Command, or Globe also
   allows a binding without one. Turning the Lab off keeps the rows saved.
-- `json` settings (modes, extra dictation shortcuts, meeting providers,
-  excluded calendars) take the JSON value the file stores.
+- `json` settings (modes, extra dictation shortcuts) take the JSON value the file stores.
 - `ui_language` takes `en`, `pl`, `zh` (Simplified Chinese), `zh-Hant`
   (Traditional Chinese), `ja`, `de`, `es`, `uk`, `pt`, `fr`, `ru`, `hu`,
   `tr`, `it`, `nl`, or `none` (follow the system language), the same languages Settings offers.
@@ -999,13 +758,13 @@ support this lab.
     route fails explicitly, never falling back to local.
   - Annotate image input is optional: if the selected backend/model does not
     accept images, Annotate sends audio-only to the remote model (no error and
-    no silent local fallback). Meetings, `/transcriptions`, `/streams`,
+    no silent local fallback). `/transcriptions`, `/streams`,
     drop-transcribe, `enbate7 transcribe`, Screenshots/standalone clips, phone
     captures, and History's local Transcribe again always stay local.
   - Remote dictation skips Silero VAD (keeping the pure-math LevelGate) and
     CleanupTagger; switching dictation to remote parks the local engine to free
-    VRAM and cancels in-flight local preparation, while Meetings and
-    `/streams` lazily reload it when needed. `labs.local_ocr` is strictly
+    VRAM and cancels in-flight local preparation, while `/streams`
+    lazily reloads it when needed. `labs.local_ocr` is strictly
     local-only and never adds OCR context to remote requests.
   - OpenCode Console: `remote_transcription.console.provider_key`,
     `remote_transcription.console.model_id`,
@@ -1147,25 +906,12 @@ support this lab.
   beside the MP4. Quick-access cards are not offered there, and
   `screenshots.record_open_editor`, the encoding choices above, and
   `screenshots.record_system_audio` are macOS-only.
-- `meetings.retention` is `day`, `week`, `month`, `forever`, or `none` (the
-  default: meetings recorded since the default began are kept 7 days, and
-  older ones stay until you choose). Enbate7 moves meetings that ended longer
-  ago than that to the Trash at launch and hourly (their recording folder; the
-  exported Markdown stays), Meetings on or off, and
-  `enbate7 meetings` and `enbate7 mcp` no longer list them.
-- `meetings.audio_retention` is `day`, `week`, `month`, `forever`, or `none`
-  (the default; Meetings › Settings › After a meeting › Keep audio). A
-  finished meeting's WAVs move to the Trash on that window while its
-  transcript, notes, summary, and Markdown stay; a meeting whose final
-  transcript is missing keeps its WAVs. `none` follows
-  `meetings.retention`.
 - `arabic_dialect` is what TinyASR Arabic listens for, one dialect at a time:
   `ar-EG` (Egyptian, the default), `ar` (Standard), `ar-Levantine`, `ar-Gulf`,
   `ar-IQ`, `ar-MA`, `ar-DZ`, `ar-TN`, `ar-LY`, `ar-SD`, `ar-YE`, or `ar-MR`. Other
   models ignore it, and `transcription.language` stays `ar`.
 - `transcription.model` and `transcription.language` are read-only here: use
-  `enbate7 model use`. `transcription_recents` and `meetings.calendar.connected`
-  are read-only (connecting a calendar asks macOS for access from Settings).
+  `enbate7 model use`. `transcription_recents` is read-only.
 
 `recording_audio_behavior` also accepts `duck` (Lower audio): macOS and Linux
 lower the default output, Windows lowers other apps' audio sessions.
@@ -1182,11 +928,7 @@ Writable keys: `release_microphone_while_idle`,
 `labs.keep_microphone_open`, `labs.keep_microphone_open_seconds`,
 `labs.capture`, `labs.hud_height`, `labs.hud_bottom_gap`,
 `dictation_processing.default_mode`, `dictation_processing.modes`,
-`history_retention`, `meetings.enabled`,
-`meetings.output_folder`, `meetings.summaries`, `meetings.opencode_model`,
-`meetings.show_recording_indicator`, `meetings.recording_indicator_corner`,
-`meetings.retention`, `meetings.audio_retention`, `meetings.default_policy`, `meetings.providers`, `meetings.calendar.excluded_calendars`,
-`meetings.calendar.remind`, `meetings.calendar.lead_minutes`,
+`history_retention`,
 `experimental.hex_microphone`, `experimental.hex_microphone_mode`,
 `experimental.hex_microphone_comfort_noise`,
 `experimental.hex_microphone_strength`, `enable_on_launch`,
@@ -1199,29 +941,12 @@ comma-separated, and `set` (or `apply`) adds the comma-separated names to it;
 (true where the model reads the vocabulary as its prompt) beside the newer
 `vocabulary`: `prompt`, `bias`, or `none`.
 
-`meetings.summaries` chooses who titles and summarizes meetings: `off`, `mac`
-(Apple Intelligence; nothing leaves this Mac, and nothing falls back to
-OpenCode), or `opencode` (sends the transcript to `meetings.opencode_model`,
-or OpenCode's own default model when that is `none`, never another provider).
-Off a Mac it is `off` or `opencode`. The retired
-`meetings.summarize_with_apple_intelligence` and
-`meetings.summarize_with_opencode` are refused with the `meetings.summaries`
-command to use instead.
-
-`meetings.default_policy` is the answer a call gets when its app or website
-has none of its own in `meetings.providers`: `ask` (Ask each time, the
-default), `always_record` (Always record), or `never_offer` (Don't
-offer); the window calls these the same names. Setting it changes only the
-default; the Calls sheet's radios also move every entry that matched the old
-one. The list of apps and websites Enbate7 has seen a call in
-(`seen-calls.json`) is not a setting and has no key.
-
 A test (`control::settings::tests::every_persisted_setting_has_a_cli_key`)
 fails when a new persisted setting has no key here.
 
 ## Compatibility
 
-`CONTROL_VERSION` is 6. A change that breaks a request or reply shape
+`CONTROL_VERSION` is 7. A change that breaks a request or reply shape
 increments it; adding a command, an optional request field, or a reply field
 does not. A `hex` from a different version gets `version-mismatch`; use the
 `hex` inside the running Enbate7.app, or restart Enbate7 after updating. Version 2
@@ -1230,4 +955,7 @@ removed `permissions.input_monitoring` from the status reply; version 3 removed
 `settings-set.confirm`, `window-show` `commands`, `capture.recording` `voice`,
 `features.commands`, and `features.command_model`; version 5 removed
 `capture.capsule_flow`, the capsule prototypes' switch; version 6 removed
-`window-story` and `labs.playground`.
+`window-story` and `labs.playground`; version 7 removed Meetings: the
+`meeting-*` commands, `done.id`, the status reply's `meeting` and
+`features.meetings`, the `meetings.*` settings, and the `meeting_*` Labs
+features.

@@ -255,7 +255,7 @@ mod tests {
             titles(entries.clone(), "clear history"),
             vec!["Clear all history"]
         );
-        assert!(titles(entries, "clear meetings").is_empty());
+        assert!(titles(entries, "clear annotations").is_empty());
     }
 
     #[test]

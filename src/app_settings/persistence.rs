@@ -453,20 +453,8 @@ impl AppSettings {
                 ("", &["text_replacements"][..]),
                 ("/transcription", &["recognition_hints"][..]),
                 (
-                    "/meetings",
-                    &[
-                        "never_offer",
-                        "summarize_with_opencode",
-                        "summarize_with_apple_intelligence",
-                    ][..],
-                ),
-                (
                     "/labs",
                     &[
-                        "stop_when_call_ends",
-                        "meeting_descriptive_filenames",
-                        "meeting_notes_file",
-                        "expire_meeting_audio",
                         "yearly_stats",
                         "sidebar_search",
                         "cohere_spellings",
@@ -497,9 +485,7 @@ impl AppSettings {
             return Cow::Borrowed(self);
         }
         let mut saved = saved.map_or_else(Self::default, |data| decode(data).0);
-        // A file from before `meetings.summaries` keeps its choice under a lock.
-        saved.migrate_meeting_summaries();
-        // A file from before Yearly stats merged keeps its choice too.
+        // A file from before Yearly stats merged keeps its choice under a lock.
         saved.migrate_yearly_stats_lab();
         saved.migrate_sidebar_search_lab();
         let mut written = self.clone();
@@ -708,11 +694,10 @@ fn decode(data: &[u8]) -> (AppSettings, bool) {
 /// Old key names a field still reads through `#[serde(alias)]`, as
 /// (object, old key, current key). serde rejects an object holding both as a
 /// duplicate field, so the old key is dropped when the current one is there.
-const SHADOWED_ALIASES: [(&str, &str, &str); 4] = [
+const SHADOWED_ALIASES: [(&str, &str, &str); 3] = [
     ("/labs", "cohere_spellings", "vocabulary_spellings"),
     ("/labs", "settings_rows", "new_settings_window"),
     ("/labs", "settings_rows_icons", "new_settings_window_icons"),
-    ("/meetings", "never_offer", "providers"),
 ];
 
 fn drop_shadowed_aliases(value: &mut Value) {

@@ -22,7 +22,7 @@ fn idle_wait(after: Duration, idle: Duration) -> Duration {
 impl Worker {
     /// The next command. With Labs › Free memory when idle on, it unloads
     /// the model once nothing has used it for the chosen time and nothing
-    /// records (a dictation or a meeting); between commands no request runs.
+    /// records (a dictation or a capture); between commands no request runs.
     pub(super) fn wait(&mut self, commands: &Receiver<Command>) -> Option<Command> {
         loop {
             // A park requested while recording finishes as soon as recording

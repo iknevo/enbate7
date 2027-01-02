@@ -75,7 +75,7 @@ pub(super) fn report() {
     if !report_due(since_last_report) {
         return;
     }
-    // A meeting's stream and dictation's poll separately; one reports the burst.
+    // A capture's stream and dictation's poll separately; one reports the burst.
     if REPORTED_AT
         .compare_exchange(reported_at, now, Ordering::AcqRel, Ordering::Relaxed)
         .is_err()

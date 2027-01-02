@@ -7,15 +7,13 @@
 //! Metal device list aborts in `ggml_metal_rsets_free` unless every Metal
 //! buffer was already freed. So Enbate7 drains its own work first, then ends with
 //! `_exit`, which runs none of them. Nothing Enbate7 keeps relies on them: the
-//! drain flushes the event log, and settings, history, and meetings are saved
-//! atomically when they change. A meeting recording at quit keeps its audio
-//! and finishes its transcript at the next launch.
+//! drain flushes the event log, and settings and history are saved atomically
+//! when they change.
 //!
 //! The drain runs on the main thread, so a worker that never stops would hang
-//! quit, logout, and updates. After [`DEADLINE`] the process ends anyway; a
-//! meeting still recording gets [`MEETING_DEADLINE`] to finalise its audio.
+//! quit, logout, and updates. After [`DEADLINE`] the process ends anyway.
 //! Dropping the transcription engine cancels its job and normally returns at
-//! once; only a wedged native run reaches either bound, and `_exit` is what
+//! once; only a wedged native run reaches the bound, and `_exit` is what
 //! makes leaving it running safe.
 //!
 //! Linux's service stop has the same shape with a longer bound: the host arms
@@ -37,12 +35,6 @@ use std::time::Duration;
 /// How long quitting waits for the drain before ending the process anyway.
 const DEADLINE: Duration = Duration::from_secs(5);
 
-/// How long an in-flight meeting recording gets from the quit's start to
-/// finalise its audio and write `final.pending`. Its capture threads can take
-/// longer to stop than the rest of the drain, and ending early loses the
-/// recording.
-const MEETING_DEADLINE: Duration = Duration::from_secs(30);
-
 /// How long a Linux stop may drain before the process ends anyway. Shorter
 /// than the unit's `TimeoutStopSec=30`, with room for a CPU transcription to
 /// finish.
@@ -50,7 +42,7 @@ const MEETING_DEADLINE: Duration = Duration::from_secs(30);
 const STOP_DEADLINE: Duration = Duration::from_secs(20);
 
 /// How long a Windows exit may drain before the process ends anyway: the
-/// same bound as Linux's stop, with room for a meeting recording to finalise.
+/// same bound as Linux's stop.
 #[cfg(target_os = "windows")]
 const WINDOWS_DEADLINE: Duration = Duration::from_secs(20);
 
@@ -66,11 +58,6 @@ pub(crate) fn quitting() -> bool {
 /// and Windows apps drain their workers before exit).
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn begin_quitting() {
-    QUITTING.store(true, Ordering::Release);
-}
-
-#[cfg(test)]
-pub(crate) fn begin_quitting_for_test() {
     QUITTING.store(true, Ordering::Release);
 }
 
@@ -114,35 +101,10 @@ pub(crate) fn finish_with(drain: &Drain, code: i32) -> ! {
 
 fn finish_within(drain: &Drain, deadline: Duration, code: i32) -> ! {
     QUITTING.store(true, Ordering::Release);
-    let started = std::time::Instant::now();
     let _ = std::thread::Builder::new()
         .name("hex-exit-deadline".into())
         .spawn(move || {
             std::thread::sleep(deadline);
-            // A recording in flight may have started just before quitting was
-            // marked (or be finalising its audio now). It gets the meeting
-            // bound from the quit's start, so the recorder can write its WAV
-            // headers and `final.pending` before `_exit`.
-            let bound = started + MEETING_DEADLINE;
-            let mut waiting = false;
-            while crate::meeting::recording() && std::time::Instant::now() < bound {
-                if !waiting {
-                    waiting = true;
-                    tracing::info!("waiting for a meeting recording to finish before stopping");
-                }
-                std::thread::sleep(Duration::from_millis(100));
-            }
-            if waiting {
-                // The meeting finished, but the drain still has joins, audio
-                // restore, and the event-log flush left. Give it the ordinary
-                // deadline again, capped by the meeting bound from the quit.
-                let grace = bound
-                    .saturating_duration_since(std::time::Instant::now())
-                    .min(DEADLINE);
-                if !grace.is_zero() {
-                    std::thread::sleep(grace);
-                }
-            }
             tracing::warn!("Enbate7 stopped before its workers finished");
             end_process(code);
         });
@@ -167,10 +129,10 @@ fn end_process(code: i32) -> ! {
 #[derive(Clone, Copy)]
 pub(crate) enum PendingWork {
     /// The host still drains the listener, an uncommitted shortcut edit, or
-    /// model preparation; the window and meetings may also be stopping.
+    /// model preparation; the window may also be stopping.
     Draining = 1,
-    /// The listener drained; the socket server, window, meetings, local API,
-    /// or tray are still stopping.
+    /// The listener drained; the socket server, window, local API, or
+    /// tray are still stopping.
     Teardown = 2,
 }
 
@@ -187,10 +149,10 @@ pub(crate) fn set_pending_work(work: PendingWork) {
 fn pending_work() -> &'static str {
     match PENDING_WORK.load(Ordering::Acquire) {
         1 => {
-            "the listener, a shortcut edit, or model preparation (the window and meetings may also be stopping)"
+            "the listener, a shortcut edit, or model preparation (the window may also be stopping)"
         }
         2 => {
-            "the listener drained; the socket server, window, meetings, local API, or tray are still stopping"
+            "the listener drained; the socket server, window, local API, or tray are still stopping"
         }
         _ => "the host had not noticed the stop yet",
     }
@@ -203,7 +165,7 @@ fn pending_work() -> &'static str {
 pub(crate) fn arm_deadline() {
     static ARMED: Once = Once::new();
     ARMED.call_once(|| {
-        if let Err(error) = run_deadline(STOP_DEADLINE, false, pending_work, || end_process(0)) {
+        if let Err(error) = run_deadline(STOP_DEADLINE, pending_work, || end_process(0)) {
             tracing::warn!(%error, "could not arm Enbate7's exit deadline");
         }
     });
@@ -211,21 +173,6 @@ pub(crate) fn arm_deadline() {
 
 #[cfg(target_os = "linux")]
 static LINUX_DRAIN: Drain = Drain::new();
-#[cfg(target_os = "linux")]
-static LINUX_MEETINGS_DRAIN: Drain = Drain::new();
-
-/// Registers the running Linux meeting controller to join during the exit drain.
-#[cfg(target_os = "linux")]
-pub(crate) fn set_linux_meetings_drain(meetings: crate::meeting::runtime::Meetings) {
-    LINUX_MEETINGS_DRAIN.set(move || meetings.join());
-}
-
-/// Joins the registered Linux meeting controller once (call after setting `shutdown`).
-#[cfg(target_os = "linux")]
-pub(crate) fn join_linux_meetings() {
-    LINUX_MEETINGS_DRAIN.run();
-}
-
 /// Registers the Linux instance's once-only exit drain and hooks Rune's
 /// `fast_exit`, which releases and syncs Wayland surfaces, hands off the
 /// clipboard, removes tray icons, runs the drain, and ends with `_exit(0)`
@@ -255,8 +202,7 @@ pub(crate) fn finish_linux() -> ! {
 }
 
 /// Bounds a Windows exit's teardown on the main thread, as Linux's stop is
-/// bounded: a worker that never stops cannot hold the process open. Meeting
-/// audio still in flight extends the bound to [`MEETING_DEADLINE`]. Only the
+/// bounded: a worker that never stops cannot hold the process open. Only the
 /// first call arms it.
 #[cfg(target_os = "windows")]
 pub(crate) fn arm_windows_deadline(code: i32) {
@@ -264,8 +210,7 @@ pub(crate) fn arm_windows_deadline(code: i32) {
     ARMED.call_once(|| {
         if let Err(error) = run_deadline(
             WINDOWS_DEADLINE,
-            true,
-            || "the runtime, meetings, local API, or tray",
+            || "the runtime, local API, or tray",
             move || end_process(code),
         ) {
             tracing::warn!(%error, "could not arm Enbate7's exit deadline");
@@ -274,32 +219,17 @@ pub(crate) fn arm_windows_deadline(code: i32) {
 }
 
 /// Starts the detached named thread that runs `exit` after `deadline`; the
-/// result reports whether it started. With `wait_for_meeting`, meeting audio
-/// still in flight extends the wait to [`MEETING_DEADLINE`], polled rather
-/// than read once so audio that starts during the drain is covered.
+/// result reports whether it started.
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 fn run_deadline(
     deadline: Duration,
-    wait_for_meeting: bool,
     pending: impl Fn() -> &'static str + Send + 'static,
     exit: impl FnOnce() + Send + 'static,
 ) -> std::io::Result<()> {
     std::thread::Builder::new()
         .name("hex-exit-deadline".into())
         .spawn(move || {
-            let started = std::time::Instant::now();
             std::thread::sleep(deadline);
-            if wait_for_meeting {
-                let bound = started + MEETING_DEADLINE;
-                let mut waiting = false;
-                while crate::meeting::recording() && std::time::Instant::now() < bound {
-                    if !waiting {
-                        waiting = true;
-                        tracing::info!("waiting for meeting audio to finish before stopping");
-                    }
-                    std::thread::sleep(Duration::from_millis(100));
-                }
-            }
             tracing::warn!(
                 pending = pending(),
                 "Enbate7's shutdown did not finish before its exit deadline"
@@ -437,7 +367,6 @@ mod tests {
         let (fired, received) = std::sync::mpsc::channel();
         run_deadline(
             Duration::from_millis(100),
-            false,
             || "test",
             move || {
                 let _ = fired.send(());

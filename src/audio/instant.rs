@@ -438,7 +438,7 @@ mod clock_tests {
     }
 
     /// A real delivery stall while the fallback is active still advances the
-    /// timeline by the stall, so gaps and meeting alignment stay truthful.
+    /// timeline by the stall, so gaps stay truthful.
     #[test]
     fn a_stall_in_the_fallback_advances_by_the_arrival_gap() {
         let mut clock = CaptureClock::default();

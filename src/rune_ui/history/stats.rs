@@ -12,12 +12,26 @@ use super::super::controls::{
 };
 use super::super::list_detail::HANG;
 use super::super::lists::{inline_slider, section_label};
-use super::super::meetings::length;
 use super::super::{Modal, Ui};
 use crate::desktop::i18n::numbers;
 use crate::desktop::i18n::{clock_time, tr, tr_fill, tr_named};
 use crate::history::stats::{DayCount, HistoryStats, ProfileOutputTime};
 use crate::history::usage::Usage;
+
+/// `42 min` or `1 h 05 min`; anything under a minute reads `1 min`.
+fn length(milliseconds: u64) -> String {
+    let minutes = (milliseconds / 60_000).max(1);
+    match minutes {
+        1..=59 => tr_fill("{} min", &minutes.to_string()),
+        _ => tr_named(
+            "{hours} h {minutes} min",
+            &[
+                ("hours", &(minutes / 60).to_string()),
+                ("minutes", &format!("{:02}", minutes % 60)),
+            ],
+        ),
+    }
+}
 
 /// A window's first frame has no measured title or footer yet; these stand
 /// in until they are.

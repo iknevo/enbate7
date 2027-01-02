@@ -40,7 +40,7 @@ pub struct ContextSnapshot {
     pub input_revision: Option<u64>,
     /// Labs › Words on screen: names and terms read from the focused window
     /// as this capture became real. Set only on the snapshot a capture
-    /// finishes with, so they never reach another dictation or a meeting.
+    /// finishes with, so they never reach another dictation.
     pub screen_terms: Vec<String>,
     /// Labs › Rewrite reads nearby text: the focused text element's text
     /// around this dictation's insertion point. Set only on the snapshot a
@@ -53,7 +53,7 @@ pub struct ContextSnapshot {
     /// Labs › Each shortcut picks a mode: the dictation mode this capture uses
     /// in place of the one matching the app in front. Set only on the
     /// snapshot a shortcut's capture finishes with, so it never reaches
-    /// another dictation or a meeting.
+    /// another dictation.
     pub mode: Option<String>,
 }
 
@@ -367,97 +367,6 @@ impl Drop for ContextMonitor {
 }
 
 impl ContextSnapshot {
-    #[cfg(target_os = "macos")]
-    pub fn capture_for_meeting(canonical_bundle_id: &str) -> Result<Self> {
-        if let Some(browser) = ScriptableBrowser::from_bundle_id(canonical_bundle_id) {
-            let front = browser.meeting_tab().unwrap_or_else(|error| {
-                browser.warn_once(&error);
-                None
-            });
-            let pid = autoreleasepool(|_| {
-                crate::microphone_activity::running_application_by_bundle_id(browser.bundle_id)
-                    .map(|(pid, _)| pid)
-            });
-            let pages = || {
-                pid.map(|pid| {
-                    crate::accessibility::browser_and_web_app_pages(pid, browser.bundle_id)
-                })
-                .unwrap_or_default()
-            };
-            // The front tab is a normal window's, never an installed web
-            // app's (Google Meet's), so a call another window shows outranks
-            // it (#3417).
-            if let Some(front) = front {
-                let (browser_url, window_title) =
-                    crate::meeting::detection::front_tab_or_call_page(front, pages);
-                return Ok(Self {
-                    transcription_model: None,
-                    heard_language: None,
-                    application: Some(browser.name.into()),
-                    browser_url,
-                    window_title,
-                    input_revision: None,
-                    screen_terms: Vec::new(),
-                    caret_text: None,
-                    bundle_name: None,
-                    mode: None,
-                });
-            }
-            // The dictionary didn't answer (Automation not allowed, a
-            // browser whose script fails): read the page from the browser's
-            // own web area through Accessibility, even behind another app.
-            // Chromium browsers behind another app expose no focused element,
-            // and Arc's chrome sits between its windows and the page, so every
-            // window's web areas and titles are read (`browser_page`), and a
-            // Meet tab's title still names the call when no address does
-            // (#827, #831). The browser's own window is reported rather than
-            // the app in front.
-            if pid.is_some() {
-                let pages = pages();
-                // A call's tab title outranks another tab's address; the
-                // rule is shared with Windows (`detection::call_page`).
-                let (url, title) = crate::meeting::detection::call_page(&pages);
-                return Ok(Self {
-                    transcription_model: None,
-                    heard_language: None,
-                    application: Some(browser.name.into()),
-                    browser_url: url,
-                    window_title: title,
-                    input_revision: None,
-                    screen_terms: Vec::new(),
-                    caret_text: None,
-                    bundle_name: None,
-                    mode: None,
-                });
-            }
-        }
-        let front = capture_frontmost(Reads {
-            page: true,
-            window_title: true,
-        })?;
-        let page = if front.scripted {
-            scripted_page(&front)
-        } else {
-            front.page.clone()
-        };
-        Ok(snapshot_of(&front, page))
-    }
-
-    #[cfg(target_os = "windows")]
-    pub fn capture_for_meeting(canonical_bundle_id: &str) -> Result<Self> {
-        crate::windows::context::capture_for_meeting(canonical_bundle_id)
-    }
-
-    #[cfg(target_os = "linux")]
-    pub fn capture_for_meeting(canonical_bundle_id: &str) -> Result<Self> {
-        crate::linux::meeting_page::capture_for_meeting(canonical_bundle_id)
-    }
-
-    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
-    pub fn capture_for_meeting(_canonical_bundle_id: &str) -> Result<Self> {
-        Ok(Self::default())
-    }
-
     pub fn browser_host(&self) -> Option<&str> {
         self.browser_url.as_ref().and_then(Url::host_str)
     }
@@ -473,15 +382,6 @@ impl ContextSnapshot {
             .into_iter()
             .flatten()
             .any(|current| application_names_equal(current, application))
-    }
-
-    #[cfg(debug_assertions)]
-    pub fn label(&self) -> String {
-        match (&self.application, self.browser_host()) {
-            (Some(application), Some(host)) => format!("{application} · {host}"),
-            (Some(application), None) => application.clone(),
-            _ => "unknown context".into(),
-        }
     }
 }
 
@@ -764,20 +664,6 @@ impl ScriptableBrowser {
         }
     }
 
-    /// The front window's tab, even when another app is in front.
-    /// Background tabs are deliberately not searched: a call open in one
-    /// says nothing about which tab is using the microphone. The tab is
-    /// named through the front window each time rather than kept in a
-    /// variable: Arc can't resolve the stored tab-by-id reference (#1113).
-    fn meeting_tab(self) -> Result<Option<(Url, Option<String>)>> {
-        let (tab, title) = self.tab();
-        let script = format!(
-            "tell application id \"{}\"\n    if (count of windows) is 0 then return \"\"\n    return (URL of {tab} of front window) & linefeed & ({title} of {tab} of front window)\nend tell",
-            self.bundle_id
-        );
-        Ok(parse_tab_output(&self.run(&script)?))
-    }
-
     fn run(self, script: &str) -> Result<String> {
         run_osascript(script)
             .wrap_err_with(|| format!("could not inspect the active {} tab", self.name))
@@ -813,15 +699,6 @@ fn run_osascript(script: &str) -> Result<String> {
         ));
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
-}
-
-#[cfg(any(target_os = "macos", test))]
-fn parse_tab_output(output: &str) -> Option<(Url, Option<String>)> {
-    let mut lines = output.lines();
-    let url = Url::parse(lines.next()?.trim()).ok()?;
-    let title = lines.collect::<Vec<_>>().join(" ");
-    let title = title.trim();
-    Some((url, (!title.is_empty()).then(|| title.to_string())))
 }
 
 fn application_names_equal(left: &str, right: &str) -> bool {
@@ -1176,24 +1053,5 @@ mod tests {
             ..ContextSnapshot::default()
         };
         assert!(ContextSelector::browser_host("x.com").matches(&context));
-    }
-
-    #[test]
-    fn parses_tab_url_and_title_output() {
-        assert_eq!(
-            parse_tab_output("https://meet.google.com/abc-defg-hij\nDesign sync - Google Meet\n"),
-            Some((
-                Url::parse("https://meet.google.com/abc-defg-hij").unwrap(),
-                Some("Design sync - Google Meet".into()),
-            ))
-        );
-        assert_eq!(
-            parse_tab_output("https://meet.google.com/abc-defg-hij\n"),
-            Some((
-                Url::parse("https://meet.google.com/abc-defg-hij").unwrap(),
-                None,
-            ))
-        );
-        assert_eq!(parse_tab_output(""), None);
     }
 }

@@ -13,7 +13,7 @@ pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
         "Move selection",
         "",
         keys::parts(&["↑", "↓"]),
-        "select navigate history meetings list search result sidebar arrows up down",
+        "select navigate history list search result sidebar arrows up down",
     ));
     rows.push(Entry::new(
         "shortcuts-lists-activate",
@@ -53,7 +53,7 @@ pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
         "Jump to a list item by typing",
         "",
         keys::parts(&["Type text"]),
-        "type to jump select list history meetings name",
+        "type to jump select list history name",
     ));
     rows.push(Entry::new(
         "shortcuts-lists-search-ends",

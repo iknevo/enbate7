@@ -589,12 +589,10 @@ fn finished(p: Paint, notice: &Notice) -> El {
                 .description(path.display().to_string())
                 .action(p.k, tr("Show in folder"), true, {
                     let path = path.clone();
-                    // Through the host, as the Meetings pane reveals its
-                    // Markdown, so a headless window records the request
-                    // instead of opening a file manager.
+                    // Through the host, so a headless window records the
+                    // request instead of opening a file manager.
                     move |ui: &mut Ui, _: &mut Tx| {
-                        let reveal = crate::meeting::RevealTarget::Markdown(path.clone());
-                        let _ = ui.send_meeting(super::platform::MeetingRequest::Reveal(reveal));
+                        ui.ask(super::platform::PlatformRequest::RevealFile(path.clone()));
                     }
                 })
                 .on_close(dismiss)

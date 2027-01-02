@@ -1,11 +1,9 @@
 use super::*;
 use crate::app_settings::{
-    HotkeyBinding, HotkeyKey, HotkeyModifiers, LabsSettings, MeetingRetention, MeetingSettings,
-    MeetingSummaries, RecordingAudioBehavior,
+    HotkeyBinding, HotkeyKey, HotkeyModifiers, LabsSettings, RecordingAudioBehavior,
 };
 use crate::dictation::vocabulary::VocabularyEntry;
 use crate::transcription::models::{TranscriptionModelId, TranscriptionSelection};
-use serde::Deserialize;
 use serde_json::json;
 use std::sync::atomic::Ordering;
 
@@ -70,10 +68,10 @@ impl Drop for SettingsFile {
 
 #[test]
 fn base_aware_updates_keep_other_writers_and_nested_unknown_fields() {
-    let file = SettingsFile::new(br#"{"future":42,"meetings":{"future":{"mode":"keep"}}}"#);
+    let file = SettingsFile::new(br#"{"future":42,"labs":{"future":{"mode":"keep"}}}"#);
     let base = AppSettings::load_from(&file.path).unwrap();
     let mut cli = base.clone();
-    cli.meetings.show_recording_indicator = !base.meetings.show_recording_indicator;
+    cli.labs.live_text = !base.labs.live_text;
     let first = base.update_at(&cli, &file.path, Policy::default()).unwrap();
     let mut window = base.clone();
     window.sound_effect_volume = 0.37;
@@ -81,14 +79,11 @@ fn base_aware_updates_keep_other_writers_and_nested_unknown_fields() {
         .update_at(&window, &file.path, Policy::default())
         .unwrap();
     assert_eq!(second.sound_effect_volume, 0.37);
-    assert_eq!(
-        second.meetings.show_recording_indicator,
-        cli.meetings.show_recording_indicator
-    );
+    assert_eq!(second.labs.live_text, cli.labs.live_text);
     assert!(second.source.revision > first.source.revision);
     let saved: Value = serde_json::from_slice(&fs::read(&file.path).unwrap()).unwrap();
     assert_eq!(saved["future"], 42);
-    assert_eq!(saved["meetings"]["future"]["mode"], "keep");
+    assert_eq!(saved["labs"]["future"]["mode"], "keep");
 }
 
 /// The retired Yearly stats switch is an understood migration input, not an
@@ -194,8 +189,7 @@ fn a_retired_playground_switch_loads_cleanly_without_backup() {
         br#"{"labs":{"playground":true}}"#.as_slice(),
         br#"{"labs":{"playground":false}}"#.as_slice(),
         br#"{"labs":{"cleanup_tagger":true,"cleanup_tagger_v2":false,"screen_vocabulary":false,"learn_from_corrections":true}}"#.as_slice(),
-        br#"{"labs":{"live_chapters":false,"meeting_import":true,"transcript_edits":false,"meeting_speaker_names":false}}"#.as_slice(),
-        br#"{"labs":{"failure_notices":false,"confirm_long_cancels":true,"meeting_indicator_display":true,"calendar_bulk_select":false}}"#.as_slice(),
+        br#"{"labs":{"failure_notices":false,"confirm_long_cancels":true}}"#.as_slice(),
         br#"{"labs":{"paste_last_picker":true,"keep_cancelled_words":false}}"#.as_slice(),
         br#"{"labs":{"paste_last_picker":false}}"#.as_slice(),
         // A development build's switch that never shipped.
@@ -207,8 +201,6 @@ fn a_retired_playground_switch_loads_cleanly_without_backup() {
         assert!(settings.clean_up_what_i_say);
         assert!(settings.screen_vocabulary);
         assert!(settings.learn_from_corrections);
-        assert!(settings.meetings.speaker_names);
-        assert!(settings.meetings.live_chapters);
         assert!(
             file.backups().is_empty(),
             "must not create unreadable backup"
@@ -223,7 +215,7 @@ fn a_retired_playground_switch_loads_cleanly_without_backup() {
 fn a_removed_catalog_model_falls_back_without_blocking_launch() {
     let raw = br#"{
         "sound_effects": false,
-        "meetings": {"enabled": true},
+        "labs": {"live_text": true},
         "transcription": {"model": "sense_voice_small", "language": "zh"}
     }"#;
     let file = SettingsFile::new(raw);
@@ -238,7 +230,7 @@ fn a_removed_catalog_model_falls_back_without_blocking_launch() {
         "the removed model falls back to the default selection"
     );
     assert!(!settings.sound_effects);
-    assert!(settings.meetings.enabled);
+    assert!(settings.labs.live_text);
     assert_eq!(
         fs::read(&file.path).unwrap(),
         raw,
@@ -260,8 +252,7 @@ fn simultaneous_updates_serialize_the_read_merge_and_write() {
                 if volume {
                     candidate.sound_effect_volume = 0.37;
                 } else {
-                    candidate.meetings.show_recording_indicator =
-                        !base.meetings.show_recording_indicator;
+                    candidate.labs.live_text = !base.labs.live_text;
                 }
                 barrier.wait();
                 base.update_at(&candidate, path, Policy::default()).unwrap();
@@ -270,10 +261,7 @@ fn simultaneous_updates_serialize_the_read_merge_and_write() {
     });
     let saved = AppSettings::load_from(&file.path).unwrap();
     assert_eq!(saved.sound_effect_volume, 0.37);
-    assert_ne!(
-        saved.meetings.show_recording_indicator,
-        base.meetings.show_recording_indicator
-    );
+    assert_ne!(saved.labs.live_text, base.labs.live_text);
 }
 
 #[test]
@@ -408,20 +396,20 @@ fn a_fresh_reader_cannot_authorize_a_failed_base() {
 #[test]
 fn update_preserves_locked_values_and_backups_invalid_fields() {
     let original =
-        br#"{"sound_effect_volume":"bad","meetings":{"enabled":true,"retention":"invalid"}}"#;
+        br#"{"sound_effect_volume":"bad","labs":{"live_text":true,"appearance_theme":"invalid"}}"#;
     let file = SettingsFile::new(original);
-    let policy = Policy::default().with(crate::policy::Lock::Meetings);
+    let policy = Policy::default().with(crate::policy::Lock::Labs);
     let base = AppSettings::read_managed_from(&file.path, policy)
         .unwrap()
         .0;
-    assert!(!base.meetings.enabled);
+    assert!(!base.labs.live_text);
     let mut candidate = base.clone();
     candidate.sound_effect_volume = 0.37;
     let saved = base.update_at(&candidate, &file.path, policy).unwrap();
-    assert!(!saved.meetings.enabled);
+    assert!(!saved.labs.live_text);
     let raw: Value = serde_json::from_slice(&fs::read(&file.path).unwrap()).unwrap();
-    assert_eq!(raw["meetings"]["enabled"], true);
-    assert!(raw["meetings"].get("retention").is_none());
+    assert_eq!(raw["labs"]["live_text"], true);
+    assert_ne!(raw["labs"]["appearance_theme"], "invalid");
     assert_eq!(fs::read(&file.backups()[0]).unwrap(), original);
 }
 
@@ -487,41 +475,6 @@ fn unreadable_launch_shows_a_note() {
 }
 
 #[test]
-fn unset_retention_saves_a_shape_older_hex_can_read() {
-    // The meeting field in 46c3c762 was non-optional, defaulting to Forever.
-    #[derive(Deserialize)]
-    struct OldMeetings {
-        #[serde(default = "forever")]
-        retention: MeetingRetention,
-    }
-    fn forever() -> MeetingRetention {
-        MeetingRetention::Forever
-    }
-    assert!(serde_json::from_str::<OldMeetings>(r#"{"retention":null}"#).is_err());
-    let settings: MeetingSettings = serde_json::from_str(r#"{"retention":null}"#).unwrap();
-    assert_eq!(settings.retention, None);
-    let written = serde_json::to_value(settings).unwrap();
-    assert!(written.get("retention").is_none());
-    let older: OldMeetings = serde_json::from_value(written.clone()).unwrap();
-    assert_eq!(older.retention, MeetingRetention::Forever);
-    let current: MeetingSettings = serde_json::from_value(written).unwrap();
-    assert_eq!(current.retention, None);
-    for retention in MeetingRetention::ALL {
-        let written = serde_json::to_value(MeetingSettings {
-            retention: Some(retention),
-            ..Default::default()
-        })
-        .unwrap();
-        assert_eq!(
-            serde_json::from_value::<OldMeetings>(written)
-                .unwrap()
-                .retention,
-            retention
-        );
-    }
-}
-
-#[test]
 fn saved_keys_are_sorted_at_every_level() {
     let file = SettingsFile::new(b"{}");
     let settings = AppSettings {
@@ -553,7 +506,7 @@ fn saved_keys_are_sorted_at_every_level() {
     let saved: Value = serde_json::from_str(&raw).unwrap();
     // These sections have several keys each, and the vocabulary entry is an
     // object inside an array, so nested objects are covered.
-    assert!(saved["meetings"].as_object().unwrap().len() > 1);
+    assert!(saved["labs"].as_object().unwrap().len() > 1);
     assert!(saved["transcription"].as_object().unwrap().len() > 1);
     assert_eq!(saved["vocabulary"][0]["sounds_like"], json!(["capuchin"]));
     assert_eq!(AppSettings::load_from(&file.path).unwrap(), settings);
@@ -597,7 +550,7 @@ fn assert_sorted_keys(raw: &str) -> usize {
 
 #[test]
 fn invalid_enum_resets_only_that_field_and_leaves_disk_alone() {
-    let original = br#"{"recording_audio_behavior":"future-mode","sound_effect_volume":0.37,"meetings":{"enabled":true}}"#;
+    let original = br#"{"recording_audio_behavior":"future-mode","sound_effect_volume":0.37,"labs":{"live_text":true}}"#;
     let file = SettingsFile::new(original);
     let settings = AppSettings::load_from(&file.path).unwrap();
     assert_eq!(
@@ -605,7 +558,7 @@ fn invalid_enum_resets_only_that_field_and_leaves_disk_alone() {
         RecordingAudioBehavior::default()
     );
     assert_eq!(settings.sound_effect_volume, 0.37);
-    assert!(settings.meetings.enabled);
+    assert!(settings.labs.live_text);
     assert_eq!(fs::read(&file.path).unwrap(), original);
     assert!(file.backups().is_empty());
 }
@@ -639,45 +592,6 @@ fn an_invalid_dictation_style_choice_resets_only_that_field() {
     assert!(settings.labs.live_text);
     assert_eq!(fs::read(&file.path).unwrap(), original);
     assert!(file.backups().is_empty());
-}
-
-/// Labs › Choose meeting audio's saved source is hand-editable, so a broken
-/// or unknown value keeps every other setting and loads as all computer
-/// audio instead of refusing the file.
-#[test]
-fn an_invalid_meeting_audio_source_choice_loads_all_computer_audio() {
-    let original = br#"{"labs":{"meeting_audio_source":true,"meeting_audio_source_choice":{"app":{"id":7}},"live_text":true}}"#;
-    let file = SettingsFile::new(original);
-    let settings = AppSettings::load_from(&file.path).unwrap();
-    assert!(settings.labs.meeting_audio_source);
-    assert_eq!(
-        settings.labs.meeting_audio_source_choice,
-        crate::meeting::audio_source::SourceChoice::All
-    );
-    assert!(settings.labs.live_text);
-    assert_eq!(fs::read(&file.path).unwrap(), original);
-    assert!(file.backups().is_empty());
-}
-
-/// A saved choice survives a save and load, so the app or output a person
-/// picked is still chosen after a restart.
-#[test]
-fn a_meeting_audio_source_choice_round_trips_through_settings() {
-    let file = SettingsFile::new(b"{}");
-    let mut settings = AppSettings::load_from(&file.path).unwrap();
-    settings.labs.meeting_audio_source = true;
-    settings.labs.meeting_audio_source_choice =
-        crate::meeting::audio_source::SourceChoice::Output {
-            id: "alsa_output.pci-0000_00_1f.3.analog-stereo".into(),
-            name: "Built-in Audio".into(),
-        };
-    settings.write_to(&file.path).unwrap();
-    let reloaded = AppSettings::load_from(&file.path).unwrap();
-    assert_eq!(
-        reloaded.labs.meeting_audio_source_choice,
-        settings.labs.meeting_audio_source_choice
-    );
-    assert!(reloaded.labs.meeting_audio_source);
 }
 
 #[test]
@@ -995,14 +909,21 @@ fn invalid_transcription_language_keeps_unrelated_settings() {
 #[test]
 fn wrong_nested_type_and_multiple_bad_fields_keep_siblings() {
     let file = SettingsFile::new(br#"{
-        "meetings":{"enabled":true,"calendar":{"connected":true,"lead_minutes":"soon","remind":false}},
+        "dictation_processing":{"default_mode":{"post_processing":{"enabled":true,"deadline_seconds":"soon","prompt":"Tidy"}}},
         "sound_effects":[], "recording_audio_behavior":"unknown", "microphone":"USB mic"
     }"#);
     let settings = AppSettings::load_from(&file.path).unwrap();
-    assert!(settings.meetings.enabled);
-    assert!(settings.meetings.calendar.connected);
-    assert!(!settings.meetings.calendar.remind);
-    assert_eq!(settings.meetings.calendar.lead_minutes, 1);
+    let mode = &settings.dictation_processing.default_mode;
+    assert!(mode.post_processing.enabled);
+    assert_eq!(mode.post_processing.prompt, "Tidy");
+    assert_eq!(
+        mode.post_processing.deadline_seconds,
+        AppSettings::default()
+            .dictation_processing
+            .default_mode
+            .post_processing
+            .deadline_seconds
+    );
     assert!(settings.sound_effects);
     assert_eq!(settings.microphone.as_deref(), Some("USB mic"));
 }
@@ -1010,16 +931,18 @@ fn wrong_nested_type_and_multiple_bad_fields_keep_siblings() {
 #[test]
 fn bad_list_entries_do_not_discard_good_entries() {
     let (settings, repaired) = decode(
-        br#"{"meetings":{"providers":[
-        {"key":"good","label":"Good","policy":"always_record"},
-        {"key":42,"label":"Bad"},
-        {"key":"kept","label":"Kept","policy":"unknown"}
+        br#"{"dictation_processing":{"modes":[
+        {"name":"Good","applications":["Notes"]},
+        42,
+        {"name":"Kept","applications":"unknown"}
     ]}}"#,
     );
     assert!(repaired);
-    assert_eq!(settings.meetings.providers.len(), 2);
-    assert_eq!(settings.meetings.providers[0].key, "good");
-    assert_eq!(settings.meetings.providers[1].key, "kept");
+    let modes = &settings.dictation_processing.modes;
+    assert_eq!(modes.len(), 2);
+    assert_eq!(modes[0].name, "Good");
+    assert_eq!(modes[0].applications, ["Notes"]);
+    assert_eq!(modes[1].name, "Kept");
 }
 
 #[test]
@@ -1035,9 +958,9 @@ fn obsolete_history_selection_lab_loads_without_repair() {
 #[test]
 fn unknown_keys_are_ignored_without_repair() {
     let (settings, repaired) =
-        decode(br#"{"future":{"flag":true},"meetings":{"future":42,"enabled":true}}"#);
+        decode(br#"{"future":{"flag":true},"labs":{"future":42,"live_text":true}}"#);
     assert!(!repaired);
-    assert!(settings.meetings.enabled);
+    assert!(settings.labs.live_text);
 }
 
 #[test]
@@ -1288,30 +1211,30 @@ fn unreadable_file_does_not_block_load_or_get_overwritten() {
 fn a_managed_lock_reads_off_and_never_rewrites_the_saved_switch() {
     use crate::policy::{Lock, Policy};
     let file = SettingsFile::new(
-        br#"{"meetings":{"enabled":true,"summarize_with_apple_intelligence":false,"summarize_with_opencode":true},"labs":{"live_text":true}}"#,
+        br#"{"capture":{"enabled":true},"labs":{"live_text":true,"voice_prompt":true}}"#,
     );
     let policy = Policy::default()
-        .with(Lock::Meetings)
+        .with(Lock::Annotate)
         .with(Lock::OpenCodeProcessing)
         .with(Lock::Labs);
     let (mut settings, _) = AppSettings::read_managed_from(&file.path, policy).unwrap();
-    assert!(!settings.meetings.enabled);
-    assert_eq!(settings.meetings.summaries, MeetingSummaries::Off);
+    assert!(!settings.capture.enabled);
+    assert!(!settings.labs.voice_prompt);
     assert!(!settings.labs.live_text);
 
     // Saving another change, or the locked switch itself, keeps the file's.
     settings.sound_effects = false;
-    settings.meetings.enabled = true;
+    settings.capture.enabled = true;
     settings.write_managed_to(&file.path, policy).unwrap();
     let saved: serde_json::Value = serde_json::from_slice(&fs::read(&file.path).unwrap()).unwrap();
-    assert_eq!(saved["meetings"]["enabled"], json!(true));
-    assert_eq!(saved["meetings"]["summaries"], json!("opencode"));
+    assert_eq!(saved["capture"]["enabled"], json!(true));
+    assert_eq!(saved["labs"]["voice_prompt"], json!(true));
     assert_eq!(saved["labs"]["live_text"], json!(true));
     assert_eq!(saved["sound_effects"], json!(false));
 
     // Without the policy the user's own choices come back.
     let (unmanaged, _) = AppSettings::read_managed_from(&file.path, Policy::default()).unwrap();
-    assert!(unmanaged.meetings.enabled);
+    assert!(unmanaged.capture.enabled);
     assert!(unmanaged.labs.live_text);
 }
 

@@ -31,8 +31,8 @@ pub struct GgufTranscriber {
     /// Where it runs, for Settings and `enbate7 status`.
     backend: crate::transcription::SpeechBackend,
     max_audio_samples: Option<usize>,
-    /// The finest timestamps the model gives, for a capture's or a
-    /// meeting's word times.
+    /// The finest timestamps the model gives, for a capture's
+    /// word times.
     finest_timestamps: TimestampKind,
     /// The GPU it runs on; `None` on the CPU.
     gpu: Option<transcribe_cpp::Device>,
@@ -798,30 +798,6 @@ impl GgufTranscriber {
             .map(|word| (word.start_ms, word.end_ms, word.text))
             .collect();
         Ok((transcript.text, words))
-    }
-
-    /// One meeting chunk with segment and word timings, padded as dictation
-    /// pads a clip.
-    pub(crate) fn transcribe_segments(
-        &mut self,
-        mut samples: Vec<f32>,
-    ) -> Result<crate::transcription::transcript::Transcript> {
-        crate::dictation::pad_for_parakeet(&mut samples);
-        self.timed(&samples)
-    }
-
-    /// [`Self::transcribe_segments`] in `language` for this run only, on the
-    /// weights already loaded (Labs › Transcribe meetings again).
-    pub(crate) fn transcribe_segments_in(
-        &mut self,
-        samples: Vec<f32>,
-        language: &str,
-    ) -> Result<crate::transcription::transcript::Transcript> {
-        let hint = crate::transcription::models::language_hint(self.selection.model, language);
-        let saved = std::mem::replace(&mut self.options.language, hint);
-        let result = self.transcribe_segments(samples);
-        self.options.language = saved;
-        result
     }
 
     /// Text, segments, and words, in chunks the model takes whole.

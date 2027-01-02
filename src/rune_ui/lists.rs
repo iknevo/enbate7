@@ -1,4 +1,4 @@
-//! Pieces the list-and-detail panes (Meetings) and the OS-only Settings rows
+//! Pieces the list-and-detail panes and the OS-only Settings rows
 //! share: list rows and group labels, the detail header and facts, tinted
 //! status tags, and the permission control.
 
@@ -24,6 +24,8 @@ pub(super) enum Tone {
     Neutral,
     Accent,
     Success,
+    /// Only the Paste Last picker, which is macOS only, wears it.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     Warning,
     Danger,
 }
@@ -102,40 +104,6 @@ pub(super) fn lab_tag(p: Paint) -> El {
                 .key("label")
                 .font(p.k.ty.small_medium.lh(16.0))
                 .color(p.k.c.text_base),
-        )
-}
-
-/// A [`status_pill`]'s height.
-pub(super) const PILL_H: f32 = 20.0;
-/// A [`status_pill`]'s dot.
-const PILL_DOT: f32 = 6.0;
-
-/// A status pill reports a live state (Recording). Its dot carries the
-/// colour; the label stays readable against each tone's background.
-pub(super) fn status_pill(p: Paint, key: &str, label: &str, tone: Tone) -> El {
-    let (fill, _, ink) = tone.colors(p);
-    row()
-        .key(key)
-        .role("status")
-        .label(label)
-        .h(PILL_H)
-        .px(8.0)
-        .gap(4.0)
-        .center_y()
-        .radius(PILL_H / 2.0)
-        .fill(fill)
-        .child(
-            el().key("dot")
-                .size(PILL_DOT, PILL_DOT)
-                .radius(PILL_DOT / 2.0)
-                .fill(ink)
-                .a11y_hidden(),
-        )
-        .child(
-            text(label)
-                .key("label")
-                .font(p.k.ty.small_medium)
-                .color(p.text()),
         )
 }
 
@@ -278,51 +246,6 @@ pub(super) fn error_panel(p: Paint, key: &str, title: &str, detail: &str, tone: 
                 .font(DESCRIPTION)
                 .color(p.muted())
                 .wrap(),
-        )
-}
-
-/// An [`error_panel`] with a close button, for an error that stays until the
-/// user dismisses it.
-pub(super) fn dismissible_error_panel(
-    p: Paint,
-    key: &str,
-    title: &str,
-    detail: &str,
-    dismiss: impl Fn(&mut Ui) + 'static,
-) -> El {
-    let d = &p.k.c.danger;
-    row()
-        .key(key)
-        .pl(12.0)
-        .pr(6.0)
-        .py(6.0)
-        .gap(8.0)
-        .radius(p.k.radius.md)
-        .fill(d.bg)
-        .border(0.5, d.border)
-        .child(
-            col()
-                .key("message")
-                .grow(1.0)
-                .shrink()
-                .py(4.0)
-                .gap(2.0)
-                .child(text(title).key("title").font(p.k.ty.ui_medium).color(d.fg))
-                .child(
-                    text(detail)
-                        .key("detail")
-                        .font(DESCRIPTION)
-                        .color(p.muted())
-                        .wrap(),
-                ),
-        )
-        .child(
-            rune_kit::IconButton::new(CLOSE)
-                .variant(rune_kit::IconButtonVariant::Ghost)
-                .label(tr("Close"))
-                .on_press(dismiss)
-                .build(p.k)
-                .key("dismiss"),
         )
 }
 

@@ -727,7 +727,7 @@ mod tests {
             1_780_123_456_000,
             1_796_200_000_000,
         ] {
-            let iso = crate::meeting::query::iso_local(sample);
+            let iso = crate::local_time::iso_local(sample);
             let y: i64 = iso[0..4].parse().unwrap();
             let m: i64 = iso[5..7].parse().unwrap();
             let d: i64 = iso[8..10].parse().unwrap();

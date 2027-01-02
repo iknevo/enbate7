@@ -2,7 +2,6 @@
 //! and the footer with the version and the update check.
 
 use rune::spacer;
-use rune_kit::{ControlSize, IconButton, IconButtonVariant};
 
 use super::*;
 
@@ -31,11 +30,6 @@ pub(super) static VOICE_FILTER_ICON: Icon = Icon {
     view: 24.0,
     body: include_str!("../../assets/icons/voice-filter.svg"),
 };
-static MEETINGS_ICON: Icon = Icon {
-    name: "hex-meetings",
-    view: 24.0,
-    body: include_str!("../../assets/icons/meetings.svg"),
-};
 #[cfg(hex_capture)]
 pub(super) static SCRAWL_ICON: Icon = Icon {
     name: "hex-scrawl",
@@ -58,8 +52,6 @@ pub(super) enum Pane {
     /// The old per-app editor, in the sidebar while Labs › Modes editor is on
     /// (the `--snap` scenes render it directly).
     Modes,
-    /// Recorded calls and their settings, or the setup screen while off.
-    Meetings,
     History,
     /// Annotate's switch, shortcut, retention, folder, transcriber, and
     /// optional agent setup.
@@ -81,7 +73,6 @@ impl Pane {
         Pane::Shortcuts,
         Pane::Output,
         Pane::Modes,
-        Pane::Meetings,
         Pane::History,
         #[cfg(hex_capture)]
         Pane::Annotate,
@@ -95,15 +86,9 @@ impl Pane {
         match self {
             Pane::Shortcuts => shortcuts::available(ui),
             // Voice Filter's only way in is Labs.
-            Pane::Meetings | Pane::VoiceFilter if ui.pared_down => false,
+            Pane::VoiceFilter if ui.pared_down => false,
             // Labs › Modes editor; scenes render the pane without the lab.
             Pane::Modes => ui.settings.labs.modes_editor,
-            // An ordinary item on every OS even while off: the pane itself
-            // offers to turn it on. Hidden only when an organization locks it.
-            Pane::Meetings => {
-                caps.meetings
-                    && !crate::policy::Policy::current().locks(crate::policy::Lock::Meetings)
-            }
             // On from Labs (dev builds), or while its driver is installed.
             Pane::VoiceFilter => caps.fun && fun::running(ui),
             #[cfg(hex_capture)]
@@ -126,7 +111,6 @@ impl Pane {
             Pane::Output => tr("Output"),
             Pane::Modes => tr("Modes"),
             Pane::History => tr("History"),
-            Pane::Meetings => tr("Meetings"),
             #[cfg(hex_capture)]
             Pane::Annotate => tr("Annotate"),
             #[cfg(hex_capture)]
@@ -144,7 +128,6 @@ impl Pane {
             Pane::Output => "Output",
             Pane::Modes => "Modes",
             Pane::History => "History",
-            Pane::Meetings => "Meetings",
             #[cfg(hex_capture)]
             Pane::Annotate => "Annotate",
             #[cfg(hex_capture)]
@@ -160,7 +143,6 @@ impl Pane {
             Pane::Output => "nav-output",
             Pane::Modes => "nav-modes",
             Pane::History => "nav-history",
-            Pane::Meetings => "nav-meetings",
             #[cfg(hex_capture)]
             Pane::Annotate => "nav-annotate",
             #[cfg(hex_capture)]
@@ -176,7 +158,6 @@ impl Pane {
             Pane::Output => &OUTPUT_ICON,
             Pane::Modes => &MODES_ICON,
             Pane::History => &HISTORY_ICON,
-            Pane::Meetings => &MEETINGS_ICON,
             #[cfg(hex_capture)]
             Pane::Annotate => &SCRAWL_ICON,
             #[cfg(hex_capture)]
@@ -219,17 +200,11 @@ pub(super) fn title_bar(element: El) -> El {
     }
 }
 
-/// The title bar of the content panel: an optional back button, the title, a
-/// view switch that stays beside it, and the pane's actions on the right,
+/// The title bar of the content panel: the title, a view
+/// switch that stays beside it, and the pane's actions on the right,
 /// between the edges the cards and fields under it share. The title is the
 /// pane's level 1 heading.
-pub(super) fn pane_header(
-    p: Paint,
-    title: &str,
-    back: Option<El>,
-    switch: Option<El>,
-    actions: Vec<El>,
-) -> El {
+pub(super) fn pane_header(p: Paint, title: &str, switch: Option<El>, actions: Vec<El>) -> El {
     // Labs › New settings window: the title and its controls stay where they
     // are, and the gap under them tightens, so the first group starts closer.
     let (h, top) = if p.rows_v2 {
@@ -254,17 +229,6 @@ pub(super) fn pane_header(
         .color(tune!(p, view_ink, heading_color, p.text()))
         .shrink()
         .truncate();
-    let heading = match back {
-        Some(back) => row()
-            .key("header-heading")
-            .gap(4.0)
-            .center_y()
-            .shrink()
-            .min_w(0.0)
-            .child(back)
-            .child(title_el),
-        None => title_el,
-    };
     let panel_w = if p.viewport.0 > 0.0 {
         p.viewport.0 - sidebar_width(p) - 8.0
     } else {
@@ -278,7 +242,7 @@ pub(super) fn pane_header(
             .center_y()
             .shrink()
             .min_w(0.0)
-            .child(heading)
+            .child(title_el)
             .children(switch);
         let trailing = row()
             .key("header-actions")
@@ -305,50 +269,25 @@ pub(super) fn pane_header(
         .px(controls::page_edge(p))
         .gap(8.0)
         .center_y()
-        .child(heading)
+        .child(title_el)
         .children(switch.map(|switch| switch.ml(tune!(p, header_gap, 16.0) - 8.0)))
         .child(el().key("header-spacer").grow(1.0))
         .children(actions)
 }
 
-/// A quiet back button for a pane opened from a list inside it.
-pub(super) fn back_button(
-    p: Paint,
-    label: &str,
-    on_press: impl Fn(&mut Ui, &mut Tx) + 'static,
-) -> El {
-    IconButton::new(&rune_theme_opencode::icons::CHEVRON_LEFT)
-        .variant(IconButtonVariant::GhostMuted)
-        .control_size(ControlSize::Regular)
-        .label(label)
-        .help(label)
-        .on_press(on_press)
-        .build(p.k)
-        .key("pane-back")
-}
-
-/// Builds the active pane's header (title, optional drill-in back button,
-/// optional legacy view switch, and trailing actions).
+/// Builds the active pane's header (title, Labs' view switch, and trailing
+/// actions).
 pub(super) fn pane_header_for(ui: &Ui, p: Paint, actions: Vec<El>) -> El {
     let title = if ui.labs_open {
         tr("Labs")
-    } else if ui.pane == Pane::Meetings {
-        super::meetings::header_title(ui, p)
     } else {
         ui.pane.header_title(ui)
     };
-    let back = (!ui.labs_open && ui.pane == Pane::Meetings)
-        .then(|| super::meetings::header_back(ui, p))
+    let switch = ui
+        .labs_open
+        .then(|| super::labs::view_switch(ui, p))
         .flatten();
-    let switch = if ui.labs_open {
-        super::labs::view_switch(ui, p)
-    } else {
-        match ui.pane {
-            Pane::Meetings => super::meetings::view_switch(ui, p),
-            _ => None,
-        }
-    };
-    pane_header(p, title, back, switch, actions)
+    pane_header(p, title, switch, actions)
 }
 
 /// The hairline under the pane header, full bleed across the panel, so
@@ -472,7 +411,7 @@ fn pane_slot(ui: &Ui, p: Paint, pane: Pane) -> El {
 /// Only an actual update needs space above the version and credit.
 /// Keep the version and refresh button anchored while a manual check
 /// runs, then show its result in the same place. Hourly checks stay quiet.
-fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
+fn footer(ui: &Ui, p: Paint, _cx: &Cx<Ui>) -> El {
     let c = &p.k.c;
     let v2 = p.rows_v2;
     let line = |key: &str, words: &str, color| {
@@ -622,7 +561,7 @@ fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
         .key("footer")
         .children(status)
         .children(sidebar_update::control(ui, p))
-        .children(sidebar_update::notes(ui, p, cx))
+        .children(sidebar_update::notes(ui, p))
         .child(version)
         .children((!ui.pared_down).then(|| built_with_opencode(p)).flatten())
 }

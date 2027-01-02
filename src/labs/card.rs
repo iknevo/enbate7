@@ -61,7 +61,6 @@ impl Feature {
             Self::GnomeClipboardRestore => "Restore clipboard on GNOME",
             Self::TypedText => "Transform typed text",
             Self::NotchIndicator => "Notch indicator",
-            Self::GnomeMeetingCapsules => "Call recording controls on GNOME",
             Self::GnomeAnnotate => "Annotate on GNOME",
             Self::AnnotatePointerScreen => "Record the screen under the pointer",
             Self::Capture => "Capture",
@@ -73,9 +72,6 @@ impl Feature {
             Self::SpeakersOnly => "Only on speakers",
             Self::MoreDictationShortcuts => "More dictation shortcuts",
             Self::PauseMenu => "Pause from menu bar",
-            Self::CalendarMenu => "Upcoming meetings in menu bar",
-            Self::HideUnansweredInvites => "Hide unanswered invitations",
-            Self::MeetCalendarAccount => "Join Meet with calendar account",
             Self::VoicePrompt => "Rewrite by voice",
             Self::CursorContext => "Rewrite reads nearby text",
             Self::CopyCaptureZip => "Copy a capture as one file",
@@ -99,32 +95,19 @@ impl Feature {
             Self::HudHeight => "HUD height",
             Self::IndicatorFollowsMouse => "Indicator follows mouse",
             Self::VoiceIsolation => "Voice isolation",
-            Self::StopAnyCallRecording => "Stop every call recording when the call ends",
-            Self::MeetingApiStatus => "Meeting status in the API",
             Self::ClipboardPhrase => "Clipboard phrase",
-            Self::MeetingMicrophoneMute => "Mute the microphone while recording",
-            Self::MeetingAudioSource => "Choose meeting audio",
             Self::MiddleMouseDictation => "Middle mouse dictation",
             Self::RecordingShiftInk => "Draw with Shift alone",
-            Self::HideMeetingMenuBarTimer => "Hide meeting timer in menu bar",
             Self::DictationMenu => "Dictate from menu bar",
             Self::LiquidGlassHud => "Liquid Glass HUD",
             Self::VoiceRemote => "Voice remote",
-            Self::MeetingRadar => "Meeting radar",
-            Self::MeetingShortcut => "Meeting shortcut",
             Self::ClassicIndicator => "Classic indicator",
             Self::RiseAndFallSounds => "Rise and fall sounds",
-            Self::MeetAppSpeakerNames => "Google Meet speaker names",
             Self::KeepBluetoothMicWarm => "Keep Bluetooth microphone warm",
             Self::DictationMic => "Pick the microphone from the CLI",
             Self::BackupMicrophone => "Backup microphone",
             Self::AirPodsDirectCapture => "AirPods direct microphone",
             Self::AirpodsStereo => "Keep AirPods in stereo",
-            Self::MeetingLifecycleEvents => "Meeting events for other apps",
-            Self::MeetingTags => "Meeting tags",
-            Self::MeetingRetranscribe => "Transcribe meetings again",
-            Self::SpeakerDiarization => "Speaker diarization",
-            Self::SpeakerVoiceNames => "Name voices from call apps",
             Self::HorizonTyping => "Type into Omnissa Horizon",
             Self::VocabularySpellings => "Misheard as for every model",
             Self::SoundAlikeVocabulary => "Sound-alike vocabulary",
@@ -133,9 +116,6 @@ impl Feature {
             Self::OnlyMyLanguages => "Only my languages",
             Self::NewSettingsWindow => "New settings window",
             Self::ToggleStopImmediately => "Stop immediately in Toggle mode",
-            Self::MeetingExcludeDictation => "Leave dictation out of meetings",
-            Self::MeetingPause => "Pause meeting recordings",
-            Self::MeetingImportCli => "Import audio from the command line",
             Self::Translate => "Translate",
             Self::WindowsProxySignIn => "Sign in to proxies with Windows",
             Self::LocalOcr => "Read text from screen",
@@ -298,9 +278,6 @@ impl Feature {
             Self::NotchIndicator => {
                 "On a screen with a notch, the recording indicator grows out of the notch instead of sitting below the menu bar"
             }
-            Self::GnomeMeetingCapsules => {
-                "On GNOME, float the recording offer and the small recording indicator over your call. Works only while XWayland is already running"
-            }
             Self::GnomeAnnotate => {
                 "On GNOME, show Annotate's recording controls and drawing over your screen. Works only while XWayland is already running. Esc can't stop drawing there, so use the pen button or let go of the Annotate key."
             }
@@ -333,15 +310,6 @@ impl Feature {
             }
             Self::PauseMenu => {
                 "Add Pause Enbate7 to the menu bar. While paused, Enbate7 ignores its shortcuts so other apps get the keys"
-            }
-            Self::CalendarMenu => {
-                "Show your next calendar meetings in the menu bar menu. Choosing one with a call link opens it. That click doesn't start a recording."
-            }
-            Self::HideUnansweredInvites => {
-                "Leave calendar invitations you haven't replied to out of upcoming meetings, reminders, and call matching."
-            }
-            Self::MeetCalendarAccount => {
-                "Join Google Meet calls in the Google account of the meeting's calendar, for browsers signed in to more than one."
             }
             Self::VoicePrompt => {
                 "Say \"rewrite this\" and then what you want. Enbate7 redoes the text with the mode's AI model."
@@ -415,38 +383,14 @@ impl Feature {
             Self::VoiceIsolation => {
                 "Record dictation through Apple's voice processing so Mic Mode can turn on Voice Isolation and cut background noise."
             }
-            Self::StopAnyCallRecording if !cfg!(target_os = "macos") => {
-                "Also stop an offered or by-hand call recording 30 s after its call app leaves the microphone, even with Stop when the call ends off"
-            }
-            Self::StopAnyCallRecording => {
-                "Also stop an offered, calendar, or by-hand call recording 30 s after its call app leaves the microphone, even with Stop when the call ends off"
-            }
-            Self::MeetingApiStatus => {
-                "Apps that use Enbate7's local API can read a recording meeting's microphone and system audio levels, and how far its transcript has got"
-            }
             Self::ClipboardPhrase => {
                 "Say \"my clipboard\" while dictating and Enbate7 pastes what you copied there, in quotes"
-            }
-            Self::MeetingMicrophoneMute => {
-                "Adds a mute button to meeting recordings. Enbate7 keeps recording the call's audio but leaves out your microphone until you unmute."
-            }
-            Self::MeetingImportCli => {
-                "Adds enbate7 meetings import, so scripts and Shortcuts can turn an audio file into a meeting, as Import audio… does."
-            }
-            Self::MeetingPause => {
-                "Adds Pause to the recording capsule. While paused, Enbate7 leaves out your microphone and the call's audio, and Resume carries on in the same meeting."
-            }
-            Self::MeetingAudioSource => {
-                "Record one app or one output device in meetings instead of all computer audio"
             }
             Self::MiddleMouseDictation => {
                 "Hold the middle mouse button for half a second to start dictating hands-free, and again to finish. Escape cancels"
             }
             Self::RecordingShiftInk => {
                 "While recording the screen, hold Shift and move the pointer to draw quick ink, without clicking"
-            }
-            Self::HideMeetingMenuBarTimer => {
-                "Show only Enbate7's recording icon in the menu bar while a meeting records, without the elapsed time beside it"
             }
             Self::DictationMenu => {
                 "Add Start Dictation to the menu bar, for when the shortcut doesn't reach Enbate7"
@@ -457,18 +401,11 @@ impl Feature {
             Self::VoiceRemote => {
                 "Scroll windows and switch OpenCode sessions silently by voice, with a brief HUD echo and no spoken reply"
             }
-            Self::MeetingRadar => {
-                "Mute call audio to your ears while Enbate7 keeps transcribing, and tap your shoulder when someone mentions your watched names or topics"
-            }
-            Self::MeetingShortcut => "Start or stop recording a meeting with a keyboard shortcut",
             Self::ClassicIndicator => {
                 "Show Enbate7's classic slim red recording bar instead of the dot indicator"
             }
             Self::RiseAndFallSounds => {
                 "Add Rise and fall to Sounds: a rising start and a lower, falling stop"
-            }
-            Self::MeetAppSpeakerNames => {
-                "Name remote speakers in calls you take in the installed Google Meet app, from who its window shows speaking"
             }
             Self::KeepBluetoothMicWarm => {
                 "Keep a Bluetooth headset's microphone open between dictations so recording starts right away. Headset audio stays in call quality while it's open."
@@ -484,21 +421,6 @@ impl Feature {
             }
             Self::AirpodsStereo => {
                 "Keep supported AirPods in 48 kHz stereo with faster mic startup while dictating"
-            }
-            Self::MeetingLifecycleEvents => {
-                "Let apps on this computer see which meeting Enbate7 is recording and when it starts, stops, or fails"
-            }
-            Self::MeetingTags => {
-                "Tag recordings with your own labels, filter the list by tag, and keep tags in the exported Markdown"
-            }
-            Self::MeetingRetranscribe => {
-                "Run a finished meeting's saved audio again in another language, keeping the old transcript to restore"
-            }
-            Self::SpeakerDiarization => {
-                "Tell remote speakers apart by voice in meeting transcripts as Speaker 1, Speaker 2, and so on, matched on this device"
-            }
-            Self::SpeakerVoiceNames => {
-                "With Speaker names and Speaker diarization on, give a named speaker's other lines in the same voice their name instead of Them"
             }
             Self::HorizonTyping => {
                 "Type dictations into Omnissa Horizon one key at a time instead of pasting, for sessions that block the clipboard"
@@ -523,9 +445,6 @@ impl Feature {
             }
             Self::ToggleStopImmediately => {
                 "Stop listening when you press the shortcut again. Text can appear sooner, but pressing too early can cut off your last word."
-            }
-            Self::MeetingExcludeDictation => {
-                "While a meeting records, Enbate7 leaves your microphone out of it while you dictate. The call's audio keeps recording."
             }
             Self::Translate => "Translate your speech into another language.",
             Self::WindowsProxySignIn => {

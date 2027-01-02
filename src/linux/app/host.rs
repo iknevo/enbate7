@@ -41,7 +41,6 @@ pub(super) fn run_host(
     let mut quit_sent = false;
     let mut shown: Option<HostSnapshot> = None;
     let mut tray_view = None;
-    let mut tray_meetings = None;
     let mut tray_dictation_audio = None;
     let mut tray_screen_recording = None;
     loop {
@@ -98,7 +97,6 @@ pub(super) fn run_host(
         *published.shortcuts.lock().unwrap() = route;
         let status = host.status(snapshot.clone(), session.clone());
         publish_if_changed(&published.status, status);
-        let meetings = crate::meeting::runtime::tray_state();
         // Labs › Copy dictation audio: listed while the lab is on, and
         // enabled while a kept recording can be copied. The gate comes
         // first, and this only reads History with a tray, so an off lab
@@ -121,11 +119,9 @@ pub(super) fn run_host(
             None
         };
         if shown.as_ref() != Some(&snapshot)
-            || tray_meetings != meetings
             || tray_dictation_audio != dictation_audio
             || tray_screen_recording != screen_recording
         {
-            tray_meetings = meetings;
             tray_dictation_audio = dictation_audio;
             tray_screen_recording = screen_recording;
             if let Some(tray) = tray {
@@ -159,7 +155,6 @@ pub(super) fn register_exit_drain(
     crate::desktop::process_exit::register_linux_drain(move || {
         shutdown.store(true, Ordering::Release);
         host.notify();
-        crate::desktop::process_exit::join_linux_meetings();
         let _ = worker.join();
         drop(local_api);
         drop(tray);

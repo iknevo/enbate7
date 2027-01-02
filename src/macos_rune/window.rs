@@ -1,8 +1,5 @@
 //! macOS main-window presentation and clipboard-copy helpers for the Rune host.
 
-use std::thread;
-
-use color_eyre::eyre::Result;
 use objc2_app_kit::NSApplication;
 use objc2_foundation::MainThreadMarker;
 
@@ -55,27 +52,6 @@ pub(crate) fn open_paste_history() {
 #[cfg(hex_capture)]
 pub(crate) fn open_routing_rules() {
     with_window(|window| show(window, Destination::RoutingRules));
-}
-
-pub(super) fn spawn_clipboard_copy(
-    what: &'static str,
-    render: impl FnOnce() -> Result<String> + Send + 'static,
-) {
-    let spawned = thread::Builder::new()
-        .name("hex-meeting-copy".into())
-        .spawn(move || {
-            let copied = objc2::rc::autoreleasepool(|_| {
-                let markdown = render()?;
-                arboard::Clipboard::new()?.set_text(markdown)?;
-                Ok::<(), color_eyre::Report>(())
-            });
-            if let Err(error) = copied {
-                tracing::warn!(%error, "could not copy {what}");
-            }
-        });
-    if let Err(error) = spawned {
-        tracing::warn!(%error, "could not spawn worker to copy {what}");
-    }
 }
 
 pub(super) fn bring_forward(window: &rune::AppHandle<Ui>) {

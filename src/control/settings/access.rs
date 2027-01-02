@@ -122,7 +122,6 @@ fn unsupported(key: &Key, env: &Environment<'_>) -> Option<ControlError> {
             || matches!(
                 name,
                 "capture.replay_hotkey"
-                    | "meetings.hotkey"
                     | "translate_hotkey"
                     | "translate_target"
                     | "translate_speak"
@@ -157,13 +156,8 @@ mod tests {
 
     fn capability(os: Os, name: &str) -> bool {
         match name {
-            "calendar"
-            | "dock_icon"
-            | "screen_vocabulary"
-            | "learn_from_corrections"
-            | "meeting_import" => os == Os::Macos,
-            "meeting_speaker_names" => os != Os::Linux,
-            "meetings" | "keyboard_model_switching" => true,
+            "dock_icon" | "screen_vocabulary" | "learn_from_corrections" => os == Os::Macos,
+            "keyboard_model_switching" => true,
             "fun" => os != Os::Windows,
             "typed_text" | "airpods_direct_capture" => os == Os::Linux,
             "app_model_switching" => os != Os::Linux,
@@ -311,10 +305,7 @@ mod tests {
                 for session_features in [false, true] {
                     for policy in [
                         Policy::default(),
-                        Policy::default()
-                            .with(Lock::Labs)
-                            .with(Lock::Meetings)
-                            .with(Lock::Annotate),
+                        Policy::default().with(Lock::Labs).with(Lock::Annotate),
                     ] {
                         let capabilities = |name: &str| {
                             capability(os, name)
@@ -375,7 +366,6 @@ mod tests {
                                 || matches!(
                                     key.key,
                                     "capture.replay_hotkey"
-                                        | "meetings.hotkey"
                                         | "translate_hotkey"
                                         | "translate_target"
                                         | "translate_speak"
@@ -387,7 +377,7 @@ mod tests {
                                 assert!(!describe(key, &json, &env).available, "{}", key.key);
                             }
                         }
-                        let key = keys().find(|key| key.key == "meetings.enabled").unwrap();
+                        let key = keys().find(|key| key.key == "capture.enabled").unwrap();
                         let access = setting_access(key, &env);
                         assert!(access.supported);
                         assert_eq!(access.writable, policy.setting_lock(key.key).is_none());

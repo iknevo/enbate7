@@ -52,7 +52,7 @@ pub(super) fn copied_note(recording: bool) -> &'static str {
 
 /// The file selected in Finder or Explorer, or its folder on Linux.
 pub(crate) fn reveal(path: &Path) {
-    crate::meeting::reveal(path);
+    crate::desktop::files::reveal(path);
 }
 
 /// Context-menu label for opening a shot in Preview (macOS) or the default viewer.
@@ -243,7 +243,7 @@ fn move_to_trash(path: &Path) -> bool {
     #[cfg(target_os = "macos")]
     let moved = crate::screenshots::save::trash(path).is_ok();
     #[cfg(not(target_os = "macos"))]
-    let moved = crate::meeting::move_to_trash(path).is_ok();
+    let moved = crate::desktop::files::move_to_trash(path).is_ok();
     if moved {
         crate::history::captures::forget(path);
         #[cfg(hex_capture)]

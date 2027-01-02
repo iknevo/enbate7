@@ -801,7 +801,7 @@ fn dictation(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
         );
     }
     // Labs › Switch model with keyboard language: its mappings, while on,
-    // under a row naming the lab, as Calendars heads the meetings under it.
+    // under a row naming the lab.
     if ui.platform.caps.keyboard_model_switching {
         rows.push(folding(
             "input-source-mappings",

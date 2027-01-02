@@ -9,7 +9,6 @@ use color_eyre::eyre::{Result, WrapErr, eyre};
 use cpal::Device;
 use cpal::traits::{DeviceTrait, HostTrait};
 
-use super::call_input;
 use super::fixture;
 use super::routes::avoid_bluetooth_microphone;
 use super::transport::{Transport, transport};
@@ -28,24 +27,22 @@ pub(super) struct OpenRequest {
     pub(super) fallback: SelectedFallback,
     pub(super) keep: Option<String>,
     /// Whether System default passes over a Bluetooth default when the
-    /// setting asks. Dictation does; a meeting records the input the call
-    /// is using, so the headset a call app holds is never swapped out.
+    /// setting asks. Dictation does; a Screenshots recording opens only the
+    /// microphone it names.
     pub(super) avoids_bluetooth: bool,
-    /// The UID of the input a meeting's call app records from, tried first.
-    pub(super) call_input: Option<String>,
     /// Whether the open makes the device renegotiate its sample rate first: a
     /// silence recovery's device can stay on a stale clock (#1575).
     pub(super) renegotiate_rate: bool,
     /// Whether the open goes through Apple's voice processing (Labs › Voice
     /// isolation): dictation's listener alone asks, and only while the lab is
-    /// on. Meetings, captures, the level meter, and other OSes keep the raw
+    /// on. Captures, the level meter, and other OSes keep the raw
     /// stream.
     pub(super) voice_processing: bool,
     /// A remembered voice-processing failure for this microphone: open the
     /// raw stream even though the lab is on (Labs › Voice isolation).
     pub(super) voice_processing_fallback: bool,
     /// Whether the open may route to Linux AirPods direct DoAP capture
-    /// (dictation listener only; meetings keep computer/ALSA streams).
+    /// (dictation listener only).
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     pub(super) allow_direct_airpods: bool,
 }
@@ -70,7 +67,7 @@ const SELECTED_MICROPHONE_RETRY_DELAY: Duration = Duration::from_millis(100);
 /// microphone is tried again with backoff.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum SelectedFallback {
-    /// Startup and meetings fall back at once.
+    /// Startup falls back at once.
     Immediate,
     /// Other opens retry briefly first.
     AfterRetries,
@@ -289,16 +286,14 @@ pub(super) fn open_configured_input(request: &OpenRequest) -> Result<Opened> {
     let (devices, names) = input_devices_of(&host)?;
     let (default, default_name) = default_input_of(&host).unzip();
     #[cfg(target_os = "linux")]
-    if request.call_input.is_none()
-        && let Some(opened) = crate::linux::airpods::open_if_wanted(
-            request.allow_direct_airpods,
-            request.device_override.as_deref(),
-            request.selected_device.as_deref(),
-            request.keep.as_deref(),
-            &names,
-            default_name.as_deref(),
-        )
-    {
+    if let Some(opened) = crate::linux::airpods::open_if_wanted(
+        request.allow_direct_airpods,
+        request.device_override.as_deref(),
+        request.selected_device.as_deref(),
+        request.keep.as_deref(),
+        &names,
+        default_name.as_deref(),
+    ) {
         return opened;
     }
     #[cfg(target_os = "linux")]
@@ -411,18 +406,6 @@ pub(super) fn open_configured_input(request: &OpenRequest) -> Result<Opened> {
         }
         Ok(Opened::Input(Box::new(input)))
     };
-    if let Some(index) =
-        (request.call_input.as_deref()).and_then(|uid| call_input::listed_at(uid, &devices, &names))
-    {
-        let target = InputTarget::Named(index);
-        match open(InputPlan {
-            target,
-            selection: Selection::InUse,
-        }) {
-            Ok(opened) => return Ok(opened),
-            Err(error) => tracing::warn!(%error, "the input the call uses would not open"),
-        }
-    }
     let plan = resolve(request.selected_device.as_deref())?;
     if request.fallback == SelectedFallback::Never && !matches!(plan.target, InputTarget::Named(_))
     {
@@ -466,7 +449,7 @@ fn open_pinned_source(
         Routed, pinned_source, route_new_stream_in_background, route_streams_to,
     };
 
-    if request.device_override.is_some() || request.call_input.is_some() {
+    if request.device_override.is_some() {
         return None;
     }
     let selected = request
@@ -597,7 +580,6 @@ pub fn open_named_input(device: &str) -> Result<AudioInput> {
         fallback: SelectedFallback::Never,
         keep: None,
         avoids_bluetooth: false,
-        call_input: None,
         renegotiate_rate: false,
         voice_processing: false,
         voice_processing_fallback: false,
@@ -625,7 +607,6 @@ pub fn open_dictation_input(selected_device: Option<&str>) -> Result<AudioInput>
         fallback: SelectedFallback::Immediate,
         keep: None,
         avoids_bluetooth: true,
-        call_input: None,
         renegotiate_rate: false,
         voice_processing: false,
         voice_processing_fallback: false,
@@ -634,32 +615,6 @@ pub fn open_dictation_input(selected_device: Option<&str>) -> Result<AudioInput>
         Opened::Input(input) => Ok(*input),
         Opened::Unchanged { .. } => Err(eyre!("nothing was open to keep")),
     }
-}
-
-/// Opens the microphone a meeting records: the input its call app records
-/// from (`call_input`, a device UID) when that opens, else one resolved like
-/// dictation's but keeping a Bluetooth default a call app on a headset uses;
-/// or keeps the open one named `keep` when it resolves to that again.
-/// `renegotiate_rate` marks a silence recovery's open, like dictation's.
-pub fn open_meeting_input(
-    selected_device: Option<&str>,
-    call_input: Option<&str>,
-    keep: Option<&str>,
-    renegotiate_rate: bool,
-) -> Result<Opened> {
-    open_configured_input(&OpenRequest {
-        stereo_hfp: false,
-        device_override: None,
-        selected_device: selected_device.map(str::to_owned),
-        fallback: SelectedFallback::Immediate,
-        keep: keep.map(str::to_owned),
-        avoids_bluetooth: false,
-        call_input: call_input.map(str::to_owned),
-        renegotiate_rate,
-        voice_processing: false,
-        voice_processing_fallback: false,
-        allow_direct_airpods: false,
-    })
 }
 
 pub(super) fn open_selected<T>(

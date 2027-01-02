@@ -1,6 +1,5 @@
 //! Labs › Middle mouse dictation's strings: the card that turns the lab on.
-//! Kept beside the main table so it stays under the source cap, like
-//! `meeting_mute`.
+//! Kept beside the main table so it stays under the source cap.
 //!
 //! Not yet reviewed by native speakers, like their neighbouring tables.
 

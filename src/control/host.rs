@@ -9,9 +9,8 @@ use std::time::{Duration, Instant};
 
 use super::{
     CaptureAction, CaptureReport, CaptureSnapshot, CaptureState, ControlCommand, ControlError,
-    ControlReply, ControlRequest, ControlResponse, FeatureReport, ListenerReport, MeetingReport,
-    ModelReport, Pane, PermissionReport, PrintReply, RemoteStatusReport, StatusReport,
-    WindowReport, settings,
+    ControlReply, ControlRequest, ControlResponse, FeatureReport, ListenerReport, ModelReport,
+    Pane, PermissionReport, PrintReply, RemoteStatusReport, StatusReport, WindowReport, settings,
 };
 use crate::app_settings::AppSettings;
 use crate::desktop::host::{
@@ -169,7 +168,7 @@ fn command(host: &dyn Host, command: ControlCommand) -> ControlReply {
         ControlCommand::Quit { force } | ControlCommand::Restart { force } => {
             let restart = matches!(command, ControlCommand::Restart { .. });
             reply(
-                super::check_quit(&meeting_report(), host.capture(), force)
+                super::check_quit(host.capture(), force)
                     .and_then(|()| host.quit(restart))
                     .map(|()| {
                         ControlReply::done(if restart {
@@ -223,27 +222,6 @@ fn command(host: &dyn Host, command: ControlCommand) -> ControlReply {
                 .map(|()| ControlReply::done("Transforming the focused text")),
         ),
         ControlCommand::ModelSwitch => reply(switch_model(host)),
-        ControlCommand::MeetingRecord { title } => meeting(false, title, None),
-        ControlCommand::MeetingStop { id } => meeting(true, None, id.as_deref()),
-        ControlCommand::MeetingMicrophone { muted, id } => meeting_microphone(muted, id.as_deref()),
-        ControlCommand::MeetingCopyLast => match crate::meeting::runtime::copy_last_transcript() {
-            Ok(()) => ControlReply::done("Copied the last meeting transcript"),
-            Err(error) => ControlReply::error("failed", format!("couldn't copy it: {error}")),
-        },
-        ControlCommand::MeetingDelete { id } => super::meeting_deleted(crate::meeting::delete(&id)),
-        ControlCommand::MeetingRetranscribe { id, language } => {
-            super::meeting_again(crate::meeting::retranscribe::Request::Start { id, language })
-        }
-        ControlCommand::MeetingRetranscribeCancel { id } => {
-            super::meeting_again(crate::meeting::retranscribe::Request::Cancel(id))
-        }
-        ControlCommand::MeetingRestoreTranscript { id } => {
-            super::meeting_again(crate::meeting::retranscribe::Request::Restore(id))
-        }
-        ControlCommand::MeetingImport { .. } => ControlReply::error(
-            "unsupported",
-            "importing audio as a meeting is macOS only so far",
-        ),
         ControlCommand::SettingsGet { key } => reply(load().and_then(|settings| {
             Ok(ControlReply::Settings {
                 settings: match key {
@@ -351,67 +329,6 @@ fn dictation_message(action: CaptureAction) -> &'static str {
         CaptureAction::Toggle => "Toggling dictation",
         CaptureAction::Cancel => "Cancelling dictation",
     }
-}
-
-/// What the meeting recorder is doing (`meeting_runtime`).
-fn meeting_report() -> MeetingReport {
-    super::meetings::report(&crate::meeting::runtime::state())
-}
-
-/// `enbate7 meetings mute|unmute`: Labs › Mute the microphone while recording is
-/// macOS only, so this answers `disabled` here; the shared plan keeps the
-/// refusals the same everywhere.
-fn meeting_microphone(muted: bool, expected_id: Option<&str>) -> ControlReply {
-    match super::meetings::plan_mute(
-        &crate::meeting::runtime::state(),
-        super::meetings::MuteGates::current(),
-        muted,
-        expected_id,
-    ) {
-        Ok((request, answer)) => match crate::meeting::runtime::request(request) {
-            Ok(()) => answer,
-            Err(error) => ControlReply::error("unavailable", error),
-        },
-        Err(reply) => reply,
-    }
-}
-
-/// `enbate7 meetings record|stop`, as the tray's items do; waits a moment for
-/// the recorder to confirm.
-fn meeting(stop: bool, title: Option<String>, expected_id: Option<&str>) -> ControlReply {
-    use crate::meeting::watcher::MeetingMenuState;
-    if !crate::app_settings::meetings_enabled() {
-        return ControlReply::error("feature-off", crate::app_settings::meetings_off_reason());
-    }
-    let request =
-        match super::meetings::plan(&crate::meeting::runtime::state(), stop, title, expected_id) {
-            Ok(request) => request,
-            Err(reply) => return reply,
-        };
-    if let Err(error) = crate::meeting::runtime::request(request) {
-        return ControlReply::error("unavailable", error);
-    }
-    let started = Instant::now();
-    while started.elapsed() < CONFIRM_WAIT {
-        std::thread::sleep(Duration::from_millis(100));
-        match (crate::meeting::runtime::state(), stop) {
-            (MeetingMenuState::Recording { id, title, .. }, false) => {
-                let message = format!(
-                    "Recording “{title}”; `enbate7 meetings stop` stops and transcribes it"
-                );
-                return ControlReply::done_with_id(message, id);
-            }
-            (MeetingMenuState::Transcribing { .. } | MeetingMenuState::Idle, true) => {
-                return ControlReply::done("Stopped recording; transcribing the meeting");
-            }
-            _ => {}
-        }
-    }
-    ControlReply::done(if stop {
-        "Asked the meeting to stop; `enbate7 status` shows when it's transcribing"
-    } else {
-        "Enbate7 is starting the recording; `enbate7 status` shows when it's recording"
-    })
 }
 
 fn load() -> Result<AppSettings, ControlError> {
@@ -691,7 +608,6 @@ fn status(host: &dyn Host) -> Result<ControlReply, ControlError> {
             },
         },
         capture,
-        meeting: meeting_report(),
         model: ModelReport {
             preparing: state
                 .transcription
@@ -703,7 +619,6 @@ fn status(host: &dyn Host) -> Result<ControlReply, ControlError> {
             ..ModelReport::saved(&settings.transcription)
         },
         features: FeatureReport {
-            meetings: crate::app_settings::meetings_enabled(),
             release_microphone_while_idle: settings.release_microphone_while_idle,
             history_retention: serde_json::to_value(settings.history_retention)
                 .ok()

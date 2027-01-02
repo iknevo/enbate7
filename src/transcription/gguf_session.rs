@@ -108,7 +108,7 @@ fn session_options(device_type: transcribe_cpp::DeviceType) -> transcribe_cpp::S
 /// Why one whole-clip run happens.
 #[derive(Clone, Copy)]
 enum RunKind {
-    /// A transcript for dictation, a meeting, or the local API.
+    /// A transcript for dictation, Annotate, or the local API.
     Transcript,
     /// A warm-up: the weights come back onto the device before audio arrives.
     Warmup,

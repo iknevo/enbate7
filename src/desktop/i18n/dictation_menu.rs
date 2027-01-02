@@ -1,6 +1,6 @@
 //! Labs › Dictate from menu bar's strings: the card that turns the lab on and
 //! the menu bar row it adds. Kept beside the main table so it stays under the
-//! source cap, like `meeting_menu_bar_timer`.
+//! source cap.
 //!
 //! Not yet reviewed by native speakers, like their neighbouring tables.
 

@@ -9,7 +9,7 @@ Enbate7 targets the OpenCode V2 HTTP service contract ([official V2 API referenc
 Enbate7 no longer writes English with OpenCode: it refuses its free models to
 other apps ("Free models work in OpenCode"), and they are all it has until a
 provider is connected. Saved OpenCode choices become Claude Sonnet. What follows
-is the code under Meetings and Labs, which Enbate7 hides.
+is the code under Labs, which Enbate7 hides.
 
 It never runs an OpenCode executable. It only talks to an already running
 service (`src/desktop/opencode_service.rs`):

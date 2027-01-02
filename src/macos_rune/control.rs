@@ -1,6 +1,5 @@
 //! The macOS host of `hex` control commands ([`crate::control`]). The main
-//! thread answers what it owns (the window, the menu bar's meeting state,
-//! settings saves) and hands commands that wait on the listener or the
+//! thread answers what it owns (the window, settings saves) and hands commands that wait on the listener or the
 //! window to a short-lived thread, so a slow answer never stalls the run loop.
 //! Commands only the listener answers (`enbate7 dictation`, `enbate7 paste-last`)
 //! skip the main thread: the control thread hands them over at once
@@ -13,12 +12,11 @@ use std::time::{Duration, Instant};
 use crate::app_settings::AppSettings;
 use crate::control::{
     self, CaptureReport, CaptureSnapshot, CaptureState, ControlCall, ControlCommand, ControlError,
-    ControlReply, ControlResponse, FeatureReport, ListenerReport, MeetingReport, ModelReport, Pane,
+    ControlReply, ControlResponse, FeatureReport, ListenerReport, ModelReport, Pane,
     PermissionReport, RemoteStatusReport, StatusReport, WindowReport, settings,
 };
 use crate::desktop::host::{DesktopAction, DesktopUpdateStatus};
 use crate::desktop::onboarding::PermissionState;
-use crate::meeting::watcher::{ControllerEvent, MeetingMenuState};
 use crate::recognition::RecognitionControl;
 use crate::rune_ui::{Destination, Ui};
 
@@ -27,18 +25,10 @@ use super::{Pump, Request, RuntimeHandle, show, window_visible};
 /// How long a command waits for the listener's answer.
 const LISTENER_TIMEOUT: Duration = Duration::from_secs(3);
 const WINDOW_TIMEOUT: Duration = Duration::from_secs(1);
-/// How long `meetings record|stop` and `model use` wait to confirm, inside
-/// the local API's own control deadline.
+/// How long `model use` waits to confirm, inside the local API's own control deadline.
 const CONFIRM_WAIT: Duration = Duration::from_secs(8);
 /// Lets the local API write the reply before Enbate7 quits.
 const QUIT_GRACE: Duration = Duration::from_millis(250);
-
-/// A `meetings record|stop` waiting for the controller to confirm.
-pub(super) struct MeetingWaiter {
-    stop: bool,
-    reply: SyncSender<ControlResponse>,
-    deadline: Instant,
-}
 
 impl Pump {
     pub(super) fn control(&mut self, call: ControlCall) {
@@ -65,18 +55,16 @@ impl Pump {
         };
         match command {
             ControlCommand::Status => {
-                let meeting = meeting_report(&self.meeting_state);
                 let window = self.window.clone();
-                background(reply, move || status(&runtime, &window, meeting));
+                background(reply, move || status(&runtime, &window));
                 None
             }
             ControlCommand::Quit { force } | ControlCommand::Restart { force } => {
                 let restart = matches!(command, ControlCommand::Restart { .. });
-                let meeting = meeting_report(&self.meeting_state);
                 let reply = reply.clone();
                 spawn(move || {
                     let capture = capture_snapshot(&runtime);
-                    let answer = control::check_quit(&meeting, capture, force).and_then(|()| {
+                    let answer = control::check_quit(capture, force).and_then(|()| {
                         if restart && !crate::desktop::onboarding::spawn_relaunch() {
                             return Err(ControlError::new(
                                 "unsupported",
@@ -172,45 +160,6 @@ impl Pump {
                 "Transform typed text is Linux only",
             )),
             ControlCommand::Screenshot { pick } => screenshot(pick, reply),
-            ControlCommand::MeetingRecord { title } => self.meeting(false, title, None, reply),
-            ControlCommand::MeetingStop { id } => self.meeting(true, None, id.as_deref(), reply),
-            ControlCommand::MeetingMicrophone { muted, id } => {
-                Some(self.meeting_microphone(muted, id.as_deref()))
-            }
-            ControlCommand::MeetingDelete { id } => {
-                Some(control::meeting_deleted(crate::meeting::delete(&id)))
-            }
-            ControlCommand::MeetingRetranscribe { id, language } => Some(control::meeting_again(
-                crate::meeting::retranscribe::Request::Start { id, language },
-            )),
-            ControlCommand::MeetingRetranscribeCancel { id } => Some(control::meeting_again(
-                crate::meeting::retranscribe::Request::Cancel(id),
-            )),
-            ControlCommand::MeetingRestoreTranscript { id } => Some(control::meeting_again(
-                crate::meeting::retranscribe::Request::Restore(id),
-            )),
-            ControlCommand::MeetingImport {
-                path,
-                title,
-                started_at_ms,
-            } => Some(
-                self.meeting_import(crate::meeting::import_request::ImportRequest {
-                    title,
-                    started_at_ms,
-                    ..crate::meeting::import_request::ImportRequest::file(path)
-                }),
-            ),
-            ControlCommand::MeetingCopyLast => Some(
-                crate::meeting::latest_transcript_markdown()
-                    .and_then(|markdown| {
-                        arboard::Clipboard::new()?.set_text(markdown)?;
-                        Ok(())
-                    })
-                    .map(|()| ControlReply::done("Copied the last meeting transcript"))
-                    .unwrap_or_else(|error| {
-                        ControlReply::error("failed", format!("couldn't copy it: {error:#}"))
-                    }),
-            ),
             ControlCommand::SettingsGet { key } => Some(reply_with(load().and_then(|settings| {
                 Ok(ControlReply::Settings {
                     settings: match key {
@@ -413,121 +362,6 @@ impl Pump {
         Ok(reply)
     }
 
-    fn meeting(
-        &mut self,
-        stop: bool,
-        title: Option<String>,
-        expected_id: Option<&str>,
-        reply: &SyncSender<ControlResponse>,
-    ) -> Option<ControlReply> {
-        if !crate::app_settings::meetings_enabled() {
-            return Some(ControlReply::error(
-                "feature-off",
-                crate::app_settings::meetings_off_reason(),
-            ));
-        }
-        let request = match control::meetings::plan(&self.meeting_state, stop, title, expected_id) {
-            Ok(request) => request,
-            Err(reply) => return Some(reply),
-        };
-        if let Err(error) = self.runtime.meeting(request) {
-            return Some(ControlReply::error("unavailable", error));
-        }
-        self.meeting_waiters.push(MeetingWaiter {
-            stop,
-            reply: reply.clone(),
-            deadline: Instant::now() + CONFIRM_WAIT,
-        });
-        None
-    }
-
-    /// `enbate7 meetings mute|unmute` (Labs › Mute the microphone while
-    /// recording): flips the switch here, as the recording capsule does, so
-    /// `enbate7 status` reads it at once, then hands the recorder the same request.
-    fn meeting_microphone(&mut self, muted: bool, expected_id: Option<&str>) -> ControlReply {
-        let (request, answer) = match control::meetings::plan_mute(
-            &self.meeting_state,
-            control::meetings::MuteGates::current(),
-            muted,
-            expected_id,
-        ) {
-            Ok(planned) => planned,
-            Err(reply) => return reply,
-        };
-        let before = crate::meeting::microphone_muted();
-        crate::meeting::set_microphone_muted(muted);
-        if let Err(error) = self.runtime.meeting(request) {
-            crate::meeting::set_microphone_muted(before);
-            return ControlReply::error("unavailable", error);
-        }
-        self.meeting_dirty = true;
-        answer
-    }
-
-    /// `enbate7 meetings import` (Labs › Import audio from the command line):
-    /// hands the file to the recorder, answering with the new meeting's id
-    /// once it is on its way. Meetings shows any later failure, as for
-    /// Import audio…. The one-import claim is taken here, before sending, so
-    /// a second command right behind this one answers `busy`; a refusal or
-    /// failed send drops it again.
-    fn meeting_import(
-        &self,
-        request: crate::meeting::import_request::ImportRequest,
-    ) -> ControlReply {
-        let (request, answer) = match control::meetings::plan_import(
-            &self.meeting_state,
-            control::meetings::ImportGates::current(),
-            request,
-            crate::desktop::events::now_ms(),
-            crate::meeting::import_request::ImportClaim::try_claim(),
-            control::meetings::meeting_exists,
-        ) {
-            Ok(planned) => planned,
-            Err(reply) => return reply,
-        };
-        match self.runtime.meeting(request) {
-            Ok(()) => answer,
-            Err(error) => ControlReply::error("unavailable", error),
-        }
-    }
-
-    /// Confirms waiting `meetings record|stop` commands from the
-    /// controller's events, or once they wait too long.
-    pub(super) fn settle_meeting_waiters(&mut self, event: Option<&ControllerEvent>) {
-        let now = Instant::now();
-        self.meeting_waiters.retain(|waiter| {
-            let answer = match (event, waiter.stop) {
-                (Some(ControllerEvent::RecordingStarted { id, title, .. }), false) => {
-                    let message = format!(
-                        "Recording “{title}”; `enbate7 meetings stop` stops and transcribes it"
-                    );
-                    ControlReply::done_with_id(message, id.clone())
-                }
-                // A stop replies once the recorder has begun transcribing,
-                // as `enbate7 meetings stop` documents, or once it discarded a
-                // recording with no speech; Stopping only says it is on its
-                // way there.
-                (Some(ControllerEvent::Discarded(_)), true) => {
-                    ControlReply::done("Stopped recording; it had no speech and went to the Trash")
-                }
-                (Some(ControllerEvent::Transcribing | ControllerEvent::Finished(_)), true) => {
-                    ControlReply::done("Stopped recording; transcribing the meeting")
-                }
-                (Some(ControllerEvent::Failed { title, error }), _) => {
-                    ControlReply::error("failed", format!("{title}: {error}"))
-                }
-                _ if now >= waiter.deadline => ControlReply::done(if waiter.stop {
-                    "Asked the meeting to stop; `enbate7 status` shows when it's transcribing"
-                } else {
-                    "Enbate7 is starting the recording; `enbate7 status` shows when it's recording"
-                }),
-                _ => return true,
-            };
-            let _ = waiter.reply.send(answer.into());
-            false
-        });
-    }
-
     /// Saves one setting as the window would, then lets the runtime, the
     /// listener, and an open window adopt it.
     fn set_setting(&mut self, key: &str, value: &str) -> Result<ControlReply, ControlError> {
@@ -587,8 +421,6 @@ impl Pump {
             Some(Pane::Models) => Destination::Models,
             Some(Pane::Modes) => Destination::Modes,
             Some(Pane::History) => Destination::History,
-            // While Meetings is off the pane shows its opt-in.
-            Some(Pane::Meetings) => Destination::Meetings(None),
         };
         show(&self.window, destination);
         Ok(ControlReply::done("Opened the window"))
@@ -963,10 +795,6 @@ fn wait_for_model(
     )))
 }
 
-fn meeting_report(state: &MeetingMenuState) -> MeetingReport {
-    control::meetings::report(state)
-}
-
 /// The pane the window shows, asked on the UI thread.
 fn current_pane(window: &rune::AppHandle<Ui>) -> Option<String> {
     let (sender, receiver) = mpsc::sync_channel(1);
@@ -1004,7 +832,6 @@ fn permission(state: PermissionState) -> String {
 fn status(
     runtime: &RuntimeHandle,
     window: &rune::AppHandle<Ui>,
-    meeting: MeetingReport,
 ) -> Result<ControlReply, ControlError> {
     let published = runtime
         .published()
@@ -1052,7 +879,6 @@ fn status(
             shortcuts: Vec::new(),
         },
         capture,
-        meeting,
         model: ModelReport {
             preparing: published
                 .preparation
@@ -1066,7 +892,6 @@ fn status(
             ..ModelReport::saved(&settings.transcription)
         },
         features: FeatureReport {
-            meetings: crate::app_settings::meetings_enabled(),
             release_microphone_while_idle: settings.release_microphone_while_idle,
             history_retention: serde_json::to_value(settings.history_retention)
                 .ok()

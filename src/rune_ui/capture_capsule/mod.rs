@@ -460,7 +460,7 @@ pub(crate) struct CapsuleState {
     overlay: Option<OverlayHandle<CapsuleState>>,
     /// Overlay visibility and pointer-follow state.
     presence: Presence,
-    /// Its place beside the meeting capsules (`desktop::overlay_dock`).
+    /// Its place on the screen's edge (`desktop::overlay_dock`).
     dock: dock::Docked,
     /// The keys Enbate7's tap hands the capsule ([`Flow::keys`]): the overlay
     /// never takes focus.
@@ -894,9 +894,8 @@ fn poll(s: &mut CapsuleState, now: f64, tx: &mut Tx) -> bool {
         }
     }
     crate::capture_host::set_capsule_pill(shown.then_some(s.surface.shell));
-    // Under the menu bar it clears the meeting capsules, and moves again as
-    // they move, show, or go; an open routing list or Always… popover extends
-    // the claimed height so the capture bar and HUD step below it.
+    // An open routing list or Always… popover extends the claimed height, so
+    // the capture bar and HUD step below it.
     let drop_bottom = match &s.surface.pres {
         Pres::Done(Done {
             open: Some((_, list)),
@@ -1071,10 +1070,7 @@ impl CaptureCapsule {
             // Measured from the output's true top on Wayland, as the
             // full-screen ink overlay is, so a bar reserving the top edge
             // (Hyprland's, say) doesn't push the pill off the ink's hole for
-            // it and leave the pen unclickable (#4031). The top meeting
-            // capsules share this frame (`meeting_capsules::placement`): the
-            // dock clears them by the margins they ask for, so the frames must
-            // match. Its panel lets clicks through but for the pill.
+            // it and leave the pen unclickable (#4031). Its panel lets clicks through but for the pill.
             .exclusive_zone(ExclusiveZone::Ignore)
             .release_gpu_when_hidden()
             // Its panel is made for each show, so the entry plays from the

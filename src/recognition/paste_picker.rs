@@ -272,9 +272,9 @@ mod tests {
     use super::*;
     use crate::paste::gesture::Effect;
 
-    /// Paste Last runs the same gesture over an Annotate capture or a
-    /// meeting as anywhere else (the capture never takes the shortcut): a
-    /// tap pastes, a hold opens the picker.
+    /// Paste Last runs the same gesture over an Annotate capture as anywhere
+    /// else (the capture never takes the shortcut): a tap pastes, a hold
+    /// opens the picker.
     #[test]
     fn paste_last_taps_and_holds_while_annotate_records() {
         use crate::app_settings::{HotkeyBinding, OPTION_KEY_MASK, SHIFT_KEY_MASK};

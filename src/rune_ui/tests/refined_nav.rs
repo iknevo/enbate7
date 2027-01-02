@@ -63,39 +63,6 @@ fn labs_refined_empty_state_clears_filters() {
 }
 
 #[test]
-fn meetings_refined_drills_into_settings_and_escape_returns() {
-    let mut rt = runtime("meetings-refined", true, PANE_SIZE);
-    assert!(
-        rt.find("meetings-view").is_none(),
-        "legacy segmented switch stays hidden"
-    );
-    assert!(
-        rt.find("split-top-rule").is_some(),
-        "non-empty split draws top hairline"
-    );
-    assert!(rt.find("pane-back").is_none());
-
-    press(&mut rt, "meetings-settings-btn");
-    assert_eq!(rt.state.meetings.view, meetings::View::Settings);
-    assert!(rt.find("pane-back").is_some());
-    assert!(
-        rt.find("split-top-rule").is_none(),
-        "settings view has no split top rule"
-    );
-
-    key(&mut rt, Key::Escape, Mods::default());
-    assert_eq!(rt.state.meetings.view, meetings::View::Recordings);
-    assert!(rt.find("pane-back").is_none());
-}
-
-#[test]
-fn meetings_refined_back_button_returns_to_recordings() {
-    let mut rt = runtime("meetings-settings-refined", true, PANE_SIZE);
-    press(&mut rt, "pane-back");
-    assert_eq!(rt.state.meetings.view, meetings::View::Recordings);
-}
-
-#[test]
 fn split_top_rule_applies_to_history_and_modes_only_when_refined() {
     for scene in ["history", "modes"] {
         let off = runtime(scene, true, PANE_SIZE);

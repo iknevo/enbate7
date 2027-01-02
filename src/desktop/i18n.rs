@@ -16,7 +16,6 @@ mod airpods_stereo;
 mod arabic_dialect;
 mod backup_microphone;
 mod bluetooth_warm;
-mod calls;
 mod capture_intro;
 mod capture_unification;
 mod chinese_output;
@@ -33,7 +32,6 @@ mod dictation_mic;
 mod dutch;
 mod failures;
 mod french;
-mod hide_unanswered_invites;
 mod history;
 mod history_actions;
 mod horizon_typing;
@@ -43,20 +41,6 @@ mod italian;
 mod labs;
 mod last_session;
 mod local_ocr;
-mod meet_app;
-mod meet_calendar_account;
-mod meeting_audio_source;
-mod meeting_events;
-mod meeting_exclude_dictation;
-mod meeting_import_cli;
-mod meeting_menu_bar_timer;
-mod meeting_mute;
-mod meeting_pause;
-mod meeting_radar;
-mod meeting_retranscribe;
-mod meeting_shortcut;
-mod meeting_tags;
-mod meetings;
 mod menu;
 mod middle_mouse;
 mod model_switch;
@@ -82,6 +66,7 @@ mod screenshots;
 mod settings;
 mod settings_rows;
 mod settings_search;
+mod shared;
 mod shortcut_paste;
 mod shortcut_picks_mode;
 mod shortcut_screens;
@@ -89,9 +74,6 @@ mod shortcuts;
 mod signature;
 mod sound_alike_vocabulary;
 mod sound_server;
-mod speaker_diarization;
-mod speaker_names;
-mod speaker_voice_names;
 mod start_in_menu_bar;
 mod stills;
 mod strings;
@@ -99,7 +81,6 @@ mod style;
 mod text_language;
 mod toggle_stop_immediately;
 mod traditional_chinese;
-mod transcript_edits;
 mod translate_lab;
 mod turkish;
 mod unified_capture;
@@ -109,9 +90,9 @@ mod voice_remote;
 mod window_refresh;
 mod windows_proxy_sign_in;
 
+pub(crate) use clock::clock_time;
 #[cfg(test)]
 pub(crate) use clock::set_test_hour_cycle;
-pub(crate) use clock::{clock_time, twelve_hour_clock, twenty_four_hour_clock};
 
 /// A persisted interface-language code (`None` follows the system) and its
 /// native name.
@@ -389,7 +370,7 @@ fn tables() -> &'static [HashMap<&'static str, &'static str>; 6] {
     })
 }
 
-/// Every translated string: the main, Meetings, Labs, microphone mute,
+/// Every translated string: the main, shared, Labs, microphone mute,
 /// Dictation style, failure, first-run, menu bar, History, Screenshots, and
 /// Annotate Agents rows.
 pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str, [&'static str; 6])>
@@ -398,24 +379,15 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
     // per table, which overflows the compiler's query depth.
     const TABLES: &[&[(&str, [&str; 6])]] = &[
         TRANSLATIONS,
-        meetings::TRANSLATIONS,
+        shared::TRANSLATIONS,
         labs::TRANSLATIONS,
-        meeting_audio_source::TRANSLATIONS,
-        meeting_menu_bar_timer::TRANSLATIONS,
         dictation_menu::TRANSLATIONS,
-        meeting_mute::TRANSLATIONS,
-        meeting_pause::TRANSLATIONS,
-        meeting_import_cli::TRANSLATIONS,
-        meeting_exclude_dictation::TRANSLATIONS,
         windows_proxy_sign_in::TRANSLATIONS,
-        meeting_radar::TRANSLATIONS,
-        meeting_shortcut::TRANSLATIONS,
         confirm_cancel::TRANSLATIONS,
         middle_mouse::TRANSLATIONS,
         shortcut_paste::TRANSLATIONS,
         paste_inspector::TRANSLATIONS,
         last_session::TRANSLATIONS,
-        speaker_names::TRANSLATIONS,
         style::TRANSLATIONS,
         signature::TRANSLATIONS,
         clipboard_phrase::TRANSLATIONS,
@@ -435,15 +407,11 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         chinese_output::TRANSLATIONS,
         cohere_v2::TRANSLATIONS,
         classic_indicator::TRANSLATIONS,
-        meet_app::TRANSLATIONS,
         bluetooth_warm::TRANSLATIONS,
         dictation_mic::TRANSLATIONS,
         backup_microphone::TRANSLATIONS,
         airpods_direct::TRANSLATIONS,
         airpods_stereo::TRANSLATIONS,
-        meeting_events::TRANSLATIONS,
-        meeting_tags::TRANSLATIONS,
-        meeting_retranscribe::TRANSLATIONS,
         rise_and_fall::TRANSLATIONS,
         voice_remote::TRANSLATIONS,
         window_refresh::TRANSLATIONS,
@@ -463,15 +431,11 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         compositor_shortcuts::TRANSLATIONS,
         history_actions::TRANSLATIONS,
         start_in_menu_bar::TRANSLATIONS,
-        speaker_diarization::TRANSLATIONS,
-        speaker_voice_names::TRANSLATIONS,
         cleanup_language::TRANSLATIONS,
         settings::TRANSLATIONS,
         settings_search::TRANSLATIONS,
         sound_server::TRANSLATIONS,
         toggle_stop_immediately::TRANSLATIONS,
-        hide_unanswered_invites::TRANSLATIONS,
-        meet_calendar_account::TRANSLATIONS,
         translate_lab::TRANSLATIONS,
         local_ocr::TRANSLATIONS,
         recording_hud::TRANSLATIONS,
@@ -673,15 +637,11 @@ mod tests {
         assert_eq!(super::clock_time(1, 5), "1:05 AM");
         assert_eq!(super::clock_time(0, 5), "12:05 AM");
         assert_eq!(super::clock_time(12, 0), "12:00 PM");
-        assert_eq!(super::twelve_hour_clock(14, 30), "2:30 PM");
-        assert_eq!(super::twenty_four_hour_clock(14, 30), "14:30");
         super::apply(Some("de"));
         assert_eq!(super::clock_time(13, 5), "13:05");
         assert_eq!(super::clock_time(1, 5), "01:05");
         assert_eq!(super::clock_time(0, 5), "00:05");
         assert_eq!(super::clock_time(12, 0), "12:00");
-        // Reading a title written in English works in any language.
-        assert_eq!(super::twelve_hour_clock(14, 30), "2:30 PM");
         super::apply(Some("en"));
     }
 
@@ -807,7 +767,6 @@ mod tests {
         include_str!("../recognition.rs"),
         include_str!("../rune_ui.rs"),
         include_str!("../rune_ui/drop_transcribe.rs"),
-        include_str!("../rune_ui/meetings/again.rs"),
         include_str!("../rune_ui/explainer.rs"),
         include_str!("../rune_ui/fun.rs"),
         include_str!("../rune_ui/general.rs"),
@@ -859,16 +818,6 @@ mod tests {
         include_str!("../rune_ui/list_detail.rs"),
         include_str!("../rune_ui/lists.rs"),
         include_str!("../rune_ui/macos_host.rs"),
-        include_str!("../rune_ui/meeting_capsules.rs"),
-        include_str!("../rune_ui/meeting_capsules/call_ended.rs"),
-        include_str!("../rune_ui/meeting_capsules/panel.rs"),
-        include_str!("../rune_ui/meeting_capsules/radar.rs"),
-        include_str!("../rune_ui/meetings.rs"),
-        include_str!("../rune_ui/meetings/detail.rs"),
-        include_str!("../rune_ui/meetings/radar_terms.rs"),
-        include_str!("../rune_ui/meetings/selection.rs"),
-        include_str!("../rune_ui/meetings/setup.rs"),
-        include_str!("../rune_ui/meetings/tags.rs"),
         include_str!("../rune_ui/models.rs"),
         include_str!("../rune_ui/found.rs"),
         include_str!("../rune_ui/found_choice.rs"),
@@ -1027,20 +976,16 @@ mod tests {
         include_str!("../rune_ui/sidebar_update.rs"),
         include_str!("../rune_ui/shortcut_mode.rs"),
         include_str!("../rune_ui/sound_sets.rs"),
-        include_str!("../rune_ui/calls.rs"),
-        include_str!("../rune_ui/meeting_capsules/offer.rs"),
         include_str!("../rune_ui/speech_model.rs"),
         include_str!("../rune_ui/vocabulary.rs"),
         include_str!("../rune_ui/windows_host.rs"),
         include_str!("tray_menu.rs"),
         include_str!("../updater/presentation.rs"),
-        include_str!("../calendar_menu.rs"),
         include_str!("../macos_rune/status_item.rs"),
         include_str!("../rune_ui/history/unified.rs"),
         include_str!("../rune_ui/onboarding_kit/first_screen.rs"),
         include_str!("../rune_ui/onboarding_kit/login.rs"),
         include_str!("../rune_ui/onboarding_kit/versus/stage_fx.rs"),
-        include_str!("../rune_ui/meetings_host.rs"),
         include_str!("../windows/app.rs"),
         include_str!("../windows/rune.rs"),
         include_str!("../rune_hud.rs"),

@@ -8,38 +8,12 @@ use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 
-use crate::meeting::generator::plain::{self, Shape};
-use crate::meeting::generator::{
-    GeneratedChapter, GeneratedChapterLines, GeneratedNotes, GenerationError,
-};
-
 unsafe extern "C" {
     fn hex_apple_intelligence_availability() -> i32;
-    fn hex_apple_intelligence_context_size() -> isize;
-    fn hex_apple_intelligence_notes(
-        instructions: *const c_char,
-        prompt: *const c_char,
-        title_only: bool,
-        timeout_ms: u64,
-        error: *mut *mut c_char,
-    ) -> *mut c_char;
-    fn hex_apple_intelligence_chapter(
-        instructions: *const c_char,
-        prompt: *const c_char,
-        timeout_ms: u64,
-        error: *mut *mut c_char,
-    ) -> *mut c_char;
-    fn hex_apple_intelligence_chapter_lines(
-        instructions: *const c_char,
-        prompt: *const c_char,
-        timeout_ms: u64,
-        error: *mut *mut c_char,
-    ) -> *mut c_char;
     fn hex_apple_intelligence_text(
         instructions: *const c_char,
         prompt: *const c_char,
         temperature: f64,
-        user_initiated: bool,
         timeout_ms: u64,
         error: *mut *mut c_char,
     ) -> *mut c_char;
@@ -55,6 +29,25 @@ const REFUSAL_MARKER: &str = "refused:";
 #[derive(Deserialize)]
 struct GeneratedText {
     text: String,
+}
+
+#[derive(Debug, Eq, PartialEq)]
+pub enum GenerationError {
+    /// The prompt exceeded the model's context window.
+    ContextWindow,
+    /// The model refused the prompt or its guardrails blocked it.
+    Refused,
+    Failed(String),
+}
+
+impl std::fmt::Display for GenerationError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::ContextWindow => formatter.write_str("the transcript exceeded the model context"),
+            Self::Refused => formatter.write_str("the model refused the transcript"),
+            Self::Failed(message) => formatter.write_str(message),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -85,7 +78,7 @@ impl Availability {
 
     pub fn description(self) -> &'static str {
         match self {
-            Self::Available => "Meeting titles and short summaries, written on this Mac",
+            Self::Available => "Apple Intelligence is available",
             Self::DeviceNotEligible => "This Mac does not support Apple Intelligence",
             Self::AppleIntelligenceNotEnabled => {
                 "Turn on Apple Intelligence in System Settings to use this"
@@ -113,115 +106,6 @@ pub fn availability() -> Availability {
     availability
 }
 
-/// The model's context window in tokens, or zero when unavailable or
-/// unknown to this build's SDK.
-pub fn context_tokens() -> usize {
-    // SAFETY: A synchronous property read without arguments.
-    usize::try_from(unsafe { hex_apple_intelligence_context_size() }).unwrap_or(0)
-}
-
-// Meeting calls use guided generation, which keeps Apple's default
-// guardrails even with the permissive setting; only plain-text answers get
-// the permissive ones. A refused guided call is therefore asked once more
-// for plain labeled lines (`meeting::generator::plain`) within the same
-// timeout, at utility priority (#4374).
-
-/// Generates a meeting title and short summary with guided generation.
-/// Blocks the calling thread for at most `timeout`; the bridge runs at
-/// utility priority.
-pub fn generate_notes(
-    instructions: &str,
-    prompt: &str,
-    timeout: Duration,
-) -> Result<GeneratedNotes, GenerationError> {
-    plain::after_refusal(
-        instructions,
-        timeout,
-        Shape::Notes,
-        |timeout| generate(instructions, prompt, false, timeout),
-        |instructions, timeout| plain_text(instructions, prompt, timeout),
-        plain::notes,
-    )
-}
-
-/// Generates only a meeting title, which needs far fewer output tokens.
-pub fn generate_title(
-    instructions: &str,
-    prompt: &str,
-    timeout: Duration,
-) -> Result<String, GenerationError> {
-    plain::after_refusal(
-        instructions,
-        timeout,
-        Shape::Title,
-        |timeout| generate(instructions, prompt, true, timeout).map(|notes| notes.title),
-        |instructions, timeout| plain_text(instructions, prompt, timeout),
-        plain::title,
-    )
-}
-
-/// Decides one live chapter pass over new transcript lines.
-pub fn generate_chapter(
-    instructions: &str,
-    prompt: &str,
-    timeout: Duration,
-) -> Result<GeneratedChapter, GenerationError> {
-    plain::after_refusal(
-        instructions,
-        timeout,
-        Shape::Chapter,
-        |timeout| {
-            call(instructions, prompt, |instructions, prompt, error| {
-                // SAFETY: Both strings outlive the call and the bridge writes only `error`.
-                unsafe {
-                    hex_apple_intelligence_chapter(instructions, prompt, timeout_ms(timeout), error)
-                }
-            })
-        },
-        |instructions, timeout| plain_text(instructions, prompt, timeout),
-        plain::chapter,
-    )
-}
-
-/// The L numbers of the lines about the chapter after a boundary.
-pub fn generate_chapter_lines(
-    instructions: &str,
-    prompt: &str,
-    timeout: Duration,
-) -> Result<Vec<i64>, GenerationError> {
-    plain::after_refusal(
-        instructions,
-        timeout,
-        Shape::ChapterLines,
-        |timeout| {
-            call(instructions, prompt, |instructions, prompt, error| {
-                // SAFETY: Both strings outlive the call and the bridge writes only `error`.
-                unsafe {
-                    hex_apple_intelligence_chapter_lines(
-                        instructions,
-                        prompt,
-                        timeout_ms(timeout),
-                        error,
-                    )
-                }
-            })
-            .map(|generated: GeneratedChapterLines| generated.lines)
-        },
-        |instructions, timeout| plain_text(instructions, prompt, timeout),
-        plain::chapter_lines,
-    )
-}
-
-/// A meeting call's plain-text retry: the cleanup's 0.2 temperature, at
-/// utility priority, since nobody waits on it to paste.
-fn plain_text(
-    instructions: &str,
-    prompt: &str,
-    timeout: Duration,
-) -> Result<String, GenerationError> {
-    text(instructions, prompt, 0.2, false, timeout)
-}
-
 /// One plain-text answer: no guided structure, so the caller judges the text
 /// itself. `temperature` varies the wording per call (the cleanup stays at
 /// 0.2; Labs › Neutral voice asks for 0.7). Blocks the calling thread for at
@@ -233,16 +117,6 @@ pub fn generate_text(
     temperature: f64,
     timeout: Duration,
 ) -> Result<String, GenerationError> {
-    text(instructions, prompt, temperature, true, timeout)
-}
-
-fn text(
-    instructions: &str,
-    prompt: &str,
-    temperature: f64,
-    user_initiated: bool,
-    timeout: Duration,
-) -> Result<String, GenerationError> {
     call(instructions, prompt, |instructions, prompt, error| {
         // SAFETY: Both strings outlive the call and the bridge writes only `error`.
         unsafe {
@@ -250,7 +124,6 @@ fn text(
                 instructions,
                 prompt,
                 temperature,
-                user_initiated,
                 timeout_ms(timeout),
                 error,
             )
@@ -272,26 +145,6 @@ pub fn prewarm(instructions: &str) {
 
 fn timeout_ms(timeout: Duration) -> u64 {
     timeout.as_millis().min(u64::MAX as u128) as u64
-}
-
-fn generate(
-    instructions: &str,
-    prompt: &str,
-    title_only: bool,
-    timeout: Duration,
-) -> Result<GeneratedNotes, GenerationError> {
-    call(instructions, prompt, |instructions, prompt, error| {
-        // SAFETY: Both strings outlive the call and the bridge writes only `error`.
-        unsafe {
-            hex_apple_intelligence_notes(
-                instructions,
-                prompt,
-                title_only,
-                timeout_ms(timeout),
-                error,
-            )
-        }
-    })
 }
 
 /// Runs one bridge call and decodes its JSON result.

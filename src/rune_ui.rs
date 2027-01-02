@@ -40,11 +40,12 @@ macro_rules! pickable {
     }};
 }
 
-mod calls;
 #[cfg(hex_capture)]
 mod capture;
 #[cfg(hex_capture)]
 pub(crate) mod capture_capsule;
+#[cfg(hex_capture)]
+mod captures;
 mod compositor;
 mod controls;
 #[cfg(target_os = "macos")]
@@ -71,19 +72,10 @@ mod labs;
 mod list_detail;
 mod lists;
 pub(crate) mod live_text;
-pub(crate) mod meeting_capsules;
-mod meetings;
-pub(crate) use self::meetings::meeting_import_failed;
-#[cfg(hex_capture)]
-mod captures;
-mod meetings_host;
-pub(crate) use meetings::MeetingFailureKind;
-pub(crate) use meetings_host::{meeting_edit_failed, meeting_failed, meeting_settings_saved};
 mod model_details;
 mod model_import;
 mod models;
 mod modes;
-mod notes_writer;
 mod onboarding;
 mod onboarding_kit;
 mod output;
@@ -170,7 +162,7 @@ pub(crate) fn run_app(
 ) -> Result<(), String> {
     use crate::linux::service::{Activation, Control};
     // `linux::app::run` registers `rune::fast_exit` so normal quits sync
-    // Wayland surfaces, run Enbate7's drain (meetings, listener, socket, local API,
+    // Wayland surfaces, run Enbate7's drain (listener, socket, local API,
     // history), and end via `_exit(0)` without running Vulkan/C++ destructors.
     rune::set_app_id(crate::linux::portal::APP_ID);
     let mut app = self::app(Some(host.clone()))
@@ -188,11 +180,6 @@ pub(crate) fn run_app(
     // The capture capsule, picker, and ink.
     let _capture_overlays =
         crate::rune_ui::capture_capsule::feed::CaptureOverlays::install(&mut app);
-    if let Ok(meetings) = crate::meeting::runtime::Meetings::install(&mut app, shutdown)
-        .inspect_err(|error| tracing::error!(%error, "meetings could not start"))
-    {
-        crate::desktop::process_exit::set_linux_meetings_drain(meetings);
-    }
     let handle = app.handle();
     host.set_window_visible({
         let handle = handle.clone();
@@ -248,7 +235,7 @@ pub(crate) fn run_app(
     // the error and let `run_window` report it and keep Enbate7 running (#979).
     let result = app.try_run();
     if result.is_ok() {
-        // Quitting is marked before `linux::app::run` drains meetings and workers.
+        // Quitting is marked before `linux::app::run` drains its workers.
         crate::desktop::process_exit::begin_quitting();
         shutdown.store(true, std::sync::atomic::Ordering::Release);
     }
@@ -338,7 +325,7 @@ fn build(init: impl FnOnce() -> Ui + 'static) -> rune::App<Ui> {
     app
 }
 
-/// Where the menu bar, a meeting, or a `enbate7 window show` sends the window.
+/// Where the menu bar or a `enbate7 window show` sends the window.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Destination {
     Settings,
@@ -346,8 +333,6 @@ pub(crate) enum Destination {
     Models,
     /// Settings with Remote dictation settings open.
     RemoteDictation,
-    /// The Meetings pane, with a meeting selected when given.
-    Meetings(Option<String>),
     Modes,
     History,
     /// Annotate with the Auto-send rules sheet open.
@@ -355,8 +340,7 @@ pub(crate) enum Destination {
     RoutingRules,
 }
 
-/// Where `enbate7 window show` opens the window. While Meetings is off, its
-/// pane shows the opt-in.
+/// Where `enbate7 window show` opens the window.
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn destination(pane: Option<crate::control::Pane>) -> Destination {
     use crate::control::Pane as Named;
@@ -365,7 +349,6 @@ pub(crate) fn destination(pane: Option<crate::control::Pane>) -> Destination {
         Some(Named::Models) => Destination::Models,
         Some(Named::Modes) => Destination::Modes,
         Some(Named::History) => Destination::History,
-        Some(Named::Meetings) => Destination::Meetings(None),
     }
 }
 
@@ -373,7 +356,6 @@ pub(crate) fn destination(pane: Option<crate::control::Pane>) -> Destination {
 pub(crate) fn show(ui: &mut Ui, destination: Destination, tx: &mut Tx) {
     let pane = match &destination {
         Destination::Settings | Destination::Models | Destination::RemoteDictation => Pane::General,
-        Destination::Meetings(_) => Pane::Meetings,
         Destination::Modes => {
             if crate::labs::Feature::ModesEditor.on(&ui.settings) {
                 Pane::Modes
@@ -392,10 +374,6 @@ pub(crate) fn show(ui: &mut Ui, destination: Destination, tx: &mut Tx) {
     match destination {
         Destination::Models => picker::open(ui),
         Destination::RemoteDictation => picker::remote::open(ui),
-        Destination::Meetings(Some(id)) => {
-            ui.meetings.view = meetings::View::Recordings;
-            ui.meetings.select(id);
-        }
         #[cfg(hex_capture)]
         Destination::RoutingRules => {
             scrawl::routing_rules::open(ui);
@@ -522,7 +500,6 @@ pub(crate) struct Ui {
     /// The poll clock when the next timed check is due.
     tick_at: f64,
     view: Option<ServiceView>,
-    restart_hold: Option<sidebar_update::MeetingHold>,
     /// A save or policy change that failed here.
     error: Option<String>,
     /// Why the window cannot reach the host.
@@ -552,7 +529,7 @@ pub(crate) struct Ui {
     shortcuts: TextEdit,
     /// The panes whose Advanced fold is open.
     advanced: Vec<Pane>,
-    /// Enbate7's shorter window: no Meetings, Labs, agent card,
+    /// Enbate7's shorter window: no Labs, agent card,
     /// updates, or credit line.
     pared_down: bool,
     /// The Labs page shows in place of a pane.
@@ -594,10 +571,6 @@ pub(crate) struct Ui {
     found: found::FoundState,
     explainer: explainer::Explainer,
     sound_sets: sound_sets::SoundSets,
-    /// Meetings › Settings' Calls sheet and the calls Enbate7 has seen.
-    calls: calls::Calls,
-    /// Meetings › Computer audio's app and output lists (Labs).
-    meeting_audio: meetings::audio_source::Listing,
     #[cfg(hex_capture)]
     routing: scrawl::routing_rules::Routing,
     window_scale: window_lifecycle::WindowScale,
@@ -607,7 +580,6 @@ pub(crate) struct Ui {
     /// The OS's capabilities and the OS-only state its panes show.
     platform: platform::PlatformState,
     host: platform::PlatformHost,
-    meetings: meetings::MeetingsPane,
     /// Settings saves and Quit Enbate7 a fixture recorded.
     saved: usize,
     quit_requested: bool,
@@ -679,8 +651,6 @@ impl Ui {
         ui.history = history::HistoryPane::shared(store);
         ui.output = output::OutputPane::shuffled();
         ui.modes.load_personal_commands();
-        ui.platform.developer =
-            crate::dev_build::is_dev_build() && crate::DEVELOPER_FEATURES_ENABLED;
         ui.tour = onboarding::Tour::start(&ui.settings, &ui.platform);
         onboarding_kit::live::open(&mut ui);
         ui.platform.set_login_item(host::launch_at_login());
@@ -690,10 +660,6 @@ impl Ui {
     fn with(settings: AppSettings, service: Service) -> Self {
         let modes = modes::ModesPane::new(&settings);
         let vocabulary = vocabulary::VocabularyEditor::new(&settings.vocabulary);
-        let mut meetings = meetings::MeetingsPane::default();
-        meetings
-            .radar_terms
-            .sync(&settings.labs.meeting_radar_terms);
         Self {
             #[cfg(hex_live_knobs)]
             knobs: Default::default(),
@@ -748,8 +714,6 @@ impl Ui {
             found: found::FoundState::default(),
             explainer: explainer::Explainer::default(),
             sound_sets: sound_sets::SoundSets::default(),
-            calls: calls::Calls::default(),
-            meeting_audio: meetings::audio_source::Listing::default(),
             #[cfg(hex_capture)]
             routing: scrawl::routing_rules::Routing::default(),
             window_scale: window_lifecycle::WindowScale::default(),
@@ -757,11 +721,9 @@ impl Ui {
             first_run: None,
             platform: platform::PlatformState::new(platform::Capabilities::current()),
             host: platform::PlatformHost::Local(Default::default()),
-            meetings,
             saved: 0,
             quit_requested: false,
             update_asked: false,
-            restart_hold: None,
             window: None,
             on_screen: true,
             tick_at: 0.0,
@@ -782,10 +744,7 @@ impl Ui {
     /// live-updating pane that benefits from the 250 ms tick. At rest on static
     /// panes like General, the window falls back to `IDLE_WINDOW_TICK`.
     fn needs_fast_tick(&self) -> bool {
-        let live_pane = matches!(
-            self.pane,
-            Pane::History | Pane::Meetings | Pane::Modes | Pane::Output
-        );
+        let live_pane = matches!(self.pane, Pane::History | Pane::Modes | Pane::Output);
         #[cfg(hex_capture)]
         let live_pane = live_pane || matches!(self.pane, Pane::Annotate | Pane::Capture);
         self.preparing.is_some()
@@ -853,10 +812,6 @@ impl Ui {
             self.vocabulary.reload(&candidate.vocabulary);
         }
         self.lab_store.rebase_labs(&submitted.labs, &candidate.labs);
-        self.meetings.radar_terms.rebase(
-            &submitted.labs.meeting_radar_terms,
-            &candidate.labs.meeting_radar_terms,
-        );
         self.settings = candidate;
         self.modes.committed(&self.settings);
         self.vocabulary.committed();
@@ -869,9 +824,6 @@ impl Ui {
     fn settings_changed(&mut self) {
         if self.pane == Pane::Shortcuts {
             leave_hidden_pane(self);
-        }
-        if !meetings::available(self) {
-            self.meetings.view = meetings::View::Recordings;
         }
     }
 
@@ -889,9 +841,6 @@ impl Ui {
             candidate.vocabulary = self.vocabulary.project();
         }
         self.lab_store.project(&mut candidate);
-        if let Some(terms) = self.meetings.radar_terms.project() {
-            candidate.labs.meeting_radar_terms = terms;
-        }
         candidate
     }
 
@@ -1011,15 +960,6 @@ impl Ui {
             },
             _ => {}
         }
-        #[cfg(not(target_os = "macos"))]
-        if let platform::PlatformRequest::Meeting(meeting) = &request
-            && matches!(self.host, platform::PlatformHost::Local(_))
-        {
-            if let Err(error) = self.send_meeting(meeting.clone()) {
-                self.error = Some(error);
-            }
-            return;
-        }
         let is_relaunch = request == platform::PlatformRequest::Relaunch;
         match self.host.send(request) {
             // The frame draws right after its actions, before the next poll,
@@ -1038,23 +978,6 @@ impl Ui {
             }
             Err(error) => self.error = Some(error),
         }
-    }
-
-    /// Sends a meeting request to whoever carries it out: on Linux and
-    /// Windows the meetings this window keeps itself, whose host ignores
-    /// meeting requests; elsewhere the OS host.
-    fn send_meeting(&mut self, request: platform::MeetingRequest) -> Result<(), String> {
-        #[cfg(not(target_os = "macos"))]
-        if matches!(self.host, platform::PlatformHost::Local(_)) {
-            let waker = self.modes.waker.clone();
-            let wake = move || {
-                if let Some(waker) = &waker {
-                    waker();
-                }
-            };
-            return self.meetings.local.send(request, wake);
-        }
-        self.host.send(platform::PlatformRequest::Meeting(request))
     }
 
     fn running(&self) -> bool {
@@ -1100,16 +1023,6 @@ impl Ui {
             // elsewhere resyncs it, dropping a stale draft.
             self.lab_store
                 .follow_saved(&self.settings.labs, &service.labs, drafts.labs);
-            if !self
-                .meetings
-                .radar_terms
-                .dirty(&self.settings.labs.meeting_radar_terms)
-                && service.labs.meeting_radar_terms != self.settings.labs.meeting_radar_terms
-            {
-                self.meetings
-                    .radar_terms
-                    .sync(&service.labs.meeting_radar_terms);
-            }
             self.settings = service.clone();
             self.settings_changed();
         }
@@ -1154,7 +1067,6 @@ impl Ui {
             Modal::SoundSets => sound_sets::on_close(self),
             Modal::Vocabulary => vocabulary::on_close(self),
             Modal::FixWord => history::fix::on_close(self),
-            Modal::Calls => calls::on_close(self),
             Modal::HistoryStats => {}
             #[cfg(hex_capture)]
             Modal::RoutingRules => scrawl::routing_rules::on_close(self),
@@ -1189,8 +1101,6 @@ impl Ui {
         self.history.delete_armed = None;
         history::words::leave(self);
         self.history.selection.delete_armed = false;
-        self.meetings.delete_armed = None;
-        self.meetings.selection.delete_armed = false;
         self.modes.delete_armed = None;
         #[cfg(hex_capture)]
         {
@@ -1272,8 +1182,8 @@ fn on_key(ui: &mut Ui, event: &rune::KeyEvent, tx: &mut Tx) -> bool {
         return true;
     }
     if let Some(modal) = ui.modal {
-        // A row's open menu or searchable picker inside Calls or Auto-send
-        // rules closes before the sheet itself.
+        // A row's open menu or searchable picker inside Auto-send rules
+        // closes before the sheet itself.
         #[cfg(hex_capture)]
         if modal == Modal::RoutingRules && scrawl::routing_rules::close_picker(ui) {
             return true;
@@ -1281,8 +1191,7 @@ fn on_key(ui: &mut Ui, event: &rune::KeyEvent, tx: &mut Tx) -> bool {
         if modal == Modal::RemoteDictation && picker::remote::close_overlay(ui) {
             return true;
         }
-        let inner_menu = (modal == Modal::Calls && matches!(ui.open, Some(Menu::Call(_))))
-            || (modal == Modal::Picker && ui.open == Some(Menu::Pick("picker-language")));
+        let inner_menu = modal == Modal::Picker && ui.open == Some(Menu::Pick("picker-language"));
         if inner_menu {
             ui.open = None;
         } else {
@@ -1297,7 +1206,6 @@ fn on_key(ui: &mut Ui, event: &rune::KeyEvent, tx: &mut Tx) -> bool {
             Pane::General => ui.history.cancel_clear(tx),
             Pane::History => ui.history.cancel_delete(tx),
             Pane::Modes => modes::cancel_delete(ui, tx),
-            Pane::Meetings => meetings::cancel_edit(ui) || meetings::handle_escape(ui, tx),
             _ => false,
         }
     }
@@ -1344,12 +1252,10 @@ fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
     let mut changed = ui.save_drafts(now);
     changed |= paste_access::poll(ui);
     // The OpenCode catalog is read only while a pane that uses it shows:
-    // Modes, or Meetings › Settings while OpenCode writes the summaries.
+    // Modes, or Output.
     changed |= ui.models.poll(
         ui.live()
-            && (ui.pane == Pane::Modes
-                || (ui.pane == Pane::Output && output::english::shown(ui))
-                || platform_settings::summary_model_shown(ui))
+            && (ui.pane == Pane::Modes || (ui.pane == Pane::Output && output::english::shown(ui)))
             && on_screen,
     );
     changed |= history::poll(ui);
@@ -1376,8 +1282,6 @@ fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
     changed |= ui.modes.poll(ui.live());
     changed |= modes::poll_chooser(ui);
     changed |= model_import::poll(ui);
-    changed |= meetings::poll(ui, now, tx);
-    changed |= meetings::audio_source::poll(ui, clock);
     changed |= vocabulary::poll(ui);
     // Labs › Screenshots' folder chooser, on macOS.
     #[cfg(all(target_os = "macos", hex_capture))]
@@ -1419,17 +1323,6 @@ fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
     if login_unknown && ui.platform.login_item.is_some() {
         tx.instant();
     }
-    if ui.pane == Pane::Meetings
-        && meetings::available(ui)
-        && let Some(listed) = ui.host.meetings()
-    {
-        ui.meetings.adopt(listed);
-        changed = true;
-    }
-    #[cfg(not(target_os = "macos"))]
-    if matches!(ui.host, platform::PlatformHost::Local(_)) {
-        changed |= meetings::local_meetings(ui);
-    }
     if let Service::Live(backend) = &mut ui.service {
         backend.refresh();
         let error = backend.error();
@@ -1450,10 +1343,6 @@ fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
             changed |= leave_hidden_pane(ui);
         }
     }
-    changed |= sidebar_update::poll(ui);
-    // The lab, the selected meeting's status, or its notes can take the
-    // selection away between frames.
-    changed |= meetings::settle_selection(ui);
     let preparing = ui
         .view
         .as_ref()
@@ -1467,7 +1356,6 @@ fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
     changed |= general::poll_level(ui, clock, tx);
     changed |= explainer::poll(ui, clock, on_screen, tx);
     changed |= sound_sets::poll(ui, clock, tx);
-    changed |= calls::poll(ui, clock, on_screen);
     #[cfg(hex_capture)]
     {
         changed |= scrawl::routing_rules::poll(ui, clock, on_screen);
@@ -1518,7 +1406,6 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
         ),
         Pane::Modes => modes::pane(ui, p, &mut layer),
         Pane::History => history::pane(ui, p, &mut layer),
-        Pane::Meetings => meetings::pane(ui, p, &mut layer),
         #[cfg(hex_capture)]
         Pane::Annotate => (Vec::new(), capture::annotate_pane(ui, p, &mut layer)),
         #[cfg(hex_capture)]
@@ -1532,7 +1419,6 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
     // header sits above it.
     let setup = !ui.labs_open
         && match ui.pane {
-            Pane::Meetings => meetings::setup_shown(ui),
             #[cfg(hex_capture)]
             Pane::Annotate => capture::annotate_setup_shown(ui),
             #[cfg(hex_capture)]
@@ -1585,7 +1471,6 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
         Some(Modal::SoundSets) => layer.extend(sound_sets::modal(ui, p)),
         Some(Modal::Vocabulary) => layer.extend(vocabulary::modal(ui, p)),
         Some(Modal::FixWord) => layer.extend(history::fix::modal(ui, p).into_iter().flatten()),
-        Some(Modal::Calls) => layer.extend(calls::modal(ui, p)),
         Some(Modal::HistoryStats) => {
             layer.extend(history::stats_modal(ui, p, cx).into_iter().flatten());
         }

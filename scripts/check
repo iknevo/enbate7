@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The local check loop.
 #
-#   scripts/check                 fmt, clippy, then every test
-#   scripts/check meeting::query  fmt, then only the tests matching the filters
+#   scripts/check                   fmt, clippy, then every test
+#   scripts/check history::search   fmt, then only the tests matching the filters
 #
 # Tests run through cargo-nextest (.config/nextest.toml): each test is its own
 # process, and one that hangs is killed and reported by name. Exit codes:

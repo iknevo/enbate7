@@ -66,7 +66,7 @@ impl LinuxDesktopHost {
             // app switch would only load a local model nothing uses. Settle
             // the layout switch without loading a model or replacing the
             // saved pair. Explicit local choices still prepare the local
-            // model for meetings and other local work.
+            // model for other local work.
             self.keyboard_switcher.cancel_applying();
             return Ok(());
         }
@@ -204,7 +204,7 @@ impl LinuxDesktopHost {
         };
         // Remote dictation became enabled while an automatic switch waited;
         // never load a local model behind its back. Explicit local choices
-        // still prepare the local model for meetings and other local work.
+        // still prepare the local model for other local work.
         if pending.automatic && crate::app_settings::remote_transcription_enabled(&self.settings) {
             self.keyboard_switcher.cancel_applying();
             return;

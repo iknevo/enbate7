@@ -244,7 +244,6 @@ impl AudioInput {
             fallback: SelectedFallback::Immediate,
             keep: None,
             avoids_bluetooth: true,
-            call_input: None,
             renegotiate_rate: false,
             voice_processing: false,
             voice_processing_fallback: false,
@@ -372,8 +371,8 @@ impl AudioInput {
     }
 
     /// Whether this stream's audio feeds Hex Microphone. Only the dictation
-    /// listener's current input does; a meeting's second stream on the same
-    /// microphone must not.
+    /// listener's current input does; a second stream on the same microphone
+    /// must not.
     #[cfg(target_os = "linux")]
     pub(crate) fn open_doap(
         stream: crate::linux::airpods::AirPodsDoapStream,

@@ -55,7 +55,7 @@ pub fn desktop_application_name(app_id: &str) -> Option<String> {
 }
 
 /// The application whose bundle ID (macOS) or executable (Windows, Linux)
-/// is `id`, as a call's provider names it.
+/// is `id`.
 pub fn find<'a>(
     applications: &'a [InstalledApplication],
     id: &str,

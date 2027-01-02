@@ -23,7 +23,7 @@ const MIN_SPEECH_MS: i32 = 160;
 
 /// Speech probability that counts as speech. Silero's default of 0.5 misses
 /// a whisper at -43 dBFS, which the level gate deliberately keeps; 0.4 hears
-/// it and still rejects the silence in a recorded meeting.
+/// it and still rejects the silence in a recorded call.
 pub(crate) const THRESHOLD: f64 = 0.4;
 
 #[cfg_attr(test, allow(dead_code))]
@@ -39,51 +39,6 @@ static STATE: Mutex<State> = Mutex::new(State::Unloaded);
 static DOWNLOAD_STARTED: AtomicBool = AtomicBool::new(false);
 #[cfg_attr(test, allow(dead_code))]
 static RUN_FAILURE_LOGGED: AtomicBool = AtomicBool::new(false);
-
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum SpeechDetection {
-    /// The detector is unavailable, so callers keep their fallback behavior.
-    Unavailable,
-    /// The detector ran and heard no speech inside the clip.
-    Silent,
-    /// The detector ran and heard speech spanning `start_sample..end_sample`.
-    Speech(Range<usize>),
-}
-
-/// Runs the detector once on 16 kHz mono `samples`, distinguishing an
-/// unavailable detector from silence and returning the detected speech sample
-/// span when speech is present.
-pub(crate) fn detect_speech(samples: &[f32]) -> SpeechDetection {
-    #[cfg(test)]
-    {
-        if let Some(verdict) = BOUNDS_OVERRIDE.with(|current| current.get()) {
-            return match verdict {
-                Some((start, end)) => {
-                    bounds([(start as i64, end as i64)].into_iter(), samples.len())
-                        .map_or(SpeechDetection::Silent, SpeechDetection::Speech)
-                }
-                None => SpeechDetection::Silent,
-            };
-        }
-        match OVERRIDE.with(|verdict| verdict.get()) {
-            Some(false) => SpeechDetection::Silent,
-            Some(true) | None => SpeechDetection::Unavailable,
-        }
-    }
-    #[cfg(not(test))]
-    {
-        let Some(segments) = heard(samples) else {
-            return SpeechDetection::Unavailable;
-        };
-        bounds(
-            segments
-                .iter()
-                .map(|segment| (segment.start_sample, segment.end_sample)),
-            samples.len(),
-        )
-        .map_or(SpeechDetection::Silent, SpeechDetection::Speech)
-    }
-}
 
 /// Whether 16 kHz mono `samples` contain speech, or `None` when the detector
 /// is not available and the caller should keep its current behavior.
@@ -279,7 +234,7 @@ fn start_download_once() {
                 transcription_models::download_speech_detector(&AtomicBool::new(false))
             {
                 tracing::warn!(%error, "could not download the speech detector");
-                // The next dictation or meeting chunk tries again.
+                // The next dictation tries again.
                 DOWNLOAD_STARTED.store(false, Ordering::Relaxed);
             }
         });
@@ -398,8 +353,6 @@ fn segments(session: &mut VadSession, samples: &[f32]) -> Result<Vec<VadSegment>
 #[cfg(test)]
 thread_local! {
     static OVERRIDE: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
-    static BOUNDS_OVERRIDE: std::cell::Cell<Option<Option<(usize, usize)>>> =
-        const { std::cell::Cell::new(None) };
     static DOWNLOAD_REQUESTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
@@ -423,24 +376,6 @@ pub(crate) struct OverrideGuard(Option<bool>);
 impl Drop for OverrideGuard {
     fn drop(&mut self) {
         OVERRIDE.with(|current| current.set(self.0));
-    }
-}
-
-/// Makes `detect_speech` return `bounds` (`Some(range)` for speech or `None`
-/// for silence) on this thread until the guard drops.
-#[cfg(test)]
-pub(crate) fn override_bounds_for_test(bounds: Option<Range<usize>>) -> BoundsOverrideGuard {
-    let encoded = Some(bounds.map(|range| (range.start, range.end)));
-    BoundsOverrideGuard(BOUNDS_OVERRIDE.with(|current| current.replace(encoded)))
-}
-
-#[cfg(test)]
-pub(crate) struct BoundsOverrideGuard(Option<Option<(usize, usize)>>);
-
-#[cfg(test)]
-impl Drop for BoundsOverrideGuard {
-    fn drop(&mut self) {
-        BOUNDS_OVERRIDE.with(|current| current.set(self.0));
     }
 }
 

@@ -18,8 +18,6 @@ mod developer;
 mod dictation;
 mod discovery;
 mod http;
-mod meeting_events;
-mod meeting_levels;
 mod model_prepare;
 pub(crate) mod processing;
 mod streams;
@@ -28,8 +26,6 @@ pub(crate) mod timestamps;
 mod transcriptions;
 mod validation;
 
-#[cfg(target_os = "macos")]
-pub use developer::accessibility_probe;
 #[cfg(debug_assertions)]
 #[cfg_attr(not(target_os = "macos"), allow(unused_imports))]
 pub use discovery::call_developer;
@@ -123,7 +119,6 @@ struct HttpContext {
     /// Whether this process can run `/streams`: only the running app holds a
     /// dictation engine to stream on.
     serves_streams: bool,
-    meeting_events: meeting_events::Source,
     processing: processing::Processing,
     timestamps: timestamps::Timestamps,
     /// Admitted long-lived responses, each on its own thread; `serve` joins
@@ -285,25 +280,6 @@ impl LocalApi {
         options: LocalApiOptions,
         instance: Option<crate::desktop::instance::InstanceLock>,
     ) -> Result<Self> {
-        Self::start_with_meeting_events(
-            discovery_path,
-            health,
-            events,
-            options,
-            instance,
-            meeting_events::Source::default(),
-        )
-    }
-
-    /// [`Self::start_bound`] with `/meetings/events` on `meeting_events`.
-    fn start_with_meeting_events(
-        discovery_path: Option<PathBuf>,
-        health: HealthProvider,
-        events: EventLog,
-        options: LocalApiOptions,
-        instance: Option<crate::desktop::instance::InstanceLock>,
-        meeting_events: meeting_events::Source,
-    ) -> Result<Self> {
         if let Some(path) = &discovery_path {
             prepare_discovery_path(path, instance.is_some())?;
         }
@@ -358,7 +334,6 @@ impl LocalApi {
             streams: Arc::default(),
             stream_engine,
             serves_streams: !options.without_streams,
-            meeting_events,
             processing: options.processing,
             timestamps: options.timestamps,
             stream_threads: Mutex::default(),
@@ -933,15 +908,6 @@ fn http_worker(pending: Arc<Mutex<Receiver<TcpStream>>>, context: Arc<HttpContex
                     spawn_streaming(&context, stream, streaming);
                 }
             }
-            RequestAction::MeetingEvents(subscription) => {
-                spawn_streaming(
-                    &context,
-                    stream,
-                    Box::new(move |stream: &mut TcpStream, context: &HttpContext| {
-                        meeting_events::stream(stream, subscription, context);
-                    }),
-                );
-            }
         }
     }
 }
@@ -993,12 +959,6 @@ fn handle_request(request: HttpRequest, context: &HttpContext) -> RequestAction 
                 body_prefix,
             },
         );
-    }
-    if path == meeting_events::PATH {
-        return meeting_events::action(&request, context);
-    }
-    if path == meeting_levels::PATH {
-        return meeting_levels::action(&request);
     }
     if request.method == "POST" && path == "/streams" {
         return streams::create_action(request);
@@ -1429,7 +1389,6 @@ enum RequestAction {
         action: DictationAction,
     },
     Stream(streams::StreamAction),
-    MeetingEvents(crate::meeting::finished_events::Subscription),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -1712,27 +1671,25 @@ mod tests {
                 port,
                 &client_token,
                 &format!(
-                    r#"{{"version":{CONTROL_VERSION},"command":"meeting-record","title":"Standup"}}"#
+                    r#"{{"version":{CONTROL_VERSION},"command":"settings-get","key":"language"}}"#
                 ),
             )
         });
         let call = controls.recv_timeout(Duration::from_secs(2)).unwrap();
         assert_eq!(
             call.request.command,
-            ControlCommand::MeetingRecord {
-                title: Some("Standup".into())
+            ControlCommand::SettingsGet {
+                key: Some("language".into())
             }
         );
-        call.reply
-            .send(ControlReply::done("Started recording").into())
-            .unwrap();
+        call.reply.send(ControlReply::done("Saved").into()).unwrap();
         let response = client.join().unwrap();
         assert!(response.starts_with("HTTP/1.1 200"));
         assert_eq!(
             serde_json::from_str::<ControlResponse>(response_body(&response))
                 .unwrap()
                 .reply,
-            ControlReply::done("Started recording")
+            ControlReply::done("Saved")
         );
 
         let unauthorized = post(
@@ -2263,7 +2220,6 @@ mod tests {
             streams: Arc::default(),
             stream_engine: Arc::new(crate::transcription::stream::shared_engine),
             serves_streams: true,
-            meeting_events: meeting_events::Source::default(),
             processing: Processing::default(),
             timestamps: Timestamps::default(),
             stream_threads: Mutex::default(),
@@ -2409,21 +2365,15 @@ mod tests {
 
     #[test]
     fn open_streams_never_hold_the_workers_that_answer_short_requests() {
-        static HUB: crate::meeting::finished_events::Hub =
-            crate::meeting::finished_events::Hub::new();
         let directory = temp_directory();
         let events = EventLog::create(&directory.join("events.ndjson")).unwrap();
         let (sender, controls) = mpsc::sync_channel(8);
-        let mut api = LocalApi::start_with_meeting_events(
-            None,
-            Arc::new(test_health),
+        let mut api = start_unpublished(
             events,
             LocalApiOptions {
                 dictation_control: Some(sender),
                 ..Default::default()
             },
-            None,
-            meeting_events::Source::on(&HUB, || false),
         )
         .unwrap();
         let port = api.document.port;
@@ -2440,7 +2390,7 @@ mod tests {
             let mut held: Vec<Held> = Vec::new();
             let mut next_id = 1_u64;
             let mut finished = 0;
-            while finished < 2 {
+            while finished < 3 {
                 match next_dictation_control(&controls) {
                     DictationControl::Start { levels, reply, .. } => {
                         reply
@@ -2503,28 +2453,9 @@ mod tests {
                 started["ownerToken"].as_str().unwrap().to_owned(),
             )
         };
-        let dictations = [start(), start()];
+        let dictations = [start(), start(), start()];
 
-        // Five long-lived responses, more than there are HTTP workers.
-        let mut subscriber = TcpStream::connect(("127.0.0.1", port)).unwrap();
-        subscriber.set_read_timeout(Some(TEST_WAIT)).unwrap();
-        subscriber
-            .write_all(
-                format!(
-                    "GET {} HTTP/1.1\r\nAuthorization: Bearer {token}\r\nConnection: close\r\n\r\n",
-                    meeting_events::PATH
-                )
-                .as_bytes(),
-            )
-            .unwrap();
-        let mut headers = Vec::new();
-        let mut byte = [0_u8; 1];
-        while !headers.ends_with(b"\r\n\r\n") {
-            assert_eq!(subscriber.read(&mut byte).unwrap(), 1);
-            headers.push(byte[0]);
-        }
-        assert!(headers.starts_with(b"HTTP/1.1 200"));
-
+        // Six long-lived responses, more than there are HTTP workers.
         let (subscribed, levels_subscribed) = mpsc::channel();
         let mut streams = Vec::new();
         for (id, owner_token) in &dictations {
@@ -2583,7 +2514,6 @@ mod tests {
         for stream in streams {
             assert!(stream.join().unwrap().starts_with(b"HTTP/1.1 200"));
         }
-        drop(subscriber);
         controller.join().unwrap();
         api.shutdown();
         fs::remove_dir_all(directory).unwrap();

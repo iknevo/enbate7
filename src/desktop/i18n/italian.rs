@@ -1,6 +1,6 @@
 //! Italian (it) interface strings; not yet reviewed by a native speaker.
 //! Terms: dictation "dettatura", shortcut "scorciatoia", Settings
-//! "Impostazioni", meetings "riunioni", vocabulary "vocabolario", modes
+//! "Impostazioni", vocabulary "vocabolario", modes
 //! "modalità", and history "cronologia". Annotate, Labs, and model names stay
 //! in English. Split into parts so each stays under the source cap.
 

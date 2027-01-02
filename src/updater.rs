@@ -47,7 +47,7 @@ pub use platform::{finish_on_launch, take_new_name};
 #[cfg(target_os = "macos")]
 pub(crate) use presentation::menu_title;
 #[cfg_attr(target_os = "macos", allow(unused_imports))]
-pub(crate) use presentation::{UpdateOffer, check_line, offer, offer_hold};
+pub(crate) use presentation::{UpdateOffer, check_line, offer};
 
 const STARTUP_DELAY: Duration = Duration::from_secs(10);
 /// How often a wait looks at the clock on the wall.
@@ -189,10 +189,7 @@ impl Core {
         true
     }
 
-    fn request_restart(&mut self, hold: Option<&'static str>) -> Result<bool> {
-        if let Some(hold) = hold {
-            return Err(eyre!(hold));
-        }
+    fn request_restart(&mut self) -> Result<bool> {
         // A second click while the restart is under way changes nothing.
         if matches!(self.restart, Restart::Requested) || matches!(self.phase, Phase::Applied) {
             return Ok(false);
@@ -283,12 +280,10 @@ impl Core {
     }
 
     /// Switches to the newest staged update once Restart to update's final
-    /// check has run, whatever its result. True when Enbate7 now quits. A meeting
-    /// that started recording since the click keeps the update staged and the
-    /// restart waiting, and a quit that began during the check never swaps: on
-    /// a Mac the drain installs the update itself, and elsewhere it waits for
-    /// another Restart to update.
-    fn finish_restart(&mut self, next: Phase, hold: Option<&'static str>, quitting: bool) -> bool {
+    /// check has run, whatever its result. True when Enbate7 now quits. A quit
+    /// that began during the check never swaps: on a Mac the drain installs the
+    /// update itself, and elsewhere it waits for another Restart to update.
+    fn finish_restart(&mut self, next: Phase, quitting: bool) -> bool {
         // Quitting installs the staged update itself (`install_on_quit`), and
         // it holds this lock while it does; a swap here would exchange the same
         // two bundles back and lose the update.
@@ -304,16 +299,6 @@ impl Core {
                 "a quit started during Restart to update, which leaves the update to it"
             );
             return true;
-        }
-        if let Some(hold) = hold {
-            self.phase = if self.staged.is_some() {
-                Phase::Staged
-            } else {
-                next
-            };
-            self.restart = Restart::Done(Err(hold.into()));
-            tracing::info!(reason = hold, "Restart to update waits for a meeting");
-            return false;
         }
         let result = match &self.staged {
             Some(update) => {
@@ -507,7 +492,7 @@ impl Updater {
             DesktopAction::CheckForUpdates => self.check_now(),
             DesktopAction::WindowFocused => self.window_focused(),
             DesktopAction::OpenUpdate => self.open_download(),
-            DesktopAction::RestartIntoUpdate => self.request_restart(restart_hold())?,
+            DesktopAction::RestartIntoUpdate => self.request_restart()?,
             _ => {}
         }
         Ok(())
@@ -515,10 +500,9 @@ impl Updater {
 
     /// Restart to update: the worker checks once more, so a release published
     /// since the update was staged replaces it first, then switches to the
-    /// newest staged update. A meeting recording holds it: the relaunch would
-    /// cut the recording short.
-    fn request_restart(&self, hold: Option<&'static str>) -> Result<()> {
-        let wake = lock(&self.shared.core).request_restart(hold)?;
+    /// newest staged update.
+    fn request_restart(&self) -> Result<()> {
+        let wake = lock(&self.shared.core).request_restart()?;
         if wake {
             self.shared.signal.notify_all();
         }
@@ -703,11 +687,7 @@ fn run(shared: &Shared, method: &Method) {
                 }
             };
             if start.restarting {
-                if core.finish_restart(
-                    next,
-                    restart_hold(),
-                    crate::desktop::process_exit::quitting(),
-                ) {
+                if core.finish_restart(next, crate::desktop::process_exit::quitting()) {
                     return;
                 }
             } else {
@@ -719,15 +699,6 @@ fn run(shared: &Shared, method: &Method) {
             return;
         }
     }
-}
-
-/// Why Restart to update has to wait: a recording or a launch recovery is
-/// still finishing a meeting, and the relaunch would cut it off.
-fn restart_hold() -> Option<&'static str> {
-    offer_hold(
-        &DesktopUpdateStatus::ReadyToRestart,
-        crate::meeting::recording(),
-    )
 }
 
 fn check(
@@ -930,7 +901,7 @@ mod tests {
             core.phase = Phase::Applied;
             core.restart = Restart::Requested;
             assert!(
-                core.finish_restart(Phase::Staged, None, false),
+                core.finish_restart(Phase::Staged, false),
                 "the quit already installed the update; Enbate7 still quits"
             );
             assert!(matches!(core.restart, Restart::Done(Ok(()))));
@@ -947,7 +918,7 @@ mod tests {
             core.restart = Restart::Requested;
             // A quit began during the final check: the drain installs whatever
             // is staged, so this check must not swap (nor report "no update").
-            assert!(core.finish_restart(Phase::Staged, None, true));
+            assert!(core.finish_restart(Phase::Staged, true));
             assert!(matches!(core.restart, Restart::Done(Ok(()))));
             assert!(matches!(core.phase, Phase::Staged));
         }
@@ -1077,31 +1048,6 @@ mod tests {
         let mut staged = Core::new(Phase::Staged);
         staged.finish_check(Phase::Idle);
         assert!(matches!(staged.phase, Phase::Idle));
-    }
-
-    #[test]
-    fn restart_to_update_waits_while_a_meeting_records() {
-        let updater = Updater::idle_checking();
-        lock(&updater.shared.core).phase = Phase::Staged;
-        let hold = offer_hold(&DesktopUpdateStatus::ReadyToRestart, true);
-        assert!(hold.is_some());
-        let error = updater.request_restart(hold).unwrap_err();
-        assert!(error.to_string().contains("meeting"));
-        {
-            let mut core = lock(&updater.shared.core);
-            assert!(matches!(core.phase, Phase::Staged));
-            assert!(
-                matches!(core.restart, Restart::Idle),
-                "a refused restart is not left pending"
-            );
-
-            // A meeting that started after the click keeps the restart waiting.
-            // Nothing is staged in this test, so the state follows the check's
-            // result rather than claiming an update is ready.
-            assert!(!core.finish_restart(Phase::Idle, hold, false));
-            assert!(matches!(core.phase, Phase::Idle));
-            assert!(matches!(core.restart, Restart::Done(Err(_))));
-        }
     }
 
     #[test]

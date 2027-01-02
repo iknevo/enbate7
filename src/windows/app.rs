@@ -407,9 +407,7 @@ impl WindowsDesktopHost {
             | DesktopAction::OpenUpdate
             | DesktopAction::RestartIntoUpdate
             | DesktopAction::WindowFocused => {
-                if let Err(error) = self.updater.act(&action)
-                    && !action.is_meeting_hold(&error)
-                {
+                if let Err(error) = self.updater.act(&action) {
                     self.error = Some(tr_fill(
                         "Could not restart Enbate7: {}",
                         &format!("{error:#}"),
@@ -581,8 +579,7 @@ impl WindowsDesktopHost {
     /// Enbate7's own window and a moment with no window in front name no mode,
     /// so they leave the last match and any switch it scheduled alone. The
     /// host cannot see a listener recording, so a due switch is held only
-    /// while the shared engine's dictation streams or finishes run, or while
-    /// a meeting records.
+    /// while the shared engine's dictation streams or finishes run.
     fn switch_with_app(&mut self) {
         if !self.settings.labs.app_model_switching {
             return;
@@ -901,12 +898,10 @@ impl WindowsDesktopHost {
                 true
             }
             Some(Err(error)) => {
-                if !DesktopAction::RestartIntoUpdate.is_meeting_hold(&error) {
-                    self.error = Some(tr_fill(
-                        "Could not restart Enbate7: {}",
-                        &format!("{error:#}"),
-                    ));
-                }
+                self.error = Some(tr_fill(
+                    "Could not restart Enbate7: {}",
+                    &format!("{error:#}"),
+                ));
                 false
             }
             None => false,

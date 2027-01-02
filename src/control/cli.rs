@@ -13,7 +13,6 @@ mod embedded;
 mod human;
 mod launch;
 mod local_models;
-mod meeting_import;
 mod prepare;
 mod progress;
 mod transcribe;
@@ -41,7 +40,7 @@ pub struct Output {
 pub enum ControlCli {
     /// Show what the running Enbate7 is doing.
     ///
-    /// Recording, meeting, model, features, permissions, window, version,
+    /// Recording, model, features, permissions, window, version,
     /// pid, and memory footprint.
     Status {
         #[command(flatten)]
@@ -54,7 +53,7 @@ pub enum ControlCli {
     },
     /// Quit Enbate7.
     ///
-    /// Refused while a meeting or dictation is in progress unless --force.
+    /// Refused while a dictation is in progress unless --force.
     Quit {
         /// Quit even while recording; the recording is lost.
         #[arg(long)]
@@ -177,19 +176,6 @@ pub enum ControlCli {
     /// it in the running Enbate7 (`enbate7 history clear --yes`).
     #[command(args_conflicts_with_subcommands = true)]
     History(crate::control::transcript_cli::HistoryArgs),
-    /// Read and search recorded meetings without starting the app; record
-    /// and stop them in the running Enbate7.
-    Meetings {
-        #[command(subcommand)]
-        command: crate::control::transcript_cli::MeetingsCommand,
-    },
-    /// Serve recorded meetings to agents over MCP (stdio). Read-only.
-    Mcp {
-        /// Read meetings from this folder instead of Application Support, such
-        /// as a mirrored copy on another computer.
-        #[arg(long)]
-        meetings_dir: Option<std::path::PathBuf>,
-    },
     /// Manage the ~/.config/hex personal transformations workspace.
     Commands {
         #[command(subcommand)]
@@ -252,7 +238,7 @@ pub enum SettingsCommand {
         #[command(flatten)]
         output: Output,
     },
-    /// One setting's value, or every setting under a prefix (`meetings`).
+    /// One setting's value, or every setting under a prefix (`labs`).
     Get {
         key: String,
         #[command(flatten)]
@@ -563,8 +549,6 @@ pub fn run(command: ControlCli, top_level: impl FnOnce() -> clap::Command) -> u8
             ..
         }) => clear_history(yes, output),
         ControlCli::History(args) => report(crate::control::transcript_cli::history(&args)),
-        ControlCli::Meetings { command } => meetings(command),
-        ControlCli::Mcp { meetings_dir } => report(mcp(meetings_dir)),
         ControlCli::Commands { command } => report(match command {
             CommandsCommand::Init => crate::personal_commands::initialize_workspace()
                 .map(|workspace| println!("{}", workspace.display())),
@@ -787,70 +771,6 @@ fn report(result: color_eyre::Result<()>) -> u8 {
         Ok(()) => 0,
         Err(error) => fail(&format!("{error:#}")),
     }
-}
-
-/// `enbate7 meetings`: record, stop, and copy in the running Enbate7; the rest
-/// read the meetings folder here.
-fn meetings(command: crate::control::transcript_cli::MeetingsCommand) -> u8 {
-    use crate::control::transcript_cli::MeetingsCommand;
-    match command {
-        MeetingsCommand::Record { title, output } => {
-            send(ControlCommand::MeetingRecord { title }, output)
-        }
-        MeetingsCommand::Stop { id, output } => send(ControlCommand::MeetingStop { id }, output),
-        MeetingsCommand::Mute { id, output } => send(
-            ControlCommand::MeetingMicrophone { muted: true, id },
-            output,
-        ),
-        MeetingsCommand::Unmute { id, output } => send(
-            ControlCommand::MeetingMicrophone { muted: false, id },
-            output,
-        ),
-        MeetingsCommand::CopyLast { output } => send(ControlCommand::MeetingCopyLast, output),
-        MeetingsCommand::Delete { id, output } => {
-            send(ControlCommand::MeetingDelete { id }, output)
-        }
-        MeetingsCommand::Retranscribe {
-            id,
-            cancel: true,
-            output,
-            ..
-        } => send(ControlCommand::MeetingRetranscribeCancel { id }, output),
-        MeetingsCommand::Retranscribe {
-            id,
-            language,
-            output,
-            ..
-        } => send(ControlCommand::MeetingRetranscribe { id, language }, output),
-        MeetingsCommand::RestoreTranscript { id, output } => {
-            send(ControlCommand::MeetingRestoreTranscript { id }, output)
-        }
-        MeetingsCommand::Import {
-            file,
-            title,
-            started_at,
-            output,
-        } => meeting_import::import(&file, title, started_at.as_deref(), output),
-        command => report(crate::control::transcript_cli::meetings(&command)),
-    }
-}
-
-/// `enbate7 mcp`: logs to stderr only (stdout carries MCP messages) and touches
-/// no app state.
-fn mcp(meetings_dir: Option<std::path::PathBuf>) -> color_eyre::Result<()> {
-    tracing_subscriber::fmt()
-        .with_writer(std::io::stderr)
-        .with_ansi(false)
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_env("HEX_MCP_LOG")
-                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("warn")),
-        )
-        .init();
-    let root = match meetings_dir {
-        Some(directory) => directory,
-        None => crate::meeting::root()?,
-    };
-    crate::meeting::mcp::run(root)
 }
 
 /// `enbate7 annotate` (alias `enbate7 capture`).
@@ -1486,16 +1406,13 @@ mod tests {
             memory_footprint_bytes: Some(412_000_000),
             ..Default::default()
         };
-        report.meeting.state = "recording".into();
-        report.meeting.title = Some("Design sync".into());
-        report.meeting.elapsed_seconds = Some(3723);
-        report.features.meetings = true;
+        report.features.history_retention = "day".into();
         let text = human_status(&report);
         assert!(text.starts_with("Enbate7 2.3.1 (pid 42, 412 MB)\n"));
-        assert!(text.contains("Meeting      recording “Design sync” for 1:02:03\n"));
+        assert!(text.contains("release mic while idle off, history day\n"));
         assert!(text.ends_with("Labs         none\n"));
-        report.labs = vec!["live-text".into(), "meeting-shortcut".into()];
-        assert!(human_status(&report).ends_with("Labs         live-text, meeting-shortcut\n"));
+        report.labs = vec!["live-text".into(), "model-switch-shortcut".into()];
+        assert!(human_status(&report).ends_with("Labs         live-text, model-switch-shortcut\n"));
     }
 
     #[test]

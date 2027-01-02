@@ -3,8 +3,7 @@
 //! `scripts/check find_popover` fails when a settings row the window draws
 //! has no entry here, or when its entry's title or section drifts.
 use super::*;
-use crate::app_settings::{MeetingSummaries, RecordingAudioBehavior};
-use crate::calendar::CalendarAccess;
+use crate::app_settings::RecordingAudioBehavior;
 use crate::labs::Feature;
 
 /// A feature that is off: its rows still show up, say so, and lead to its
@@ -72,7 +71,6 @@ pub(super) fn entries(ui: &Ui) -> Vec<Entry> {
     general(ui, &mut c);
     output(ui, &mut c);
     modes(ui, &mut c);
-    meetings(ui, &mut c);
     #[cfg(hex_capture)]
     {
         annotate(ui, &mut c);
@@ -94,7 +92,6 @@ pub(super) fn entries(ui: &Ui) -> Vec<Entry> {
                 Pane::General => "settings preferences",
                 Pane::Output => "processing cleanup rewrite format",
                 Pane::History => "dictations transcripts past previous",
-                Pane::Meetings => "calls recordings transcripts notes",
                 Pane::Modes => "apps prompts",
                 #[cfg(hex_capture)]
                 Pane::Annotate => "annotate scrawl draw narrate screen",
@@ -573,180 +570,6 @@ fn modes(ui: &Ui, c: &mut Catalog) {
     )
     .about(tr("Sends the transcript to your OpenCode model"))
     .keywords("modes processing rewrite opencode post processing");
-}
-
-/// Meetings › Settings, or the setup screen's rows while Meetings is off.
-fn meetings(ui: &Ui, c: &mut Catalog) {
-    if !Pane::Meetings.shown(ui) {
-        return;
-    }
-    let on = meetings::available(ui) && ui.settings.meetings.enabled;
-    let caps = ui.platform.caps;
-    let m = Pane::Meetings;
-    c.off = if on {
-        None
-    } else if meetings::setup_shown(ui) {
-        Some(Off {
-            note: tr("Meetings is off"),
-            turn_on: "meetings-turn-on",
-            setup_row: |key| match key {
-                "calls" => Some("setup-call-start"),
-                "meeting-system-audio" => Some("setup-system-audio"),
-                "calendar-connect" => Some("setup-calendar"),
-                "calendar-remind" => Some("setup-calendar-remind"),
-                _ => None,
-            },
-        })
-    } else {
-        // Developer builds keep Meetings › Settings while it is off: its
-        // switch turns it on.
-        Some(Off {
-            note: tr("Meetings is off"),
-            turn_on: "meetings-enabled",
-            setup_row: |_| None,
-        })
-    };
-    let calls = Some(tr("When a call starts"));
-    let recording = Some(tr("Recording"));
-    let after = Some(tr("After a meeting"));
-    let export = Some(tr("Export"));
-    c.add(m, "meetings-enabled", None, tr_both("Meetings"))
-        .about(tr(
-            "Records your mic and call audio locally. No bots join your calls.",
-        ))
-        .keywords("turn on enable meetings record calls transcribe");
-    if caps.permissions {
-        let permitted = ui.platform.system_audio
-            && !ui
-                .platform
-                .asked(crate::desktop::onboarding::PermissionKind::SystemAudio);
-        let section = if permitted && on { recording } else { None };
-        c.add(
-            m,
-            "meeting-system-audio",
-            section,
-            tr_both("Screen & System Audio Recording"),
-        )
-        .keywords("system audio permission participants call audio hear others");
-    }
-    c.add(m, "calls", calls, tr_both("Calls"))
-        .about(tr("When a call starts"))
-        .keywords("zoom meet teams slack call start automatic record ask");
-    if caps.calendar {
-        let view = &ui.platform.calendar;
-        let calendar = &ui.settings.meetings.calendar;
-        if !on {
-            c.add(m, "calendar-connect", None, tr_both("Calendar"))
-                .keywords("calendar connect events meeting names attendees");
-            if calendar.connected && view.access == CalendarAccess::FullAccess {
-                c.add(
-                    m,
-                    "calendar-remind",
-                    None,
-                    tr_both("Remind me before meetings"),
-                )
-                .keywords("calendar reminder notification alert upcoming");
-            }
-        } else if view.access.blocked() {
-            c.add(
-                m,
-                "calendar-blocked",
-                calls,
-                tr_both("Calendar access is off"),
-            )
-            .keywords("calendar permission privacy access");
-        } else if !calendar.connected || view.access != CalendarAccess::FullAccess {
-            c.add(m, "calendar-connect", calls, tr_both("Calendar"))
-                .keywords("calendar connect events meeting names attendees");
-        } else {
-            c.add(
-                m,
-                "calendar-remind",
-                calls,
-                tr_both("Remind me before meetings"),
-            )
-            .keywords("calendar reminder notification alert upcoming");
-            if calendar.remind {
-                c.add(m, "calendar-lead", calls, tr_both("Remind me"))
-                    .keywords("calendar reminder minutes before lead time");
-            }
-            c.add(m, "calendar-calendars", calls, tr_both("Calendars"))
-                .keywords("calendar accounts which calendars include");
-        }
-    }
-    if Feature::MeetingAudioSource.on(&ui.settings) {
-        c.add(
-            m,
-            "meeting-audio-source",
-            recording,
-            tr_both("Computer audio"),
-        )
-        .keywords("system audio source capture");
-    }
-    c.add(
-        m,
-        "meeting-indicator",
-        recording,
-        tr_both("Show recording indicator"),
-    )
-    .about(tr("Floating pill while a meeting records"))
-    .keywords("pill hud overlay floating recording");
-    if caps.meeting_speaker_names {
-        c.add(m, "meeting-speaker-names", recording, tr_both("Speaker names"))
-            .about(tr("Read who is speaking from Slack huddles to name remote speakers in meeting transcripts"))
-            .keywords("speakers names diarization who slack huddle");
-    }
-    c.add(
-        m,
-        "meeting-live-chapters",
-        recording,
-        tr_both("Live chapters"),
-    )
-    .about(tr("Split a meeting's text into chapters while it records"))
-    .keywords("chapters sections topics live");
-    if Feature::MeetingShortcut.on(&ui.settings) && ui.records_shortcuts() {
-        c.add(m, "meeting-shortcut", None, tr_both("Shortcut"))
-            .about(tr("Start or stop recording a meeting"))
-            .keywords("meeting shortcut hotkey keybind record");
-    }
-    if caps.os == platform::Os::Macos || !platform_settings::opencode_managed() {
-        c.add(m, "meeting-summaries", after, tr_both("Summaries"))
-            .about(tr("After a meeting"))
-            .keywords("summary notes ai opencode apple intelligence titles");
-    }
-    if on
-        && ui.settings.meetings.summaries == MeetingSummaries::OpenCode
-        && !platform_settings::opencode_managed()
-    {
-        c.add(m, "meeting-summary-model", after, tr_both("Model"))
-            .keywords("summary model opencode ai llm");
-    }
-    c.add(m, "meeting-retention", after, tr_both("Keep meetings"))
-        .about(tr("Retention"))
-        .keywords("retention delete days trash how long");
-    c.add(m, "meeting-audio-retention", after, tr_both("Keep audio"))
-        .about(tr("Retention"))
-        .keywords("retention audio recordings delete trash");
-    c.add(m, "meeting-folder", export, tr_both("Transcript folder"))
-        .about(tr("Finished meetings are saved here as Markdown"))
-        .keywords("folder directory location markdown export save obsidian");
-    c.add(
-        m,
-        "meeting-descriptive-filenames",
-        export,
-        tr_both("Descriptive meeting file names"),
-    )
-    .about(tr("Rename exported Markdown to the meeting's title"))
-    .keywords("file names rename title markdown");
-    c.add(
-        m,
-        "meeting-notes-file",
-        export,
-        tr_both("Separate notes file"),
-    )
-    .about(tr("Save notes in a separate file beside the transcript"))
-    .keywords("notes file markdown separate");
-    c.off = None;
 }
 
 /// Annotate's settings, or its setup screen's while Annotate is off.

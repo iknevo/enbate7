@@ -8,16 +8,6 @@ const VERSION: &str = env!("HEX_BUILD_VERSION");
 
 #[cfg(target_os = "macos")]
 mod accessibility;
-/// Windows reads another app's windows through UI Automation into the same
-/// plain snapshot macOS's Accessibility client fills (Labs › Speaker names).
-#[cfg(target_os = "windows")]
-mod accessibility {
-    // The snapshot and its walk are every OS's; Windows fills the snapshot
-    // from UI Automation's cache instead of walking it, and has no probe.
-    #[allow(dead_code)]
-    pub(crate) mod tree;
-    pub(crate) mod uia;
-}
 mod app_paths;
 #[cfg_attr(any(target_os = "linux", target_os = "windows"), allow(dead_code))]
 mod app_settings;
@@ -28,10 +18,6 @@ mod apple_speech;
 mod application_catalog;
 #[cfg_attr(any(target_os = "linux", target_os = "windows"), allow(dead_code))]
 mod audio;
-#[cfg_attr(any(target_os = "linux", target_os = "windows"), allow(dead_code))]
-mod calendar;
-#[cfg_attr(any(target_os = "linux", target_os = "windows"), allow(dead_code))]
-mod calendar_menu;
 #[cfg_attr(any(target_os = "linux", target_os = "windows"), allow(dead_code))]
 mod caps_lock_dictation;
 #[cfg(hex_capture)]
@@ -62,10 +48,10 @@ mod labs;
 #[cfg(target_os = "linux")]
 mod linux;
 mod local_api;
+#[cfg_attr(any(target_os = "linux", target_os = "windows"), allow(dead_code))]
+mod local_time;
 #[cfg(target_os = "macos")]
 mod macos_rune;
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-mod meeting;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod microphone_activity;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
@@ -111,8 +97,6 @@ use color_eyre::eyre::eyre;
 
 #[cfg(target_os = "macos")]
 mod cli;
-#[cfg(all(target_os = "macos", debug_assertions))]
-use cli::MeetingCommand;
 #[cfg(target_os = "macos")]
 use cli::{Cli, Command, DevCommand, TranscriptionBenchmarkBackend};
 
@@ -122,6 +106,7 @@ use cli::{Cli, Command, DevCommand, TranscriptionBenchmarkBackend};
 static ALLOC: procwatch::alloc::Counting = procwatch::alloc::Counting::system();
 
 static SHUTDOWN: AtomicBool = AtomicBool::new(false);
+#[cfg(target_os = "macos")]
 pub(crate) const DEVELOPER_FEATURES_ENABLED: bool = cfg!(debug_assertions);
 
 #[cfg(target_os = "macos")]
@@ -133,7 +118,7 @@ fn main() -> Result<()> {
     // SAFETY: Before any other thread exists to read the environment.
     unsafe { std::env::set_var("GGML_METAL_TENSOR_DISABLE", "1") };
     color_eyre::install()?;
-    let cli = Cli::parse_from(mcp_alias_arguments(std::env::args_os().collect()));
+    let cli = Cli::parse();
     let executable_name = std::env::current_exe()
         .ok()
         .and_then(|path| path.file_stem().map(ToOwned::to_owned));
@@ -144,8 +129,7 @@ fn main() -> Result<()> {
     if opens_app(cli.command.as_ref(), bundled_watcher) {
         rune::prewarm_gpu();
     }
-    // Control and read commands (status, settings, history, meetings, mcp,
-    // labs, …) talk to the running Enbate7 or read files: no data folder, log,
+    // Control and read commands (status, settings, history, labs, …) talk to the running Enbate7 or read files: no data folder, log,
     // lock, GUI, or permission setup of their own, so an agent may run them
     // over SSH while the app is running.
     let cli = match cli.command {
@@ -154,33 +138,6 @@ fn main() -> Result<()> {
         }
         command => Cli { command },
     };
-    #[cfg(debug_assertions)]
-    match &cli.command {
-        Some(Command::Meeting {
-            command: MeetingCommand::List,
-        }) => {
-            return control::transcript_cli::meetings(
-                &control::transcript_cli::MeetingsCommand::List(Default::default()),
-            );
-        }
-        Some(Command::Meeting {
-            command: MeetingCommand::Show { id },
-        }) => {
-            return control::transcript_cli::meetings(
-                &control::transcript_cli::MeetingsCommand::Show {
-                    id: id.clone(),
-                    md: true,
-                    json: false,
-                    srt: false,
-                    vtt: false,
-                    from: None,
-                    to: None,
-                    chapter: None,
-                },
-            );
-        }
-        _ => {}
-    }
     if let Some(Command::Dev {
         command: DevCommand::CleanupEval(args),
     }) = &cli.command
@@ -188,15 +145,12 @@ fn main() -> Result<()> {
         return dictation::cleanup::cleanup_eval::run(args);
     }
     // `enbate7 dev` commands that run here: no data folder, log, lock, or
-    // settings (call-window asks the running Enbate7 and writes one file).
-    match &cli.command {
-        Some(Command::Dev {
-            command: DevCommand::VoiceFilter { command },
-        }) => return command.run(),
-        Some(Command::Dev {
-            command: DevCommand::CallWindow(arguments),
-        }) => return accessibility::probe::cli::run(arguments, Cli::command),
-        _ => {}
+    // settings .
+    if let Some(Command::Dev {
+        command: DevCommand::VoiceFilter { command },
+    }) = &cli.command
+    {
+        return command.run();
     }
     // A headless render (`enbate7 app -- --snap …`) or a live scene preview draws
     // fixtures: no data folder, log, lock, or settings, so it never touches the
@@ -267,9 +221,6 @@ fn main() -> Result<()> {
             {
                 use control::developer_control::{DeveloperCommand, DeveloperReply};
                 let command = match command {
-                    DevCommand::Dashboard => {
-                        return control::dashboard::run(event_path);
-                    }
                     DevCommand::Status => DeveloperCommand::Status,
                     DevCommand::Hud { state } => DeveloperCommand::Hud { state },
                     DevCommand::Show { pane } => DeveloperCommand::ShowPane { pane },
@@ -281,9 +232,7 @@ fn main() -> Result<()> {
                         println!("{}", bundle.display());
                         return Ok(());
                     }
-                    DevCommand::CleanupEval(_)
-                    | DevCommand::VoiceFilter { .. }
-                    | DevCommand::CallWindow(_) => {
+                    DevCommand::CleanupEval(_) | DevCommand::VoiceFilter { .. } => {
                         unreachable!("handled before startup")
                     }
                 };
@@ -297,119 +246,11 @@ fn main() -> Result<()> {
             #[cfg(not(debug_assertions))]
             {
                 match command {
-                    DevCommand::CleanupEval(_)
-                    | DevCommand::VoiceFilter { .. }
-                    | DevCommand::CallWindow(_) => {
+                    DevCommand::CleanupEval(_) | DevCommand::VoiceFilter { .. } => {
                         unreachable!("handled before startup")
                     }
                 }
             }
-        }
-        #[cfg(debug_assertions)]
-        Command::Meeting {
-            command: MeetingCommand::Record { title },
-        } => {
-            app_settings::AppSettings::load()?;
-            meeting::record(
-                meeting::MeetingStart {
-                    title,
-                    ..Default::default()
-                },
-                &SHUTDOWN,
-                None,
-                None,
-            )
-            .map(|_| ())
-        }
-        #[cfg(debug_assertions)]
-        Command::Meeting {
-            command: MeetingCommand::List,
-        } => {
-            for meeting in meeting::list()? {
-                println!(
-                    "{}\t{:?}\t{}ms\t{}",
-                    meeting.id,
-                    meeting.status,
-                    meeting.duration_ms.unwrap_or_default(),
-                    meeting.title
-                );
-            }
-            Ok(())
-        }
-        #[cfg(debug_assertions)]
-        Command::Meeting {
-            command: MeetingCommand::Show { id },
-        } => {
-            print!("{}", meeting::show(&id)?);
-            Ok(())
-        }
-        #[cfg(debug_assertions)]
-        Command::Meeting {
-            command: MeetingCommand::Probe,
-        } => meeting::watcher::probe(),
-        #[cfg(debug_assertions)]
-        Command::Meeting {
-            command: MeetingCommand::Transcribe { id },
-        } => {
-            app_settings::AppSettings::load()?;
-            let manifest = meeting::transcribe_meeting(&id)?;
-            println!("{}", meeting::display_title(&manifest));
-            if let Some(path) = manifest.export_path {
-                println!("{}", path.display());
-            }
-            if let Some(error) = manifest.export_error {
-                println!("{error}");
-            }
-            Ok(())
-        }
-        #[cfg(debug_assertions)]
-        Command::Meeting {
-            command:
-                MeetingCommand::Summarize {
-                    target,
-                    excerpt_chars,
-                },
-        } => {
-            let path = PathBuf::from(&target);
-            if path.is_file() {
-                print!("{}", meeting::summarize_file(&path, excerpt_chars)?);
-            } else {
-                app_settings::AppSettings::load()?;
-                let manifest = meeting::summarize(&target)?;
-                println!("{}", meeting::display_title(&manifest));
-                if let Some(path) = manifest.export_path {
-                    println!("{}", path.display());
-                }
-                if let Some(error) = manifest.notes_error {
-                    println!("{error}");
-                }
-            }
-            Ok(())
-        }
-        #[cfg(debug_assertions)]
-        Command::Meeting {
-            command: MeetingCommand::Chapters { path },
-        } => {
-            print!("{}", meeting::chapters_file(&path)?);
-            Ok(())
-        }
-        #[cfg(debug_assertions)]
-        Command::Meeting {
-            command:
-                MeetingCommand::Echo {
-                    directory,
-                    microphone_offset_ms,
-                    transcribe,
-                },
-        } => {
-            if transcribe {
-                app_settings::AppSettings::load()?;
-            }
-            print!(
-                "{}",
-                meeting::echo_report(&directory, microphone_offset_ms, transcribe)?
-            );
-            Ok(())
         }
         Command::BenchmarkTranscription {
             manifest,
@@ -442,23 +283,9 @@ fn open_app(event_path: PathBuf, device: Option<String>, hidden: bool) -> Result
     audio::hex_microphone::host_service();
     macos_rune::run(
         &SHUTDOWN,
-        meeting::watcher::ListenerConfig { event_path, device },
+        macos_rune::ListenerConfig { event_path, device },
         hidden,
     )
-}
-
-/// A copy installed as `hex-meetings-mcp` only serves meetings: its
-/// arguments are those of `enbate7 mcp`, and it never falls back to listening.
-#[cfg(target_os = "macos")]
-fn mcp_alias_arguments(mut arguments: Vec<std::ffi::OsString>) -> Vec<std::ffi::OsString> {
-    let alias = arguments
-        .first()
-        .and_then(|program| std::path::Path::new(program).file_stem())
-        .is_some_and(|stem| stem == "hex-meetings-mcp");
-    if alias && arguments.get(1).is_none_or(|argument| argument != "mcp") {
-        arguments.insert(1, "mcp".into());
-    }
-    arguments
 }
 
 /// Whether the program is the app: `enbate7` in the bundle, `hex` as cargo
@@ -487,32 +314,9 @@ fn opens_app(command: Option<&Command>, bundled_watcher: bool) -> bool {
 
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
-    use super::{Cli, Command, is_bundled_app_executable, mcp_alias_arguments, opens_app};
+    use super::{Cli, Command, is_bundled_app_executable, opens_app};
     use crate::control::cli::ControlCli;
     use clap::Parser;
-
-    #[test]
-    fn the_meetings_mcp_alias_always_serves_meetings() {
-        let parse = |arguments: &[&str]| {
-            Cli::parse_from(mcp_alias_arguments(
-                arguments.iter().map(Into::into).collect(),
-            ))
-            .command
-        };
-        assert!(matches!(
-            parse(&["/Users/alex/.local/bin/hex-meetings-mcp"]),
-            Some(Command::Control(ControlCli::Mcp { meetings_dir: None }))
-        ));
-        assert!(matches!(
-            parse(&["hex-meetings-mcp", "--meetings-dir", "/tmp/mirror"]),
-            Some(Command::Control(ControlCli::Mcp { meetings_dir: Some(directory) })) if directory.ends_with("mirror")
-        ));
-        assert!(matches!(
-            parse(&["hex-meetings-mcp", "mcp"]),
-            Some(Command::Control(ControlCli::Mcp { .. }))
-        ));
-        assert!(parse(&["hex"]).is_none());
-    }
 
     #[cfg(debug_assertions)]
     #[test]
@@ -634,18 +438,11 @@ mod tests {
         ));
         assert!(parse(&["hex", "history", "--limit", "5", "clear", "--yes"]).is_err());
         assert!(matches!(
-            parse(&["hex", "meetings", "record", "--title", "Design sync"]),
-            Ok(Some(Command::Control(ControlCli::Meetings {
-                command: transcript_cli::MeetingsCommand::Record { title: Some(_), .. }
-            })))
-        ));
-        assert!(matches!(
             parse(&["hex", "commands", "check"]),
             Ok(Some(Command::Control(ControlCli::Commands {
                 command: CommandsCommand::Check
             })))
         ));
-        assert!(parse(&["hex", "meetings", "cancel"]).is_err());
         assert!(matches!(
             parse(&[
                 "hex",
@@ -710,9 +507,7 @@ mod tests {
     #[test]
     fn only_app_launches_prewarm_the_gpu() {
         let opens = |arguments: &[&str]| {
-            let arguments = mcp_alias_arguments(arguments.iter().map(Into::into).collect());
-            let bundled =
-                is_bundled_app_executable(std::path::Path::new(&arguments[0]).file_stem());
+            let bundled = is_bundled_app_executable(std::path::Path::new(arguments[0]).file_stem());
             opens_app(Cli::parse_from(arguments).command.as_ref(), bundled)
         };
         assert!(opens(&["hex"]));
@@ -722,17 +517,14 @@ mod tests {
         assert!(!opens(&["hex", "app", "--", "--snap", "/tmp/a.png"]));
         assert!(!opens(&["hex", "app", "--hidden"]));
         assert!(!opens(&["hex-service"]));
-        assert!(!opens(&["hex-meetings-mcp"]));
         for command in [
             &["status"][..],
             &["quit"],
-            &["mcp"],
             &["history"],
             &["listen"],
-            &["meetings", "list"],
             &["settings", "list"],
             &["capture", "status"],
-            &["dev", "dashboard"],
+            &["dev", "status"],
         ] {
             let arguments = [&["hex"][..], command].concat();
             assert!(!opens(&arguments), "{command:?}");

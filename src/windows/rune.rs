@@ -111,8 +111,6 @@ pub(crate) enum ShortcutTarget {
     /// Labs › Model switch shortcut: swaps the dictation model with the
     /// saved other one.
     ModelSwitch,
-    /// Labs › Meeting shortcut: starts or stops recording a meeting.
-    Meeting,
     /// Labs › Screen recording shortcut: toggles the standalone recording.
     ScreenshotRecord,
     /// Toggle mode's cancel shortcut.
@@ -193,8 +191,7 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 
 pub fn open(event_path: PathBuf, shutdown: &'static AtomicBool, start_hidden: bool) -> Result<()> {
     // Rune ends a quitting app with `_exit` unless it is told an app has work
-    // after the loop. Enbate7 does: the teardown below stops a meeting recording
-    // and joins its workers.
+    // after the loop. Enbate7 does: the teardown below joins its workers.
     rune::orderly_exit();
     let Some(instance) = crate::windows::app::AppInstance::claim(start_hidden)? else {
         return Ok(());
@@ -249,9 +246,6 @@ pub fn open(event_path: PathBuf, shutdown: &'static AtomicBool, start_hidden: bo
     // follow Show in screen recordings.
     let capture_overlays =
         crate::rune_ui::capture_capsule::feed::CaptureOverlays::install(&mut app);
-    let meetings = crate::meeting::runtime::Meetings::install(&mut app, shutdown)
-        .inspect_err(|error| tracing::error!(%error, "meetings could not start"))
-        .ok();
     let added_tray = match adding_tray {
         Ok(thread) => thread
             .join()
@@ -344,8 +338,7 @@ pub fn open(event_path: PathBuf, shutdown: &'static AtomicBool, start_hidden: bo
     let result = app.try_run();
     // The teardown below runs after the loop, with no deadline of its own;
     // bound it like Linux's stop so a worker that never stops cannot hold the
-    // process open. Quitting is marked first, so a recording cannot start
-    // behind the teardown and one in flight keeps its longer bound.
+    // process open.
     crate::desktop::process_exit::begin_quitting();
     crate::desktop::process_exit::arm_windows_deadline(if result.is_ok() { 0 } else { 1 });
     if result.is_ok() {
@@ -355,10 +348,6 @@ pub fn open(event_path: PathBuf, shutdown: &'static AtomicBool, start_hidden: bo
         crate::windows::gpu_fallback::disarm();
     }
     shutdown.store(true, Ordering::Relaxed);
-    // A recording finalises its audio first; the runtime can take longer.
-    if let Some(meetings) = meetings {
-        meetings.join();
-    }
     drop(requests);
     let _ = runtime.join();
     drop(local_api);
@@ -409,7 +398,6 @@ fn run_runtime(
     processing: crate::dictation::modes::ProcessingState,
 ) {
     let mut tray_view = None;
-    let mut tray_meetings = None;
     let mut tray_dictation_audio = None;
     let mut tray_screen_recording = None;
     indicator.set_position(settings.indicator_position);
@@ -474,7 +462,6 @@ fn run_runtime(
                 wake();
             }
         }
-        let meetings = crate::meeting::runtime::tray_state();
         // Labs › Copy dictation audio: listed while the lab is on, and
         // enabled while a kept recording can be copied. The gate comes
         // first, and this only reads History with a tray, so an off lab
@@ -498,11 +485,9 @@ fn run_runtime(
         if let Some(tray) = tray
             && (changed
                 || tray_view.is_none()
-                || tray_meetings != meetings
                 || tray_dictation_audio != dictation_audio
                 || tray_screen_recording != screen_recording)
         {
-            tray_meetings = meetings;
             tray_dictation_audio = dictation_audio;
             tray_screen_recording = screen_recording;
             let view = tray_view_for(&published, dictation_audio);
@@ -763,7 +748,6 @@ fn screen_recording_tray(settings: &AppSettings) -> Option<ScreenRecordingTray> 
 fn tray_view_for(published: &Published, dictation_audio: Option<bool>) -> TrayView {
     TrayView {
         remote: crate::desktop::tray_menu::remote_menu_entry_for(&published.settings),
-        meetings: crate::meeting::runtime::tray_state(),
         dictation_audio,
         screen_recording: screen_recording_tray(&published.settings),
         ..TrayView::new(
@@ -989,25 +973,6 @@ fn create_tray(window: rune::AppHandle<Ui>) -> Result<rune::Tray> {
                 });
             }
             Some(TrayCommand::Quit) => window.quit(),
-            Some(
-                command @ (TrayCommand::RecordMeeting
-                | TrayCommand::StopMeeting
-                | TrayCommand::CopyLastMeeting),
-            ) => {
-                use crate::meeting::MeetingRequest;
-                let result = match command {
-                    TrayCommand::RecordMeeting => {
-                        crate::meeting::runtime::request(MeetingRequest::Start { title: None })
-                    }
-                    TrayCommand::StopMeeting => {
-                        crate::meeting::runtime::request(MeetingRequest::Stop)
-                    }
-                    _ => crate::meeting::runtime::copy_last_transcript(),
-                };
-                if let Err(error) = result {
-                    tracing::warn!(%error, ?command, "the tray action failed");
-                }
-            }
             Some(TrayCommand::CopyLastDictationAudio) => {
                 if !crate::labs::copy_dictation_audio() {
                     return;
@@ -1074,9 +1039,6 @@ fn create_tray(window: rune::AppHandle<Ui>) -> Result<rune::Tray> {
                     TrayCommand::Show
                     | TrayCommand::OpenRemoteDictation
                     | TrayCommand::Quit
-                    | TrayCommand::RecordMeeting
-                    | TrayCommand::StopMeeting
-                    | TrayCommand::CopyLastMeeting
                     | TrayCommand::CopyLastDictationAudio
                     | TrayCommand::RecordScreen
                     | TrayCommand::StopScreenRecording

@@ -128,7 +128,7 @@ impl AppearanceTheme {
     }
 }
 
-/// The `labs` switches (`crate::labs`), each off by default; older Labs features keep their own keys, and retired switches (`labs.enabled`, `labs.playground`, `labs.collapsible_meeting_sections`, `labs.meeting_platform_icons`, `labs.transcribe_files`, `labs.restore_shortcut_default`, `labs.yearly_stats`, `labs.dictate_while_annotating`, `labs.cleanup_tagger`, `labs.cleanup_tagger_v2`, `labs.screen_vocabulary`, `labs.learn_from_corrections`, `labs.live_chapters`, `labs.meeting_import`, `labs.transcript_edits`, `labs.meeting_speaker_names`, `labs.failure_notices`, `labs.confirm_long_cancels`, `labs.meeting_indicator_display`, `labs.calendar_bulk_select`, `labs.paste_last_picker`, `labs.screenshots` and `labs.screen_recording` (migrated once into `labs.capture`), `labs.screenshot_auto_close`, `labs.screenshot_copy_closes`, `labs.unified_capture`, and the earlier graduated meeting labs) are ignored.
+/// The `labs` switches (`crate::labs`), each off by default; older Labs features keep their own keys, and retired switches (`labs.enabled`, `labs.playground`, `labs.collapsible_meeting_sections`, `labs.meeting_platform_icons`, `labs.transcribe_files`, `labs.restore_shortcut_default`, `labs.yearly_stats`, `labs.dictate_while_annotating`, `labs.cleanup_tagger`, `labs.cleanup_tagger_v2`, `labs.screen_vocabulary`, `labs.learn_from_corrections`, `labs.live_chapters`, `labs.meeting_import`, `labs.transcript_edits`, `labs.meeting_speaker_names`, `labs.failure_notices`, `labs.confirm_long_cancels`, `labs.meeting_indicator_display`, `labs.calendar_bulk_select`, `labs.paste_last_picker`, `labs.screenshots` and `labs.screen_recording` (migrated once into `labs.capture`), `labs.screenshot_auto_close`, `labs.screenshot_copy_closes`, `labs.unified_capture`, and the Labs of the removed Meetings) are ignored.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default)]
 pub struct LabsSettings {
@@ -355,8 +355,6 @@ pub struct LabsSettings {
     /// silently with a brief HUD echo instead of pasting (macOS developer
     /// builds, Labs › Voice remote).
     pub voice_remote: bool,
-    /// The meeting capsules float on a running XWayland on Wayland desktops without layer-shell, such as GNOME (Linux, issue 1274).
-    pub gnome_meeting_capsules: bool,
     /// Annotate's capsule and ink float on a running XWayland on Wayland desktops without layer-shell, such as GNOME (Linux).
     pub gnome_annotate: bool,
     /// On Wayland, a screen capture asks the desktop for the monitor under the
@@ -369,76 +367,6 @@ pub struct LabsSettings {
     /// A written Annotate capture copies as one light zip file (macOS,
     /// Linux, and Windows).
     pub copy_capture_zip: bool,
-    /// Meetings stops an offered or by-hand call recording (and a calendar
-    /// reminder's on macOS) 30 s after its call app leaves the microphone, as
-    /// Always record's Stop when the call ends does.
-    pub stop_any_call_recording: bool,
-    /// The local API reports a recording meeting's levels and its final
-    /// transcript's progress (Labs › Meeting status in the API).
-    pub meeting_api_status: bool,
-    /// A meeting recording can leave the microphone out of its track while
-    /// the call's own audio keeps recording and transcribing (macOS; Labs ›
-    /// Mute the microphone while recording).
-    pub meeting_microphone_mute: bool,
-    /// A meeting recording can pause from its capsule: both tracks go silent
-    /// in place until Resume, so the meeting keeps one transcript (macOS;
-    /// Labs › Pause meeting recordings, issue 4161).
-    pub meeting_pause: bool,
-    /// `enbate7 meetings import <file>` hands an audio file to the running Enbate7,
-    /// which imports it as Meetings › Import audio… does (macOS; Labs ›
-    /// Import audio from the command line, issue 4169).
-    pub meeting_import_cli: bool,
-    /// While a meeting records, a dictation's capture leaves the microphone
-    /// out of the meeting's track; the call's audio keeps recording (macOS and
-    /// Windows; Labs › Leave dictation out of meetings, issues 4036 and 4106).
-    pub meeting_exclude_dictation: bool,
-    /// Hide the elapsed-time timer beside Enbate7's icon in the menu bar while a
-    /// meeting records; the recording icon and the timer inside the menu stay
-    /// (macOS; Labs › Hide meeting timer in menu bar).
-    pub hide_meeting_menu_bar_timer: bool,
-    /// While a meeting records a call in the installed Google Meet app, Enbate7
-    /// reads who the app's window shows speaking, as Speaker names does for
-    /// Slack, and names remote speakers (Windows; Labs › Google Meet
-    /// speaker names).
-    pub meet_app_speaker_names: bool,
-    /// The local API names the meeting being recorded in `enbate7 status` and
-    /// streams its start, stop, transcribing, discard, and failure on
-    /// `GET /meetings/events?events=lifecycle` (every OS; Labs › Meeting
-    /// events for other apps).
-    pub meeting_lifecycle_events: bool,
-    /// Tags on recordings: add or remove your own labels on any finished
-    /// meeting, filter the Recordings list by one, and keep them in the
-    /// exported Markdown's YAML frontmatter (every OS; Labs › Meeting tags).
-    pub meeting_tags: bool,
-    /// A finished meeting's saved audio can be transcribed again in another
-    /// language, keeping the old transcript (every OS; Labs › Transcribe
-    /// meetings again).
-    pub meeting_retranscribe: bool,
-    /// Cluster remote speakers by voice in meeting transcripts and imported
-    /// audio as Speaker 1, Speaker 2, and so on, using ephemeral in-RAM
-    /// embeddings that never touch disk (every OS; Labs › Speaker diarization).
-    pub speaker_diarization: bool,
-    /// With Speaker names and Speaker diarization on, voice clusters still
-    /// run after the call app named someone, and a cluster whose clean named
-    /// speech is consistently one person names that person's other lines
-    /// (macOS and Windows; Labs › Name voices from call apps, issue 4473).
-    pub speaker_voice_names: bool,
-    /// A meeting's computer audio records one app or one output device
-    /// instead of every output (every OS; Labs › Choose meeting audio).
-    pub meeting_audio_source: bool,
-    /// Which app or output that is while `meeting_audio_source` is on. A
-    /// malformed saved value is dropped by the settings loader, so this
-    /// reads as all computer audio.
-    pub meeting_audio_source_choice: crate::meeting::audio_source::SourceChoice,
-    /// Mute call playback to your ears while Enbate7 keeps recording and
-    /// transcribing, and alert on watched names or topics in remote speech
-    /// (macOS developer builds; Labs › Meeting radar).
-    pub meeting_radar: bool,
-    /// Watched names or topics for Labs › Meeting radar.
-    pub meeting_radar_terms: Vec<String>,
-    /// `meetings.hotkey` starts a meeting recording when idle and stops the
-    /// active one when recording (every OS; Labs › Meeting shortcut).
-    pub meeting_shortcut: bool,
     /// With `labs.annotate_replay` on, keeps a rolling 15 s display buffer via `SCClipBufferingOutput` (macOS 27+).
     pub annotate_replay: bool,
     /// An OpenCode service running in the default WSL distribution is used
@@ -546,16 +474,6 @@ pub struct LabsSettings {
     /// `model_switch_hotkey` swaps the dictation selection with the saved
     /// other model and language, and back.
     pub model_switch_shortcut: bool,
-    /// The menu bar lists the next calendar meetings, each a local start and
-    /// end time and title; choosing one with a call link opens it (macOS,
-    /// with Meetings on and a calendar connected).
-    pub calendar_menu: bool,
-    /// Calendar invitations the user hasn't answered stay out of upcoming
-    /// meetings, reminders, and call matching (macOS, issue 4026).
-    pub hide_unanswered_invites: bool,
-    /// Google Meet calls joined from Enbate7 open in the event calendar's
-    /// Google account (`authuser`), when it names one (macOS, issue 4444).
-    pub meet_calendar_account: bool,
     /// The menu bar offers Pause Enbate7, which makes every capture shortcut
     /// inert until Resume (macOS).
     pub pause_menu: bool,
@@ -614,18 +532,6 @@ pub struct LabsSettings {
     /// id; a group not here is open while it holds a lab that's on.
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub groups: std::collections::BTreeMap<String, bool>,
-    /// Retired switches the `meeting-labs-settings` migration reads into
-    /// `meetings.*` once: `meetings.stop_when_call_ends`,
-    /// `meetings.export.descriptive_filenames`, `meetings.export.notes_file`,
-    /// and whether `meetings.audio_retention` stays. Never written.
-    #[serde(skip_serializing)]
-    pub stop_when_call_ends: Option<bool>,
-    #[serde(skip_serializing)]
-    pub meeting_descriptive_filenames: Option<bool>,
-    #[serde(skip_serializing)]
-    pub meeting_notes_file: Option<bool>,
-    #[serde(skip_serializing)]
-    pub expire_meeting_audio: Option<bool>,
     /// Retired: `labs.yearly_stats`, read into `history_stats` once by the
     /// `yearly-stats-merge` migration, since the daily rollup and the year
     /// heatmap are part of Dictation stats now. Never written.
@@ -888,9 +794,6 @@ impl Default for LabsSettings {
             speakers_only: false,
             app_model_switching: false,
             model_switch_shortcut: false,
-            calendar_menu: false,
-            hide_unanswered_invites: false,
-            meet_calendar_account: false,
             pause_menu: false,
             dictation_menu: false,
             voice_prompt: false,
@@ -906,34 +809,11 @@ impl Default for LabsSettings {
             clipboard_phrase_text: crate::dictation::clipboard_phrase::DEFAULT_PHRASE.to_owned(),
             hold_through_keys: false,
             modes_editor: false,
-            gnome_meeting_capsules: false,
             gnome_annotate: false,
             annotate_pointer_screen: false,
             capture: false,
             copy_capture_zip: false,
-            stop_any_call_recording: false,
-            meeting_api_status: false,
-            meeting_microphone_mute: false,
-            meeting_pause: false,
-            meeting_import_cli: false,
-            meeting_exclude_dictation: false,
-            hide_meeting_menu_bar_timer: false,
-            meet_app_speaker_names: false,
-            meeting_lifecycle_events: false,
-            meeting_tags: false,
-            meeting_retranscribe: false,
-            speaker_diarization: false,
-            speaker_voice_names: false,
-            meeting_audio_source: false,
-            meeting_audio_source_choice: crate::meeting::audio_source::SourceChoice::All,
-            meeting_radar: false,
-            meeting_radar_terms: Vec::new(),
-            meeting_shortcut: false,
             groups: std::collections::BTreeMap::new(),
-            stop_when_call_ends: None,
-            meeting_descriptive_filenames: None,
-            meeting_notes_file: None,
-            expire_meeting_audio: None,
             yearly_stats: None,
             sidebar_search: None,
             screenshots: None,

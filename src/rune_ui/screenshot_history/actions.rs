@@ -70,7 +70,7 @@ impl Action {
                 if !history_on() {
                     return Some(tr("Screenshot history is off"));
                 }
-                crate::meeting::reveal(&live.original);
+                crate::desktop::files::reveal(&live.original);
                 None
             }
             Self::EditRecording => {
@@ -204,7 +204,7 @@ impl Panel {
                 Some("jpg" | "jpeg") => &["jpg", "jpeg"],
                 _ => &["png"],
             };
-        let local = crate::meeting::query::iso_local(shot.at_ms);
+        let local = crate::local_time::iso_local(shot.at_ms);
         let stamp = local
             .get(..19)
             .unwrap_or_default()

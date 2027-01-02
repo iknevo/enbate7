@@ -1,4 +1,4 @@
-//! Meeting and dictation clock times, following the OS's 12-hour or 24-hour
+//! Clock times, following the OS's 12-hour or 24-hour
 //! clock preference.
 
 #[cfg(test)]
@@ -42,9 +42,8 @@ pub(crate) fn clock_time(hour: u32, minute: u32) -> String {
     }
 }
 
-/// `1:05 PM`: 12-hour clock, for reading legacy default titles regardless of
-/// the current OS hour cycle.
-pub(crate) fn twelve_hour_clock(hour: u32, minute: u32) -> String {
+/// `1:05 PM`.
+fn twelve_hour_clock(hour: u32, minute: u32) -> String {
     let period = if hour < 12 { "AM" } else { "PM" };
     let hour = match hour % 12 {
         0 => 12,
@@ -53,8 +52,7 @@ pub(crate) fn twelve_hour_clock(hour: u32, minute: u32) -> String {
     format!("{hour}:{minute:02} {period}")
 }
 
-/// `13:05`: 24-hour clock, for reading legacy default titles regardless of the
-/// current OS hour cycle.
-pub(crate) fn twenty_four_hour_clock(hour: u32, minute: u32) -> String {
+/// `13:05`.
+fn twenty_four_hour_clock(hour: u32, minute: u32) -> String {
     format!("{hour:02}:{minute:02}")
 }

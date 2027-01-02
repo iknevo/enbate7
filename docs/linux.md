@@ -29,7 +29,7 @@ self-updates, because every official artifact targets x86-64-v3 and would not
 start on that processor.
 
 Linux opens the same window as macOS and Windows: General, Output, History,
-Meetings, Annotate, and Labs.
+and Annotate.
 Paste on Wayland uses `wtype` where the compositor offers the virtual keyboard
 protocol (wlroots compositors, niri) and the desktop's RemoteDesktop portal
 elsewhere (KDE, GNOME). Shortcuts are general: the desktop's GlobalShortcuts portal when it has one, otherwise
@@ -146,8 +146,8 @@ journalctl --user -u oolha.service # diagnostics of the supervised process
 ```
 
 When Labs › Remote dictation is on, `enbate7 status` adds `Local model`,
-`Remote model`, and `Use remote` lines alongside the existing listener and
-meeting fields ([docs/cli.md](cli.md)). `enbate7 app` is the same as `hex`,
+`Remote model`, and `Use remote` lines alongside the existing listener
+fields ([docs/cli.md](cli.md)). `enbate7 app` is the same as `hex`,
 `enbate7 start` runs `enbate7 app --hidden` in the
 background and waits until Enbate7 answers, and `enbate7 stop` is the same as
 `enbate7 quit`; older desktop and autostart entries keep working after an update
@@ -156,7 +156,7 @@ dictation records or transcribes unless `--force`. Linux runs the same
 control commands as macOS ([docs/cli.md](cli.md)): `settings`, `model`,
 `window`, `vocabulary`, `history clear`, `check-for-updates`, `onboarding
 reset`, `annotate status`, `launch-at-login` (the XDG autostart entry),
-`logs`, `commands init|check`, `history`, `meetings`, and `mcp`.
+`logs`, `commands init|check`, and `history`.
 
 A launch first asks the running Enbate7 over its socket. If one answers, it
 forwards `Activate` with the launcher's `XDG_ACTIVATION_TOKEN` or
@@ -292,19 +292,6 @@ only with accessibility turned on: launch them with
 `--force-renderer-accessibility` (for example in
 `~/.config/chrome-flags.conf`), or run a screen reader. Without it, the
 application rule applies. Completed dictations are kept in History.
-
-Meetings reads a browser call's page the same way, from every window of the
-browser holding the microphone (found by process, since GNOME and KDE name no
-focused window and a call often runs behind another app). A call on a known
-site (Google Meet, Teams, Zoom on the web…) is then named after it and follows
-its own choice or the default, Always record included. When the pages can't be
-read (Chrome without `--force-renderer-accessibility`), a window title can
-still name a Google Meet call ("Meet - abc-defg-hij"; Chrome's English notes
-such as "Microphone recording" are left out). Other calls in such a browser
-are offered as a "Browser call" after 20 s, as before. A Flatpak or Snap
-browser's windows may not be found, since its accessibility connection can
-belong to its sandbox's proxy rather than the browser; its calls are offered
-the same way.
 
 **Turn off the mic when not dictating** (General) releases the microphone between dictations; it then opens
 on the shortcut press without pre-roll. The start sound and the HUD answer the
@@ -682,8 +669,7 @@ whenever a session starts, so reopening it per paste would pop up constantly.
 
   There is no silent XWayland, direct-typing, uinput, or privileged
   input-injection fallback; the only XWayland uses besides the HUD are the
-  opt-in clipboard restore above, the opt-in call recording controls
-  below, and the opt-in Annotate overlays below. Transcript text travels on stdin, not command-line
+  opt-in clipboard restore above and the opt-in Annotate overlays below. Transcript text travels on stdin, not command-line
   arguments.
 - Labs › Read text from screen (`enbate7 labs on local-ocr`, off by default) is
   an opt-in exception: it captures only the focused window in memory as a
@@ -732,7 +718,7 @@ whenever a session starts, so reopening it per paste would pop up constantly.
   `remote_transcription.use_for.dictation` off. Remote dictation skips Silero
   VAD (keeping the pure-math LevelGate) and CleanupTagger; switching dictation
   to remote parks the local engine to free VRAM and cancels in-flight local
-  preparation, while Meetings and `/streams` lazily reload it. Turning Labs ›
+  preparation, while `/streams` lazily reloads it. Turning Labs ›
   Remote dictation off returns all routing to local while preserving saved
   remote settings. It does not change programmatic `/dictations` audio-only
   hotwords.
@@ -758,15 +744,11 @@ whenever a session starts, so reopening it per paste would pop up constantly.
   returns Unsupported without a request or portal prompt.
 - The overlay uses layer-shell. Without it (GNOME), only the HUD opens on
   XWayland as an override-redirect, click-through window that never takes
-  focus. The meeting capsules take clicks, so there a call offer opens the
-  Meetings pane instead, unless you opt in to Labs › Call recording controls
-  on GNOME (`enbate7 labs on gnome-meeting-capsules`, off by default): the offer
-  and recording capsule then float over the call on XWayland, taking clicks
-  on their buttons but never keyboard focus. It works only while XWayland is
-  already running; Enbate7 never starts it. Annotate's capsule and ink take
-  clicks too, so a capture records with no capsule unless you opt in to Labs ›
-  Annotate on GNOME (`enbate7 labs on gnome-annotate`, off by default): the
-  capsule and ink then float on XWayland the same way. Esc can't stop drawing
+  focus. Annotate's capsule and ink take clicks, so a capture records with no
+  capsule unless you opt in to Labs › Annotate on GNOME (`enbate7 labs on
+  gnome-annotate`, off by default): the capsule and ink then float on
+  XWayland, taking clicks but never keyboard focus. It works only while
+  XWayland is already running; Enbate7 never starts it. Esc can't stop drawing
   there, so use the capsule's pen button or let go of a held Annotate key (a
   tap of it stops the recording). With neither, Settings reports that the HUD
   is unavailable rather than presenting a normal focus-taking window as an

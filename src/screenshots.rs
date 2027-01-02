@@ -313,7 +313,7 @@ pub(crate) fn toggle_history() {
 pub(crate) fn open_folder() {
     let folder = crate::app_settings::screenshot_settings().folder();
     let _ = std::fs::create_dir_all(&folder);
-    crate::meeting::open_folder(&folder);
+    crate::desktop::files::open_folder(&folder);
 }
 
 pub(crate) fn open_text() -> bool {

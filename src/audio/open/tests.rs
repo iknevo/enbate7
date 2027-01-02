@@ -191,7 +191,7 @@ fn a_bluetooth_default_passes_over_a_bridge_listed_first() {
 }
 
 #[test]
-fn a_meeting_keeps_the_bluetooth_default_a_call_uses() {
+fn only_an_open_that_asks_passes_over_a_bluetooth_default() {
     use Transport::{Bluetooth, BuiltIn};
     let names = listed(&["AirPods Pro", "MacBook Pro Microphone"]);
     let transport = |index: usize| [Bluetooth, BuiltIn][index];
@@ -206,7 +206,6 @@ fn a_meeting_keeps_the_bluetooth_default_a_call_uses() {
         fallback: SelectedFallback::Immediate,
         keep: None,
         avoids_bluetooth,
-        call_input: None,
         renegotiate_rate: false,
         voice_processing: false,
         voice_processing_fallback: false,
@@ -223,7 +222,7 @@ fn a_meeting_keeps_the_bluetooth_default_a_call_uses() {
         )
         .map(|plan| plan.target)
     };
-    // Dictation passes over the headset; a meeting records it.
+    // Dictation asks; an open that doesn't takes the headset.
     assert_eq!(target(request(true)), Ok(InputTarget::StandIn(1)));
     assert_eq!(target(request(false)), Ok(InputTarget::SystemDefault));
 }

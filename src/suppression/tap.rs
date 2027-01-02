@@ -99,7 +99,6 @@ fn mouse_bindable(hotkeys: RuntimeHotkeys) -> impl Iterator<Item = RuntimeHotkey
         hotkeys.second_dictation,
         hotkeys.translate,
         hotkeys.model_switch,
-        hotkeys.meeting,
         hotkeys.paste_last,
     ]
     .into_iter()

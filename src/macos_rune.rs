@@ -7,12 +7,12 @@
 //!   ([`Pump`]) drives them, so they keep working with no window open: every
 //!   frame (16 ms) while the HUD animates, otherwise every 250 ms, and
 //!   whatever sends it work (HUD events, menu actions, control calls,
-//!   meeting events, input-source changes) wakes it at once ([`wake_pump`]).
+//!   input-source changes) wakes it at once ([`wake_pump`]).
 //! - The runtime thread owns model preparation, starts the listener once
 //!   setup is ready, and publishes the listener, model, update, and settings
 //!   state the window shows ([`RuntimeHandle`]).
-//! - The listener (`recognition::listen`), the meeting controller, and the
-//!   local API keep their own threads.
+//! - The listener (`recognition::listen`) and the local API keep their own
+//!   threads.
 //!
 //! Closing the window hides it, and so do ⌘Q and the Dock's Quit while it is
 //! open ([`quit`](mod@quit)). Quit (menu bar, `enbate7 quit`, `enbate7 restart`
@@ -21,10 +21,6 @@
 //! `_exit` ([`crate::desktop::process_exit`]). AppKit's own terminate
 //! (the quit Apple event, logout) does the same from its
 //! will-terminate notification.
-//!
-//! The meeting capsules (offer, call ended, ready, recording) are Rune
-//! overlays (`rune_ui::meeting_capsules`): non-activating panels fed from
-//! the controller events here.
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -49,10 +45,6 @@ use crate::desktop::host::{
 };
 use crate::dictation::indicator::DictationIndicatorEvent;
 use crate::macos_rune::status_item::StatusItemAction;
-use crate::meeting::MeetingRequest;
-use crate::meeting::watcher::{
-    ControllerCommand, ControllerEvent, ListenerConfig, MeetingMenuState,
-};
 use crate::recognition::RecognitionControl;
 use crate::rune_hud::DictationIndicatorUi;
 use crate::rune_ui::{Destination, Ui};
@@ -76,9 +68,7 @@ use launch::{
 use main_menu::install_main_menu;
 use runtime::run_runtime;
 use wake::{PumpPace, pump_now, relay, start_pump_timer};
-use window::{
-    bring_forward, show, show_update_check, show_vocabulary, spawn_clipboard_copy, window_visible,
-};
+use window::{bring_forward, show, show_update_check, show_vocabulary, window_visible};
 
 pub(crate) use request::{Request, ShortcutTarget};
 pub(crate) use wake::wake_pump;
@@ -97,7 +87,9 @@ const RUNTIME_TICK: Duration = Duration::from_millis(250);
 /// Seconds a window opened at launch has to draw its first frame before the
 /// status item, HUD, and menu are set up anyway.
 const LAUNCH_SETUP_DEADLINE: f64 = 1.0;
-const MEETING_MENU_REFRESH: Duration = Duration::from_millis(500);
+/// How often an open menu, or a running clip's timer beside the icon, is
+/// refreshed.
+const MENU_REFRESH: Duration = Duration::from_millis(500);
 /// 'aevt' / 'rapp': the Apple event LaunchServices sends when the app is
 /// opened again while it runs (Dock, Finder, `open`).
 const CORE_EVENT_CLASS: u32 = u32::from_be_bytes(*b"aevt");
@@ -142,7 +134,6 @@ impl Shared {
 pub(crate) struct RuntimeHandle {
     requests: Sender<Request>,
     shared: Arc<Shared>,
-    meeting_requests: SyncSender<MeetingRequest>,
     recognition_controls: SyncSender<RecognitionControl>,
     history: Option<crate::history::History>,
 }
@@ -186,14 +177,6 @@ impl RuntimeHandle {
     /// Wakes `wake` after every publication.
     pub(crate) fn subscribe(&self, wake: Wake) {
         lock(&self.shared.wakers).push(wake);
-    }
-
-    pub(crate) fn meeting(&self, request: MeetingRequest) -> Result<(), String> {
-        self.meeting_requests
-            .try_send(request)
-            .map_err(|error| format!("could not reach the meeting recorder: {error}"))?;
-        crate::meeting::watcher::wake();
-        Ok(())
     }
 
     pub(crate) fn recognition(&self, control: RecognitionControl) -> Result<(), String> {
@@ -289,6 +272,13 @@ fn watch_process() {
     procwatch::watch_with(config, |event, _| tracing::warn!(%event, "process watch"));
 }
 
+/// What the command line hands the listener: where its event log goes, and
+/// the microphone asked for.
+pub(crate) struct ListenerConfig {
+    pub(crate) event_path: PathBuf,
+    pub(crate) device: Option<String>,
+}
+
 pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool) -> Result<()> {
     let Some(mtm) = MainThreadMarker::new() else {
         return Err(eyre!("desktop startup requires the main thread"));
@@ -297,8 +287,7 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
         return Ok(());
     }
     // Rune ends a quitting app with `_exit` unless it is told an app has work
-    // after the loop. Enbate7 does: the drain below joins the listener, stops a
-    // meeting recording, and installs a staged update.
+    // after the loop. Enbate7 does: the drain below joins the listener and installs a staged update.
     rune::orderly_exit();
     shutdown.store(false, Ordering::Relaxed);
     watch_process();
@@ -362,30 +351,7 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
             ..Default::default()
         },
     )?;
-    let (controller_events_sender, controller_events) = mpsc::sync_channel(32);
-    let (controller_commands, controller_command_receiver) = mpsc::sync_channel(8);
-    let (meeting_requests, meeting_request_receiver) = mpsc::sync_channel(8);
     let (indicator, indicator_events) = crate::dictation::indicator::channel();
-    // The controller idles without inspecting microphone activity until the
-    // user opts in to meetings (always available in developer builds).
-    let controller = thread::Builder::new()
-        .name("hex-meetings".into())
-        .spawn(move || {
-            if let Err(error) = crate::meeting::watcher::controller_loop(
-                shutdown,
-                controller_events_sender.clone(),
-                controller_command_receiver,
-                meeting_request_receiver,
-            ) {
-                let detail = format!("{error:#}");
-                tracing::error!(error = %detail, "meeting controller stopped");
-                let _ = controller_events_sender.send(ControllerEvent::Failed {
-                    title: "Meeting detection stopped".into(),
-                    error: detail,
-                });
-            }
-        })?;
-
     // The microphone stays cold until setup is ready; the runtime starts it.
     let (recognition_start, start_receiver) = mpsc::sync_channel(1);
     let recognition_indicator = indicator.clone();
@@ -448,7 +414,6 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
     let handle = RuntimeHandle {
         requests: requests.clone(),
         shared: shared.clone(),
-        meeting_requests: meeting_requests.clone(),
         recognition_controls: recognition_controls.clone(),
         history: history.clone(),
     };
@@ -508,30 +473,6 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
     } else {
         app.windowless()
     };
-    // The menu's Join reaches the same controller path as a reminder's.
-    let calendar_commands = controller_commands.clone();
-    let capsules = {
-        let window = window.clone();
-        crate::rune_ui::meeting_capsules::MeetingCapsules::install(
-            &mut app,
-            controller_commands,
-            {
-                let window = window.clone();
-                move |choice| {
-                    crate::app_settings::save_meeting_provider(choice);
-                    window.update(move |ui, _| crate::rune_ui::meeting_settings_saved(ui));
-                }
-            },
-            {
-                let window = window.clone();
-                move |corner, display| {
-                    crate::app_settings::save_meeting_indicator_anchor(corner, display);
-                    window.update(move |ui, _| crate::rune_ui::meeting_settings_saved(ui));
-                }
-            },
-            move |id| show(&window, Destination::Meetings(Some(id))),
-        )
-    };
     let hud = crate::rune_hud::install(&mut app);
     crate::rune_ui::live_text::install(&mut app, crate::rune_hud::live_text_place);
     crate::voice_remote::hud::install(&mut app, crate::rune_hud::live_text_place);
@@ -564,11 +505,9 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
             }
         })?;
     // The pump idles between events, so its other senders wake it.
-    let controller_events = relay("hex-meeting-events", controller_events, 32)?;
     let developer_receiver = relay("hex-developer-calls", developer_receiver, 8)?;
     let pump = Pump {
         window: window.clone(),
-        capsules,
         #[cfg(hex_capture)]
         capture_overlays,
         runtime: handle,
@@ -576,19 +515,12 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
         indicator_events,
         hud,
         status_actions: None,
-        controller_events,
-        controller_commands: calendar_commands,
         developer_calls: developer_receiver,
         control_calls: pump_call_receiver,
-        meeting_waiters: Vec::new(),
-        meeting_state: MeetingMenuState::Idle,
-        meeting_menu_at: Instant::now(),
         capture_menu_at: Instant::now(),
         open_menu_at: Instant::now(),
-        meeting_dirty: true,
         last_clip_recording: false,
         last_hide_icon: crate::labs::hide_menu_bar_icon(),
-        last_meetings_enabled: crate::app_settings::meetings_enabled(),
         last_published: None,
         show_dock_icon: settings.show_dock_icon,
     };
@@ -599,18 +531,11 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
         shutdown.store(true, Ordering::Relaxed);
         #[cfg(hex_capture)]
         crate::screenshots::shutdown();
-        crate::meeting::watcher::wake();
-        // The staged bundle swap is atomic and touches no meeting files, so
-        // it goes first: it must never wait on a slow controller. A recording
-        // that was in flight has already stopped accepting new work
-        // (`process_exit::quitting`), and the deadline gives it time to
-        // finalise.
+        // The staged bundle swap is atomic, so it goes first: it must never
+        // wait on a slow worker.
         if let Some(updater) = UPDATER.get() {
             updater.stop();
             updater.install_on_quit();
-        }
-        if controller.join().is_err() {
-            tracing::error!("meeting controller worker panicked during shutdown");
         }
         drop(requests);
         local_api.shutdown();
@@ -693,7 +618,7 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
     crate::desktop::process_exit::finish_with(&DRAIN, if started.is_err() { 1 } else { 0 })
 }
 
-/// Stops and joins the runtime, listener, meeting controller, and local API.
+/// Stops and joins the runtime, listener, and local API.
 static DRAIN: crate::desktop::process_exit::Drain = crate::desktop::process_exit::Drain::new();
 
 // ---------------------------------------------------------------------------
@@ -701,7 +626,6 @@ static DRAIN: crate::desktop::process_exit::Drain = crate::desktop::process_exit
 
 struct Pump {
     window: rune::AppHandle<Ui>,
-    capsules: crate::rune_ui::meeting_capsules::MeetingCapsules,
     #[cfg(hex_capture)]
     capture_overlays: Option<crate::rune_ui::capture_capsule::feed::CaptureOverlays>,
     runtime: RuntimeHandle,
@@ -709,21 +633,12 @@ struct Pump {
     indicator_events: Receiver<DictationIndicatorEvent>,
     hud: crate::rune_hud::HudSender,
     status_actions: Option<Receiver<StatusItemAction>>,
-    controller_events: Receiver<ControllerEvent>,
-    /// The meeting controller's commands: the menu's Join takes the same
-    /// path as a reminder's.
-    controller_commands: SyncSender<ControllerCommand>,
     developer_calls: Receiver<crate::control::developer_control::DeveloperCall>,
     control_calls: Receiver<crate::control::ControlCall>,
-    meeting_waiters: Vec<control::MeetingWaiter>,
-    meeting_state: MeetingMenuState,
-    meeting_menu_at: Instant,
     capture_menu_at: Instant,
     open_menu_at: Instant,
-    meeting_dirty: bool,
     last_clip_recording: bool,
     last_hide_icon: bool,
-    last_meetings_enabled: bool,
     last_published: Option<Arc<Published>>,
     show_dock_icon: bool,
 }
@@ -845,9 +760,7 @@ impl Pump {
             PumpPace::Fast
         } else if window_visible()
             || crate::macos_rune::status_item::is_menu_open()
-            || !self.meeting_waiters.is_empty()
             || RESTART_REQUESTED.load(Ordering::Acquire)
-            || matches!(self.meeting_state, MeetingMenuState::Recording { .. })
             || crate::macos_rune::status_item::clip_recording()
         {
             PumpPace::Active
@@ -899,14 +812,6 @@ impl Pump {
         {
             self.status_action(action);
         }
-        while let Ok(event) = self.controller_events.try_recv() {
-            self.settle_meeting_waiters(Some(&event));
-            self.controller_event(event);
-            self.meeting_dirty = true;
-        }
-        if !self.meeting_waiters.is_empty() {
-            self.settle_meeting_waiters(None);
-        }
         #[cfg(hex_capture)]
         if let Some(overlays) = &mut self.capture_overlays {
             overlays.follow_recordings();
@@ -938,36 +843,23 @@ impl Pump {
             if menu_open {
                 crate::macos_rune::status_item::update_annotate(&published.settings);
             }
-            self.meeting_dirty = true;
             self.last_published = Some(published);
         }
-        let hide_icon = crate::labs::hide_menu_bar_icon();
-        let meetings_enabled = crate::app_settings::meetings_enabled();
-        if hide_icon != self.last_hide_icon || meetings_enabled != self.last_meetings_enabled {
-            self.last_hide_icon = hide_icon;
-            self.last_meetings_enabled = meetings_enabled;
-            self.meeting_dirty = true;
-        }
         let now = Instant::now();
-        let timer_ticking = matches!(self.meeting_state, MeetingMenuState::Recording { .. })
-            && (menu_open || !crate::labs::hide_meeting_menu_bar_timer());
-        if self.meeting_dirty || (timer_ticking && now >= self.meeting_menu_at) {
-            crate::macos_rune::status_item::update_meeting(&self.meeting_state, meetings_enabled);
-            self.meeting_dirty = false;
-            self.meeting_menu_at = now + MEETING_MENU_REFRESH;
-        }
+        let hide_icon = crate::labs::hide_menu_bar_icon();
         let clip_recording = crate::macos_rune::status_item::clip_recording();
-        if clip_recording != self.last_clip_recording
+        if hide_icon != self.last_hide_icon
+            || clip_recording != self.last_clip_recording
             || (clip_recording && now >= self.capture_menu_at)
         {
             if let Some(published) = &self.last_published {
                 crate::macos_rune::status_item::update_capture_menu(&published.settings);
             }
+            self.last_hide_icon = hide_icon;
             self.last_clip_recording = clip_recording;
-            self.capture_menu_at = now + MEETING_MENU_REFRESH;
+            self.capture_menu_at = now + MENU_REFRESH;
         }
         if menu_open && now >= self.open_menu_at {
-            crate::macos_rune::status_item::update_calendar_menu();
             crate::macos_rune::status_item::update_software(&update_status());
             crate::macos_rune::status_item::update_pause();
             if let Some(published) = &self.last_published {
@@ -978,7 +870,7 @@ impl Pump {
                 // follows the file while the menu is open.
                 crate::macos_rune::status_item::update_console(&published.settings);
             }
-            self.open_menu_at = now + MEETING_MENU_REFRESH;
+            self.open_menu_at = now + MENU_REFRESH;
         }
     }
 
@@ -1081,21 +973,6 @@ impl Pump {
                     tracing::warn!(%error, "could not copy a recent dictation");
                 }
             }
-            // Labs › Upcoming meetings in menu bar: opens the link without
-            // recording, records the occurrence so its reminder never pops,
-            // and closes that reminder's capsule if it is up.
-            StatusItemAction::JoinCalendarMeeting(meeting) => {
-                if !crate::labs::calendar_menu() {
-                    return;
-                }
-                if self
-                    .controller_commands
-                    .try_send(ControllerCommand::JoinFromMenu(meeting))
-                    .is_err()
-                {
-                    tracing::warn!("could not reach the meeting controller to join a meeting");
-                }
-            }
             StatusItemAction::Update => {
                 let Some(updater) = UPDATER.get() else {
                     return;
@@ -1110,46 +987,6 @@ impl Pump {
                     tracing::warn!(error = %format!("{error:#}"), "the update menu item failed");
                 }
             }
-            StatusItemAction::StartMeeting => {
-                if let Err(error) = self.runtime.meeting(MeetingRequest::Start { title: None }) {
-                    tracing::warn!(%error, "could not start meeting from status item");
-                }
-            }
-            StatusItemAction::StopMeeting => {
-                if let Err(error) = self.runtime.meeting(MeetingRequest::Stop) {
-                    tracing::warn!(%error, "could not stop meeting from status item");
-                }
-            }
-            // Labs › Mute the microphone while recording: the recording's own
-            // microphone leaves or returns; the call's audio records on.
-            StatusItemAction::ToggleMeetingMicrophoneMute => {
-                if !crate::labs::meeting_microphone_mute() {
-                    return;
-                }
-                let muted = !crate::meeting::microphone_muted();
-                if let Err(error) = self
-                    .runtime
-                    .meeting(MeetingRequest::SetMicrophoneMuted(muted))
-                {
-                    tracing::warn!(%error, "could not mute the meeting microphone");
-                }
-                self.meeting_dirty = true;
-            }
-            StatusItemAction::CopyLastMeetingTranscript => {
-                spawn_clipboard_copy("last meeting transcript", || {
-                    crate::meeting::latest_transcript_markdown()
-                });
-            }
-            StatusItemAction::CopyChapter(index) => {
-                let MeetingMenuState::Recording { id, .. } = &self.meeting_state else {
-                    return;
-                };
-                let id = id.clone();
-                spawn_clipboard_copy("a meeting section", move || {
-                    crate::meeting::section_for_id(&id, index)
-                });
-            }
-            StatusItemAction::OpenMeetings => show(&self.window, Destination::Meetings(None)),
             StatusItemAction::ViewCaptureHistory => {
                 #[cfg(hex_capture)]
                 let open_overlay = crate::labs::capture()
@@ -1177,87 +1014,6 @@ impl Pump {
             StatusItemAction::Quit => {
                 self.runtime_cancel();
                 self.window.quit();
-            }
-        }
-    }
-
-    fn controller_event(&mut self, event: ControllerEvent) {
-        self.capsules.event(&event);
-        crate::meeting::finished_events::follow(&self.meeting_state, &event);
-        // The shared recording state the local API reads.
-        crate::meeting::active::mirror_event(&event);
-        match event {
-            ControllerEvent::Offer(..)
-            | ControllerEvent::OfferWithdrawn(_)
-            | ControllerEvent::Reminder { .. }
-            | ControllerEvent::ReminderWithdrawn { .. }
-            | ControllerEvent::CallEndedWithdrawn => {}
-            ControllerEvent::Starting(_) => {
-                self.meeting_state = MeetingMenuState::Starting { stopping: false }
-            }
-            ControllerEvent::RecordingStarted { id, title, .. } => {
-                self.meeting_state = MeetingMenuState::recording_started(id, title);
-            }
-            ControllerEvent::SourceWarning { warning } => {
-                self.meeting_state.source_warning(warning)
-            }
-            ControllerEvent::Chapters(chapters) => {
-                if let MeetingMenuState::Recording {
-                    chapters: shown, ..
-                } = &mut self.meeting_state
-                {
-                    *shown = chapters;
-                }
-            }
-            ControllerEvent::Retitled { title } => {
-                if let MeetingMenuState::Recording { title: shown, .. } = &mut self.meeting_state {
-                    *shown = title;
-                }
-            }
-            ControllerEvent::CallEnded { app, stops_at, .. } => {
-                if stops_at.is_some() {
-                    tracing::info!(%app, "the call ended; the recording stops after its grace unless kept");
-                } else {
-                    tracing::info!(%app, "the call ended; the recording continues until Stop");
-                }
-            }
-            ControllerEvent::Stopping => self.meeting_state.stopping_requested(),
-            ControllerEvent::Transcribing => self.meeting_state.transcribing(),
-            ControllerEvent::Finished(manifest) => {
-                tracing::info!(id = %manifest.id, "meeting transcript ready");
-                self.meeting_state = MeetingMenuState::Idle;
-            }
-            ControllerEvent::Discarded(id) => {
-                tracing::info!(%id, "meeting discarded; moved to the Trash");
-                self.meeting_state = MeetingMenuState::Idle;
-            }
-            ControllerEvent::NotesProgress(_) | ControllerEvent::NotesFinished(_) => {}
-            ControllerEvent::Failed { title, error } => {
-                let kind = if matches!(self.meeting_state, MeetingMenuState::Transcribing { .. }) {
-                    crate::rune_ui::MeetingFailureKind::Transcription
-                } else {
-                    crate::rune_ui::MeetingFailureKind::Recording
-                };
-                tracing::error!(%title, %error, ?kind, "meeting failed");
-                self.meeting_state = MeetingMenuState::Idle;
-                let message = format!("{title}: {error}");
-                self.window
-                    .update(move |ui, _| crate::rune_ui::meeting_failed(ui, kind, message));
-                show(&self.window, Destination::Meetings(None));
-            }
-            ControllerEvent::ImportFailed { error } => {
-                tracing::error!(%error, "meeting audio import failed");
-                let message = error.clone();
-                self.window
-                    .update(move |ui, _| crate::rune_ui::meeting_import_failed(ui, message));
-                show(&self.window, Destination::Meetings(None));
-            }
-            ControllerEvent::TranscriptEditFailed { error } => {
-                tracing::error!(%error, "could not delete meeting transcript lines");
-                let message = error.clone();
-                self.window
-                    .update(move |ui, _| crate::rune_ui::meeting_edit_failed(ui, message));
-                show(&self.window, Destination::Meetings(None));
             }
         }
     }
@@ -1302,7 +1058,6 @@ impl Pump {
                     DeveloperPane::Settings => Destination::Settings,
                     DeveloperPane::Modes => Destination::Modes,
                     DeveloperPane::History => Destination::History,
-                    DeveloperPane::Meetings => Destination::Meetings(None),
                     other => {
                         return DeveloperReply::error(
                             "pane-unavailable",

@@ -120,8 +120,6 @@ pub struct WindowsDictationConfig {
     pub second_dictation_hotkey: Option<WindowsHotkey>,
     /// Labs › Model switch shortcut, while the lab is on and it is bound.
     pub model_switch_hotkey: Option<WindowsHotkey>,
-    /// Labs › Meeting shortcut, while Meetings and the lab are on and bound.
-    pub meeting_hotkey: Option<WindowsHotkey>,
     /// Labs › Screen recording shortcut, while its Lab is on and it is bound:
     /// toggles the standalone recording, independent of Annotate.
     pub screen_recording_hotkey: Option<WindowsHotkey>,
@@ -196,7 +194,6 @@ impl WindowsDictationConfig {
             model_switch_hotkey: settings
                 .active_model_switch_hotkey()
                 .map(WindowsHotkey::from),
-            meeting_hotkey: settings.active_meeting_hotkey().map(WindowsHotkey::from),
             screen_recording_hotkey: if settings.screen_recording_on() {
                 settings
                     .active_screenshot_record_hotkey()
@@ -398,8 +395,7 @@ pub fn run(
 
     // A local API client's dictation, and its transcripts as they finish.
     let mut service = ServiceDictations::default();
-    // The client's dictation while it records, shown on the HUD; its marker
-    // leaves it out of a meeting (Labs › Leave dictation out of meetings).
+    // The client's dictation while it records, shown on the HUD.
     let mut service_recording: Option<crate::audio::capture_marker::CaptureMarker> = None;
     let (service_results, service_finished) = mpsc::channel::<(u64, Result<String, String>)>();
     events.emit(&VoiceEvent::SessionStarted {
@@ -934,9 +930,6 @@ pub fn run(
                 // dictation keeps the model it started with.
                 HotkeyAction::ModelSwitch if phase.is_idle() && !service.is_active() => {
                     crate::transcription::other_model::request();
-                }
-                HotkeyAction::Meeting => {
-                    crate::meeting::toggle_from_shortcut();
                 }
                 HotkeyAction::ScreenRecording => {
                     if crate::app_settings::screen_recording_on() {

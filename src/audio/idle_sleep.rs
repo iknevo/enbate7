@@ -25,7 +25,7 @@ pub fn prevent_sleep() -> Option<PreventSleep> {
     })
 }
 
-/// Whether Enbate7 records now (a dictation past its hold, or a meeting): some
+/// Whether Enbate7 records now (a dictation past its hold): some
 /// guard is alive.
 pub fn held() -> bool {
     HELD.load(Ordering::Acquire) > 0

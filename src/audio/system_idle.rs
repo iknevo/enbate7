@@ -31,9 +31,8 @@ impl Reasons {
         self.display_asleep || self.system_asleep || self.session_locked
     }
 
-    /// Whether the session is locked or the Mac is asleep. Playback from an
-    /// app a meeting watches is no evidence that someone is at the call then,
-    /// while a display that merely dimmed is (#2685).
+    /// Whether the session is locked or the Mac is asleep. A display
+    /// that merely dimmed doesn't count (#2685).
     pub(crate) fn locked(self) -> bool {
         self.session_locked || self.system_asleep
     }

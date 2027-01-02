@@ -611,7 +611,7 @@ fn failed_startup_retry_keeps_backoff_without_an_open_stream() {
 
 #[test]
 fn only_the_listeners_current_input_feeds_hex_microphone() {
-    let (meeting, _) = AudioInput::channel_for_test();
+    let (other, _) = AudioInput::channel_for_test();
     let (first, _) = AudioInput::channel_for_test();
     let (replacement, _) = AudioInput::channel_for_test();
     let first_feed = first.hex_microphone.clone();
@@ -620,7 +620,7 @@ fn only_the_listeners_current_input_feeds_hex_microphone() {
     let mut input = RecoveringAudioInput::closed(None, 3, Some("Test microphone"));
     input.finish_initial_open(Ok(first), Instant::now());
     assert!(first_feed.is_on());
-    assert!(!meeting.hex_microphone.is_on());
+    assert!(!other.hex_microphone.is_on());
 
     let (sender, receiver) = mpsc::channel();
     input.replacement = Some(PendingReplacement {

@@ -2,8 +2,8 @@
 //! keyboard movement over the filtered newest-first rows.
 
 use super::{CaptureKey, Shot};
-use crate::calendar::date::{LocalDate, local_date};
 use crate::desktop::i18n::{clock_time, tr, tr_named};
+use crate::local_time::{LocalDate, local_date};
 
 const DAY_H: f32 = 52.0;
 const CAPTION_H: f32 = 25.0;
@@ -358,7 +358,7 @@ pub(super) fn day_label(at_ms: u64, now_ms: u64) -> String {
 /// The local wall-clock time in the OS 12- or 24-hour cycle, optionally with
 /// seconds (`1:05 PM`, `13:05`, `1:05:07 PM`, or `13:05:07`).
 pub(super) fn clock(at_ms: u64, seconds: bool) -> String {
-    let iso = crate::meeting::query::iso_local(at_ms);
+    let iso = crate::local_time::iso_local(at_ms);
     let hour = iso
         .get(11..13)
         .and_then(|value| value.parse::<u32>().ok())
@@ -388,7 +388,7 @@ pub(super) fn clock(at_ms: u64, seconds: bool) -> String {
 mod tests {
     use super::*;
     use crate::desktop::i18n::{apply, set_test_hour_cycle};
-    use crate::meeting::query::parse_time;
+    use crate::local_time::parse_time;
     use rune::HourCycle;
     use std::path::PathBuf;
 

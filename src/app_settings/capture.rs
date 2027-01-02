@@ -26,8 +26,8 @@ pub struct CaptureSettings {
     /// Where a written capture is sent among OpenCode sessions.
     pub routing: CaptureRouting,
     /// Lets screen recordings, Enbate7's own captures included, show Enbate7's
-    /// overlays: the capture capsule, picker, and ink, the dictation HUD,
-    /// and the meeting capsules. Off keeps them out (`capture_host`).
+    /// overlays: the capture capsule, picker, and ink, and the dictation
+    /// HUD. Off keeps them out (`capture_host`).
     pub show_overlays_in_recordings: bool,
 }
 
