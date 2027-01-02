@@ -196,10 +196,15 @@ pub fn init_process_logging(shutdown: &'static AtomicBool) -> Result<PathBuf> {
 
 /// Records every panic in `process.log` before the installed report runs.
 /// Desktop apps have no console, so the default stderr report is otherwise
-/// lost and a crashed worker thread leaves no trace.
+/// lost and a crashed worker thread leaves no trace. A panic inside TinyASR,
+/// whose message could quote what somebody said, leaves only where it was.
 fn log_panics() {
     let report = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
+        if let Some(line) = crate::transcription::tiny_asr::guard::log_line(info) {
+            tracing::error!("{line}");
+            return;
+        }
         tracing::error!(
             thread = std::thread::current().name().unwrap_or("unnamed"),
             backtrace = %std::backtrace::Backtrace::force_capture(),
@@ -393,6 +398,74 @@ mod tests {
         assert_eq!(mode(&logs), 0o700);
         assert_eq!(mode(&root.join("fresh")), 0o700);
         fs::remove_dir_all(root).unwrap();
+    }
+
+    /// A panic about a piece of text can quote the text. One inside TinyASR, on
+    /// the thread that called it or on one of its own, must not reach the log.
+    #[test]
+    fn a_panic_inside_tinyasr_is_logged_by_its_place_alone() {
+        use crate::transcription::tiny_asr::guard::guarded;
+        use std::sync::Arc;
+
+        #[derive(Clone, Default)]
+        struct Log(Arc<Mutex<Vec<u8>>>);
+        impl std::io::Write for Log {
+            fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+                self.0.lock().unwrap().extend_from_slice(bytes);
+                Ok(bytes.len())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        impl Log {
+            fn take(&self) -> String {
+                String::from_utf8(std::mem::take(&mut self.0.lock().unwrap())).unwrap()
+            }
+        }
+        /// Fails with a message that quotes what it was given.
+        fn cut(text: &str) {
+            panic!("could not cut {text}");
+        }
+        const SAID: &str = "كلام-سري marker";
+
+        let log = Log::default();
+        let writer = log.clone();
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer(move || writer.clone())
+            .with_ansi(false)
+            .finish();
+        let dispatch = tracing::Dispatch::new(subscriber);
+        tracing::dispatcher::with_default(&dispatch, || {
+            log_panics();
+            assert!(guarded(|| cut(SAID)).is_err());
+            let here = log.take();
+
+            let worker = dispatch.clone();
+            let ended = std::thread::Builder::new()
+                .name("tinyasr".into())
+                .spawn(move || tracing::dispatcher::with_default(&worker, || cut(SAID)))
+                .unwrap()
+                .join();
+            assert!(ended.is_err());
+            let on_its_thread = log.take();
+            for line in [here, on_its_thread] {
+                assert!(line.contains("TinyASR panicked at src"), "{line}");
+                assert!(line.contains("app_paths.rs:"), "{line}");
+                assert!(!line.contains("marker"), "{line}");
+                assert!(!line.contains("سري"), "{line}");
+                assert_eq!(line.lines().count(), 1, "{line}");
+            }
+
+            // Any other panic is logged whole, also after one of those.
+            let other = std::panic::catch_unwind(|| cut(SAID));
+            assert!(other.is_err());
+            let line = log.take();
+            assert!(line.contains("panic: "), "{line}");
+            assert!(line.contains("marker"), "{line}");
+            assert!(line.contains("backtrace="), "{line}");
+        });
+        drop(std::panic::take_hook());
     }
 
     #[test]

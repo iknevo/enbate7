@@ -31,8 +31,11 @@ const MAX_THREADS: usize = 8;
 const MAX_PACK: u64 = 256 * 1024 * 1024;
 const MAX_VAD: u64 = 16 * 1024 * 1024;
 
+pub(crate) mod guard;
+
 pub struct TinyAsr {
     models: tinyasr::Models,
+    threads: usize,
     selection: TranscriptionSelection,
 }
 
@@ -70,14 +73,17 @@ impl TinyAsr {
         selection: &TranscriptionSelection,
         threads: usize,
     ) -> Result<Self> {
-        let mut models = tinyasr::Models::load(tinyasr::Files {
-            asr: &unpacked(pack, MAX_PACK)?,
-            vad: &unpacked(vad, MAX_VAD)?,
-        })
-        .map_err(|error| eyre!(error))?;
+        let (asr, vad) = (unpacked(pack, MAX_PACK)?, unpacked(vad, MAX_VAD)?);
+        let files = tinyasr::Files {
+            asr: &asr,
+            vad: &vad,
+        };
+        let mut models =
+            guard::guarded(|| tinyasr::Models::load(files))?.map_err(|error| eyre!(error))?;
         models.set_threads(threads);
         Ok(Self {
             models,
+            threads,
             selection: selection.clone(),
         })
     }
@@ -101,7 +107,7 @@ impl TinyAsr {
 
     /// The text of 16 kHz audio. The language is the one it was told, so it
     /// reports none.
-    pub(crate) fn transcribe_with_language(&self, samples: &[f32]) -> Result<Heard> {
+    pub(crate) fn transcribe_with_language(&mut self, samples: &[f32]) -> Result<Heard> {
         self.transcribe(samples)
             .map(|transcript| transcript.text.into())
     }
@@ -110,10 +116,23 @@ impl TinyAsr {
     /// dialect chosen now and with the vocabulary saved now, so a change to
     /// either needs no reload.
     /// Cancelling the engine's job stops it after the sentence it is on.
-    pub(crate) fn transcribe(&self, samples: &[f32]) -> Result<Transcript> {
+    ///
+    /// A panic in the library fails this run only. The weights are never
+    /// written after loading and a run keeps its own state, so the model is
+    /// kept. Its threads are replaced: the panic poisons the lock that hands
+    /// them work, and the library then does everything on one thread for good.
+    pub(crate) fn transcribe(&mut self, samples: &[f32]) -> Result<Transcript> {
         let phrases = vocabulary::context_phrases();
-        let mut transcript =
-            transcribe_as(&self.models, arabic_dialect().code(), phrases, samples)?;
+        let run = guard::guarded(|| {
+            transcribe_as(&self.models, arabic_dialect().code(), phrases, samples)
+        });
+        let mut transcript = match run {
+            Ok(transcript) => transcript?,
+            Err(stopped) => {
+                self.models.set_threads(self.threads);
+                return Err(stopped.into());
+            }
+        };
         vocabulary::correct_sounds_like_in(&mut transcript);
         Ok(transcript)
     }

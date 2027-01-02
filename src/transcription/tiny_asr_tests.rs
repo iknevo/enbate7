@@ -128,7 +128,7 @@ fn live_tiny_asr_transcribes_a_clip() {
         model: TranscriptionModelId::TinyAsrArabic,
         language: "ar".into(),
     };
-    let model = TinyAsr::load(&selection).unwrap();
+    let mut model = TinyAsr::load(&selection).unwrap();
     println!("loaded in {} ms", started.elapsed().as_millis());
     for dialect in crate::app_settings::ArabicDialect::ALL {
         assert!(
@@ -152,6 +152,15 @@ fn live_tiny_asr_transcribes_a_clip() {
             .windows(2)
             .all(|pair| pair[0].start_ms <= pair[1].start_ms)
     );
+
+    // A panic in the library's work fails that run alone, and the next one has
+    // threads again.
+    model
+        .models
+        .set_parallel_for(2, |_, _| panic!("what somebody said"));
+    let stopped = model.transcribe(&samples).unwrap_err().to_string();
+    assert_eq!(stopped, "TinyASR stopped unexpectedly");
+    assert_eq!(model.transcribe(&samples).unwrap().text, heard.text);
 
     // The engine a dictation goes through loads it, says it holds it, offers
     // no live stream, and hears the same.
