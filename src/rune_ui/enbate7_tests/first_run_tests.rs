@@ -171,44 +171,73 @@ fn the_choice_can_change_after_a_download_started() {
     assert_eq!(status(&rt), ItemStatus::Downloading(0.1));
 }
 
-/// A download that stopped says why, and whichever model it was, Continue tries
-/// it again or takes the other one.
+/// A download that stopped says why, and can be tried again or changed.
 #[test]
 fn a_failed_download_is_tried_again_or_changed() {
-    let rt = runtime("onboarding-choice-failed");
-    for text in ["The connection was reset.", "Try again"] {
-        assert!(shows(&rt, text), "{text}: {:?}", texts(&rt));
+    for (row, model, button) in [("model1", TINY, "Try again"), ("model0", QWEN, "Continue")] {
+        let mut rt = runtime("onboarding-choice-failed");
+        assert!(shows(&rt, "The connection was reset."), "{:?}", texts(&rt));
+        assert!(shows(&rt, "Try again"), "{:?}", texts(&rt));
+        takes_after_the_failure(&mut rt, row, model, button);
     }
-    let both = [("model0", QWEN), ("model1", TINY)];
-    for (first, failed) in both {
-        for (row, model) in both {
-            let mut rt = first_run();
-            tap(&mut rt, first);
-            tap(&mut rt, "continue");
-            downloading(&mut rt, failed, 10);
-            live::back_to_models(&mut rt.state);
-            let transcription = &mut rt.state.view.as_mut().unwrap().transcription;
-            transcription.preparing = None;
-            transcription.error = Some("The connection was reset.".into());
-            look(&mut rt);
-            assert!(shows(&rt, "The connection was reset."), "{failed:?}");
-            assert!(shows(&rt, "Try again"), "{:?}", texts(&rt));
+}
 
-            tap(&mut rt, row);
-            look(&mut rt);
-            let button = if model == failed {
-                "Try again"
-            } else {
-                "Continue"
-            };
-            assert!(shows(&rt, button), "{button}: {:?}", texts(&rt));
-            tap(&mut rt, "continue");
-            assert_eq!(asked_for(&rt), [failed, model]);
-            downloading(&mut rt, model, 20);
-            assert!(!shows(&rt, "The connection was reset."));
-            assert!(rt.find("model-list").is_none(), "{model:?} is under way");
-        }
+/// The same when it was the recommended model that failed.
+#[test]
+fn a_failed_recommended_download_is_tried_again_or_changed() {
+    for (row, model, button) in [("model0", QWEN, "Try again"), ("model1", TINY, "Continue")] {
+        let mut rt = first_run();
+        tap(&mut rt, "continue");
+        downloading(&mut rt, QWEN, 10);
+        live::back_to_models(&mut rt.state);
+        let transcription = &mut rt.state.view.as_mut().unwrap().transcription;
+        transcription.preparing = None;
+        transcription.error = Some("The connection was reset.".into());
+        look(&mut rt);
+        assert!(shows(&rt, "The connection was reset."), "{:?}", texts(&rt));
+        takes_after_the_failure(&mut rt, row, model, button);
     }
+}
+
+/// Selects `row` after a failure, and the button under the list, which says
+/// `button`, downloads `model`.
+fn takes_after_the_failure(
+    rt: &mut Runtime<Ui>,
+    row: &str,
+    model: TranscriptionModelId,
+    button: &str,
+) {
+    let before = asked_for(rt).len();
+    tap(rt, row);
+    look(rt);
+    assert!(shows(rt, button), "{button}: {:?}", texts(rt));
+    tap(rt, "continue");
+    assert_eq!(asked_for(rt)[before..], [model]);
+    downloading(rt, model, 20);
+    assert!(!shows(rt, "The connection was reset."));
+    assert!(rt.find("model-list").is_none(), "{model:?} is under way");
+}
+
+/// Where there is no list, the download's own page says why it stopped, and
+/// Try again asks for the same model.
+#[test]
+fn the_download_page_tries_again() {
+    let mut rt = runtime("onboarding-download-failed");
+    assert!(rt.find("model-list").is_none());
+    assert!(shows(&rt, "The connection was reset."), "{:?}", texts(&rt));
+    let Service::Fixture(sent) = &mut rt.state.service else {
+        panic!("a fixture never reaches a host");
+    };
+    sent.clear();
+    let saved = rt.state.settings.transcription.model;
+    tap(&mut rt, "retry-download");
+    let Service::Fixture(sent) = &rt.state.service else {
+        panic!("a fixture never reaches a host");
+    };
+    assert!(
+        matches!(sent.as_slice(), [Request::ChooseModel { model, .. }] if *model == saved),
+        "{sent:?}"
+    );
 }
 
 /// A run quit during the download goes on with its model; one quit before the
