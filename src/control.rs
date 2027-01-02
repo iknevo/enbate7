@@ -55,9 +55,6 @@ pub enum ScrawlCaptureAction {
     /// fire on the press only (GNOME's custom shortcuts, #781).
     Toggle,
     Status,
-    /// Export the last 15 s from the rolling clip buffer into a capture bundle
-    /// (`labs.annotate_replay`, macOS 27+).
-    Replay,
 }
 
 /// The window's panes, by the names `enbate7 window show` takes.
@@ -107,12 +104,6 @@ pub enum ControlCommand {
     /// Labs › Model switch shortcut: swaps the dictation model with the saved
     /// other one, as its shortcut does.
     ModelSwitch,
-    /// Labs › Screenshots (macOS): the display under the pointer, or with
-    /// `pick` the picker its shortcut opens.
-    Screenshot {
-        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-        pick: bool,
-    },
     SettingsGet {
         #[serde(default)]
         key: Option<String>,
@@ -1628,8 +1619,6 @@ mod tests {
             ControlCommand::PasteLast,
             ControlCommand::TypedText,
             ControlCommand::ModelSwitch,
-            ControlCommand::Screenshot { pick: false },
-            ControlCommand::Screenshot { pick: true },
             ControlCommand::SettingsGet { key: None },
             ControlCommand::SettingsSet {
                 key: "release_microphone_while_idle".into(),

@@ -95,17 +95,6 @@ impl Policy {
     }
 }
 
-/// Output dimensions and byte sizes returned by `scrawl-helper shrink` (`helper::reencode`).
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Shrunk {
-    pub before: u64,
-    pub after: u64,
-    pub width: u32,
-    pub height: u32,
-    pub ms: u64,
-}
-
 // MARK: Busy tracking
 
 static BUSY: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());

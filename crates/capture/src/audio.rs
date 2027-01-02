@@ -196,10 +196,6 @@ impl RecordedAudio {
         }
     }
 
-    pub fn total_duration_ms(&self) -> u64 {
-        self.duration_ms()
-    }
-
     pub fn samples_16k(&self) -> Result<std::borrow::Cow<'_, [f32]>> {
         if !self.samples.is_empty() {
             if self.sample_rate == 0 || self.sample_rate == SAMPLE_RATE {

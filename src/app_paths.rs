@@ -269,24 +269,6 @@ pub fn data_dir() -> Option<PathBuf> {
     dirs::data_dir()
 }
 
-/// The Pictures folder: `dirs::picture_dir`, else `Pictures` in the home
-/// folder, and in a redirected Windows profile `Pictures` in that profile.
-pub fn pictures_dir() -> PathBuf {
-    #[cfg(windows)]
-    if let Some(profile) = redirected_profile() {
-        return profile.join("Pictures");
-    }
-    dirs::picture_dir()
-        .or_else(|| home_dir().map(|home| home.join("Pictures")))
-        .unwrap_or_else(|| PathBuf::from("Pictures"))
-}
-
-/// Where Labs › Screenshots saves by default: `<Pictures>/Enbate7`
-/// (`~/Pictures/Enbate7` on macOS).
-pub fn screenshots_dir() -> PathBuf {
-    pictures_dir().join("Enbate7")
-}
-
 /// The Windows profile `USERPROFILE` names, when it is not the signed-in
 /// user's own: a copy of Enbate7 launched with another profile folder (an
 /// isolated benchmark) keeps that profile's folders in use.
@@ -476,18 +458,5 @@ mod tests {
         assert!(dir.ends_with("annotations"));
         // Unit tests keep the support folder, so there is no former one.
         assert_eq!(former_annotations_dir(), None);
-    }
-
-    #[test]
-    fn default_screenshots_folder_lives_under_pictures_hex() {
-        let dir = screenshots_dir();
-        assert_eq!(dir, pictures_dir().join("Enbate7"));
-        assert_eq!(dir.file_name().and_then(|n| n.to_str()), Some("Enbate7"));
-        assert_ne!(
-            dir.file_name().and_then(|n| n.to_str()),
-            Some("Desktop"),
-            "{}",
-            dir.display()
-        );
     }
 }

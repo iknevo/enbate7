@@ -30,16 +30,15 @@ impl Flow {
         match input {
             // A capture finishing without its screen: its capsule says
             // where it went first.
-            Input::NeedsPermission(need, asked_by)
+            Input::NeedsPermission(need)
                 if matches!(self.phase, Phase::Processing | Phase::Saved { .. }) =>
             {
-                self.helper_next = Some((need, asked_by));
+                self.helper_next = Some(need);
                 return actions;
             }
-            Input::NeedsPermission(need, asked_by) => {
+            Input::NeedsPermission(need) => {
                 self.helper_next = None;
-                // Pressed again while it's up: it stays as it stands, but
-                // the newest ask is what its grant returns to.
+                // Pressed again while it's up: it stays as it stands.
                 let grant = match &self.phase {
                     Phase::Permission {
                         need: shown, grant, ..
@@ -50,7 +49,6 @@ impl Flow {
                     need,
                     grant,
                     at: now,
-                    asked_by,
                 };
                 return actions;
             }
@@ -79,10 +77,6 @@ impl Flow {
             }
             _ => {}
         }
-        if let Input::Clip(clip) = input {
-            self.clip = clip;
-            return actions;
-        }
         if let Input::Phone(phone) = input {
             self.phone = phone;
             if !phone && self.phase == Phase::Selecting(Mode::Iphone) {
@@ -101,10 +95,7 @@ impl Flow {
                     Phase::Processing
                 }
                 Stage::Done => Phase::Saved { at: now },
-                Stage::Cancelled => {
-                    self.clip = false;
-                    Phase::Hidden
-                }
+                Stage::Cancelled => Phase::Hidden,
                 Stage::Failed => Phase::Failed {
                     at: now,
                     what: Failure::Save,
@@ -130,10 +121,7 @@ impl Flow {
                 }),
                 discard_until,
             },
-            (Phase::Recording { .. } | Phase::Processing, Input::Gone) => {
-                self.clip = false;
-                Phase::Hidden
-            }
+            (Phase::Recording { .. } | Phase::Processing, Input::Gone) => Phase::Hidden,
             (Phase::Selecting(mode), Input::Record) => {
                 actions.push(Action::Record(mode));
                 Phase::Selecting(mode)

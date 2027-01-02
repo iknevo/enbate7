@@ -64,7 +64,6 @@ pub fn runtime_hotkeys() -> RuntimeHotkeys {
     #[cfg(hex_capture)]
     if scrawl_app_running() {
         hotkeys.capture = None;
-        hotkeys.capture_replay = None;
     }
     hotkeys
 }

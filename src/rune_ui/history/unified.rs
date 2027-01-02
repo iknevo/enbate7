@@ -1,4 +1,4 @@
-//! Unified History: dictations and captures in one list. On macOS it is
+//! Unified History: dictations and annotations in one list. On macOS it is
 //! always available; on Linux and Windows it sits behind Refined navigation.
 //! Row actions stay with their existing owners; paste receipts exist only on
 //! macOS.
@@ -7,13 +7,10 @@ use super::*;
 use crate::capture_host::paste_source::Id as Receipt;
 #[cfg(target_os = "macos")]
 use crate::capture_host::paste_source::Scope;
+use crate::history::annotations::{self, Annotation};
 #[cfg(target_os = "macos")]
 use crate::history::timeline::{self, Owner, PasteId, Row};
-use crate::history::{annotations, captures as saved};
-use crate::rune_ui::{
-    Pane as Destination,
-    captures::{self, Listed},
-};
+use crate::rune_ui::{Pane as Destination, captures};
 use rune::el;
 use std::collections::BTreeMap;
 #[cfg(target_os = "macos")]
@@ -34,8 +31,6 @@ pub(in crate::rune_ui) enum Filter {
     All,
     Dictations,
     Annotations,
-    Screenshots,
-    Recordings,
     /// Enbate7: the saved words, which are no part of All.
     Words,
 }
@@ -45,8 +40,6 @@ impl Filter {
             Self::All => "history-tab-all",
             Self::Dictations => "history-tab-dictations",
             Self::Annotations => "history-tab-annotations",
-            Self::Screenshots => "history-tab-screenshots",
-            Self::Recordings => "history-tab-recordings",
             Self::Words => "history-tab-words",
         }
     }
@@ -55,8 +48,6 @@ impl Filter {
             Self::All => tr("All"),
             Self::Dictations => tr("Dictations"),
             Self::Annotations => tr("Annotations"),
-            Self::Screenshots => tr("Screenshots"),
-            Self::Recordings => tr("Recordings"),
             Self::Words => "Words",
         }
     }
@@ -69,8 +60,6 @@ impl Filter {
 struct Counts {
     all: usize,
     dictations: usize,
-    screenshots: usize,
-    recordings: usize,
     annotations: usize,
     words: usize,
 }
@@ -79,8 +68,6 @@ impl Counts {
         match kind {
             Filter::All => self.all,
             Filter::Dictations => self.dictations,
-            Filter::Screenshots => self.screenshots,
-            Filter::Recordings => self.recordings,
             Filter::Annotations => self.annotations,
             Filter::Words => self.words,
         }
@@ -88,8 +75,6 @@ impl Counts {
 }
 #[derive(Clone, PartialEq, Eq)]
 struct Sources {
-    library: bool,
-    recordings: bool,
     annotate: bool,
     roots: Vec<PathBuf>,
     days: Option<u32>,
@@ -102,8 +87,8 @@ pub(super) fn shows_words(ui: &Ui) -> bool {
 
 /// Opens annotation `id`'s card.
 pub(in crate::rune_ui) fn show_annotation(ui: &mut Ui, id: u64) {
-    let key = ui.captures.entries.iter().find(|entry| entry.id() == id);
-    if let Some(key) = key.map(listed_key) {
+    let key = ui.captures.entries.iter().find(|entry| entry.id == id);
+    if let Some(key) = key.map(|annotation| annotation.bundle.clone()) {
         filter(ui, Filter::Annotations);
         pick(ui, key);
     }
@@ -118,12 +103,7 @@ fn kind_visible(ui: &Ui, kind: Filter) -> bool {
     match kind {
         Filter::Words => ui.history.words,
         Filter::All | Filter::Dictations => true,
-        Filter::Screenshots => cfg!(target_os = "macos") && ui.settings.capture_lab_on(),
-        Filter::Recordings => ui.settings.capture_lab_on(),
-        Filter::Annotations => {
-            ui.settings.capture.enabled
-                || (cfg!(target_os = "macos") && ui.settings.capture_lab_on())
-        }
+        Filter::Annotations => ui.settings.capture.enabled,
     }
 }
 
@@ -143,7 +123,7 @@ fn active_filter(ui: &Ui) -> Filter {
 type Receipts = BTreeMap<PathBuf, Receipt>;
 #[cfg(not(target_os = "macos"))]
 type Receipts = ();
-type FileRows = (Vec<Listed>, Receipts);
+type FileRows = (Vec<Annotation>, Receipts);
 #[cfg(target_os = "macos")]
 type MarkedCache = HashMap<
     PathBuf,
@@ -159,33 +139,15 @@ type MarkedCache = HashMap<
 struct MarkedCache;
 
 fn capture_rows(s: &Sources, now: u64, cache: &mut MarkedCache) -> FileRows {
-    let files = if s.library || s.recordings {
-        saved::list("")
-    } else {
-        Vec::new()
-    };
-    capture_rows_cached(s, now, files, cache)
-}
-
-#[cfg(test)]
-fn capture_rows_from(s: &Sources, now: u64, indexed: Vec<saved::CaptureEntry>) -> FileRows {
-    capture_rows_cached(s, now, indexed, &mut Default::default())
-}
-
-fn capture_rows_cached(
-    s: &Sources,
-    now: u64,
-    indexed: Vec<saved::CaptureEntry>,
-    cache: &mut MarkedCache,
-) -> FileRows {
     let mut bundles = BTreeMap::new();
     #[cfg(target_os = "macos")]
     let mut receipts = BTreeMap::new();
     #[cfg(not(target_os = "macos"))]
     let receipts = ();
-    // Off macOS there is no capture library or ready receipts, so Annotate's
-    // bundles come straight from its folders.
-    if s.library || (s.annotate && cfg!(not(target_os = "macos"))) {
+    // Off macOS there are no ready receipts, so Annotate's bundles come
+    // straight from its folders.
+    #[cfg(not(target_os = "macos"))]
+    if s.annotate {
         for a in annotations::in_folders(&s.roots, now) {
             bundles.insert(a.manifest_id.clone(), a);
         }
@@ -238,23 +200,7 @@ fn capture_rows_cached(
     }
     #[cfg(not(target_os = "macos"))]
     let _ = cache;
-    let mut files = BTreeMap::new();
-    if s.library || s.recordings {
-        for e in indexed {
-            if !s.library && e.kind != saved::CaptureKind::Recording {
-                continue;
-            }
-            files.entry(e.file.clone()).or_insert(e);
-        }
-    }
-    let mut result = Vec::new();
-    for a in bundles.into_values() {
-        let row = Listed::Annotated(a);
-        files.remove(row.file());
-        result.push(row);
-    }
-    result.extend(files.into_values().map(Listed::Saved));
-    (result, receipts)
+    (bundles.into_values().collect(), receipts)
 }
 
 #[cfg(test)]
@@ -265,12 +211,11 @@ mod rail;
 pub(in crate::rune_ui) struct Pane {
     pub(in crate::rune_ui) enabled: bool,
     filter: Filter,
-    /// The capture or annotation row whose detail shows (`Listed::key`).
+    /// The annotation whose detail shows, by its bundle.
     /// Choosing a dictation clears it; it is never a file to paste.
     pub(in crate::rune_ui) picked: Option<PathBuf>,
     source: Option<Sources>,
     last_read: Option<Instant>,
-    revision: u64,
     receipts: Receipts,
     marked_cache: MarkedCache,
     reader: Option<Receiver<(FileRows, MarkedCache)>>,
@@ -301,8 +246,6 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui) -> bool {
     }
     let settings = &ui.settings.capture;
     let sources = Sources {
-        library: cfg!(target_os = "macos") && ui.settings.capture_lab_on(),
-        recordings: ui.settings.capture_lab_on(),
         annotate: settings.enabled,
         roots: settings.annotation_roots(),
         days: settings.bundle_days,
@@ -335,15 +278,12 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui) -> bool {
             Err(TryRecvError::Disconnected) => state.reader = None,
         }
     }
-    let revision = saved::revision();
-    if (sources.library || sources.recordings || sources.annotate)
-        && (state.revision != revision
-            || state
-                .last_read
-                .is_none_or(|when| when.elapsed() >= Duration::from_secs(5)))
+    if sources.annotate
+        && state
+            .last_read
+            .is_none_or(|when| when.elapsed() >= Duration::from_secs(5))
     {
         state.last_read = Some(Instant::now());
-        state.revision = revision;
         let mut cache = std::mem::take(&mut state.marked_cache);
         let (tx, rx) = channel();
         if std::thread::Builder::new()
@@ -396,17 +336,13 @@ pub(crate) fn show_all(ui: &mut Ui) {
 #[derive(Clone, Copy)]
 enum Entry<'a> {
     Words(&'a HistoryEntry),
-    File(&'a Listed),
+    File(&'a Annotation),
 }
 impl Entry<'_> {
     fn kind(self) -> Filter {
         match self {
             Self::Words(_) => Filter::Dictations,
-            Self::File(Listed::Annotated(_)) => Filter::Annotations,
-            Self::File(Listed::Saved(e)) => match e.kind {
-                saved::CaptureKind::Shot => Filter::Screenshots,
-                saved::CaptureKind::Recording => Filter::Recordings,
-            },
+            Self::File(_) => Filter::Annotations,
         }
     }
     #[cfg(target_os = "macos")]
@@ -421,46 +357,34 @@ impl Entry<'_> {
                     )
                     && !e.final_text.trim().is_empty(),
             ),
-            Self::File(Listed::Annotated(a)) => Row::file(
+            Self::File(a) => Row::file(
                 a.at_ms,
                 &a.bundle,
                 ui.history.unified.receipts.get(&a.bundle),
             ),
-            Self::File(Listed::Saved(e)) => Row::file(e.at_ms, &e.file, None),
         }
     }
     #[cfg(not(target_os = "macos"))]
     fn at_ms(self) -> u64 {
         match self {
             Self::Words(e) => e.timestamp_ms,
-            Self::File(e) => e.at_ms(),
+            Self::File(a) => a.at_ms,
         }
     }
     fn matches(self, terms: &[String]) -> bool {
         match self {
             Self::Words(_) => true,
-            Self::File(e) => {
-                let fields = match e {
-                    Listed::Saved(e) => format!("{} {} {}", e.words, e.name(), e.kind.label()),
-                    Listed::Annotated(a) => format!(
-                        "{} {} {} annotation",
-                        a.words,
-                        a.app.as_deref().unwrap_or(""),
-                        a.sent_to.as_deref().unwrap_or("")
-                    ),
-                };
-                let fields = fields.to_lowercase();
+            Self::File(a) => {
+                let fields = format!(
+                    "{} {} {} annotation",
+                    a.words,
+                    a.app.as_deref().unwrap_or(""),
+                    a.sent_to.as_deref().unwrap_or("")
+                )
+                .to_lowercase();
                 terms.iter().all(|s| fields.contains(s))
             }
         }
-    }
-}
-/// A capture row's identity in the list: the saved file, or an
-/// annotation's bundle.
-fn listed_key(entry: &Listed) -> PathBuf {
-    match entry {
-        Listed::Saved(e) => e.file.clone(),
-        Listed::Annotated(a) => a.bundle.clone(),
     }
 }
 
@@ -476,10 +400,10 @@ fn pick(ui: &mut Ui, key: PathBuf) {
 
 /// The chosen capture, while it is one of the rows the filter and search
 /// leave showing.
-fn picked<'a>(ui: &'a Ui, rows: &[Entry<'a>]) -> Option<&'a Listed> {
+fn picked<'a>(ui: &'a Ui, rows: &[Entry<'a>]) -> Option<&'a Annotation> {
     let key = ui.history.unified.picked.as_ref()?;
     rows.iter().find_map(|row| match row {
-        Entry::File(entry) if &listed_key(entry) == key => Some(*entry),
+        Entry::File(entry) if &entry.bundle == key => Some(*entry),
         _ => None,
     })
 }
@@ -537,8 +461,6 @@ fn rows_with_counts<'a>(ui: &'a Ui) -> (Vec<Entry<'a>>, Counts) {
             continue;
         }
         match kind {
-            Filter::Screenshots => counts.screenshots += 1,
-            Filter::Recordings => counts.recordings += 1,
             Filter::Annotations => counts.annotations += 1,
             Filter::All | Filter::Dictations | Filter::Words => {}
         }
@@ -546,7 +468,7 @@ fn rows_with_counts<'a>(ui: &'a Ui) -> (Vec<Entry<'a>>, Counts) {
             matched.push(row);
         }
     }
-    counts.all = counts.dictations + counts.screenshots + counts.recordings + counts.annotations;
+    counts.all = counts.dictations + counts.annotations;
     #[cfg(target_os = "macos")]
     matched.sort_by_cached_key(|e| {
         let r = e.projected(ui);
@@ -556,7 +478,7 @@ fn rows_with_counts<'a>(ui: &'a Ui) -> (Vec<Entry<'a>>, Counts) {
     matched.sort_by_cached_key(|e| {
         let tie = match *e {
             Entry::Words(entry) => Tie::Words(entry.id),
-            Entry::File(entry) => Tie::File(listed_key(entry)),
+            Entry::File(entry) => Tie::File(entry.bundle.clone()),
         };
         std::cmp::Reverse((e.at_ms(), tie))
     });
@@ -588,22 +510,19 @@ fn rows<'a>(ui: &'a Ui) -> Vec<Entry<'a>> {
     rows_with_counts(ui).0
 }
 /// A capture row's card: its kind, its picture, its words, and how it was
-/// made, with the actions its file has (Open, Copy, Show in Finder, Move to Trash — confirming when
-/// `confirm_delete` is on).
-fn file_detail(ui: &Ui, p: Paint, entry: &Listed) -> El {
+/// made, with the actions its file has (Open, Copy, Show in Finder, Move to
+/// Trash, which confirms).
+fn file_detail(ui: &Ui, p: Paint, annotation: &Annotation) -> El {
     use crate::rune_ui::list_detail as ld;
-    let id = entry.id();
-    let at = entry.at_ms();
-    let confirm_delete = captures::confirm_delete(ui);
-    let armed = confirm_delete
-        && ui
-            .captures
-            .confirm_trash
-            .as_ref()
-            .is_some_and(|(armed, _)| *armed == id);
+    let id = annotation.id;
+    let armed = ui
+        .captures
+        .confirm_trash
+        .as_ref()
+        .is_some_and(|(armed, _)| *armed == id);
     let mut actions = Vec::new();
     if !armed {
-        if captures::open_target(entry).is_some() {
+        if captures::open_target(annotation).is_some() {
             actions.push(ld::ghost_icon(
                 p,
                 "file-open",
@@ -624,11 +543,7 @@ fn file_detail(ui: &Ui, p: Paint, entry: &Listed) -> El {
             p,
             "file-trash",
             ld::TRASH_ICON,
-            if confirm_delete {
-                tr("Move to Trash…")
-            } else {
-                tr("Move to Trash")
-            },
+            tr("Move to Trash…"),
             move |ui: &mut Ui, _| captures::trash(ui, id),
         ));
     }
@@ -653,7 +568,7 @@ fn file_detail(ui: &Ui, p: Paint, entry: &Listed) -> El {
             ))
     });
     let mut body = col().key("detail-body").gap(20.0);
-    if let Some(pixels) = ui.captures.picture(entry, PICTURE_W) {
+    if let Some(pixels) = ui.captures.picture(annotation, PICTURE_W) {
         let (width, height) = pixels.size();
         body = body.child(
             el().key("picture")
@@ -672,13 +587,12 @@ fn file_detail(ui: &Ui, p: Paint, entry: &Listed) -> El {
                 ),
         );
     }
-    let title = entry.title();
-    let annotated = matches!(entry, Listed::Annotated(a) if !a.words.is_empty());
-    if ui.history.words && annotated {
+    let title = captures::title(annotation);
+    if ui.history.words && !annotation.words.is_empty() {
         body = body
             .children(super::fix::card(ui, p, id))
             .child(copy_parts(ui, p, id));
-    } else if !title.trim().is_empty() && title != entry_kind_label(entry) {
+    } else if !title.trim().is_empty() && title != tr("Annotation") {
         body = body.child(
             text(title)
                 .key("words")
@@ -688,13 +602,11 @@ fn file_detail(ui: &Ui, p: Paint, entry: &Listed) -> El {
         );
     }
     let mut facts = Vec::new();
-    if let Listed::Annotated(annotation) = entry {
-        if let Some(app) = &annotation.app {
-            facts.push((tr("Application"), app.clone(), None));
-        }
-        if let Some(sent) = &annotation.sent_to {
-            facts.push((tr("Sent to"), sent.clone(), None));
-        }
+    if let Some(app) = &annotation.app {
+        facts.push((tr("Application"), app.clone(), None));
+    }
+    if let Some(sent) = &annotation.sent_to {
+        facts.push((tr("Sent to"), sent.clone(), None));
     }
     body = body.child(ld::facts(p, facts));
     col()
@@ -702,8 +614,8 @@ fn file_detail(ui: &Ui, p: Paint, entry: &Listed) -> El {
         .grow(1.0)
         .shrink()
         .child(ld::card_header(
-            ld::card_title(p, entry_kind_label(entry)),
-            vec![ld::meta_text(p, &event_age(at))],
+            ld::card_title(p, tr("Annotation")),
+            vec![ld::meta_text(p, &event_age(annotation.at_ms))],
             actions,
         ))
         .children(confirm)
@@ -738,15 +650,6 @@ fn copy_parts(ui: &Ui, p: Paint, id: u64) -> El {
         .child(copy("copy-picture", "Copy picture", true))
 }
 
-/// The kind a capture row's card titles itself with, as the list's meta
-/// leads with it.
-fn entry_kind_label(entry: &Listed) -> &'static str {
-    match entry {
-        Listed::Annotated(_) => tr("Annotation"),
-        Listed::Saved(e) => tr(e.kind.label()),
-    }
-}
-
 pub(super) fn view(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> (Vec<El>, El) {
     let actions = header_actions(ui, p);
     let (all_rows, counts) = rows_with_counts(ui);
@@ -759,17 +662,17 @@ pub(super) fn view(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> (Vec<El>, El) {
         // where the age was while the pointer is over it.
         let el = match r {
             Entry::File(e) => {
-                let key = std::rc::Rc::new(listed_key(e));
+                let key = std::rc::Rc::new(e.bundle.clone());
                 let picked = ui.history.unified.picked.as_ref() == Some(&*key);
-                let id = e.id();
+                let id = e.id;
                 ld::item_with_press(
                     p,
                     Item {
                         key: format!("history-file{id}"),
-                        title: e.title(),
+                        title: captures::title(e),
                         meta: captures::meta(e),
                         meta_ink: None,
-                        time: event_age(e.at_ms()),
+                        time: event_age(e.at_ms),
                         hover: vec![captures::copy_action(ui, p, id, true)],
                         selected: picked,
                     },

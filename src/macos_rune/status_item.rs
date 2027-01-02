@@ -16,11 +16,9 @@ use crate::app_settings::{AppSettings, HotkeyBinding};
 use crate::desktop::i18n::{menu_label as label, tr, tr_fill};
 use crate::transcription::models::TranscriptionModelId;
 
-mod capture_menu;
 mod dictate;
 mod icons;
 mod model_menu;
-mod recent_captures;
 mod vocabulary_menu;
 
 use icons::MenuIcon;
@@ -58,9 +56,6 @@ pub enum StatusItemAction {
     TogglePause,
     /// Start or stop an annotation (Annotate on and Scrawl.app not owning it).
     ToggleAnnotate,
-    /// Recent captures strip: open Screenshot History overlay (when private
-    /// history is enabled) or Enbate7's History pane.
-    ViewCaptureHistory,
     /// The update item: check, download, or restart into an update.
     Update,
     Quit,
@@ -146,70 +141,6 @@ objc2::define_class!(
             }
         }
 
-        /// Labs › Screenshots: the capture card closed last, back in the
-        /// corner, at once (it's safe from any thread).
-        #[unsafe(method(restoreCapture:))]
-        fn restore_capture(&self, _sender: &AnyObject) {
-            #[cfg(hex_capture)]
-            crate::screenshots::restore_last();
-        }
-
-        #[unsafe(method(takeScreenshot:))]
-        fn take_screenshot(&self, _sender: &AnyObject) {
-            #[cfg(hex_capture)]
-            let _ = crate::screenshots::begin();
-        }
-
-        #[unsafe(method(copyScreenText:))]
-        fn copy_screen_text(&self, _sender: &AnyObject) {
-            #[cfg(hex_capture)]
-            let _ = crate::screenshots::open_text();
-        }
-
-        #[unsafe(method(recordScreen:))]
-        fn record_screen(&self, _sender: &AnyObject) {
-            #[cfg(hex_capture)]
-            let _ = crate::screenshots::record_from_menu();
-        }
-
-        #[unsafe(method(captureArea:))]
-        fn capture_area(&self, _sender: &AnyObject) {
-            #[cfg(hex_capture)]
-            let _ = crate::screenshots::open_area();
-        }
-
-        #[unsafe(method(captureWindow:))]
-        fn capture_window(&self, _sender: &AnyObject) {
-            #[cfg(hex_capture)]
-            let _ = crate::screenshots::open_window();
-        }
-
-        #[unsafe(method(captureFullScreen:))]
-        fn capture_full_screen(&self, _sender: &AnyObject) {
-            #[cfg(hex_capture)]
-            let _ = crate::screenshots::capture_screen();
-        }
-
-        #[unsafe(method(toggleScreenshotHistory:))]
-        fn toggle_screenshot_history(&self, _sender: &AnyObject) {
-            #[cfg(hex_capture)]
-            crate::screenshots::toggle_history();
-        }
-
-        #[unsafe(method(openScreenshotsFolder:))]
-        fn open_screenshots_folder(&self, _sender: &AnyObject) {
-            #[cfg(hex_capture)]
-            crate::screenshots::open_folder();
-        }
-
-        #[unsafe(method(viewCaptureHistory:))]
-        fn view_capture_history(&self, _sender: &AnyObject) {
-            let _ = self
-                .ivars()
-                .actions
-                .try_send(StatusItemAction::ViewCaptureHistory);
-        }
-
         /// The status menu's delegate: it is about to open.
         #[unsafe(method(menuNeedsUpdate:))]
         fn menu_needs_update(&self, _menu: &NSMenu) {
@@ -220,7 +151,7 @@ objc2::define_class!(
             update_pause();
             update_software(&crate::macos_rune::update_status());
             refresh_annotate();
-            refresh_capture_and_recents();
+            refresh_status_button();
             dictate::refresh();
         }
 
@@ -236,13 +167,11 @@ objc2::define_class!(
             crate::macos_rune::wake_pump();
         }
 
-        /// Restore Last Capture is dimmed while no closed card can come
-        /// back, Copy Last Dictation Audio while no kept recording can be
+        /// Copy Last Dictation Audio is dimmed while no kept recording can be
         /// copied; every other item stays enabled.
         #[unsafe(method(validateMenuItem:))]
         fn validate_menu_item(&self, item: &NSMenuItem) -> bool {
             match item.action() {
-                Some(action) if action == sel!(restoreCapture:) => restore_capture_enabled(),
                 Some(action) if action == sel!(toggleDictation:) => dictate::enabled(),
                 Some(action) if action == sel!(copyLastDictationAudio:) => {
                     copy_last_dictation_audio_enabled()
@@ -496,8 +425,6 @@ fn managed_updates() -> String {
 
 struct StatusItemController {
     item: Retained<NSStatusItem>,
-    /// The timer beside the icon, and whether a clip tints it.
-    button_state: RefCell<(String, bool)>,
     /// Labs › Dictate from menu bar's row and the title on it now.
     dictate: Retained<NSMenuItem>,
     dictate_title: RefCell<String>,
@@ -510,8 +437,6 @@ struct StatusItemController {
     pause_state: RefCell<(Option<bool>, String)>,
     recent: Retained<NSMenuItem>,
     recent_menu: Retained<NSMenu>,
-    capture_menu: capture_menu::CaptureMenuItems,
-    recent_captures: recent_captures::RecentCaptures,
     /// The row and the term items its menu-open refresh rebuilds
     /// (Labs › Vocabulary menu).
     vocabulary: Retained<NSMenuItem>,
@@ -585,25 +510,8 @@ pub fn install() -> Result<Receiver<StatusItemAction>> {
     ];
 
     let update_managed = crate::updater::managed_by_policy();
-    let capture_top = capture_menu::build_top(&menu, &target, mtm);
-    let mut capture_section = None;
-    let mut recent_captures = None;
     let mut rows = Vec::with_capacity(ROWS.len());
     for row in ROWS {
-        if row == Row::Separator {
-            let section = capture_menu::build_section(&menu, &target, mtm);
-            // Recent Captures sits above the hoisted plain-text folder row, so
-            // View History is immediately followed by Open Screenshots Folder
-            // (or Open Recordings Folder), and the folder row still shows when
-            // the strip is hidden because no captures exist.
-            recent_captures = Some(recent_captures::RecentCaptures::install(
-                &menu,
-                Some(&section.open_folder),
-                &target,
-                mtm,
-            ));
-            capture_section = Some(section);
-        }
         let item = match (row, row.title()) {
             (_, None) => NSMenuItem::separatorItem(mtm),
             // An item without an action is shown disabled.
@@ -641,11 +549,6 @@ pub fn install() -> Result<Receiver<StatusItemAction>> {
         }
         rows.push((row, item));
     }
-    let capture_menu = capture_menu::CaptureMenuItems::new(
-        capture_top,
-        capture_section.expect("capture section is built before footer"),
-    );
-    let recent_captures = recent_captures.expect("recent captures are built before footer");
     let row = |wanted: Row| {
         rows.iter()
             .find(|(row, _)| *row == wanted)
@@ -653,8 +556,6 @@ pub fn install() -> Result<Receiver<StatusItemAction>> {
             .expect("every row is built")
     };
 
-    // Variable, not square (`-2.0`): a running clip puts its elapsed
-    // time beside the mark, which a square item clips to a few stray pixels.
     let item = NSStatusBar::systemStatusBar().statusItemWithLength(NSVariableStatusItemLength);
     let button = item
         .button(mtm)
@@ -670,12 +571,11 @@ pub fn install() -> Result<Receiver<StatusItemAction>> {
     }
     item.setMenu(Some(&menu));
     // Labs › Hide menu bar icon: the item stays installed, only hidden.
-    item.setVisible(icon_shown(crate::labs::hide_menu_bar_icon(), false));
+    item.setVisible(!crate::labs::hide_menu_bar_icon());
 
     STATUS_ITEM.with(|status_item| {
         *status_item.borrow_mut() = Some(StatusItemController {
             item,
-            button_state: RefCell::new((String::new(), false)),
             dictate: row(Row::Dictate),
             dictate_title: RefCell::new(dictate::title(false)),
             annotate: row(Row::Annotate),
@@ -687,8 +587,6 @@ pub fn install() -> Result<Receiver<StatusItemAction>> {
             pause_state: RefCell::new((None, pause_title(false))),
             recent: row(Row::CopyRecentDictation),
             recent_menu,
-            capture_menu,
-            recent_captures,
             vocabulary: row(Row::Vocabulary),
             vocabulary_menu: vocabulary,
             update: (!update_managed).then(|| row(Row::Update)),
@@ -760,12 +658,6 @@ fn add_item(
 
 pub fn installed() -> bool {
     STATUS_ITEM.with(|controller| controller.borrow().is_some())
-}
-
-/// Whether the menu-bar icon shows: always, unless Labs › Hide menu bar
-/// icon is on and no clip is recording.
-fn icon_shown(hide: bool, clip_active: bool) -> bool {
-    !hide || clip_active
 }
 
 /// Labs › Pause from menu bar's row: Pause Enbate7 while shortcuts run, Resume
@@ -911,65 +803,18 @@ fn copy_last_dictation_audio_enabled() -> bool {
         .is_some()
 }
 
-/// Whether a standalone screen recording clip is active.
-pub fn clip_recording() -> bool {
-    capture_menu::active_clip_elapsed().is_some()
-}
-
-/// Refreshes the Capture section, active screen-recording rows, red Enbate7 logo
-/// tint + timer, and recent captures when settings or clip state change.
-pub fn update_capture_menu(settings: &AppSettings) {
-    let Some(mtm) = MainThreadMarker::new() else {
-        return;
-    };
+/// Labs › Hide menu bar icon: shows or hides the icon as the lab says.
+pub fn refresh_status_button() {
     STATUS_ITEM.with(|controller| {
         let controller = controller.borrow();
         let Some(controller) = controller.as_ref() else {
             return;
         };
-        let clip_timer = controller.capture_menu.refresh(settings);
-        sync_status_button(controller, mtm, clip_timer.as_deref());
+        let shown = !crate::labs::hide_menu_bar_icon();
+        if controller.item.isVisible() != shown {
+            controller.item.setVisible(shown);
+        }
     });
-}
-
-fn refresh_capture_and_recents() {
-    let Some(mtm) = MainThreadMarker::new() else {
-        return;
-    };
-    let settings = crate::macos_rune::runtime()
-        .and_then(|runtime| runtime.published())
-        .map(|published| published.settings.clone())
-        .unwrap_or_default();
-    STATUS_ITEM.with(|controller| {
-        let controller = controller.borrow();
-        let Some(controller) = controller.as_ref() else {
-            return;
-        };
-        let clip_timer = controller.capture_menu.refresh(&settings);
-        controller.recent_captures.refresh();
-        sync_status_button(controller, mtm, clip_timer.as_deref());
-    });
-}
-
-fn sync_status_button(
-    controller: &StatusItemController,
-    mtm: MainThreadMarker,
-    clip_timer: Option<&str>,
-) {
-    let clip_active = clip_timer.is_some();
-    let shown = icon_shown(crate::labs::hide_menu_bar_icon(), clip_active);
-    if controller.item.isVisible() != shown {
-        controller.item.setVisible(shown);
-    }
-    let title = clip_timer.unwrap_or_default();
-    let mut state = controller.button_state.borrow_mut();
-    if (state.0 != title || state.1 != clip_active)
-        && let Some(button) = controller.item.button(mtm)
-    {
-        button.setTitle(&NSString::from_str(title));
-        icons::apply_recording_tint(&button, clip_active);
-        *state = (title.to_owned(), clip_active);
-    }
 }
 
 /// Shows Pause Enbate7 while Labs › Pause from menu bar is on, reads Resume Enbate7
@@ -1007,16 +852,6 @@ pub fn update_pause() {
     });
 }
 
-#[cfg(hex_capture)]
-fn restore_capture_enabled() -> bool {
-    crate::screenshots::can_restore()
-}
-
-#[cfg(not(hex_capture))]
-fn restore_capture_enabled() -> bool {
-    false
-}
-
 fn update_title(status: &crate::desktop::host::DesktopUpdateStatus) -> String {
     crate::updater::menu_title(status)
 }
@@ -1035,9 +870,7 @@ pub fn update_annotate(settings: &AppSettings) {
     #[cfg(hex_capture)]
     let (scrawl_running, recording) = (
         crate::capture_host::scrawl_running(),
-        crate::capture_host::snapshot()
-            .recording
-            .is_some_and(|recording| !recording.clip),
+        crate::capture_host::snapshot().recording.is_some(),
     );
     #[cfg(not(hex_capture))]
     let (scrawl_running, recording) = (false, false);
@@ -1195,14 +1028,6 @@ mod tests {
         assert!(!annotate_menu(&settings, true, false).shown);
         settings.capture.enabled = false;
         assert!(!annotate_menu(&settings, false, false).shown);
-    }
-
-    #[test]
-    fn a_hidden_icon_comes_back_while_a_clip_records() {
-        assert!(icon_shown(false, false));
-        assert!(icon_shown(false, true));
-        assert!(!icon_shown(true, false));
-        assert!(icon_shown(true, true));
     }
 
     #[test]

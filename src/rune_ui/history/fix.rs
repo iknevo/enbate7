@@ -14,7 +14,6 @@ use crate::dictation::text_replacements::particles::Particles;
 use crate::dictation::vocabulary::unfix::WordFix;
 use crate::dictation::vocabulary::{self, VocabularyEntry};
 #[cfg(hex_capture)]
-use crate::rune_ui::captures::Listed;
 use crate::rune_ui::controls::{
     ButtonKind, METRICS, ModalWidth, Paint, button, modal_panel, modal_sheet, note,
 };
@@ -683,14 +682,10 @@ pub(in crate::rune_ui) fn fixture(ui: &mut Ui) {
         ui.history.unified.enabled = true;
         // Never the person's own annotations.
         ui.captures = crate::rune_ui::captures::CapturesPane::fixture();
-        ui.captures.entries.retain_mut(|entry| match entry {
-            Listed::Annotated(annotation) => {
-                annotation.words = "This button is too big, make it smaller in Excel.".into();
-                annotation.heard = Some("الزرار ده كبير أوي، صغره في فيجما".into());
-                true
-            }
-            Listed::Saved(_) => false,
-        });
+        for annotation in &mut ui.captures.entries {
+            annotation.words = "This button is too big, make it smaller in Excel.".into();
+            annotation.heard = Some("الزرار ده كبير أوي، صغره في فيجما".into());
+        }
     }
     if let Some(entry) = ui.history.entries.iter_mut().find(|entry| entry.id == 2) {
         entry.raw_text = "عايز أجرب فيجما النهارده وبعدين أبعت الـ report لكريم".into();

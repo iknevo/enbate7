@@ -12,7 +12,6 @@ pub(super) fn row_key(lab: super::Lab) -> &'static str {
     };
     match feature {
         Feature::VoiceFilter => "lab-voice-filter",
-        Feature::Capture => "lab-capture",
         Feature::LiveText => "lab-live-text",
         Feature::FasterLiveText => "lab-faster-live-text",
         Feature::LiveTyping => "lab-live-typing",
@@ -73,8 +72,6 @@ pub(super) fn row_key(lab: super::Lab) -> &'static str {
         Feature::NotchIndicator => "lab-notch-indicator",
         Feature::GnomeAnnotate => "lab-gnome-annotate",
         Feature::AnnotatePointerScreen => "lab-annotate-pointer-screen",
-        Feature::AnnotateReplay => "lab-annotate-replay",
-        Feature::CopyCaptureZip => "lab-copy-capture-zip",
         Feature::AnnotateShortcutPastes => "lab-annotate-shortcut-pastes",
         Feature::YoloMode => "lab-yolo-mode",
         Feature::ApiProcessing => "lab-api-processing",
@@ -97,7 +94,6 @@ pub(super) fn row_key(lab: super::Lab) -> &'static str {
         Feature::DictationStyle => "lab-dictation-style",
         Feature::ClipboardPhrase => "lab-clipboard-phrase",
         Feature::MiddleMouseDictation => "lab-middle-mouse-dictation",
-        Feature::RecordingShiftInk => "lab-recording-shift-ink",
         Feature::DictationMenu => "lab-dictation-menu",
         Feature::LiquidGlassHud => "lab-liquid-glass-hud",
         Feature::VoiceRemote => "lab-voice-remote",

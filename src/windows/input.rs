@@ -33,7 +33,6 @@ mod keys;
 mod modifier_chord;
 mod modifiers;
 mod rearm;
-mod screen_recording;
 mod watchdog;
 
 pub(crate) use self::activity::foreground_window;
@@ -218,8 +217,6 @@ pub enum HotkeyAction {
     /// Labs › Model switch shortcut: swap the dictation model with the saved
     /// other one. It starts no capture.
     ModelSwitch,
-    /// Labs › Screen recording shortcut: toggles the standalone recording.
-    ScreenRecording,
     /// The Annotate key went down, and came up (`CaptureUp`).
     Capture,
     CaptureUp,
@@ -284,9 +281,6 @@ struct CallbackState {
     model_switch_vk: Option<u32>,
     /// The model switch key went down while Enbate7 held it; its release is ours.
     model_switch_down: bool,
-    /// Labs › Screen recording shortcut, while its Lab is on and it is bound.
-    screen_recording: Option<WindowsHotkey>,
-    screen_recording_state: screen_recording::State,
     annotate: Option<WindowsHotkey>,
     annotate_trigger_vk: Option<u32>,
     annotate_trigger_down: bool,
@@ -460,7 +454,6 @@ pub(crate) fn set_capture_inhibited(inhibited: bool) {
         // capture never reaches these flags: left set, the next press would
         // read as that release and be swallowed (#3253).
         state.model_switch_down = false;
-        state.screen_recording_state.reset();
         state.cancel_down = false;
         state.drawing_escape_down = false;
         state.mask_release = false;
@@ -522,7 +515,6 @@ impl WindowsHotkeyMonitor {
         terminal_paste: Option<WindowsHotkey>,
         second: Option<WindowsHotkey>,
         model_switch: Option<WindowsHotkey>,
-        screen_recording: Option<WindowsHotkey>,
         annotate: Option<WindowsHotkey>,
         cancel: Option<WindowsHotkey>,
         cancel_any_mode: bool,
@@ -544,7 +536,6 @@ impl WindowsHotkeyMonitor {
             chord_virtual_key(terminal_paste.as_ref(), "Terminal paste shortcut")?;
         let second_trigger_vk = chord_virtual_key(second.as_ref(), "Second dictation shortcut")?;
         let model_switch_vk = chord_virtual_key(model_switch.as_ref(), "Model switch shortcut")?;
-        let screen_recording_state = screen_recording::State::new(screen_recording.as_ref())?;
         let annotate_trigger_vk = chord_virtual_key(annotate.as_ref(), "Annotate")?;
         let label = binding.label();
         let (event_sender, events) = mpsc::sync_channel(EVENT_CAPACITY);
@@ -570,8 +561,6 @@ impl WindowsHotkeyMonitor {
             model_switch,
             model_switch_vk,
             model_switch_down: false,
-            screen_recording,
-            screen_recording_state,
             annotate,
             annotate_trigger_vk,
             annotate_trigger_down: false,
@@ -1050,9 +1039,6 @@ fn process_button(
                 }
                 return Handled::own(Disposition::Suppress);
             }
-            if let Some(handled) = screen_recording::process(state, vk, is_down, is_up, time) {
-                return handled;
-            }
             // Escape stops Annotate's drawing, never its recording, when no
             // dictation takes it.
             if vk == u32::from(VK_ESCAPE)
@@ -1214,7 +1200,6 @@ fn send_event(state: &mut CallbackState, action: HotkeyAction, timestamp_ms: u32
         HotkeyAction::Finish | HotkeyAction::Cancel => state.cancel_confirm.ended(),
         HotkeyAction::PasteLast
         | HotkeyAction::ModelSwitch
-        | HotkeyAction::ScreenRecording
         | HotkeyAction::Capture
         | HotkeyAction::CaptureUp => {}
     }
@@ -1453,8 +1438,6 @@ mod tests {
             model_switch: None,
             model_switch_vk: None,
             model_switch_down: false,
-            screen_recording: None,
-            screen_recording_state: Default::default(),
             annotate: None,
             annotate_trigger_vk: None,
             annotate_trigger_down: false,
@@ -2452,66 +2435,6 @@ mod tests {
         assert_eq!(
             events.try_recv().map(|event| event.action),
             Ok(HotkeyAction::Finish)
-        );
-
-        CALLBACK_STATE
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .take();
-    }
-
-    #[test]
-    fn screen_recording_shortcut_fires_once_and_honors_suspension() {
-        let _state = state_lock();
-        let events = callback_state(ctrl_space(), false);
-        let key = u16::try_from(virtual_key("r").unwrap()).unwrap();
-        {
-            let mut guard = CALLBACK_STATE
-                .lock()
-                .unwrap_or_else(|error| error.into_inner());
-            let state = guard.as_mut().expect("installed");
-            state.screen_recording = Some(WindowsHotkey {
-                key: Some("r".into()),
-                ..ctrl_space()
-            });
-            state.screen_recording_state =
-                screen_recording::State::new(state.screen_recording.as_ref())
-                    .expect("recording shortcut key");
-        }
-        let ctrl_held = |key: u16| key == VK_LCONTROL;
-
-        let press = process_button(u32::from(key), LeftControl::Other, true, 1_000, ctrl_held);
-        assert_eq!(press.disposition, Disposition::Suppress);
-        assert_eq!(
-            events.try_recv().map(|event| event.action),
-            Ok(HotkeyAction::ScreenRecording)
-        );
-        // Held repeats and the release are swallowed without toggling again.
-        let repeat = process_button(u32::from(key), LeftControl::Other, true, 1_100, ctrl_held);
-        assert_eq!(repeat.disposition, Disposition::Suppress);
-        assert!(events.try_recv().is_err());
-        let release = process_button(u32::from(key), LeftControl::Other, false, 1_200, ctrl_held);
-        assert_eq!(release.disposition, Disposition::Suppress);
-        assert!(events.try_recv().is_err());
-        // A fresh press toggles again.
-        let again = process_button(u32::from(key), LeftControl::Other, true, 1_300, ctrl_held);
-        assert_eq!(again.disposition, Disposition::Suppress);
-        assert_eq!(
-            events.try_recv().map(|event| event.action),
-            Ok(HotkeyAction::ScreenRecording)
-        );
-
-        // Suspension passes every key and forgets the held flag, so the next
-        // press after resume is a fresh toggle rather than a swallowed release.
-        set_capture_inhibited(true);
-        let suspended = process_button(u32::from(key), LeftControl::Other, false, 1_400, ctrl_held);
-        assert_eq!(suspended.disposition, Disposition::Pass);
-        set_capture_inhibited(false);
-        let resumed = process_button(u32::from(key), LeftControl::Other, true, 1_500, ctrl_held);
-        assert_eq!(resumed.disposition, Disposition::Suppress);
-        assert_eq!(
-            events.try_recv().map(|event| event.action),
-            Ok(HotkeyAction::ScreenRecording)
         );
 
         CALLBACK_STATE

@@ -17,8 +17,6 @@ mod host;
 pub use candidates::CandidateBuffer;
 pub use host::{ChannelHost, Host, OwnWindows};
 #[cfg(target_os = "macos")]
-pub mod hud_camera;
-#[cfg(target_os = "macos")]
 #[path = "capture/macos_recording.rs"]
 mod macos_recording;
 #[cfg_attr(target_os = "macos", path = "capture/macos.rs")]
@@ -218,10 +216,8 @@ pub enum AudioIn {
     Microphone,
 }
 
-mod movie;
 mod start;
 mod token;
-pub use movie::{MovieCodec, MovieQuality, MovieSize};
 pub use start::Start;
 pub use token::{OutputBounds, PortalToken};
 
@@ -234,11 +230,6 @@ pub struct Finished {
     pub duration_ms: u64,
     pub gaps: usize,
     pub missing_transcript: Option<String>,
-    /// The clip's transcript is still being transcribed in the background:
-    /// `words` is 0 and `missing_transcript` is `None` until it lands.
-    pub transcript_pending: bool,
-    /// The clip's transcription still running after its manifest was published.
-    pub deferred_transcript: Option<crate::pipeline::DeferredTranscript>,
 }
 
 #[cfg_attr(target_os = "linux", allow(dead_code))]
@@ -338,15 +329,10 @@ pub fn capture_size(target: &TargetInfo, long_edge: f64) -> (u32, u32) {
 pub(crate) struct Sampler {
     pub target: TargetInfo,
     pub video_output_path: Option<PathBuf>,
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-    pub movie_quality: MovieQuality,
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     pub portal_token: PortalToken,
     #[cfg_attr(any(target_os = "windows", target_os = "linux"), allow(dead_code))]
     pub excluded_window_ids: Arc<Mutex<Vec<u32>>>,
-    /// Excluded even when `own_windows_recorded` shows Enbate7's overlays.
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-    pub always_excluded: Arc<Mutex<Vec<u32>>>,
     #[cfg_attr(any(target_os = "windows", target_os = "linux"), allow(dead_code))]
     pub own_windows_recorded: Arc<AtomicBool>,
     pub started_at: Instant,
@@ -356,8 +342,6 @@ pub(crate) struct Sampler {
     pub urgent: Arc<AtomicBool>,
     pub frames: Arc<Mutex<CandidateBuffer>>,
     pub failure: Arc<Mutex<Option<String>>>,
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-    pub sample_candidates: bool,
     #[cfg(target_os = "windows")]
     pub video_offset_ms: Arc<AtomicU64>,
 }
@@ -383,12 +367,9 @@ impl ScreenCaptureSession {
             video_output_path,
             excluded_window_ids,
             Arc::default(),
-            Arc::default(),
             CANDIDATE_BUDGET_BYTES,
-            MovieQuality::Compact,
             PortalToken::None,
             None,
-            true,
         )
     }
 
@@ -397,13 +378,10 @@ impl ScreenCaptureSession {
         target: TargetInfo,
         video_output_path: Option<PathBuf>,
         excluded_window_ids: Arc<Mutex<Vec<u32>>>,
-        always_excluded: Arc<Mutex<Vec<u32>>>,
         own_windows_recorded: Arc<AtomicBool>,
         budget_bytes: usize,
-        movie_quality: MovieQuality,
         portal_token: PortalToken,
         t0_boot_ns: Option<u64>,
-        sample_candidates: bool,
     ) -> Self {
         let now_boot_ns = boot_time_ns();
         let started_at = t0_boot_ns
@@ -431,10 +409,8 @@ impl ScreenCaptureSession {
                 platform::run_sampler(Sampler {
                     target: sampler_target,
                     video_output_path,
-                    movie_quality,
                     portal_token,
                     excluded_window_ids,
-                    always_excluded,
                     own_windows_recorded,
                     started_at,
                     #[cfg(target_os = "macos")]
@@ -443,7 +419,6 @@ impl ScreenCaptureSession {
                     urgent: thread_urgent,
                     frames: thread_frames,
                     failure: thread_failure,
-                    sample_candidates,
                     #[cfg(target_os = "windows")]
                     video_offset_ms: Arc::new(AtomicU64::new(0)),
                 })
@@ -1668,13 +1643,10 @@ impl Engine {
                     target.clone(),
                     Some(video_path),
                     Arc::clone(&telemetry.excluded_window_ids),
-                    Arc::clone(&own.always_excluded),
                     Arc::clone(&own.recorded),
                     engine_cfg.candidate_budget_bytes(),
-                    req.movie,
                     req.portal_token,
                     Some(req.t0_boot_ns),
-                    !req.clip,
                 );
                 self.host
                     .metric("sck_start_ms", stage.elapsed().as_secs_f64() * 1_000.0);
@@ -1707,7 +1679,6 @@ impl Engine {
             t0_boot_ns: req.t0_boot_ns,
             note: req.note,
             host_narration: req.audio == AudioIn::External,
-            clip: req.clip,
             source,
             stopped_input: None,
         })
@@ -1746,7 +1717,6 @@ pub struct Capture {
     t0_boot_ns: u64,
     note: Option<String>,
     host_narration: bool,
-    clip: bool,
     source: InnerSource,
     stopped_input: Option<(Vec<InteractionEvent>, Vec<Stroke>, Vec<u64>)>,
 }
@@ -1760,7 +1730,6 @@ pub struct SealedCapture {
     t0_boot_ns: u64,
     note: Option<String>,
     host_narration: bool,
-    clip: bool,
     events: Vec<InteractionEvent>,
     strokes: Vec<Stroke>,
     flags: Vec<u64>,
@@ -1905,7 +1874,6 @@ impl Capture {
             t0_boot_ns: self.t0_boot_ns,
             note: self.note,
             host_narration: self.host_narration,
-            clip: self.clip,
             events,
             strokes,
             flags,
@@ -2159,12 +2127,9 @@ mod tests {
             None,
             Arc::default(),
             Arc::default(),
-            Arc::default(),
             1 << 20,
-            MovieQuality::Compact,
             PortalToken::None,
             Some(t0),
-            false,
         );
         assert!(
             session.elapsed_ms() >= 300,
@@ -2305,7 +2270,6 @@ mod tests {
             t0_boot_ns: 123_456_789,
             note: Some("unit test".into()),
             host_narration: false,
-            clip: false,
             source: InnerSource::Screen {
                 session: screen_session,
                 windows: None,
@@ -2385,7 +2349,6 @@ mod tests {
             t0_boot_ns: 100,
             note: None,
             host_narration: false,
-            clip: false,
             source: InnerSource::Screen {
                 session: ScreenCaptureSession {
                     failure: Arc::default(),
@@ -2421,7 +2384,6 @@ mod tests {
             t0_boot_ns: 100,
             note: None,
             host_narration: false,
-            clip: false,
             source: InnerSource::Screen {
                 session: ScreenCaptureSession {
                     failure: Arc::default(),

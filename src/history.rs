@@ -19,7 +19,6 @@ use serde::{Deserialize, Serialize};
 
 #[cfg(hex_capture)]
 pub mod annotations;
-pub mod captures;
 mod deferred;
 #[cfg(hex_capture)]
 pub(crate) mod paste_source;

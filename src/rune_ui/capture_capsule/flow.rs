@@ -8,7 +8,7 @@ use std::path::PathBuf;
 
 use scrawl_capture::capture::Stage;
 
-use crate::capture_host::{AskedBy, CaptureNeed};
+use crate::capture_host::CaptureNeed;
 use crate::desktop::i18n::{tr, tr_fill};
 
 use super::tuning;
@@ -96,10 +96,9 @@ pub(crate) enum Grant {
 /// Everything that moves the capsule.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Input {
-    /// A capture (or the Screenshots picker) was refused for a permission
-    /// Enbate7 lacks: the helper opens in its place, and its grant returns to
-    /// what asked.
-    NeedsPermission(CaptureNeed, AskedBy),
+    /// A capture was refused for a permission Enbate7 lacks: the helper opens
+    /// in its place, and its grant records.
+    NeedsPermission(CaptureNeed),
     /// How that permission stands now, while the helper shows.
     Permission(CaptureNeed, Grant),
     /// A capture's stage, from `capture_host`'s engine events.
@@ -111,8 +110,6 @@ pub(crate) enum Input {
     /// An iPhone was cabled (true) or unplugged.
     Phone(bool),
     Drawing(bool),
-    /// Screenshots video clip (hides Annotate's pen and source switcher).
-    Clip(bool),
     /// The recording got its first click, scroll, or stroke: the chips
     /// fold, once they have been seen.
     Worked,
@@ -141,14 +138,6 @@ pub(crate) enum Action {
     Record(Mode),
     /// Start recording what the picker picked on screen.
     Start(crate::capture_host::CaptureTarget),
-    /// The Screenshots picker, once its permission is granted: opens it
-    /// again to shoot, or to record when `record` is set, instead of
-    /// starting an Annotate capture.
-    OpenScreenshots {
-        record: bool,
-    },
-    #[cfg(target_os = "macos")]
-    OpenScreenshotText,
     /// The permission helper's Allow: macOS's prompt, or System Settings
     /// with the guide beside it.
     Allow(CaptureNeed),
@@ -169,25 +158,6 @@ pub(crate) enum Action {
     Inspect,
     /// The pen: drawing on until it's clicked again.
     Pen,
-}
-
-/// The permission helper's finished line, with recording's own action and
-/// restart wording rather than Annotate's.
-fn permission_done_for(need: CaptureNeed, grant: Grant, asked_by: AskedBy) -> Done {
-    let mut done = permission_done(need, grant);
-    if matches!(asked_by, AskedBy::Screenshots { record: true }) {
-        match grant {
-            Grant::Ready => {
-                done.ask = Some(tr("Record").into());
-                done.ask_keys = true;
-            }
-            Grant::Restart => {
-                done.why = Some(tr("restart Enbate7 to start recording").into());
-            }
-            Grant::Off | Grant::Asked => {}
-        }
-    }
-    done
 }
 
 /// The glyph before the finished capsule's label.
@@ -287,10 +257,8 @@ impl Pres {
 /// The recording capsule's pen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Pen {
-    /// Off, On, or Hidden (Screenshots clip).
     Off,
     On,
-    Hidden,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -313,13 +281,11 @@ enum Phase {
         what: Failure,
         why: Option<String>,
     },
-    /// The permission helper: a capture needs `need`, and its grant returns
-    /// to `asked_by`.
+    /// The permission helper: a capture needs `need`, and its grant records.
     Permission {
         need: CaptureNeed,
         grant: Grant,
         at: f64,
-        asked_by: AskedBy,
     },
 }
 
@@ -346,12 +312,9 @@ pub(crate) struct Flow {
     shortcut_pastes: bool,
     /// Annotate draws now.
     drawing: bool,
-    /// The active recording is a Screenshots video clip.
-    clip: bool,
     /// A capture that just finished with no screen asked for the
-    /// permission helper: it opens once that capture's capsule folds, and
-    /// returns to what asked.
-    helper_next: Option<(CaptureNeed, AskedBy)>,
+    /// permission helper: it opens once that capture's capsule folds.
+    helper_next: Option<CaptureNeed>,
 }
 
 impl Default for Flow {
@@ -373,7 +336,6 @@ impl Flow {
             uncopied: false,
             shortcut_pastes: false,
             drawing: false,
-            clip: false,
             helper_next: None,
         }
     }
@@ -465,11 +427,10 @@ impl Flow {
                     && hold_until(phase).is_some_and(|at| now >= at.max(self.hold_floor));
                 if due {
                     self.phase = match self.helper_next.take() {
-                        Some((need, asked_by)) => Phase::Permission {
+                        Some(need) => Phase::Permission {
                             need,
                             grant: Grant::Off,
                             at: now,
-                            asked_by,
                         },
                         None => Phase::Hidden,
                     };
@@ -509,11 +470,7 @@ impl Flow {
                 discard_until,
             } => {
                 let discarding = discard_until.is_some_and(|t| self.hovered || now < t);
-                let pen = match (self.clip, self.drawing) {
-                    (true, _) => Pen::Hidden,
-                    (false, true) => Pen::On,
-                    (false, false) => Pen::Off,
-                };
+                let pen = if self.drawing { Pen::On } else { Pen::Off };
                 Pres::Recording {
                     chips: !discarding && chips_until.is_some_and(|t| self.hovered || now < t),
                     phone: self.phone,
@@ -533,12 +490,7 @@ impl Flow {
                     },
                 )
             }),
-            Phase::Permission {
-                need,
-                grant,
-                asked_by,
-                ..
-            } => Pres::Done(permission_done_for(*need, *grant, *asked_by)),
+            Phase::Permission { need, grant, .. } => Pres::Done(permission_done(*need, *grant)),
         }
     }
 
@@ -772,10 +724,7 @@ mod tests {
     #[test]
     fn a_capture_after_a_dismissed_permission_helper_shows() {
         let mut flow = Flow::new();
-        flow.input(
-            Input::NeedsPermission(CaptureNeed::ScreenRecording, AskedBy::Capture),
-            0.0,
-        );
+        flow.input(Input::NeedsPermission(CaptureNeed::ScreenRecording), 0.0);
         flow.input(Input::Dismiss, 1.0);
         assert_eq!(flow.pres(1.0), Pres::Hidden);
         written(&mut flow, 2.0);
@@ -1027,7 +976,7 @@ mod tests {
         flow.input(Input::Permission(screen, Grant::Ready), 0.5);
         assert_eq!(flow.pres(0.5), Pres::Hidden);
 
-        flow.input(Input::NeedsPermission(screen, AskedBy::Capture), 1.0);
+        flow.input(Input::NeedsPermission(screen), 1.0);
         let shown = done(&flow, 1.0);
         assert_eq!(shown.lead, Lead::Warning);
         assert_eq!(shown.text, "Enbate7 needs Screen Recording");
@@ -1039,7 +988,7 @@ mod tests {
         // Still off: it waits on System Settings, and the shortcut again
         // leaves it as it stands.
         flow.input(Input::Permission(screen, Grant::Off), 3.0);
-        flow.input(Input::NeedsPermission(screen, AskedBy::Capture), 4.0);
+        flow.input(Input::NeedsPermission(screen), 4.0);
         let waiting = done(&flow, 4.0);
         assert_eq!(
             waiting.why.as_deref(),
@@ -1071,97 +1020,16 @@ mod tests {
         assert_eq!(flow.pres(64.0), Pres::Hidden);
 
         // Unanswered, it folds; ✕ closes it at once.
-        flow.input(
-            Input::NeedsPermission(CaptureNeed::Microphone, AskedBy::Capture),
-            70.0,
-        );
+        flow.input(Input::NeedsPermission(CaptureNeed::Microphone), 70.0);
         assert_eq!(done(&flow, 70.0).text, "Enbate7 needs Microphone");
         assert!(flow.tick(70.0 + PERMISSION_HOLD_S));
         assert_eq!(flow.pres(70.0 + PERMISSION_HOLD_S), Pres::Hidden);
-        flow.input(Input::NeedsPermission(screen, AskedBy::Capture), 300.0);
+        flow.input(Input::NeedsPermission(screen), 300.0);
         flow.click(Id::Close, 301.0);
         assert_eq!(flow.pres(301.0), Pres::Hidden);
         // A capture that starts takes its place.
-        flow.input(Input::NeedsPermission(screen, AskedBy::Capture), 302.0);
+        flow.input(Input::NeedsPermission(screen), 302.0);
         flow.input(Input::Stage(Stage::Recording), 303.0);
         assert!(matches!(flow.pres(303.0), Pres::Recording { .. }));
-    }
-
-    /// Screen recording's permission helper says Record and restart for
-    /// recording, not Annotate's action or wording, while Annotate keeps its
-    /// own helper copy.
-    #[test]
-    fn recording_permission_helper_uses_recording_messaging() {
-        let screen = CaptureNeed::ScreenRecording;
-        let mut flow = Flow::new();
-        flow.input(
-            Input::NeedsPermission(screen, AskedBy::Screenshots { record: true }),
-            1.0,
-        );
-        assert_eq!(done(&flow, 1.0).text, "Enbate7 needs Screen Recording");
-        flow.input(Input::Permission(screen, Grant::Restart), 2.0);
-        let restart = done(&flow, 2.0);
-        assert_eq!(
-            restart.why.as_deref(),
-            Some("restart Enbate7 to start recording")
-        );
-        flow.input(Input::Permission(screen, Grant::Ready), 3.0);
-        let ready = done(&flow, 3.0);
-        assert_eq!(ready.ask.as_deref(), Some("Record"));
-        assert!(ready.ask_keys);
-        assert_eq!(
-            flow.click(Id::Ask, 4.0),
-            vec![Action::OpenScreenshots { record: true }]
-        );
-
-        let mut annotate = Flow::new();
-        annotate.input(Input::NeedsPermission(screen, AskedBy::Capture), 1.0);
-        annotate.input(Input::Permission(screen, Grant::Ready), 2.0);
-        assert_eq!(done(&annotate, 2.0).ask.as_deref(), Some("Annotate"));
-    }
-
-    /// Labs › Screenshots' permission helper returns to its picker in the
-    /// mode its shortcut asked for, never to Annotate's whole-screen
-    /// recording. Annotate's own helper still records.
-    #[test]
-    fn a_granted_screenshots_permission_reopens_its_picker() {
-        let screen = CaptureNeed::ScreenRecording;
-        for (record, action) in [
-            (true, Action::OpenScreenshots { record: true }),
-            (false, Action::OpenScreenshots { record: false }),
-        ] {
-            let mut flow = Flow::new();
-            flow.input(
-                Input::NeedsPermission(screen, AskedBy::Screenshots { record }),
-                1.0,
-            );
-            assert_eq!(done(&flow, 1.0).text, "Enbate7 needs Screen Recording");
-            flow.input(Input::Permission(screen, Grant::Ready), 2.0);
-            assert_eq!(flow.click(Id::Ask, 3.0), vec![action]);
-            assert_eq!(flow.pres(3.0), Pres::Hidden, "the helper folds");
-        }
-
-        // The newest ask is what the grant returns to: Annotate asked
-        // first, then the record shortcut.
-        let mut flow = Flow::new();
-        flow.input(Input::NeedsPermission(screen, AskedBy::Capture), 1.0);
-        flow.input(
-            Input::NeedsPermission(screen, AskedBy::Screenshots { record: true }),
-            2.0,
-        );
-        flow.input(Input::Permission(screen, Grant::Ready), 3.0);
-        assert_eq!(
-            flow.click(Id::Ask, 4.0),
-            vec![Action::OpenScreenshots { record: true }]
-        );
-        // The other way round, Annotate records its own capture.
-        let mut flow = Flow::new();
-        flow.input(
-            Input::NeedsPermission(screen, AskedBy::Screenshots { record: false }),
-            1.0,
-        );
-        flow.input(Input::NeedsPermission(screen, AskedBy::Capture), 2.0);
-        flow.input(Input::Permission(screen, Grant::Ready), 3.0);
-        assert_eq!(flow.click(Id::Ask, 4.0), vec![Action::Record(Mode::Screen)]);
     }
 }

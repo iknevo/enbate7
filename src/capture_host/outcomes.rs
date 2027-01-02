@@ -43,9 +43,6 @@ pub struct RecordingCapture {
     /// The capture recorded a click, scroll, or ink stroke: the person got
     /// to work, so the capsule's switch chips fold.
     pub worked: bool,
-    /// A Screenshots recording: once stopped, the screenshot card shows it
-    /// and the capsule folds.
-    pub clip: bool,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -94,11 +91,7 @@ impl SettledCapture {
                 words: Some(audio.words),
                 gaps: Some(audio.gaps),
                 audio_stopped_at_ms: audio.audio_stopped_at_ms,
-                missing_transcript: audio.missing_transcript.or_else(|| {
-                    audio
-                        .transcript_pending
-                        .then(|| "transcript_pending".to_owned())
-                }),
+                missing_transcript: audio.missing_transcript,
                 error: None,
                 copy_error,
             },
@@ -168,8 +161,7 @@ impl Feed {
     }
 
     fn publish(&self, owner: u64, mut next: CaptureSnapshot) {
-        #[cfg_attr(not(all(target_os = "macos", hex_capture)), allow(unused_variables))]
-        let recording_changed = {
+        {
             let mut snapshot = self
                 .snapshot
                 .lock()
@@ -182,20 +174,14 @@ impl Feed {
             if *snapshot == next {
                 return;
             }
-            let recording_changed = snapshot.recording.is_some() != next.recording.is_some();
             next.generation += 1;
             *snapshot = next;
-            recording_changed
-        };
+        }
         // A full wake-up is already pending; a gone watcher stops watching.
         self.watchers
             .lock()
             .unwrap_or_else(|error| error.into_inner())
             .retain(|wake| !matches!(wake.try_send(()), Err(TrySendError::Disconnected(()))));
-        #[cfg(all(target_os = "macos", hex_capture))]
-        if recording_changed {
-            crate::screenshots::reconcile_settings();
-        }
     }
 
     pub(super) fn snapshot(&self) -> CaptureSnapshot {
@@ -219,6 +205,7 @@ impl Feed {
 pub(super) static FEED: Feed = Feed::new();
 
 /// The current capture snapshot.
+#[cfg(target_os = "macos")]
 pub fn snapshot() -> CaptureSnapshot {
     FEED.snapshot()
 }
@@ -265,9 +252,6 @@ pub(super) struct Outcomes {
     pub(super) last: Option<SettledCapture>,
     /// When `last` started, so an older capture settling late cannot replace it.
     last_started_at: Option<CaptureInstant>,
-    /// Deferred clip transcripts that landed before `settle` ran (e.g. while an
-    /// asynchronous editor window was still opening).
-    late_transcripts: Vec<(PathBuf, usize, Option<String>)>,
     phone: Option<String>,
     /// The iPhone mirror ended on its own; the listener's next
     /// [`super::CaptureHost::reap`] finishes the capture.
@@ -284,8 +268,6 @@ pub(super) struct Unfinished {
     bundle: PathBuf,
     /// When the capture started, on the clock [`CaptureInstant::now`] reads.
     started_at: CaptureInstant,
-    /// A Screenshots recording ([`super::CaptureCommand::Clip`]).
-    clip: bool,
     phase: UnfinishedPhase,
 }
 
@@ -317,7 +299,6 @@ impl Outcomes {
             unfinished: Vec::new(),
             last: None,
             last_started_at: None,
-            late_transcripts: Vec::new(),
             phone: None,
             phone_ended: false,
             feed,
@@ -370,17 +351,10 @@ impl Outcomes {
             .collect()
     }
 
-    pub(super) fn start(
-        &mut self,
-        bundle: PathBuf,
-        since: CaptureInstant,
-        target: TargetKind,
-        clip: bool,
-    ) {
+    pub(super) fn start(&mut self, bundle: PathBuf, since: CaptureInstant, target: TargetKind) {
         self.unfinished.push(Unfinished {
             bundle,
             started_at: since,
-            clip,
             phase: UnfinishedPhase::Recording {
                 since,
                 screen: false,
@@ -389,13 +363,6 @@ impl Outcomes {
             },
         });
         self.publish();
-    }
-
-    /// Whether `bundle` is a Screenshots recording still unsettled.
-    pub(super) fn is_clip(&self, bundle: &Path) -> bool {
-        self.unfinished
-            .iter()
-            .any(|unfinished| unfinished.bundle == bundle && unfinished.clip)
     }
 
     /// Whether `bundle` has no unsettled outcome left: its collector or
@@ -461,17 +428,8 @@ impl Outcomes {
             .is_some_and(|unfinished| matches!(unfinished.phase, UnfinishedPhase::Discarded));
         self.unfinished
             .retain(|unfinished| unfinished.bundle != bundle);
-        let late = self
-            .late_transcripts
-            .iter()
-            .position(|(path, _, _)| path == &bundle)
-            .map(|index| self.late_transcripts.remove(index));
         if !discarded && !self.superseded_by_last(started_at) {
-            let mut settled = SettledCapture::from_end(bundle, end);
-            if let Some((_, words, missing)) = late {
-                apply_late_transcript(&mut settled, words, missing);
-            }
-            self.last = Some(settled);
+            self.last = Some(SettledCapture::from_end(bundle, end));
             self.last_started_at = started_at;
         }
         self.publish();
@@ -505,40 +463,6 @@ impl Outcomes {
         if self.phone != phone {
             self.phone = phone;
             self.publish();
-        }
-    }
-
-    /// A clip's deferred transcript landed: update the settled capture when it
-    /// is still the newest one, or stash it if the clip settles right after.
-    pub(crate) fn update_transcript_words(
-        &mut self,
-        bundle: &Path,
-        words: usize,
-        missing: Option<String>,
-    ) {
-        if let Some(last) = self.last.as_mut()
-            && last.bundle == bundle
-        {
-            if apply_late_transcript(last, words, missing) {
-                self.publish();
-            }
-            return;
-        }
-        if self.find(bundle).is_some() {
-            if let Some(slot) = self
-                .late_transcripts
-                .iter_mut()
-                .find(|(path, _, _)| path == bundle)
-            {
-                slot.1 = words;
-                slot.2 = missing;
-            } else {
-                if self.late_transcripts.len() >= 8 {
-                    self.late_transcripts.remove(0);
-                }
-                self.late_transcripts
-                    .push((bundle.to_path_buf(), words, missing));
-            }
         }
     }
 
@@ -590,7 +514,6 @@ impl Outcomes {
                         screen,
                         target,
                         worked,
-                        clip: unfinished.clip,
                     });
                 }
                 UnfinishedPhase::Finishing { stage, cancelling } => {
@@ -623,26 +546,6 @@ impl Outcomes {
 /// process-wide `capture-events` thread.
 pub(super) static LIVE_OUTCOMES: Mutex<Weak<Mutex<Outcomes>>> = Mutex::new(Weak::new());
 
-fn apply_late_transcript(
-    settled: &mut SettledCapture,
-    words: usize,
-    missing: Option<String>,
-) -> bool {
-    if settled.stage != Stage::Done {
-        return false;
-    }
-    let mut changed = false;
-    if settled.words != Some(words) {
-        settled.words = Some(words);
-        changed = true;
-    }
-    if settled.missing_transcript.as_deref() == Some("transcript_pending") {
-        settled.missing_transcript = missing;
-        changed = true;
-    }
-    changed
-}
-
 pub(super) type SharedOutcomes = Arc<Mutex<Outcomes>>;
 
 pub(super) fn lock(outcomes: &Mutex<Outcomes>) -> std::sync::MutexGuard<'_, Outcomes> {
@@ -658,17 +561,12 @@ mod tests {
         let feed: &'static Feed = Box::leak(Box::new(Feed::new()));
         let mut old_host = Outcomes::owned_by_host(feed);
         let t0 = CaptureInstant::now();
-        old_host.start(
-            PathBuf::from("/tmp/old.scrawl"),
-            t0,
-            TargetKind::Pointer,
-            false,
-        );
+        old_host.start(PathBuf::from("/tmp/old.scrawl"), t0, TargetKind::Pointer);
         assert!(feed.snapshot().recording.is_some());
 
         let mut new_host = Outcomes::owned_by_host(feed);
         let new_bundle = PathBuf::from("/tmp/new.scrawl");
-        new_host.start(new_bundle.clone(), t0, TargetKind::Display, false);
+        new_host.start(new_bundle.clone(), t0, TargetKind::Display);
 
         old_host.settle(PathBuf::from("/tmp/old.scrawl"), CaptureEnd::Cancelled);
         let snap = feed.snapshot();
@@ -687,110 +585,6 @@ mod tests {
     }
 
     #[test]
-    fn a_pending_transcript_is_not_reported_as_silence() {
-        let feed: &'static Feed = Box::leak(Box::new(Feed::new()));
-        let mut outcomes = Outcomes::owned_by_host(feed);
-        let bundle = PathBuf::from("/tmp/pending-transcript.scrawl");
-        outcomes.start(
-            bundle.clone(),
-            CaptureInstant::now(),
-            TargetKind::Pointer,
-            true,
-        );
-        outcomes.stopped(&bundle, End::Finish);
-        outcomes.settle(
-            bundle.clone(),
-            CaptureEnd::Written {
-                audio: Written {
-                    words: 0,
-                    gaps: 0,
-                    audio_stopped_at_ms: None,
-                    missing_transcript: None,
-                    transcript_pending: true,
-                    deferred_transcript: None,
-                },
-                copy_error: None,
-            },
-        );
-        let last = feed.snapshot().last.unwrap();
-        assert_eq!(last.words, Some(0));
-        assert_eq!(
-            last.missing_transcript.as_deref(),
-            Some("transcript_pending")
-        );
-    }
-
-    #[test]
-    fn a_landed_deferred_transcript_updates_the_settled_clip_only() {
-        let feed: &'static Feed = Box::leak(Box::new(Feed::new()));
-        let mut outcomes = Outcomes::owned_by_host(feed);
-        let bundle = PathBuf::from("/tmp/deferred-words.scrawl");
-        outcomes.start(
-            bundle.clone(),
-            CaptureInstant::now(),
-            TargetKind::Pointer,
-            true,
-        );
-        outcomes.stopped(&bundle, End::Finish);
-        outcomes.settle(
-            bundle.clone(),
-            CaptureEnd::Written {
-                audio: Written {
-                    words: 0,
-                    gaps: 0,
-                    audio_stopped_at_ms: None,
-                    missing_transcript: None,
-                    transcript_pending: true,
-                    deferred_transcript: None,
-                },
-                copy_error: None,
-            },
-        );
-
-        outcomes.update_transcript_words(Path::new("/tmp/another.scrawl"), 3, None);
-        assert_eq!(outcomes.last.as_ref().unwrap().words, Some(0));
-
-        outcomes.update_transcript_words(&bundle, 7, None);
-        let last = feed.snapshot().last.unwrap();
-        assert_eq!(last.words, Some(7));
-        assert_eq!(last.missing_transcript, None);
-    }
-
-    #[test]
-    fn a_deferred_transcript_landing_before_settle_is_applied_with_its_missing_reason() {
-        let feed: &'static Feed = Box::leak(Box::new(Feed::new()));
-        let mut outcomes = Outcomes::owned_by_host(feed);
-        let bundle = PathBuf::from("/tmp/early-deferred.scrawl");
-        outcomes.start(
-            bundle.clone(),
-            CaptureInstant::now(),
-            TargetKind::Pointer,
-            true,
-        );
-        outcomes.stopped(&bundle, End::Finish);
-
-        outcomes.update_transcript_words(&bundle, 0, Some("no speech model".into()));
-        outcomes.settle(
-            bundle.clone(),
-            CaptureEnd::Written {
-                audio: Written {
-                    words: 0,
-                    gaps: 0,
-                    audio_stopped_at_ms: None,
-                    missing_transcript: None,
-                    transcript_pending: true,
-                    deferred_transcript: None,
-                },
-                copy_error: None,
-            },
-        );
-        let last = feed.snapshot().last.unwrap();
-        assert_eq!(last.bundle, bundle);
-        assert_eq!(last.words, Some(0));
-        assert_eq!(last.missing_transcript.as_deref(), Some("no speech model"));
-    }
-
-    #[test]
     fn an_older_capture_settling_late_does_not_replace_a_newer_outcome() {
         let feed: &'static Feed = Box::leak(Box::new(Feed::new()));
         let mut outcomes = Outcomes::owned_by_host(feed);
@@ -798,9 +592,9 @@ mod tests {
         let newer = PathBuf::from("/tmp/newer.scrawl");
         let t0 = CaptureInstant::from_nanos(1_000);
         let t1 = CaptureInstant::from_nanos(2_000);
-        outcomes.start(older.clone(), t0, TargetKind::Pointer, true);
+        outcomes.start(older.clone(), t0, TargetKind::Pointer);
         outcomes.stopped(&older, End::Finish);
-        outcomes.start(newer.clone(), t1, TargetKind::Pointer, true);
+        outcomes.start(newer.clone(), t1, TargetKind::Pointer);
         outcomes.stopped(&newer, End::Finish);
 
         outcomes.settle(newer.clone(), CaptureEnd::Failed("newer".into()));

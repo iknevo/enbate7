@@ -17,32 +17,6 @@ struct Measured {
 }
 
 impl BadgeLayout {
-    /// Aim's pointer is already in display-local points, regardless of
-    /// Retina scale or the display's origin in the global desktop.
-    pub(super) fn cursor(&mut self, [x, y]: [f32; 2], size: [f32; 2]) -> super::Badge {
-        use super::{
-            Anchor, BADGE_MARGIN, Badge, place_badge,
-            unified::{READOUT_GAP, READOUT_H, READOUT_PX, readout_style},
-        };
-        let (px, py) = (x.round() as i32, y.round() as i32);
-        let label = format!("{px}, {py}");
-        let max = (size[0] - 2.0 * (BADGE_MARGIN + READOUT_PX)).max(0.0);
-        let (text, width) = self.get_tabular(&label, readout_style(), max);
-        let w = width + 2.0 * READOUT_PX;
-        let [left, top] = place_badge(
-            [x, y, 0.0, 0.0],
-            [w, READOUT_H],
-            size,
-            Anchor::Pointer([x, y]),
-            READOUT_GAP,
-        );
-        Badge {
-            rect: [left, top, w, READOUT_H],
-            key: "size".into(),
-            text: text.to_owned(),
-        }
-    }
-
     pub(super) fn get(&mut self, source: &str, style: TextStyle, max: f32) -> (&str, f32) {
         if !self.0.as_ref().is_some_and(|last| {
             !last.tabular && last.source == source && last.style == style && last.max == max
@@ -62,8 +36,8 @@ impl BadgeLayout {
         (&last.text, last.width)
     }
 
-    /// Tabular digits share one advance width, so a readout (pointer position or
-    /// drag size) keeps its measured width until a digit is added or removed.
+    /// Tabular digits share one advance width, so a dragged area's
+    /// size keeps its measured width until a digit is added or removed.
     pub(super) fn get_tabular(&mut self, source: &str, style: TextStyle, max: f32) -> (&str, f32) {
         let key: String = source
             .chars()
@@ -129,16 +103,9 @@ mod tests {
 
     #[test]
     fn tabular_badge_reuses_width_and_truncates_when_tight() {
-        use super::super::unified::readout_style;
-        let readout = readout_style();
-        let badge = super::super::BADGE_TEXT;
-        let comma = |a: i32, b: i32| format!("{a}, {b}");
-        let times = |a: i32, b: i32| format!("{a} × {b}");
-        for (style, label_of) in [
-            (readout, comma as fn(i32, i32) -> String),
-            (readout, times),
-            (badge, times),
-        ] {
+        let label_of = |a: i32, b: i32| format!("{a} × {b}");
+        {
+            let style = super::super::BADGE_TEXT;
             let mut cache = BadgeLayout::default();
             let first = label_of(111, 111);
             let width = measure(&first, style).ceil();
@@ -159,9 +126,7 @@ mod tests {
                 0,
                 "tabular digits must share one measured width"
             );
-            for (a, b) in [("111 × 111", "888 × 888"), ("123, 456", "987, 654")] {
-                assert_eq!(measure(a, style), measure(b, style), "{a} vs {b}");
-            }
+            assert_eq!(measure("111 × 111", style), measure("888 × 888", style));
             let source = label_of(123, 456);
             let expected = ellipsize(&source, style, 8.0);
             let expected_width = measure(&expected, style).ceil();

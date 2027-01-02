@@ -15,7 +15,6 @@ pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
     ("Show all History", ["Pokaż całą historię", "显示所有历史记录", "すべての履歴を表示", "Gesamten Verlauf anzeigen", "Mostrar todo el historial", "Показати всю історію"]),
     ("All types", ["Wszystkie typy", "所有类型", "すべての種類", "Alle Typen", "Todos los tipos", "Усі типи"]),
     ("Dictations", ["Dyktowania", "听写", "音声入力", "Diktate", "Dictados", "Диктування"]),
-    ("Screen recordings", ["Nagrania ekranu", "屏幕录像", "画面収録", "Bildschirmaufnahmen", "Grabaciones de pantalla", "Записи екрана"]),
     ("Type", ["Typ", "类型", "種類", "Typ", "Tipo", "Тип"]),
     ("No matching items", ["Brak pasujących elementów", "没有匹配项", "一致する項目はありません", "Keine passenden Einträge", "No hay elementos coincidentes", "Немає відповідних елементів"]),
     ("Clear dictation history", ["Wyczyść historię dyktowania", "清除听写历史记录", "音声入力履歴を消去", "Diktatverlauf löschen", "Borrar historial de dictados", "Очистити історію диктування"]),

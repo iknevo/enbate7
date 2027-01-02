@@ -15,7 +15,7 @@ use super::surface::{Id, PANEL_H, PANEL_W, TOP};
 use super::{CapsuleState, view};
 #[cfg(target_os = "macos")]
 use super::{flow::Action, poll, trace_channels};
-use crate::capture_host::{AskedBy, CaptureNeed};
+use crate::capture_host::CaptureNeed;
 
 /// What a script does at a moment.
 #[derive(Clone, Debug)]
@@ -125,18 +125,12 @@ fn stills() -> Vec<(&'static str, Pres)> {
         }),
         (
             "permission",
-            after(&[In(Input::NeedsPermission(
-                CaptureNeed::ScreenRecording,
-                AskedBy::Capture,
-            ))]),
+            after(&[In(Input::NeedsPermission(CaptureNeed::ScreenRecording))]),
         ),
         (
             "permission-asked",
             after(&[
-                In(Input::NeedsPermission(
-                    CaptureNeed::ScreenRecording,
-                    AskedBy::Capture,
-                )),
+                In(Input::NeedsPermission(CaptureNeed::ScreenRecording)),
                 Click(Id::Ask),
             ]),
         ),
@@ -144,10 +138,7 @@ fn stills() -> Vec<(&'static str, Pres)> {
         ("permission-ready", permission(Grant::Ready)),
         (
             "permission-microphone",
-            after(&[In(Input::NeedsPermission(
-                CaptureNeed::Microphone,
-                AskedBy::Capture,
-            ))]),
+            after(&[In(Input::NeedsPermission(CaptureNeed::Microphone))]),
         ),
     ]
 }
@@ -155,10 +146,7 @@ fn stills() -> Vec<(&'static str, Pres)> {
 /// The permission helper for Screen Recording once its grant is `grant`.
 fn permission(grant: Grant) -> Pres {
     after(&[
-        In(Input::NeedsPermission(
-            CaptureNeed::ScreenRecording,
-            AskedBy::Capture,
-        )),
+        In(Input::NeedsPermission(CaptureNeed::ScreenRecording)),
         In(Input::Permission(CaptureNeed::ScreenRecording, grant)),
     ])
 }
@@ -570,100 +558,9 @@ fn the_capsule_draws_no_keycaps() {
     }
 }
 
-/// `HEX_CAPSULE_RENDERS=<folder>` draws a recording that shows its
-/// microphone's level, quiet and speaking, light and dark. No golden checks
-/// it; the plain recording's golden covers the capsule without one.
-#[test]
-#[ignore = "writes stills only when asked"]
-fn renders_the_recording_level() {
-    let Some(folder) = std::env::var_os("HEX_CAPSULE_RENDERS") else {
-        return;
-    };
-    let folder = std::path::PathBuf::from(folder);
-    std::fs::create_dir_all(&folder).unwrap();
-    let Ok(gpu) = rune::render::Gpu::try_new(rune::render::Gpu::instance(), None) else {
-        eprintln!("skipping the level stills: no GPU adapter");
-        return;
-    };
-    let (_, pres) = stills()
-        .into_iter()
-        .find(|(name, _)| *name == "recording")
-        .unwrap();
-    for (name, level) in [("quiet", 0.0), ("speaking", 0.8)] {
-        for dark in [false, true] {
-            let theme = if dark { "dark" } else { "light" };
-            let state = CapsuleState::still(pres.clone(), "0:07", None).hearing(level);
-            let mut rt = crate::rune_ui::offscreen::runtime(
-                state,
-                view,
-                (PANEL_W, PANEL_H),
-                env(dark),
-                text(),
-            );
-            rt.settle_all();
-            rt.frame(0.0);
-            let (w, h, pixels) = draw(&gpu, &mut rt, TOP + 40.0 + 36.0);
-            let path = folder.join(format!("capsule-level-{name}-{theme}.png"));
-            rune::render::write_png(&path, w, h, &pixels).unwrap();
-        }
-    }
-}
-
-/// Labs › Unified capture: an Annotate recording's pen as the pill that
-/// names its mode ([`super::badge`]), resting and drawing, against
-/// `tests/golden/capture-capsule-recording-annotate*.png`.
-/// `HEX_UPDATE_GOLDENS=1` rewrites them. Without a GPU adapter it skips.
-#[test]
-#[cfg(target_os = "macos")]
-fn the_annotate_pill_goldens() {
-    super::surface::FIXTURE_SHORTCUT.set(true);
-    let Ok(gpu) = rune::render::Gpu::try_new(rune::render::Gpu::instance(), None) else {
-        eprintln!("skipping the Annotate pill's goldens: no GPU adapter");
-        return;
-    };
-    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden");
-    let mut misses = Vec::new();
-    for (name, from) in [
-        ("recording-annotate", "recording"),
-        ("recording-annotate-drawing", "recording-drawing"),
-    ] {
-        let (_, pres) = stills().into_iter().find(|(n, _)| *n == from).unwrap();
-        for dark in [false, true] {
-            let theme = if dark { "dark" } else { "light" };
-            let mut state = CapsuleState::still(pres.clone(), "0:07", None);
-            let shown = state.surface.pres.clone();
-            state.surface.badge = true;
-            state.surface = std::mem::take(&mut state.surface).settled(shown);
-            let mut rt = crate::rune_ui::offscreen::runtime(
-                state,
-                view,
-                (PANEL_W, PANEL_H),
-                env(dark),
-                text(),
-            );
-            rt.settle_all();
-            rt.frame(0.0);
-            assert!(
-                rt.elements()
-                    .iter()
-                    .any(|e| e.text.as_deref() == Some("Annotate")),
-                "{name}: the pill names its mode"
-            );
-            let (w, h, pixels) = draw(&gpu, &mut rt, TOP + 40.0 + 36.0);
-            let file = format!("capture-capsule-{name}-{theme}");
-            let path = folder.join(format!("{file}.png"));
-            if let Err(miss) =
-                crate::rune_ui::offscreen::compare_golden(&file, &path, w, h, &pixels)
-            {
-                misses.push(miss);
-            }
-        }
-    }
-    assert!(misses.is_empty(), "{}", misses.join("\n"));
-}
 /// Pixels of the panel's top `height` points, at 2×.
 fn render(gpu: &rune::render::Gpu, pres: Pres, dark: bool) -> (u32, u32, Vec<u8>) {
-    let (shell, _) = super::surface::layout_at(&pres, "0:00", false, false);
+    let (shell, _) = super::surface::layout(&pres, "0:00");
     let height = (shell[1] + shell[3] + 36.0).max(TOP + 40.0 + 36.0);
     draw(gpu, &mut runtime(pres, dark), height)
 }

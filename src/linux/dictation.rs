@@ -830,11 +830,6 @@ pub(crate) fn run(
                 {
                     crate::transcription::other_model::request();
                 }
-                HotkeyEvent::ScreenRecording => {
-                    if crate::app_settings::screen_recording_on() {
-                        let _ = crate::capture_host::toggle_screen_recording();
-                    }
-                }
                 HotkeyEvent::Cancel if capture.is_recording() => {
                     recording_ocr = None;
                     capture.cancel();
@@ -1867,40 +1862,6 @@ mod tests {
 
         settings.second_dictation_hotkey = None;
         assert!(shortcuts(&settings).1.second_dictation.is_none());
-    }
-
-    #[test]
-    fn screen_recording_registers_only_while_capture_is_on() {
-        use crate::app_settings::{HotkeyBinding, ScreenshotSettings};
-        let binding = HotkeyBinding::screenshot_record_default();
-        let mut settings = AppSettings {
-            screenshots: ScreenshotSettings {
-                record_hotkey: Some(binding.clone()),
-                ..ScreenshotSettings::default()
-            },
-            ..AppSettings::default()
-        };
-        settings.labs.capture = false;
-        assert!(shortcuts(&settings).1.screen_recording.is_none());
-
-        settings.labs.capture = true;
-        assert_eq!(
-            shortcuts(&settings).1.screen_recording,
-            Some(LinuxHotkey::from(&binding))
-        );
-
-        // Independent of Annotate.
-        settings.capture.enabled = false;
-        assert_eq!(
-            shortcuts(&settings).1.screen_recording,
-            Some(LinuxHotkey::from(&binding))
-        );
-
-        settings.labs.capture = false;
-        assert!(shortcuts(&settings).1.screen_recording.is_none());
-        settings.labs.capture = true;
-        settings.screenshots.record_hotkey = None;
-        assert!(shortcuts(&settings).1.screen_recording.is_none());
     }
 
     #[test]

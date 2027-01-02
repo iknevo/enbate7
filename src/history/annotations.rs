@@ -15,7 +15,16 @@ use std::time::{Duration, Instant, SystemTime};
 
 use scrawl_capture::bundle::{MANIFEST, manifest_name, read_manifest};
 
-use super::captures::{CaptureWord, WINDOW_MS};
+/// How long an annotation stays listed.
+const WINDOW_MS: u64 = 30 * 24 * 60 * 60 * 1_000;
+
+/// A word said over an annotation, on the movie's clock.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CaptureWord {
+    pub t0: u64,
+    pub t1: u64,
+    pub text: String,
+}
 
 /// How often a scan may run while the pane asks.
 const RESCAN: Duration = Duration::from_secs(5);
@@ -200,6 +209,7 @@ fn scan(folders: &[PathBuf], now_ms: u64, cache: &mut HashMap<PathBuf, Cached>) 
 /// The Captures view's bounded annotation source across `folders`, read by the
 /// mixed History reader off the window thread. Presence here never authorizes paste.
 #[cfg(hex_capture)]
+#[cfg(any(test, not(target_os = "macos")))]
 pub(crate) fn in_folders(folders: &[PathBuf], now: u64) -> Vec<Annotation> {
     let mut cache = shared()
         .as_mut()

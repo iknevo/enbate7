@@ -1,5 +1,5 @@
 //! Single-line underline filter rail rendered directly beneath Search in
-//! unified macOS History when at least one capture mode is enabled.
+//! unified macOS History while there is more than dictations to list.
 
 use rune::El;
 
@@ -7,20 +7,16 @@ use super::{Counts, Filter, Paint, Ui, active_filter, filter, kind_visible};
 use crate::rune_ui::controls::rail::{RAIL_GAP, RailItem, RailSpec, underline_rail};
 
 /// Scrolls horizontally with a hidden resting scrollbar and content-aware edge
-/// fade via `scroll_edge_fade`, returning `None` when no capture mode is on.
+/// fade via `scroll_edge_fade`, returning `None` when there is nothing to choose between.
 pub(super) fn filter_rail(ui: &Ui, p: Paint, counts: Counts, list_label: &str) -> Option<El> {
-    let screenshots = kind_visible(ui, Filter::Screenshots);
-    let recordings = kind_visible(ui, Filter::Recordings);
     let annotations = kind_visible(ui, Filter::Annotations);
     let words = kind_visible(ui, Filter::Words);
-    if !(annotations || recordings || words) {
+    if !(annotations || words) {
         return None;
     }
     let tabs: Vec<Filter> = [
         Some(Filter::All),
         Some(Filter::Dictations),
-        screenshots.then_some(Filter::Screenshots),
-        recordings.then_some(Filter::Recordings),
         annotations.then_some(Filter::Annotations),
         words.then_some(Filter::Words),
     ]

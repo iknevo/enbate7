@@ -1,10 +1,7 @@
 //! Silent, single-frame window capture for dictation context.
 //!
-//! This deliberately does not call the interactive Screenshots `take` path:
-//! no picker, permission prompt, thumbnail, file, clipboard write, or History
-//! entry is involved. The returned JPEG exists only in its caller's memory.
-
-use std::sync::Once;
+//! No picker, permission prompt, file, clipboard write, or History entry is
+//! involved. The returned JPEG exists only in its caller's memory.
 
 use crate::dictation::attachment::{ImageAttachment, encode_jpeg};
 
@@ -14,14 +11,6 @@ pub(crate) enum CaptureError {
     Empty,
     PermissionDenied,
     Failed,
-}
-
-/// Registers this app with macOS so its Screen Recording prompt and settings
-/// entry can appear, at most once per process. A grant never calls this; a
-/// caller asks only when the watched read says Screen Recording is off.
-pub(crate) fn request_screen_recording() {
-    static REQUESTED: Once = Once::new();
-    REQUESTED.call_once(scrawl_capture::capture::request_screen_capture);
 }
 
 /// Captures the frontmost application's first visible normal window.
@@ -62,7 +51,7 @@ pub(crate) fn capture_frontmost(long_edge: u32) -> Result<ImageAttachment, Captu
     let source = capture_core::Source::Window(window.id);
     let image = match capture_core::screenshot_with(
         &source,
-        &super::take::exclusions(),
+        &own_overlays(&windows, std::process::id() as i32),
         Some(long_edge),
         false,
     ) {
@@ -74,4 +63,42 @@ pub(crate) fn capture_frontmost(long_edge: u32) -> Result<ImageAttachment, Captu
         return Err(CaptureError::Empty);
     }
     encode_jpeg(image.width, image.height, &image.rgba).map_err(|_| CaptureError::Failed)
+}
+
+/// Enbate7's own overlays: every window of Enbate7's above the normal layer.
+/// Its settings window is a normal one and stays in.
+fn own_overlays(
+    windows: &[scrawl_capture::windows::RawWindow],
+    pid: i32,
+) -> capture_core::Exclusions {
+    capture_core::Exclusions {
+        windows: windows
+            .iter()
+            .filter(|window| window.pid == pid && window.layer != 0)
+            .map(|window| window.id)
+            .collect(),
+        apps: Vec::new(),
+    }
+}
+
+#[test]
+fn only_enbate7_s_own_overlays_are_left_out() {
+    use scrawl_capture::windows::RawWindow;
+
+    let raw = |id, pid, layer| RawWindow {
+        id,
+        pid,
+        owner: "Enbate7".into(),
+        title: String::new(),
+        bounds: [0.0, 0.0, 1140.0, 760.0],
+        layer,
+        alpha: 1.0,
+    };
+    let windows = [
+        raw(11, 7, 25),
+        raw(12, 7, 0),
+        raw(13, 7, 27),
+        raw(14, 9, 27),
+    ];
+    assert_eq!(own_overlays(&windows, 7).windows, [11, 13]);
 }

@@ -1,5 +1,5 @@
-//! Pointer-driven, full-window proof. Real temporary History file and capture
-//! index, two readable manifests; no desktop, microphone or pasteboard.
+//! Pointer-driven, full-window proof. Real temporary History file and
+//! two readable manifests; no desktop, microphone or pasteboard.
 use super::*;
 #[cfg(target_os = "macos")]
 use crate::history::{HistoryDraft, HistoryStore};
@@ -176,51 +176,19 @@ fn walkthrough(recover: bool) {
             fs::copy(b.join(".hex-annotate-v1"), copy.join(".hex-annotate-v1")).unwrap();
         }
     }
-    let mut index = saved::CaptureStore::open(root.join("index"));
-    for (i, (kind, file, words)) in [
-        (saved::CaptureKind::Shot, "Chart layout.png", ""),
-        (
-            saved::CaptureKind::Recording,
-            "Review.mov",
-            "Scroll through the draft.",
-        ),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let file = root.join(file);
-        fs::write(&file, []).unwrap();
-        index
-            .record(
-                saved::CaptureDraft {
-                    kind,
-                    file,
-                    size: [1280, 800],
-                    duration_ms: i as u64 * 12000,
-                    words: words.into(),
-                    timed: vec![],
-                    thumbnail_png: vec![],
-                },
-                now - 2000 - i as u64 * 11000,
-            )
-            .unwrap();
-    }
     let sources = Sources {
         roots: vec![root.clone()],
         days: Some(7),
-        library: true,
-        recordings: false,
         annotate: true,
     };
-    let (entries, receipts) = capture_rows_from(&sources, now, index.list("", now));
+    let (entries, receipts) = capture_rows(&sources, now, &mut Default::default());
     assert_eq!(
         entries.len(),
-        4,
-        "one row per owner, no duplicate annotation row"
+        1,
+        "the annotation with a receipt, once, and not its copy"
     );
     let mut ui = window::scenes::mac_fixture();
     ui.settings.capture.enabled = true;
-    ui.settings.labs.capture = true;
     ui.pane = Destination::History;
     ui.history = HistoryPane::shared(Some(h.clone()));
     ui.history.unified.enabled = true;
@@ -237,13 +205,11 @@ fn walkthrough(recover: bool) {
             picker.iter().find(|r| !r.cancelled).unwrap().preview,
             "The label overlaps the chart."
         );
-        assert!(!picker.iter().any(
-            |row| row.preview == "Legacy annotation" || row.preview.contains("Scroll through")
-        ));
+        assert!(!picker.iter().any(|row| row.preview == "Legacy annotation"));
     }
     let mut rt = open_runtime(ui);
     let dictations = 11 + usize::from(recover);
-    let total = dictations + 4;
+    let total = dictations + 1;
     assert!(rt.find("nav-history").is_some());
     assert!(rt.find("nav-capture").is_none());
     assert!(rt.find("nav-annotate").is_none());
@@ -255,17 +221,15 @@ fn walkthrough(recover: bool) {
     );
     assert_tab(&rt, "history-tab-all", "All", total);
     assert_tab(&rt, "history-tab-dictations", "Dictations", dictations);
-    assert_tab(&rt, "history-tab-screenshots", "Screenshots", 1);
-    assert_tab(&rt, "history-tab-recordings", "Recordings", 1);
-    assert_tab(&rt, "history-tab-annotations", "Annotations", 2);
+    assert_tab(&rt, "history-tab-annotations", "Annotations", 1);
     frame(&mut rt, "dark-all");
-    press(&mut rt, "history-tab-screenshots");
+    press(&mut rt, "history-tab-annotations");
     assert_eq!(rows(&rt.state).len(), 1);
-    assert_eq!(rows(&rt.state)[0].kind(), Filter::Screenshots);
+    assert_eq!(rows(&rt.state)[0].kind(), Filter::Annotations);
     assert_tab(&rt, "history-tab-all", "All", total);
     assert_tab(&rt, "history-tab-dictations", "Dictations", dictations);
-    assert_tab(&rt, "history-tab-screenshots", "Screenshots", 1);
-    frame(&mut rt, "dark-screenshots");
+    assert_tab(&rt, "history-tab-annotations", "Annotations", 1);
+    frame(&mut rt, "dark-annotations");
     press(&mut rt, "history-tab-all");
     assert_eq!(rows(&rt.state).len(), total);
     frame(&mut rt, "dark-restored");
@@ -278,8 +242,6 @@ fn walkthrough(recover: bool) {
     assert!(rt.find("history-entry1").is_some());
     assert_tab(&rt, "history-tab-all", "All", 1);
     assert_tab(&rt, "history-tab-dictations", "Dictations", 1);
-    assert_tab(&rt, "history-tab-screenshots", "Screenshots", 0);
-    assert_tab(&rt, "history-tab-recordings", "Recordings", 0);
     assert_tab(&rt, "history-tab-annotations", "Annotations", 0);
     frame(&mut rt, "dark-search");
     drop(rt);
@@ -291,7 +253,6 @@ fn walkthrough(recover: bool) {
 fn empty_filter_tab_keeps_rail_mounted_and_restores_all() {
     let mut ui = window::scenes::mac_fixture();
     ui.settings.capture.enabled = true;
-    ui.settings.labs.capture = true;
     ui.pane = Destination::History;
     ui.history = HistoryPane::fixture();
     ui.history.unified.enabled = true;
@@ -301,13 +262,8 @@ fn empty_filter_tab_keeps_rail_mounted_and_restores_all() {
     let mut rt = open_runtime(ui);
     assert_tab(&rt, "history-tab-all", "All", dictations);
     assert_tab(&rt, "history-tab-dictations", "Dictations", dictations);
-    assert_tab(&rt, "history-tab-recordings", "Recordings", 0);
     assert_tab(&rt, "history-tab-annotations", "Annotations", 0);
-    #[cfg(target_os = "macos")]
-    assert_tab(&rt, "history-tab-screenshots", "Screenshots", 0);
-    #[cfg(not(target_os = "macos"))]
-    assert!(rt.find("history-tab-screenshots").is_none());
-    press(&mut rt, "history-tab-recordings");
+    press(&mut rt, "history-tab-annotations");
     assert!(rows(&rt.state).is_empty());
     assert!(rt.find("history-filter-rail").is_some());
     assert!(rt.find("history-search").is_some());
@@ -321,59 +277,37 @@ fn empty_filter_tab_keeps_rail_mounted_and_restores_all() {
 }
 
 #[test]
-fn filter_rail_follows_enabled_capture_modes() {
+fn filter_rail_follows_annotate() {
     let mut ui = window::scenes::mac_fixture();
     ui.settings.capture.enabled = false;
-    ui.settings.labs.capture = false;
     ui.pane = Destination::History;
     ui.history = HistoryPane::fixture();
     ui.history.unified.enabled = true;
     ui.captures = captures::CapturesPane::fixture();
     let dictations = ui.history.entries.len();
     let mut rt = open_runtime(ui);
-    // The Capture lab off hides every capture tab and the rail.
     assert!(rt.find("history-filter-rail").is_none());
-    assert!(rt.find("history-tab-screenshots").is_none());
-    assert!(rt.find("history-tab-recordings").is_none());
     assert!(rt.find("history-tab-annotations").is_none());
-    rt.state.settings.labs.capture = true;
+
+    // Turning Annotate on shows its tab; turning it back off from that tab
+    // falls back to All instead of stranding History on a hidden filter.
+    rt.state.settings.capture.enabled = true;
     settle(&mut rt);
     assert!(rt.find("history-filter-rail").is_some());
+    assert_tab(&rt, "history-tab-all", "All", dictations + 1);
     assert_tab(&rt, "history-tab-dictations", "Dictations", dictations);
-    assert_tab(&rt, "history-tab-recordings", "Recordings", 1);
-    #[cfg(target_os = "macos")]
-    {
-        assert_tab(&rt, "history-tab-all", "All", dictations + 4);
-        assert_tab(&rt, "history-tab-screenshots", "Screenshots", 2);
-        assert_tab(&rt, "history-tab-annotations", "Annotations", 1);
-        press(&mut rt, "history-tab-recordings");
-        assert_eq!(rows(&rt.state).len(), 1);
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        assert_tab(&rt, "history-tab-all", "All", dictations + 1);
-        assert!(rt.find("history-tab-screenshots").is_none());
-        assert!(rt.find("history-tab-annotations").is_none());
-
-        // Turning Annotate on shows its tab; turning it back off from that
-        // tab falls back to All instead of stranding History on a hidden
-        // filter.
-        rt.state.settings.capture.enabled = true;
-        settle(&mut rt);
-        assert_tab(&rt, "history-tab-annotations", "Annotations", 1);
-        press(&mut rt, "history-tab-annotations");
-        assert_eq!(rows(&rt.state).len(), 1);
-        rt.state.settings.capture.enabled = false;
-        settle(&mut rt);
-        assert!(rt.find("history-tab-annotations").is_none());
-        assert_tab(&rt, "history-tab-all", "All", dictations + 1);
-        assert_eq!(rows(&rt.state).len(), dictations + 1);
-    }
+    assert_tab(&rt, "history-tab-annotations", "Annotations", 1);
+    press(&mut rt, "history-tab-annotations");
+    assert_eq!(rows(&rt.state).len(), 1);
+    rt.state.settings.capture.enabled = false;
+    settle(&mut rt);
+    assert!(rt.find("history-tab-annotations").is_none());
+    assert_eq!(rows(&rt.state).len(), dictations);
 }
 
 #[cfg(not(target_os = "macos"))]
 #[test]
-fn non_mac_capture_rows_keep_annotations_and_recordings_without_screenshots() {
+fn non_mac_capture_rows_list_the_annotations_folder() {
     let root = std::env::temp_dir().join(format!(
         "hex-non-mac-capture-rows-{}-{}",
         std::process::id(),
@@ -409,50 +343,13 @@ fn non_mac_capture_rows_keep_annotations_and_recordings_without_screenshots() {
     .unwrap();
     scrawl_capture::bundle::publish(&bundle, &manifest).unwrap();
 
-    let shot = root.join("Shot.png");
-    let recording = root.join("Recording.mov");
-    fs::write(&shot, []).unwrap();
-    fs::write(&recording, []).unwrap();
-    let mut index = saved::CaptureStore::open(root.join("index"));
-    for (kind, file, at) in [
-        (saved::CaptureKind::Shot, shot, now - 2_000),
-        (saved::CaptureKind::Recording, recording, now - 1_000),
-    ] {
-        index
-            .record(
-                saved::CaptureDraft {
-                    kind,
-                    file,
-                    size: [1280, 800],
-                    duration_ms: 0,
-                    words: String::new(),
-                    timed: vec![],
-                    thumbnail_png: vec![],
-                },
-                at,
-            )
-            .unwrap();
-    }
     let sources = Sources {
         roots: vec![root.clone()],
         days: Some(7),
-        library: false,
-        recordings: true,
         annotate: true,
     };
-    let (entries, _) = capture_rows_from(&sources, now, index.list("", now));
-    assert_eq!(entries.len(), 2, "one annotation and one recording");
-    assert!(entries.iter().any(|entry| {
-        matches!(entry, Listed::Annotated(annotation) if annotation.manifest_id == "annotation-1")
-    }));
-    assert!(entries.iter().any(|entry| {
-        matches!(
-            entry,
-            Listed::Saved(row) if row.kind == saved::CaptureKind::Recording
-        )
-    }));
-    assert!(!entries.iter().any(|entry| {
-        matches!(entry, Listed::Saved(row) if row.kind == saved::CaptureKind::Shot)
-    }));
+    let (entries, ()) = capture_rows(&sources, now, &mut Default::default());
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].manifest_id, "annotation-1");
     let _ = fs::remove_dir_all(&root);
 }

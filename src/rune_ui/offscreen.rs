@@ -1,9 +1,8 @@
-//! Renders drawn as Enbate7's windows and overlays draw them, for tests and the
-//! screenshot editor's export: sRGB blending into a non-sRGB target. Theme
-//! colours resolve for the blend mode when the view is built, so a runtime
-//! turns it on before its first frame.
+//! Renders drawn as Enbate7's windows and overlays draw them, for tests: sRGB
+//! blending into a non-sRGB target. Theme colours resolve for the blend mode
+//! when the view is built, so a runtime turns it on before its first frame.
 
-#![cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
+#![cfg_attr(not(target_os = "macos"), allow(dead_code, unused_imports))]
 
 use rune::render::{Gpu, OFFSCREEN_FORMAT, Offscreen, Renderer};
 use rune::text::TextSystem;

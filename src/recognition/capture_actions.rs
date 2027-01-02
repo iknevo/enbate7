@@ -38,11 +38,9 @@ pub(super) fn handle_hotkey_action(
 ) -> Result<bool> {
     match action {
         HotkeyAction::Start => {
-            crate::screenshots::narration::started();
             let ocr = crate::dictation::ocr_capture::OcrCapture::start_for_capture();
             let accepted = start_with_hud(indicator, || dictation.start(action_at));
             if !matches!(accepted, Ok(true)) {
-                crate::screenshots::narration::ended();
                 return accepted;
             }
             worker.begin_hotkey(ocr);
@@ -104,8 +102,6 @@ pub(super) fn handle_hotkey_action(
             worker.cancel_hotkey();
             context.cancel();
             feedback::retract_start();
-            #[cfg(hex_capture)]
-            crate::screenshots::narration::ended();
             if action == HotkeyAction::CancelShortcut {
                 feedback::play(Tone::Cancel);
             }
@@ -174,12 +170,6 @@ pub(super) fn finish_hotkey_dictation(
     if dictation.become_intentional(action_at)? && pressed_cold {
         feedback::play(Tone::DictationStart);
     }
-    // A dictation over a screenshot lands its words there, never pasted; a
-    // printing capture stops that shot's editor waiting instead.
-    #[cfg(hex_capture)]
-    let print = print
-        .inspect(|_| crate::screenshots::narration::ended())
-        .or_else(crate::screenshots::narration::claim);
     // A discarded or silent clip never reaches transcription, so its waiter
     // still hears from it.
     let unanswered = print.clone();
@@ -207,7 +197,6 @@ pub(super) fn finish_hotkey_dictation(
                 action_at,
                 tail,
                 retain_diagnostics,
-                // Narration lands on its screenshot either way, never pasted.
                 |clip, _| worker.transcribe_printed(clip, print, raw, context.clone(), stop_phrase),
                 device,
                 events,

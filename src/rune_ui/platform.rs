@@ -74,8 +74,6 @@ pub(super) struct Capabilities {
     /// Enbate7 links its own `hex` onto PATH: General's Control with an agent
     /// installs the link and its sheet has a Command-line tool row (macOS).
     pub(super) cli_link: bool,
-    /// ScreenCaptureKit encoding, independent audio sources and movie delivery actions.
-    pub(super) recording_options: bool,
 }
 
 impl Capabilities {
@@ -98,7 +96,6 @@ impl Capabilities {
         learn_from_corrections: false,
         airpods_direct_capture: true,
         cli_link: false,
-        recording_options: false,
     };
 
     pub(super) const MACOS: Self = Self {
@@ -120,7 +117,6 @@ impl Capabilities {
         learn_from_corrections: true,
         airpods_direct_capture: false,
         cli_link: true,
-        recording_options: true,
     };
 
     pub(super) const WINDOWS: Self = Self {
@@ -142,7 +138,6 @@ impl Capabilities {
         learn_from_corrections: false,
         airpods_direct_capture: false,
         cli_link: false,
-        recording_options: false,
     };
 
     /// This OS's capabilities, with the rows its window host decides.
@@ -848,12 +843,6 @@ const DIFFERENCES: &[(&str, Difference)] = &[
         ),
     ),
     (
-        "recording_options",
-        Difference::Pending(
-            "Windows and Linux record with fixed backend settings and save directly to a folder",
-        ),
-    ),
-    (
         "cli_link",
         Difference::OsPattern(
             "hex stays inside Enbate7.app on macOS; the Linux and Windows installers put it on PATH",
@@ -864,7 +853,7 @@ const DIFFERENCES: &[(&str, Difference)] = &[
 impl Capabilities {
     /// Every capability by name. Destructuring makes a new capability a
     /// compile error here until it is named.
-    pub(super) fn fields(self) -> [(&'static str, bool); 18] {
+    pub(super) fn fields(self) -> [(&'static str, bool); 17] {
         let Self {
             os: _,
             permissions,
@@ -884,7 +873,6 @@ impl Capabilities {
             learn_from_corrections,
             airpods_direct_capture,
             cli_link,
-            recording_options,
         } = self;
         [
             ("permissions", permissions),
@@ -904,7 +892,6 @@ impl Capabilities {
             ("learn_from_corrections", learn_from_corrections),
             ("airpods_direct_capture", airpods_direct_capture),
             ("cli_link", cli_link),
-            ("recording_options", recording_options),
         ]
     }
 }

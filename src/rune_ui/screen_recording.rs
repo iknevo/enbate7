@@ -16,15 +16,15 @@ use crate::rune_ui::platform::PlatformRequest;
 /// watched read that draws it sees a grant made in System Settings within
 /// seconds.
 pub(super) fn request() {
+    static REQUESTED: std::sync::Once = std::sync::Once::new();
     if crate::capture_host::screen_access_watched() != ScreenAccess::Off {
         return;
     }
     // macOS can show its prompt from inside the request, so it never runs on
-    // the UI thread. `quiet::request_screen_recording` binds it to once per
-    // process; a thread that fails to start asks nothing.
+    // the UI thread; a thread that fails to start asks nothing.
     if std::thread::Builder::new()
         .name("hex-screen-request".into())
-        .spawn(crate::screenshots::quiet::request_screen_recording)
+        .spawn(|| REQUESTED.call_once(scrawl_capture::capture::request_screen_capture))
         .is_err()
     {
         tracing::warn!("could not ask macOS to register Screen Recording");
@@ -39,17 +39,6 @@ pub(super) fn request() {
 /// Restart Enbate7, and Allowed draws nothing. The switch stays on either way; a
 /// capture without the grant is skipped instead of attaching something else.
 pub(super) fn row(ui: &Ui, p: Paint, key: &str) -> Option<El> {
-    row_with_kind(ui, p, key, ButtonKind::Secondary)
-}
-
-/// Like [`row`], styled with `kind` for the primary action (`Allow` or
-/// `Restart Enbate7`).
-pub(in crate::rune_ui) fn row_with_kind(
-    ui: &Ui,
-    p: Paint,
-    key: &str,
-    kind: ButtonKind,
-) -> Option<El> {
     let permission = PermissionKind::ScreenRecording;
     let (description, control, action) = match crate::capture_host::screen_access_watched() {
         ScreenAccess::Allowed => return None,
@@ -84,7 +73,7 @@ pub(in crate::rune_ui) fn row_with_kind(
             p,
             &format!("{key}-allow"),
             control,
-            kind,
+            ButtonKind::Secondary,
             move |ui: &mut Ui| ui.ask(PlatformRequest::Permission(action)),
         ),
     ))

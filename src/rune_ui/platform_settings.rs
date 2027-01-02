@@ -230,7 +230,7 @@ pub(super) fn update_shown_permissions(ui: &mut Ui) {
         }
         if ui.tour.is_none() && !ui.labs_open {
             #[cfg(hex_capture)]
-            if matches!(ui.pane, Pane::Annotate | Pane::Capture)
+            if ui.pane == Pane::Annotate
                 && ui.settings.capture.enabled
                 && ui
                     .platform

@@ -92,12 +92,6 @@ mod scenes;
 mod scrawl;
 #[cfg(all(target_os = "macos", hex_capture))]
 mod screen_recording;
-#[cfg(all(target_os = "macos", hex_capture))]
-pub(crate) mod screenshot_history;
-#[cfg(all(target_os = "macos", hex_capture))]
-pub(crate) mod screenshot_pin;
-#[cfg(hex_capture)]
-pub(crate) mod screenshot_thumbnail;
 mod settings;
 mod shortcut_mode;
 mod shortcut_rule;
@@ -515,14 +509,11 @@ pub(crate) struct Ui {
     pared_down: bool,
     /// The Labs page shows in place of a pane.
     labs_open: bool,
-    /// Capture's collapsible groups (its folds).
+    /// Annotate's collapsible groups (its folds).
     #[cfg(hex_capture)]
     capture_folds: capture::Folds,
     /// The Labs store's search, tab, and chip.
     lab_store: labs::Store,
-    /// Labs › Screenshots' saves-folder chooser, on the card.
-    #[cfg(all(target_os = "macos", hex_capture))]
-    screenshot_folder: labs::screenshots::FolderChoice,
     /// A scene previewing the badge of a build kind this binary is not.
     build_preview: Option<BuildKind>,
     /// A scene showing the Paste Last picker over the window.
@@ -665,8 +656,6 @@ impl Ui {
             #[cfg(hex_capture)]
             capture_folds: capture::Folds::default(),
             lab_store: labs::Store::default(),
-            #[cfg(all(target_os = "macos", hex_capture))]
-            screenshot_folder: labs::screenshots::FolderChoice::default(),
             build_preview: None,
             #[cfg(all(target_os = "macos", hex_capture))]
             paste_preview: paste_picker::Preview::default(),
@@ -719,7 +708,7 @@ impl Ui {
     fn needs_fast_tick(&self) -> bool {
         let live_pane = matches!(self.pane, Pane::History | Pane::Modes | Pane::Output);
         #[cfg(hex_capture)]
-        let live_pane = live_pane || matches!(self.pane, Pane::Annotate | Pane::Capture);
+        let live_pane = live_pane || self.pane == Pane::Annotate;
         self.preparing.is_some()
             || self.microphones_listing.is_some()
             || self.platform.login_item.is_none()
@@ -1091,7 +1080,7 @@ impl Ui {
             Pane::General => self.host.refresh_login_item(&mut self.platform),
             Pane::History => self.history.reload(self.settings.labs.history_stats),
             #[cfg(hex_capture)]
-            Pane::Annotate | Pane::Capture => {
+            Pane::Annotate => {
                 self.ask(platform::PlatformRequest::Scrawl(
                     platform::ScrawlRequest::Refresh,
                 ));
@@ -1240,11 +1229,6 @@ fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
     changed |= modes::poll_chooser(ui);
     changed |= model_import::poll(ui);
     changed |= vocabulary::poll(ui);
-    // Labs › Screenshots' folder chooser, on macOS.
-    #[cfg(all(target_os = "macos", hex_capture))]
-    {
-        changed |= labs::screenshots::poll(ui);
-    }
     changed |= drop_transcribe::poll(ui);
     changed |= found::poll(ui);
     let login_unknown = ui.platform.login_item.is_none();
@@ -1357,11 +1341,6 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
         Pane::History => history::pane(ui, p, &mut layer),
         #[cfg(hex_capture)]
         Pane::Annotate => (Vec::new(), capture::annotate_pane(ui, p, &mut layer)),
-        #[cfg(hex_capture)]
-        Pane::Capture => (
-            capture::header_actions(ui, p),
-            capture::pane(ui, p, &mut layer),
-        ),
         Pane::VoiceFilter => (Vec::new(), fun::pane(ui, p)),
     };
     // A feature that is off names itself on its setup screen: no pane
@@ -1370,8 +1349,6 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
         && match ui.pane {
             #[cfg(hex_capture)]
             Pane::Annotate => capture::annotate_setup_shown(ui),
-            #[cfg(hex_capture)]
-            Pane::Capture => capture::intro_shown(ui),
             _ => false,
         };
     let margin = tune!(p, panel_pad, 8.0);
@@ -1460,8 +1437,7 @@ fn window_focused(ui: &mut Ui, focused: bool, tx: &mut Tx) {
     // Screen Recording is often switched on in System Settings, so the
     // Annotate pane reads it again as soon as Enbate7 comes back.
     #[cfg(hex_capture)]
-    if focused && matches!(ui.pane, Pane::Annotate | Pane::Capture) && ui.platform.scrawl.is_some()
-    {
+    if focused && ui.pane == Pane::Annotate && ui.platform.scrawl.is_some() {
         ui.ask(platform::PlatformRequest::Scrawl(
             platform::ScrawlRequest::Refresh,
         ));
@@ -1473,7 +1449,7 @@ mod enbate7_tests;
 #[cfg(all(test, target_os = "linux"))]
 mod tests;
 
-#[cfg(any(test, hex_capture))]
+#[cfg(test)]
 mod offscreen;
 
 #[cfg(test)]

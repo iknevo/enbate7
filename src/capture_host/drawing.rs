@@ -377,10 +377,9 @@ pub(super) fn on_attach() {
 }
 
 /// Whether the attached input sink should wait for Shift to come up before
-/// pure Shift draws ink: true whenever Shift is held at attach time, unless
-/// this capture was started by holding Shift alone (`shift_start`).
-pub(super) fn await_shift_on_attach(mods: Modifiers, shift_start: bool) -> bool {
-    mods.shift && !(shift_start && mods.shift_only())
+/// pure Shift draws ink: true whenever Shift is held at attach time.
+pub(super) fn await_shift_on_attach(mods: Modifiers) -> bool {
+    mods.shift
 }
 
 /// Arms the pen for a recording started by `enbate7 annotate draw`, or turns it on
@@ -670,43 +669,5 @@ mod tests {
         d.reset();
         assert!(!d.on_attach());
         assert!(!d.drawing(true, now));
-    }
-
-    #[test]
-    fn shift_start_only_bypasses_await_shift_release_when_shift_held_alone() {
-        let shift_only = Modifiers {
-            shift: true,
-            ..Modifiers::default()
-        };
-        let opt_shift = Modifiers {
-            option: true,
-            shift: true,
-            ..Modifiers::default()
-        };
-        let cmd_shift = Modifiers {
-            command: true,
-            shift: true,
-            ..Modifiers::default()
-        };
-        let ctrl_shift = Modifiers {
-            control: true,
-            shift: true,
-            ..Modifiers::default()
-        };
-        let none = Modifiers::default();
-
-        // Explicit shift_start with bare Shift held skips await_shift_release.
-        assert!(!await_shift_on_attach(shift_only, true));
-        // If another modifier is also held (e.g. ⌥⇧S, ⌘⇧, ⌃⇧), still await release.
-        assert!(await_shift_on_attach(opt_shift, true));
-        assert!(await_shift_on_attach(cmd_shift, true));
-        assert!(await_shift_on_attach(ctrl_shift, true));
-        assert!(!await_shift_on_attach(none, true));
-
-        // Normal start (including a later ⌥⇧S capture after a refused shift start)
-        // always awaits release whenever Shift is held.
-        assert!(await_shift_on_attach(shift_only, false));
-        assert!(await_shift_on_attach(opt_shift, false));
-        assert!(!await_shift_on_attach(none, false));
     }
 }

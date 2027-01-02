@@ -126,7 +126,6 @@ impl Pump {
                 "unsupported",
                 "Transform typed text is Linux only",
             )),
-            ControlCommand::Screenshot { pick } => screenshot(pick, reply),
             ControlCommand::SettingsGet { key } => Some(reply_with(load().and_then(|settings| {
                 Ok(ControlReply::Settings {
                     settings: match key {
@@ -475,44 +474,6 @@ fn listener_command(
 }
 
 /// Answers `reply` from a thread; a dropped reply reads as `control-unavailable`.
-/// `enbate7 screenshot` uses the same output choices as the shortcut.
-/// With `pick`, open the picker instead.
-fn screenshot(pick: bool, reply: &SyncSender<ControlResponse>) -> Option<ControlReply> {
-    #[cfg(hex_capture)]
-    {
-        if !crate::labs::capture() {
-            return Some(ControlReply::error(
-                "disabled",
-                "Labs › Capture is off; turn it on with `enbate7 settings set labs.capture on`",
-            ));
-        }
-        if pick {
-            return Some(if crate::screenshots::begin() {
-                ControlReply::done("Opened the screenshot picker")
-            } else {
-                ControlReply::unchanged("The screenshot picker is already open")
-            });
-        }
-        background(reply, || {
-            crate::screenshots::shoot_display()
-                .map(|path| match path {
-                    Some(path) => ControlReply::done(path.display().to_string()),
-                    None => ControlReply::done("Screenshot captured"),
-                })
-                .map_err(|error| ControlError::new("failed", format!("{error:#}")))
-        });
-        None
-    }
-    #[cfg(not(hex_capture))]
-    {
-        let _ = (pick, reply);
-        Some(ControlReply::error(
-            "unsupported",
-            "this build has no screenshots",
-        ))
-    }
-}
-
 fn background(
     reply: &SyncSender<ControlResponse>,
     work: impl FnOnce() -> Result<ControlReply, ControlError> + Send + 'static,

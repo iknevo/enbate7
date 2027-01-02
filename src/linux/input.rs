@@ -33,8 +33,6 @@ mod compositor_hotkeys;
 mod keys;
 #[path = "input/route.rs"]
 pub(crate) mod route;
-#[path = "input/screen_recording.rs"]
-mod screen_recording;
 #[path = "input/x11.rs"]
 mod x11;
 pub(crate) use keys::keysym;
@@ -271,9 +269,6 @@ pub(crate) enum HotkeyEvent {
     /// Labs › Model switch shortcut: swap the dictation model with the saved
     /// other one, while nothing records.
     ModelSwitch,
-    /// Labs › Screen recording shortcut: toggles the standalone screen
-    /// recording, independent of Annotate.
-    ScreenRecording,
     /// The Annotate key went down: nothing recording, a capture starts;
     /// recording, the capture host waits to tell a tap from a hold.
     Capture,
@@ -344,9 +339,6 @@ pub(crate) struct HotkeyOptions {
     /// Labs › Model switch shortcut, while the lab is on, a model is saved,
     /// and it is bound: one key that swaps the dictation model.
     pub(crate) model_switch: Option<LinuxHotkey>,
-    /// Labs › Screen recording shortcut, while its Lab is on and it is bound:
-    /// toggles the standalone recording, independent of Annotate.
-    pub(crate) screen_recording: Option<LinuxHotkey>,
     /// Labs › Compositor shortcuts: Wayland binds through `xx-hotkey-v1`.
     pub(crate) compositor_shortcuts: bool,
     /// Annotate's one key, while Annotate is on: tap to start and stop,
@@ -635,9 +627,6 @@ struct ShortcutState {
     capture: Capture,
     last_release: Option<Instant>,
     key_hold: KeyHold,
-    /// The standalone screen recording shortcut's repeat guard, independent
-    /// of dictation's capture state.
-    screen_recording_hold: screen_recording::State,
     /// The shortcut that owns the capture (or the last one): dictation,
     /// Dictate without processing, Labs › Terminal paste, or Labs › Second
     /// dictation.
@@ -657,7 +646,6 @@ impl ShortcutState {
             capture: Capture::Idle,
             last_release: None,
             key_hold: KeyHold::Up,
-            screen_recording_hold: screen_recording::State::new(),
             flavour: DictationFlavour::Normal,
             cancel_confirm: Default::default(),
         }
@@ -725,7 +713,6 @@ impl ShortcutState {
     /// are up and this counts as the release. Never the first tap of a
     /// double tap, since the release itself wasn't seen.
     fn expire(&mut self, now: Instant) -> Option<HotkeyEvent> {
-        self.screen_recording_hold.expire(now);
         let stopped = matches!(
             self.key_hold,
             KeyHold::Repeating { last } if now.saturating_duration_since(last) >= KEY_REPEAT_GAP
@@ -790,10 +777,7 @@ impl ShortcutState {
                 crate::capture_host::exit_drawing();
                 None
             }
-            Input::Lost => {
-                self.screen_recording_hold.reset();
-                self.cancel()
-            }
+            Input::Lost => self.cancel(),
             // A long capture's first press asks and keeps recording.
             Input::Cancel if self.wants_cancel() => self
                 .cancel_confirm
@@ -931,10 +915,6 @@ impl ShortcutState {
                 self.idle().then_some(HotkeyEvent::ModelSwitch)
             }
             Input::Released(Shortcut::ModelSwitch) => None,
-            input @ (Input::Pressed(Shortcut::ScreenRecording)
-            | Input::Released(Shortcut::ScreenRecording)) => {
-                self.screen_recording_hold.transition(&input, now)
-            }
             Input::Pressed(Shortcut::Capture) => Some(HotkeyEvent::Capture),
             Input::Released(Shortcut::Capture) => Some(HotkeyEvent::CaptureUp),
             Input::Command(command) => match command {
@@ -1700,81 +1680,6 @@ mod tests {
         test.press(Shortcut::SecondDictation);
         test.release(Shortcut::SecondDictation);
         assert_eq!(test.events, [SECOND, Finish, START, Finish, SECOND, Finish]);
-    }
-
-    #[test]
-    fn the_screen_recording_shortcut_toggles_once_and_has_its_portal_id() {
-        let recording = LinuxHotkey {
-            key: "f10".into(),
-            ..LinuxHotkey::default()
-        };
-        let options = HotkeyOptions {
-            screen_recording: Some(recording.clone()),
-            ..HotkeyOptions::default()
-        };
-        let binding = LinuxHotkey::default();
-        let requested = Shortcut::requested(&binding, &options);
-        let mut recording_entries = 0;
-        for (shortcut, key) in requested.into_iter().flatten() {
-            if shortcut == Shortcut::ScreenRecording {
-                recording_entries += 1;
-                assert_eq!(key, &recording);
-            }
-        }
-        assert_eq!(recording_entries, 1);
-        assert_eq!(
-            Shortcut::ScreenRecording.portal_id(),
-            ("screen-recording", "Screen recording")
-        );
-
-        let mut test = Test::new(false);
-        test.press(Shortcut::ScreenRecording);
-        assert_eq!(test.events, [HotkeyEvent::ScreenRecording]);
-        // A desktop repeat while held never toggles again; release does not toggle.
-        test.now += Duration::from_millis(40);
-        test.press(Shortcut::ScreenRecording);
-        assert_eq!(test.events, [HotkeyEvent::ScreenRecording]);
-        test.release(Shortcut::ScreenRecording);
-        assert_eq!(test.events, [HotkeyEvent::ScreenRecording]);
-        // A new physical press toggles again.
-        test.now += Duration::from_millis(20);
-        test.press(Shortcut::ScreenRecording);
-        assert_eq!(
-            test.events,
-            [HotkeyEvent::ScreenRecording, HotkeyEvent::ScreenRecording]
-        );
-        test.release(Shortcut::ScreenRecording);
-
-        // Independent of dictation: it toggles while a capture runs without
-        // disturbing the capture.
-        let mut active = Test::new(true);
-        active.press(Shortcut::Dictation);
-        assert_eq!(active.events, [START]);
-        active.press(Shortcut::ScreenRecording);
-        active.release(Shortcut::ScreenRecording);
-        assert_eq!(active.events, [START, HotkeyEvent::ScreenRecording]);
-        assert!(matches!(active.state.capture, Capture::Held { .. }));
-        active.release(Shortcut::Dictation);
-        assert_eq!(active.events, [START, HotkeyEvent::ScreenRecording, Finish]);
-
-        // Canceling dictation leaves the recording shortcut's hold alone, so
-        // a desktop repeat cannot toggle it again.
-        let mut cancelled = Test::new(false);
-        cancelled.press(Shortcut::ScreenRecording);
-        cancelled.command(Command::DictationCancel);
-        cancelled.now += Duration::from_millis(40);
-        cancelled.press(Shortcut::ScreenRecording);
-        assert_eq!(cancelled.events, [HotkeyEvent::ScreenRecording]);
-
-        // Losing the backend releases the hold so a later press toggles again.
-        let mut lost = Test::new(false);
-        lost.press(Shortcut::ScreenRecording);
-        lost.input(Input::Lost);
-        lost.press(Shortcut::ScreenRecording);
-        assert_eq!(
-            lost.events,
-            [HotkeyEvent::ScreenRecording, HotkeyEvent::ScreenRecording]
-        );
     }
 
     #[test]

@@ -871,18 +871,11 @@ pub fn listen(
         }
         // The capture shortcut ignores keys while shortcuts are suspended, a
         // programmatic dictation holds them, or Annotate is off, so their
-        // releases go unseen. A recording-only host never handles Annotate's
-        // shortcut.
+        // releases go unseen.
         #[cfg(hex_capture)]
         if hotkey_capture_suspended || programmatic.is_some() || !crate::app_settings::capture_on()
         {
-            let action = capture_shortcut.reset();
-            if action != crate::capture_host::ShortcutAction::None
-                && crate::app_settings::capture_on()
-                && let Some(host) = capture_host.as_mut()
-            {
-                host.shortcut_at(action, CaptureInstant::now(), &input);
-            }
+            capture_shortcut.reset();
         }
         while let Ok(observed) = input_monitor.events.try_recv() {
             let _acknowledge = input_monitor.acknowledge_after(observed);
@@ -928,19 +921,15 @@ pub fn listen(
                         crate::app_settings::runtime_hotkeys(),
                         activity,
                     );
-                    let swallow = matches!(
-                        action,
-                        crate::capture_host::ShortcutAction::Cancel
-                            | crate::capture_host::ShortcutAction::ReplayCancel
-                    );
-                    host.shortcut_at(action, capture_at, &input);
+                    let swallow = action == crate::capture_host::ShortcutAction::Cancel;
+                    host.shortcut(action, &input);
                     if swallow {
-                        // Escape before the shortcut's keys came up (or while
-                        // narrating a replay): nothing else hears it.
+                        // Escape before the shortcut's keys came up: nothing
+                        // else hears it.
                         continue;
                     }
                 } else {
-                    let _ = capture_shortcut.reset();
+                    capture_shortcut.reset();
                 }
             }
             // Escape closes the capsule's picker. It never ends a dictation or a
@@ -967,7 +956,6 @@ pub fn listen(
                     writer.cancel(&input, capture_at)?;
                     context.cancel();
                     feedback::retract_start();
-                    crate::screenshots::narration::ended();
                     feedback::play(Tone::Cancel);
                     report_capture_end(
                         CaptureEnd::Cancelled,

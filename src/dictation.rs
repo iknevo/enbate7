@@ -67,6 +67,8 @@ pub(crate) mod text_replacements;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) mod vocabulary;
 pub(crate) mod voice_prompt;
+#[cfg(all(target_os = "macos", hex_capture))]
+mod window_capture;
 pub(crate) mod yolo_mode;
 
 use std::collections::VecDeque;

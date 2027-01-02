@@ -105,7 +105,6 @@ impl CallbackState {
             &self.terminal_paste,
             &self.second,
             &self.model_switch,
-            &self.screen_recording,
             &self.annotate,
         ]
         .into_iter()

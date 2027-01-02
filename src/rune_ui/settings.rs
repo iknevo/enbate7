@@ -366,7 +366,6 @@ pub(super) fn validate(
             | ShortcutRefusal::NeedsModifierForKey { .. } => tr("Add a modifier"),
             ShortcutRefusal::NeedsMouseShortcutsLab
             | ShortcutRefusal::NeedsMicrophoneKeyLab
-            | ShortcutRefusal::MicrophoneKeyOnScreenshot
             | ShortcutRefusal::NeedsSpecialKeysLab { alone: false, .. } => tr("Unsupported key"),
             ShortcutRefusal::InUse => tr("Already in use"),
         },
@@ -1034,8 +1033,6 @@ pub(super) fn hotkey_key(target: ShortcutTarget) -> &'static str {
         ShortcutTarget::Cancel => "cancel-hotkey",
         #[cfg(hex_capture)]
         ShortcutTarget::Capture => "capture-hotkey",
-        #[cfg(all(hex_capture, target_os = "macos"))]
-        ShortcutTarget::CaptureReplay => "capture-replay-hotkey",
         ShortcutTarget::SecondDictation => "second-dictation-hotkey",
         ShortcutTarget::ModelSwitch => "model-switch-hotkey",
         #[cfg(target_os = "macos")]
@@ -1046,20 +1043,6 @@ pub(super) fn hotkey_key(target: ShortcutTarget) -> &'static str {
             .get(index)
             .copied()
             .unwrap_or("extra-dictation-hotkey"),
-        #[cfg(target_os = "macos")]
-        ShortcutTarget::Screenshot => "screenshot-hotkey",
-        #[cfg(target_os = "macos")]
-        ShortcutTarget::ScreenshotArea => "screenshot-area-hotkey",
-        #[cfg(target_os = "macos")]
-        ShortcutTarget::ScreenshotWindow => "screenshot-window-hotkey",
-        #[cfg(target_os = "macos")]
-        ShortcutTarget::ScreenshotScreen => "screenshot-screen-hotkey",
-        #[cfg(target_os = "macos")]
-        ShortcutTarget::ScreenshotHistory => "screenshot-history-hotkey",
-        #[cfg(any(target_os = "macos", hex_capture))]
-        ShortcutTarget::ScreenshotRecord => "screenshot-record-hotkey",
-        #[cfg(target_os = "macos")]
-        ShortcutTarget::ScreenshotText => "screenshot-text-hotkey",
     }
 }
 

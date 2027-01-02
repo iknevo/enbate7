@@ -20,11 +20,6 @@ macro_rules! line_icon {
     };
 }
 
-pub(super) static MORE: Icon = Icon {
-    name: "hex-more",
-    view: 16.0,
-    body: r#"<circle cx="3.5" cy="8" r="1.25" fill="currentColor"/><circle cx="8" cy="8" r="1.25" fill="currentColor"/><circle cx="12.5" cy="8" r="1.25" fill="currentColor"/>"#,
-};
 line_icon!(
     KEYBOARD,
     "hex-row-keyboard",
@@ -248,14 +243,6 @@ line_icon!(
     ]
 );
 line_icon!(
-    CALL,
-    "hex-row-call",
-    [
-        "m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5",
-        "M4 6h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z",
-    ]
-);
-line_icon!(
     ERASER,
     "hex-row-eraser",
     [
@@ -278,55 +265,5 @@ line_icon!(
     [
         "M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4.5 1.5L5 15z",
         "m13.5 6.5 3 3",
-    ]
-);
-line_icon!(
-    ARROW_TOOL,
-    "hex-row-arrow-tool",
-    ["M5 19 19 5", "M10 5h9v9"]
-);
-line_icon!(BOX_TOOL, "hex-row-box", ["M4 5h16v14H4z"]);
-line_icon!(TEXT_TOOL, "hex-row-text-tool", ["M5 5h14", "M12 5v15"]);
-pub(super) static REDACT_TOOL: Icon = Icon {
-    name: "hex-row-redact",
-    view: 24.0,
-    body: r#"<path d="M3 4h18v2H3zM2 9h20v6H2zM3 18h12v2H3z" fill="currentColor"/>"#,
-};
-line_icon!(
-    CROP_TOOL,
-    "hex-row-crop",
-    ["M7 2.5V17h14.5", "M2.5 7H17v14.5"]
-);
-line_icon!(
-    UNDO,
-    "hex-row-undo",
-    ["M9 14 4 9l5-5", "M4 9h10.5a5.5 5.5 0 0 1 0 11H11"]
-);
-line_icon!(
-    REDO,
-    "hex-row-redo",
-    ["m15 14 5-5-5-5", "M20 9H9.5a5.5 5.5 0 0 0 0 11H13"]
-);
-#[cfg(all(target_os = "macos", hex_capture))]
-line_icon!(
-    SCAN_TEXT,
-    "hex-row-scan-text",
-    [
-        "M3 7V5a2 2 0 0 1 2-2h2",
-        "M17 3h2a2 2 0 0 1 2 2v2",
-        "M21 17v2a2 2 0 0 1-2 2h-2",
-        "M7 21H5a2 2 0 0 1-2-2v-2",
-        "M7 8h8",
-        "M7 12h10",
-        "M7 16h6",
-    ]
-);
-#[cfg(all(target_os = "macos", hex_capture))]
-line_icon!(
-    CORNER,
-    "hex-row-corner",
-    [
-        "M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4",
-        "M14 13h6a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z",
     ]
 );

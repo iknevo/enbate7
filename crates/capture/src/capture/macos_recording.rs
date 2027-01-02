@@ -4,12 +4,10 @@ use std::path::PathBuf;
 
 use screencapturekit::shareable_content::SCShareableContent;
 
-use super::{MovieCodec, MovieQuality};
 use crate::log::scrawl_log;
 use crate::model::{CaptureMode, TargetInfo};
 
 const RECORDING_FPS: u32 = 60;
-const SYSTEM_AUDIO_FILE: &str = "system.m4a";
 
 /// A stopped screen recording whose movie the core is still finishing.
 pub(crate) struct FinishingMovie {
@@ -123,40 +121,6 @@ pub(super) fn recording_long_edge(mode: CaptureMode) -> u32 {
     }
 }
 
-/// The movie's size, encoder, and frame rate: compact H.264 for agents at
-/// [`RECORDING_FPS`], or the codec, size, frame rate, and quality asked.
-/// `points` is the source's size in points.
-pub(super) fn recording_plan(
-    source: capture_core::Source,
-    mode: CaptureMode,
-    points: (f64, f64),
-    quality: MovieQuality,
-) -> (capture_core::SourcePlan, u32) {
-    match quality {
-        MovieQuality::Compact => (
-            capture_core::SourcePlan {
-                source,
-                long_edge: Some(recording_long_edge(mode)),
-                encoder: capture_core::Encoder::System,
-                quality: capture_core::HEVC_QUALITY,
-            },
-            RECORDING_FPS,
-        ),
-        MovieQuality::Full(size) => (
-            capture_core::SourcePlan {
-                source,
-                long_edge: size.long_edge_for(points),
-                encoder: match size.codec {
-                    MovieCodec::H264 => capture_core::Encoder::H264,
-                    MovieCodec::Hevc => capture_core::Encoder::Hevc,
-                },
-                quality: f64::from(size.quality.min(100)) / 100.0,
-            },
-            size.fps.clamp(1, RECORDING_FPS),
-        ),
-    }
-}
-
 /// Starts recording `target` into `path` (`recording.mp4` in its bundle).
 pub(super) fn start_recording(
     content: &SCShareableContent,
@@ -164,7 +128,6 @@ pub(super) fn start_recording(
     region_rect: [f64; 4],
     path: PathBuf,
     exclude: capture_core::Exclusions,
-    quality: MovieQuality,
 ) -> Result<(capture_core::Recording, PathBuf), String> {
     let source = recording_source(content, target, region_rect).inspect_err(|error| {
         scrawl_log(format!("Could not start the screen recording: {error}"));
@@ -172,25 +135,17 @@ pub(super) fn start_recording(
     let (Some(dir), Some(name)) = (path.parent(), path.file_name()) else {
         return Err("invalid recording output path".to_owned());
     };
-    let points = match source {
-        capture_core::Source::Region { rect, .. } => (rect.width, rect.height),
-        _ => (target.frame.width, target.frame.height),
-    };
-    let (source, fps) = recording_plan(source, target.mode, points, quality);
-    let system_audio = matches!(quality, MovieQuality::Full(size) if size.system_audio);
     let plan = capture_core::Plan {
-        sources: vec![source],
+        sources: vec![capture_core::SourcePlan {
+            source,
+            long_edge: Some(recording_long_edge(target.mode)),
+        }],
         cursor: capture_core::CursorDrawing::Baked,
-        audio: capture_core::AudioPlan {
-            system: system_audio,
-            ..capture_core::AudioPlan::default()
-        },
         exclude,
-        fps,
+        fps: RECORDING_FPS,
         dir: dir.to_path_buf(),
         names: capture_core::Names {
             videos: vec![name.to_string_lossy().into_owned()],
-            system_audio: system_audio.then(|| SYSTEM_AUDIO_FILE.to_owned()),
             ..capture_core::Names::default()
         },
     };

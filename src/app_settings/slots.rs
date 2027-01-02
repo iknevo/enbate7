@@ -17,9 +17,6 @@ pub enum HotkeySlot {
     Translate,
     #[cfg(hex_capture)]
     Capture,
-    /// Labs › Annotate last 15 seconds shortcut (macOS 27+).
-    #[cfg(hex_capture)]
-    CaptureReplay,
     /// Labs › Second dictation shortcut.
     SecondDictation,
     /// Labs › Model switch shortcut.
@@ -30,20 +27,6 @@ pub enum HotkeySlot {
     TerminalPaste,
     /// Toggle mode's cancel shortcut.
     Cancel,
-    /// Labs › Capture's open capture toolbar shortcut (macOS).
-    Screenshot,
-    /// Labs › Capture's record shortcut (capture builds).
-    ScreenshotRecord,
-    /// Labs › Capture's text shortcut (macOS).
-    ScreenshotText,
-    /// Labs › Capture's direct area shortcut (macOS).
-    ScreenshotArea,
-    /// Labs › Capture's window picker shortcut (macOS).
-    ScreenshotWindow,
-    /// Labs › Capture's direct full-screen shortcut (macOS).
-    ScreenshotScreen,
-    /// Labs › Capture's history overlay shortcut (macOS).
-    ScreenshotHistory,
 }
 
 /// Metadata and field accessors for one named `HotkeySlot`.
@@ -165,81 +148,6 @@ impl HotkeySlot {
                     && s.labs.terminal_paste_shortcut
             },
         },
-        SlotDescriptor {
-            slot: Self::Screenshot,
-            key: "screenshots.hotkey",
-            get: |s| Some(&s.screenshots.hotkey),
-            set: |s, b| s.screenshots.hotkey = b,
-            reset: |s| s.screenshots.hotkey = HotkeyBinding::screenshot_default(),
-            clear: None,
-            reserved_against: |s, _| cfg!(target_os = "macos") && s.labs.capture,
-        },
-        SlotDescriptor {
-            slot: Self::ScreenshotArea,
-            key: "screenshots.area_hotkey",
-            get: |s| s.screenshots.area_hotkey.as_ref(),
-            set: |s, b| s.screenshots.area_hotkey = Some(b),
-            reset: |s| s.screenshots.area_hotkey = HotkeyBinding::screenshot_area_default(),
-            clear: Some(|s| s.screenshots.area_hotkey = None),
-            reserved_against: |s, _| cfg!(target_os = "macos") && s.labs.capture,
-        },
-        SlotDescriptor {
-            slot: Self::ScreenshotWindow,
-            key: "screenshots.window_hotkey",
-            get: |s| s.screenshots.window_hotkey.as_ref(),
-            set: |s, b| s.screenshots.window_hotkey = Some(b),
-            reset: |s| s.screenshots.window_hotkey = HotkeyBinding::screenshot_window_default(),
-            clear: Some(|s| s.screenshots.window_hotkey = None),
-            reserved_against: |s, _| cfg!(target_os = "macos") && s.labs.capture,
-        },
-        SlotDescriptor {
-            slot: Self::ScreenshotScreen,
-            key: "screenshots.screen_hotkey",
-            get: |s| s.screenshots.screen_hotkey.as_ref(),
-            set: |s, b| s.screenshots.screen_hotkey = Some(b),
-            reset: |s| s.screenshots.screen_hotkey = HotkeyBinding::screenshot_screen_default(),
-            clear: Some(|s| s.screenshots.screen_hotkey = None),
-            reserved_against: |s, _| cfg!(target_os = "macos") && s.labs.capture,
-        },
-        SlotDescriptor {
-            slot: Self::ScreenshotHistory,
-            key: "screenshots.history_hotkey",
-            get: |s| s.screenshots.history_hotkey.as_ref(),
-            set: |s, b| s.screenshots.history_hotkey = Some(b),
-            reset: |s| s.screenshots.history_hotkey = HotkeyBinding::screenshot_history_default(),
-            clear: Some(|s| s.screenshots.history_hotkey = None),
-            reserved_against: |s, _| cfg!(target_os = "macos") && s.labs.capture,
-        },
-        SlotDescriptor {
-            slot: Self::ScreenshotRecord,
-            key: "screenshots.record_hotkey",
-            get: |s| s.screenshots.record_hotkey.as_ref(),
-            set: |s, b| s.screenshots.record_hotkey = Some(b),
-            reset: |s| {
-                s.screenshots.record_hotkey = if cfg!(target_os = "macos") {
-                    Some(HotkeyBinding::screenshot_record_default())
-                } else {
-                    None
-                };
-            },
-            clear: None,
-            // Labs › Capture owns the record shortcut: on a capture build it
-            // reserves against every other active shortcut, including
-            // Annotate's active capture shortcuts.
-            reserved_against: |s, _| s.screen_recording_on(),
-        },
-        SlotDescriptor {
-            slot: Self::ScreenshotText,
-            key: "screenshots.text_hotkey",
-            get: |s| s.screenshots.text_hotkey.as_ref(),
-            set: |s, b| s.screenshots.text_hotkey = Some(b),
-            reset: |s| s.screenshots.text_hotkey = Some(HotkeyBinding::screenshot_text_default()),
-            clear: Some(|s| s.screenshots.text_hotkey = None),
-            // The text shortcut is the lower priority: a saved binding of
-            // another shortcut keeps its key and this one waits, so it never
-            // makes another shortcut's chord in use.
-            reserved_against: |_, _| false,
-        },
         #[cfg(hex_capture)]
         SlotDescriptor {
             slot: Self::Capture,
@@ -248,26 +156,7 @@ impl HotkeySlot {
             set: |s, b| s.capture.hotkey = b,
             reset: |s| s.capture.hotkey = HotkeyBinding::capture_default(),
             clear: None,
-            // The record shortcut counts Annotate's capture shortcuts always
-            // on macOS, even with Annotate off, so turning Annotate on never
-            // collides with a saved record shortcut.
-            reserved_against: |s, candidate| {
-                s.capture_on() || (cfg!(target_os = "macos") && candidate == Self::ScreenshotRecord)
-            },
-        },
-        #[cfg(hex_capture)]
-        SlotDescriptor {
-            slot: Self::CaptureReplay,
-            key: "capture.replay_hotkey",
-            get: |s| s.capture.replay_hotkey.as_ref(),
-            set: |s, b| s.capture.replay_hotkey = Some(b),
-            reset: |s| s.capture.replay_hotkey = None,
-            clear: None,
-            reserved_against: |s, candidate| {
-                cfg!(target_os = "macos")
-                    && ((s.capture_on() && s.labs.annotate_replay)
-                        || candidate == Self::ScreenshotRecord)
-            },
+            reserved_against: |s, _| s.capture_on(),
         },
     ];
 
@@ -365,12 +254,6 @@ impl AppSettings {
             capture: self.capture_on().then(|| self.capture.hotkey.runtime()),
             #[cfg(not(hex_capture))]
             capture: None,
-            #[cfg(hex_capture)]
-            capture_replay: self
-                .active_capture_replay_hotkey()
-                .map(HotkeyBinding::runtime),
-            #[cfg(not(hex_capture))]
-            capture_replay: None,
             raw_dictation: self
                 .raw_dictation_hotkey
                 .as_ref()
@@ -404,14 +287,7 @@ impl AppSettings {
 
     /// Whether `binding` overlaps a shortcut `slot` must not share: every
     /// other slot reserved against `slot` (each active Labs › More dictation
-    /// shortcuts row included). The two capture shortcuts never share a key,
-    /// on or off, since turning captures on can't pull them apart. A saved
-    /// Screenshots record shortcut never shares a key with Annotate's active
-    /// capture shortcuts, and on macOS it never shares one with Annotate's
-    /// saved capture shortcuts either, whether Annotate is on.
-    /// Screenshots' text shortcut never holds a key against another
-    /// shortcut: a saved one wins and the text shortcut waits for a free
-    /// key.
+    /// shortcuts row included).
     pub fn hotkey_in_use(&self, slot: HotkeySlot, binding: &HotkeyBinding) -> bool {
         let others = HotkeySlot::all_in(self)
             .filter(|&other| other != slot && other.reserved_against(self, slot))
@@ -459,7 +335,6 @@ pub enum ShortcutRefusal {
     NeedsMouseShortcutsLab,
     NeedsSectionKeyLab,
     NeedsMicrophoneKeyLab,
-    MicrophoneKeyOnScreenshot,
     NeedsNavigationKeyLab { key_name: String },
     NeedsSpecialKeysLab { key_name: String, alone: bool },
     NeedsModifierForKey { key_name: String },
@@ -511,24 +386,6 @@ pub fn check_shortcut_policy(
         && !settings.microphone_key_allowed()
     {
         return Err(ShortcutRefusal::NeedsMicrophoneKeyLab);
-    }
-    // macOS reads the microphone key at Enbate7's own session tap, before the
-    // annotated-session tap Screenshots' keys go through, so a shot never sees
-    // it however the shortcuts are set.
-    if cfg!(target_os = "macos")
-        && binding.uses_microphone_key()
-        && matches!(
-            slot,
-            HotkeySlot::Screenshot
-                | HotkeySlot::ScreenshotRecord
-                | HotkeySlot::ScreenshotText
-                | HotkeySlot::ScreenshotArea
-                | HotkeySlot::ScreenshotWindow
-                | HotkeySlot::ScreenshotScreen
-                | HotkeySlot::ScreenshotHistory
-        )
-    {
-        return Err(ShortcutRefusal::MicrophoneKeyOnScreenshot);
     }
     // Windows: a navigation key alone needs Labs › Special keys alone.
     if cfg!(target_os = "windows")

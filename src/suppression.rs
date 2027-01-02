@@ -22,8 +22,6 @@ use crate::dictation::{BOTH_SIDES_WINDOW, DOUBLE_TAP_WINDOW, MINIMUM_HOLD_DURATI
 pub(crate) mod dictation_key;
 mod hotkey;
 mod hotkey_action;
-#[cfg(hex_capture)]
-mod hud_effects;
 pub(crate) mod physical_keys;
 pub(crate) mod secure_input;
 mod tap;
@@ -66,8 +64,6 @@ const SCROLL_WHEEL_DELTA_AXIS_2: u32 = 12;
 const EVENT_TAP_DISABLED_BY_TIMEOUT: u32 = u32::MAX - 1;
 const EVENT_TAP_DISABLED_BY_USER_INPUT: u32 = u32::MAX;
 const KEYBOARD_EVENT_KEYCODE: u32 = 9;
-#[cfg(hex_capture)]
-const EVENT_SOURCE_UNIX_PROCESS_ID: u32 = 41;
 const EVENT_SOURCE_USER_DATA: u32 = 42;
 
 // Assistive keyboards inject downstream of HID; observe them alongside hardware input.
@@ -739,10 +735,8 @@ unsafe extern "C" fn event_callback(
     ) {
         // The key and modifier taps share this callback.
         reenable_disabled_taps(context, event_type, "session");
-        // A middle-button or screenshot release may have gone missing with the tap.
+        // A middle-button release may have gone missing with the tap.
         crate::middle_mouse_dictation::reset();
-        #[cfg(hex_capture)]
-        crate::screenshots::reset_tap();
         send_input(context, InputEvent::TapDisabled, CaptureInstant::ZERO);
         return event;
     }
@@ -765,11 +759,6 @@ unsafe extern "C" fn event_callback(
         } else {
             event
         };
-    }
-    #[cfg(hex_capture)]
-    {
-        hud_effects::observe_mouse(event_type, event);
-        hud_effects::observe_key_release(event_type, event);
     }
     // Labs › Middle mouse dictation: the gesture only watches the middle
     // button, whose press, drag, and release still reach the app below. A
@@ -808,18 +797,11 @@ unsafe extern "C" fn event_callback(
         }
     }
     #[cfg(hex_capture)]
-    let screenshot_swallows = match screenshot_tap(event_type, event) {
-        crate::screenshots::Take::No => false,
-        crate::screenshots::Take::Only => return ptr::null_mut(),
-        crate::screenshots::Take::AfterListener => true,
+    let list_swallows = match list_tap(event_type, event) {
+        ListSwallow::No => false,
+        ListSwallow::Only => return ptr::null_mut(),
+        ListSwallow::AfterListener => true,
     };
-    #[cfg(hex_capture)]
-    let list_swallows = screenshot_swallows
-        || match list_tap(event_type, event) {
-            ListSwallow::No => false,
-            ListSwallow::Only => return ptr::null_mut(),
-            ListSwallow::AfterListener => true,
-        };
     #[cfg(not(hex_capture))]
     let list_swallows = false;
     #[cfg(hex_capture)]
@@ -921,8 +903,6 @@ unsafe extern "C" fn event_callback(
     // SAFETY: CoreGraphics supplied a valid event to this callback.
     let capture_at = CaptureInstant::from_nanos(unsafe { CGEventGetTimestamp(event) });
     if crate::app_settings::shortcuts_suspended() {
-        #[cfg(hex_capture)]
-        hud_effects::observe_key(event_type, event, true);
         context.activity.observe(input, false);
         context
             .shortcut_suppression
@@ -948,14 +928,11 @@ unsafe extern "C" fn event_callback(
     context.activity.observe(input, suppress);
     // A key Enbate7 consumed (its shortcuts, Escape) was never the app's chord.
     #[cfg(hex_capture)]
+    if let Some(key) = capture_key
+        && !suppress
+        && !list_swallows
     {
-        hud_effects::observe_key(event_type, event, suppress || list_swallows);
-        if let Some(key) = capture_key
-            && !suppress
-            && !list_swallows
-        {
-            crate::capture_host::report_input(capture_at, key);
-        }
+        crate::capture_host::report_input(capture_at, key);
     }
     if suppress || list_swallows {
         ptr::null_mut()
@@ -977,40 +954,6 @@ enum ListSwallow {
     /// the listener still sees it, so a held ⌥ typing a character stays a
     /// chord rather than a dictation.
     AfterListener,
-}
-
-/// Hands Labs › Screenshots its keys (`screenshots::key`): its shortcut,
-/// and Escape and Space while its picker shows.
-#[cfg(hex_capture)]
-fn screenshot_tap(event_type: u32, event: EventRef) -> crate::screenshots::Take {
-    if event_type == EVENT_FLAGS_CHANGED {
-        // SAFETY: CoreGraphics supplied a valid flags-changed event.
-        let flags = crate::app_settings::normalized_modifier_flags(
-            unsafe { CGEventGetFlags(event) },
-            physical_keys::snapshot(),
-        );
-        crate::screenshots::modifiers(flags);
-        return crate::screenshots::Take::No;
-    }
-    if !matches!(event_type, EVENT_KEY_DOWN | EVENT_KEY_UP) {
-        return crate::screenshots::Take::No;
-    }
-    // SAFETY: CoreGraphics supplied a valid keyboard event.
-    let (code, repeat, raw_flags) = unsafe {
-        (
-            CGEventGetIntegerValueField(event, KEYBOARD_EVENT_KEYCODE) as u16,
-            CGEventGetIntegerValueField(event, KEYBOARD_EVENT_AUTOREPEAT) != 0,
-            CGEventGetFlags(event),
-        )
-    };
-    let flags =
-        crate::app_settings::normalized_modifier_flags(raw_flags, physical_keys::snapshot());
-    crate::screenshots::key(crate::screenshots::Key {
-        code,
-        down: event_type == EVENT_KEY_DOWN,
-        repeat,
-        flags,
-    })
 }
 
 #[cfg(hex_capture)]
@@ -1189,10 +1132,6 @@ fn report_capture_input(event_type: u32, event: EventRef) -> CaptureTap {
 }
 
 fn send_input(context: &EventTapContext, event: InputEvent, capture_at: CaptureInstant) -> bool {
-    #[cfg(hex_capture)]
-    if matches!(event, InputEvent::TapDisabled) {
-        hud_effects::tap_disabled();
-    }
     let sent = context.sink.send(event, capture_at);
     if !sent {
         // SAFETY: The callback runs on the event-tap thread's run loop.

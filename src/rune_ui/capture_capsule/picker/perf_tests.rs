@@ -3,9 +3,7 @@ use std::hint::black_box;
 use std::time::Instant;
 
 use super::super::surface;
-use super::unified::Purpose;
-use super::unified_tests::{sample_bar, unified_state};
-use super::{Mode, tests};
+use super::{Mode, PickerState, tests};
 
 fn report(name: &str, mut samples: Vec<f64>) {
     samples.sort_by(f64::total_cmp);
@@ -23,7 +21,7 @@ fn overlay_profile_first_layout_and_pointer_frames() {
     for run in 0..10 {
         let mut aim = tests::aim(Mode::Area, [200.0, 200.0]);
         aim.display = [0.0, 0.0, 2560.0, 1440.0];
-        let mut state = unified_state(aim, sample_bar(Purpose::Shot, true));
+        let mut state = PickerState::still(aim, true);
         state.backdrop = false;
         let text = TextSystem::new(rune_theme_opencode::FONTS, rune_theme_opencode::FAMILIES);
         let start = Instant::now();
@@ -62,7 +60,7 @@ fn overlay_profile_area_drag_frames() {
     for run in 0..10 {
         let mut aim = tests::aim(Mode::Area, [200.0, 200.0]);
         aim.display = [0.0, 0.0, 2560.0, 1440.0];
-        let mut state = unified_state(aim, sample_bar(Purpose::Shot, true));
+        let mut state = PickerState::still(aim, true);
         state.backdrop = false;
         let text = TextSystem::new(rune_theme_opencode::FONTS, rune_theme_opencode::FAMILIES);
         let mut rt = crate::rune_ui::offscreen::runtime(
@@ -103,39 +101,6 @@ fn overlay_profile_area_drag_frames() {
         measurements <= 4,
         "area drag must reuse tabular measurements: {measurements}"
     );
-
-    let mut aim = tests::aim(Mode::Area, [5.0, 5.0]);
-    aim.display = [0.0, 0.0, 2560.0, 1440.0];
-    let mut bar = sample_bar(Purpose::Shot, true);
-    bar.controls.cursor_info = true;
-    let mut state = unified_state(aim, bar);
-    state.backdrop = false;
-    let text = TextSystem::new(rune_theme_opencode::FONTS, rune_theme_opencode::FAMILIES);
-    let mut rt = crate::rune_ui::offscreen::runtime(
-        state,
-        super::view,
-        (2560.0, 1440.0),
-        rune::Env {
-            system_dark: true,
-            scale: 2.0,
-        },
-        text,
-    );
-    rt.frame(0.0);
-    rt.settle_all();
-    surface::take_measurements();
-    let mut cursor_measurements = 0;
-    for i in 0..120 {
-        let at = [5.0 + i as f32, 5.0];
-        rt.update(|s, tx| s.moved(at, tx));
-        rt.frame(1.0 / 120.0);
-        cursor_measurements += surface::take_measurements();
-    }
-    eprintln!("METRIC overlay.cursor_info_measurements={cursor_measurements}");
-    assert!(
-        cursor_measurements <= 4,
-        "cursor readout must reuse tabular measurements: {cursor_measurements}"
-    );
 }
 
 /// Deliberate, metadata-only OS probes. Never opens a device or captures pixels.
@@ -175,10 +140,7 @@ fn overlay_profile_native_queries() {
 
 #[test]
 fn overlay_profile_stationary_window_pointer_budget() {
-    let mut state = unified_state(
-        tests::aim(Mode::Window, [200.0, 200.0]),
-        sample_bar(Purpose::Shot, true),
-    );
+    let mut state = PickerState::still(tests::aim(Mode::Window, [200.0, 200.0]), true);
     // A realistic long browser title exercises the same truncation as a
     // hovered window. Warm both the font and shaping caches before timing.
     state.aim.as_mut().unwrap().windows.as_mut().unwrap()[0].label =
@@ -207,35 +169,6 @@ fn overlay_profile_stationary_window_pointer_budget() {
     );
 }
 
-#[test]
-fn overlay_profile_bar_poll() {
-    let mut state = unified_state(
-        tests::aim(Mode::Area, [200.0, 200.0]),
-        sample_bar(Purpose::Record, true),
-    );
-    let mut samples = Vec::new();
-    let mut measurements = 0;
-    state.dock_bar();
-    for _ in 0..9 {
-        surface::take_measurements();
-        let start = Instant::now();
-        for _ in 0..1000 {
-            black_box(state.dock_bar());
-        }
-        samples.push(start.elapsed().as_secs_f64() * 1e6 / 1000.0);
-        measurements += surface::take_measurements();
-    }
-    samples.sort_by(f64::total_cmp);
-    eprintln!(
-        "METRIC overlay.dock_poll_us p50={:.3} p10={:.3} p90={:.3} max={:.3} measurements={measurements}",
-        samples[4], samples[0], samples[7], samples[8]
-    );
-    assert_eq!(
-        measurements, 0,
-        "an unchanged bar must not reshape its labels"
-    );
-}
-
 /// Same-process A/B, alternating cache reuse and cache eviction. This isolates
 /// badge-layout reuse from machine load and from the runtime's own text cache.
 #[test]
@@ -248,10 +181,7 @@ fn overlay_profile_badge_cache_comparison() {
             "Browser — a document title with a long description and many open tabs ".repeat(4),
         ),
     ] {
-        let mut state = unified_state(
-            tests::aim(Mode::Window, [200.0, 200.0]),
-            sample_bar(Purpose::Shot, true),
-        );
+        let mut state = PickerState::still(tests::aim(Mode::Window, [200.0, 200.0]), true);
         state.aim.as_mut().unwrap().windows.as_mut().unwrap()[0].label = title;
         state.restage();
         let mut cached = Vec::new();

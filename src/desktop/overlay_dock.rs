@@ -1,8 +1,8 @@
 //! The overlay dock: where Enbate7's floating surfaces sit when two of them want
 //! the same edge of the same display.
 //!
-//! Every surface that rests on a screen edge (Annotate's capsule and recording
-//! toolbar, the capture bar, the dictation HUD) claims the body it draws there:
+//! Every surface that rests on a screen edge (Annotate's capsule, the dictation
+//! HUD) claims the body it draws there:
 //! its display, its edge, how far it sits from the middle of that edge, its
 //! size, and its distance from the edge. A surface asks [`clearance`] how much
 //! farther from the edge than its natural place it must sit to clear every
@@ -10,10 +10,8 @@
 //! outranks it on that edge of that display, [`GAP`] apart. Ranks are fixed:
 //!
 //! ```text
-//! Annotate capsule,    rank 0  never move for another surface
-//!   recording toolbar
-//! Capture bar          rank 1  clears both (Labs › Unified capture's picker)
-//! Dictation HUD        rank 2  clears them all
+//! Annotate capsule     rank 0  never moves for another surface
+//! Dictation HUD        rank 1  clears it
 //! ```
 //!
 //! A surface only ever moves for one that outranks it, and claims where it
@@ -40,14 +38,6 @@ pub(crate) const GAP: f32 = 8.0;
 pub(crate) enum Surface {
     /// Annotate's capture capsule under the menu bar or in the notch.
     AnnotateCapsule,
-    /// The screen recording toolbar (Labs › Screenshots), which Annotate
-    /// offers on macOS only, so nothing else constructs it.
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-    AnnotateToolbar,
-    /// The bar of Labs › Unified capture's picker, under the menu bar where
-    /// Annotate's capsule rests. macOS only, so nothing else constructs it.
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-    CaptureBar,
     /// The dictation HUD.
     Dictation,
 }
@@ -56,9 +46,8 @@ impl Surface {
     /// Lower ranks stay put; a surface clears every one ranked below it.
     pub(crate) const fn rank(self) -> u8 {
         match self {
-            Self::AnnotateCapsule | Self::AnnotateToolbar => 0,
-            Self::CaptureBar => 1,
-            Self::Dictation => 2,
+            Self::AnnotateCapsule => 0,
+            Self::Dictation => 1,
         }
     }
 }
@@ -282,26 +271,26 @@ mod tests {
         );
     }
 
-    /// A bar in the top-right corner and a resting HUD in the middle never meet
+    /// A capsule in the top-right corner and a resting HUD in the middle never meet
     /// on a laptop; one that spans the middle pushes the HUD below it.
     #[test]
     fn dictation_clears_only_what_it_meets_along_its_edge() {
         let mut dock = Dock::new();
         let corner = cornered();
-        dock.claim(Surface::CaptureBar, Some(corner.clone()));
+        dock.claim(Surface::AnnotateCapsule, Some(corner.clone()));
         assert_eq!(dock.clearance(Surface::Dictation, &hud(Edge::Top)), 0.0);
         let mut wide = corner;
         wide.size.0 = 900.0;
         wide.inset = 1512.0 / 2.0 - 12.0 - 450.0;
-        dock.claim(Surface::CaptureBar, Some(wide.clone()));
+        dock.claim(Surface::AnnotateCapsule, Some(wide.clone()));
         let natural = hud(Edge::Top);
         assert_eq!(
             natural.margin + dock.clearance(Surface::Dictation, &natural),
             40.0 + 40.0 + GAP
         );
-        // The bar never moves for the HUD.
+        // The capsule never moves for the HUD.
         dock.claim(Surface::Dictation, Some(natural));
-        assert_eq!(dock.clearance(Surface::CaptureBar, &wide), 0.0);
+        assert_eq!(dock.clearance(Surface::AnnotateCapsule, &wide), 0.0);
     }
 
     /// The bottom edge stacks upward the same way, and never reads claims on
@@ -309,16 +298,17 @@ mod tests {
     #[test]
     fn the_bottom_edge_stacks_on_its_own() {
         let mut dock = Dock::new();
-        let toolbar = Claim {
+        dock.claim(Surface::AnnotateCapsule, Some(capsule(400.0)));
+        let natural = hud(Edge::Bottom);
+        assert_eq!(dock.clearance(Surface::Dictation, &natural), 0.0);
+        let bottom = Claim {
             display: on("1"),
             edge: Edge::Bottom,
             inset: 0.0,
             margin: 40.0,
             size: (520.0, 80.0),
         };
-        dock.claim(Surface::AnnotateToolbar, Some(toolbar));
-        dock.claim(Surface::AnnotateCapsule, Some(capsule(400.0)));
-        let natural = hud(Edge::Bottom);
+        dock.claim(Surface::AnnotateCapsule, Some(bottom));
         assert_eq!(
             natural.margin + dock.clearance(Surface::Dictation, &natural),
             40.0 + 80.0 + GAP
@@ -389,49 +379,5 @@ mod tests {
                 margin + height + GAP
             );
         }
-    }
-
-    /// Labs › Unified capture's bar rests where Annotate's capsule does, so
-    /// it drops below a capsule that's up, and the HUD drops below the bar.
-    #[test]
-    fn the_capture_bar_clears_the_capsule_and_the_hud_clears_the_bar() {
-        let mut dock = Dock::new();
-        let bar = Claim {
-            size: (520.0, 44.0),
-            ..capsule(520.0)
-        };
-        assert_eq!(dock.clearance(Surface::CaptureBar, &bar), 0.0);
-        dock.claim(Surface::AnnotateCapsule, Some(capsule(400.0)));
-        let shift = dock.clearance(Surface::CaptureBar, &bar);
-        assert_eq!(bar.margin + shift, 24.0 + 44.0 + GAP);
-        // The capsule never moves for the bar.
-        dock.claim(
-            Surface::CaptureBar,
-            Some(Claim {
-                margin: bar.margin + shift,
-                ..bar.clone()
-            }),
-        );
-        assert_eq!(
-            dock.clearance(Surface::AnnotateCapsule, &capsule(400.0)),
-            0.0
-        );
-        let hud = hud(Edge::Top);
-        assert_eq!(
-            hud.margin + dock.clearance(Surface::Dictation, &hud),
-            bar.margin + shift + 44.0 + GAP
-        );
-    }
-
-    /// Equal ranks never move each other: Annotate's capsule and toolbar sit
-    /// on their own edges.
-    #[test]
-    fn equal_ranks_leave_each_other_alone() {
-        let mut dock = Dock::new();
-        dock.claim(Surface::AnnotateToolbar, Some(capsule(600.0)));
-        assert_eq!(
-            dock.clearance(Surface::AnnotateCapsule, &capsule(400.0)),
-            0.0
-        );
     }
 }

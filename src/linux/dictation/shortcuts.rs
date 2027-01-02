@@ -35,15 +35,6 @@ pub(super) fn shortcuts(settings: &AppSettings) -> (LinuxHotkey, HotkeyOptions) 
         // Labs › Model switch shortcut: off, unbound, or with no other model
         // saved, it registers nothing.
         model_switch: settings.active_model_switch_hotkey().map(LinuxHotkey::from),
-        // Labs › Screen recording shortcut toggles the standalone recording,
-        // independent of Annotate and Labs › Screenshots; off registers nothing.
-        screen_recording: if settings.screen_recording_on() {
-            settings
-                .active_screenshot_record_hotkey()
-                .map(LinuxHotkey::from)
-        } else {
-            None
-        },
         // Enbate7 always asks a compositor that can bind exact keys (Hyprland
         // 0.57 and newer): through its portal, Hyprland ignores the key and
         // a changed shortcut would do nothing. Elsewhere, Labs › Compositor

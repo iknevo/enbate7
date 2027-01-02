@@ -46,35 +46,6 @@ pub enum NeedState {
     Restart,
 }
 
-/// What asked for the permission helper: a capture starting, or the
-/// screenshot/recording picker. The helper's grant returns to what asked: a
-/// capture records the screen, while the picker opens again to shoot or record.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AskedBy {
-    Capture,
-    #[cfg(target_os = "macos")]
-    ScreenshotText,
-    /// Labs › Screenshots, which reopens to shoot, or to record when
-    /// `record` is set.
-    Screenshots {
-        record: bool,
-    },
-}
-
-impl AskedBy {
-    /// What a capture refused for a permission asks: a screen recording
-    /// (`clip`) returns to its picker; any other capture is Annotate's. The
-    /// picker variant keeps its historical name; `record: true` now drives
-    /// recording's own messaging and return flow.
-    pub fn for_capture(clip: bool) -> Self {
-        if clip {
-            Self::Screenshots { record: true }
-        } else {
-            Self::Capture
-        }
-    }
-}
-
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn need_state(state: PermissionState) -> Option<NeedState> {
     match state {
@@ -84,19 +55,14 @@ fn need_state(state: PermissionState) -> Option<NeedState> {
     }
 }
 
-/// The first permission a capture lacks among the requested subset. Plain
-/// Screenshots video recordings skip Microphone when "No microphone" is
-/// chosen and don't require Accessibility (they don't attach Annotate ink).
+/// The first permission a capture lacks; only one that records the `screen`
+/// needs Screen Recording.
 #[cfg(target_os = "macos")]
-pub fn missing_for(
-    screen: bool,
-    microphone: bool,
-    accessibility: bool,
-) -> Option<(CaptureNeed, NeedState)> {
+pub fn missing_for(screen: bool) -> Option<(CaptureNeed, NeedState)> {
     let order = [
         (CaptureNeed::ScreenRecording, screen),
-        (CaptureNeed::Microphone, microphone),
-        (CaptureNeed::Accessibility, accessibility),
+        (CaptureNeed::Microphone, true),
+        (CaptureNeed::Accessibility, true),
     ];
     // Never spawn a blocking helper on the recognition thread: use the
     // non-blocking watched cache (refreshed asynchronously in the background).
@@ -139,11 +105,7 @@ pub fn state_of(need: CaptureNeed, fresh: bool) -> Option<NeedState> {
 
 /// Linux asks nothing of the person before a capture: the portal asks.
 #[cfg(not(target_os = "macos"))]
-pub fn missing_for(
-    _screen: bool,
-    _microphone: bool,
-    _accessibility: bool,
-) -> Option<(CaptureNeed, NeedState)> {
+pub fn missing_for(_screen: bool) -> Option<(CaptureNeed, NeedState)> {
     None
 }
 
@@ -193,53 +155,20 @@ pub fn restart() {
 #[cfg(not(target_os = "macos"))]
 pub fn restart() {}
 
-type Helper = Box<dyn Fn(CaptureNeed, AskedBy) + Send + Sync>;
+type Helper = Box<dyn Fn(CaptureNeed) + Send + Sync>;
 
 static HELPER: OnceLock<Helper> = OnceLock::new();
 
 /// Shows the permission helper with `show` whenever a capture is refused
 /// for a missing permission. The capsule sets it once; without it a refusal
 /// only answers with its error.
-pub fn on_missing(show: impl Fn(CaptureNeed, AskedBy) + Send + Sync + 'static) {
+pub fn on_missing(show: impl Fn(CaptureNeed) + Send + Sync + 'static) {
     let _ = HELPER.set(Box::new(show));
 }
 
-/// A capture was refused for `need`; `clip` is a screen recording, which
-/// returns to its picker rather than Annotate's whole-screen capture.
-pub fn report_capture(need: CaptureNeed, clip: bool) {
-    report_asked(need, AskedBy::for_capture(clip));
-}
-
-/// A screenshot or recording was refused for `need`: the helper returns to
-/// the picker, to shoot or, with `record`, to record.
-#[cfg(target_os = "macos")]
-pub fn report_screenshots(need: CaptureNeed, record: bool) {
-    report_asked(need, AskedBy::Screenshots { record });
-}
-
-#[cfg(target_os = "macos")]
-pub fn report_text_permission() {
-    report_asked(CaptureNeed::ScreenRecording, AskedBy::ScreenshotText);
-}
-
-fn report_asked(need: CaptureNeed, asked_by: AskedBy) {
+/// A capture was refused for `need`.
+pub fn report_capture(need: CaptureNeed) {
     if let Some(show) = HELPER.get() {
-        show(need, asked_by);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A Screenshots recording returns to its picker once granted; any other
-    /// capture returns to Annotate's own whole-screen capture.
-    #[test]
-    fn a_clip_capture_asks_for_the_screenshots_picker() {
-        assert_eq!(
-            AskedBy::for_capture(true),
-            AskedBy::Screenshots { record: true }
-        );
-        assert_eq!(AskedBy::for_capture(false), AskedBy::Capture);
+        show(need);
     }
 }

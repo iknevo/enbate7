@@ -7,11 +7,8 @@ use serde_json::Value;
 
 use super::{Kind, ShortcutRules, apply, get, keys};
 use crate::app_settings::{
-    AppSettings, AppearanceTheme, CapsLockLight, ChineseScript, DictationStyle, ExportSize,
-    HotkeyKey, HotkeySlot, IndicatorPosition, KEEP_MICROPHONE_OPEN_SECONDS, MaxResolution,
-    RECORD_CAMERA_FRAME_CHOICES, RecordingAudioBehavior, RecordingCodec, RecordingQuality,
-    SCREENSHOT_FRAME_RATES, SCREENSHOT_HISTORY_DAYS, SCREENSHOT_TIMER_SECONDS, ScreenshotCorner,
-    ScreenshotDestination, ScreenshotFormat, ScreenshotStackOrder, ScreenshotToolbar,
+    AppSettings, AppearanceTheme, CapsLockLight, ChineseScript, DictationStyle, HotkeyKey,
+    HotkeySlot, IndicatorPosition, KEEP_MICROPHONE_OPEN_SECONDS, RecordingAudioBehavior,
     TranscriptionDevice, UNLOAD_IDLE_MINUTES,
 };
 
@@ -111,20 +108,6 @@ fn every_choice_key_matches_its_enum_serde_names() {
             "sound_theme" => serde_names(&crate::feedback::SoundSet::ALL),
             "recording_audio_behavior" => serde_names(&RecordingAudioBehavior::ALL),
             "shortcut_mode" => serde_names(&crate::dictation::ShortcutMode::ALL),
-            "screenshots.max_resolution" => serde_names(&MaxResolution::ALL),
-            "screenshots.format" => serde_names(&ScreenshotFormat::ALL),
-            "screenshots.quality" => serde_names(&RecordingQuality::ALL),
-            "screenshots.record_codec" => serde_names(&RecordingCodec::ALL),
-            "screenshots.record_camera_frame" => RECORD_CAMERA_FRAME_CHOICES
-                .iter()
-                .map(|choice| (*choice).to_owned())
-                .collect(),
-            "screenshots.export_size" => serde_names(&ExportSize::ALL),
-            "screenshots.record_kind" => serde_names(&crate::app_settings::RecordKind::ALL),
-            "screenshots.toolbar_position" => serde_names(&ScreenshotToolbar::ALL),
-            "screenshots.stack_corner" => serde_names(&ScreenshotCorner::ALL),
-            "screenshots.stack_order" => serde_names(&ScreenshotStackOrder::ALL),
-            "screenshots.destination" => serde_names(&ScreenshotDestination::ALL),
             "vocabulary_boost" => serde_names(&crate::dictation::vocabulary::VocabularyBoost::ALL),
             "history_retention" => serde_names(&crate::history::HistoryRetention::ALL),
             "labs.caps_lock_light" => serde_names(&CapsLockLight::ALL),
@@ -175,9 +158,6 @@ fn every_number_choice_key_matches_its_backing_constant() {
             })
             .collect();
         let expected: Vec<u32> = match key.key {
-            "screenshots.frame_rate" => SCREENSHOT_FRAME_RATES.to_vec(),
-            "screenshots.timer_seconds" => SCREENSHOT_TIMER_SECONDS.to_vec(),
-            "screenshots.history_days" => SCREENSHOT_HISTORY_DAYS.to_vec(),
             "labs.unload_idle_minutes" => UNLOAD_IDLE_MINUTES.to_vec(),
             "labs.keep_microphone_open_seconds" => KEEP_MICROPHONE_OPEN_SECONDS.to_vec(),
             other => panic!(

@@ -114,9 +114,6 @@ pub struct WindowsDictationConfig {
     pub second_dictation_hotkey: Option<WindowsHotkey>,
     /// Labs › Model switch shortcut, while the lab is on and it is bound.
     pub model_switch_hotkey: Option<WindowsHotkey>,
-    /// Labs › Screen recording shortcut, while its Lab is on and it is bound:
-    /// toggles the standalone recording, independent of Annotate.
-    pub screen_recording_hotkey: Option<WindowsHotkey>,
     /// The Annotate key, while Annotate is on.
     pub annotate_hotkey: Option<WindowsHotkey>,
     /// The cancel shortcut; none in Hold mode without Labs › Cancel in any
@@ -185,13 +182,6 @@ impl WindowsDictationConfig {
             model_switch_hotkey: settings
                 .active_model_switch_hotkey()
                 .map(WindowsHotkey::from),
-            screen_recording_hotkey: if settings.screen_recording_on() {
-                settings
-                    .active_screenshot_record_hotkey()
-                    .map(WindowsHotkey::from)
-            } else {
-                None
-            },
             annotate_hotkey: settings
                 .capture_on()
                 .then(|| WindowsHotkey::from(&settings.capture.hotkey)),
@@ -857,11 +847,6 @@ pub fn run(
                 // dictation keeps the model it started with.
                 HotkeyAction::ModelSwitch if phase.is_idle() && !service.is_active() => {
                     crate::transcription::other_model::request();
-                }
-                HotkeyAction::ScreenRecording => {
-                    if crate::app_settings::screen_recording_on() {
-                        let _ = crate::capture_host::toggle_screen_recording();
-                    }
                 }
                 HotkeyAction::PasteLast if phase.is_idle() => {
                     submit_paste_last(

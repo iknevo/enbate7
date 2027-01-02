@@ -317,11 +317,8 @@ mod tests {
             .into_iter()
             .filter(|feature| feature.group() == Group::Annotate)
             .collect();
-        assert!(annotate_features.contains(&Feature::CopyCaptureZip));
-        assert!(annotate_features.contains(&Feature::AnnotateReplay));
         assert!(annotate_features.contains(&Feature::AnnotatePointerScreen));
         assert!(annotate_features.contains(&Feature::GnomeAnnotate));
-        assert!(annotate_features.contains(&Feature::Capture));
 
         let mut saved = AppSettings::default();
         for &feature in &annotate_features {
@@ -440,7 +437,6 @@ mod tests {
         let labs = Policy::default().with(Lock::Labs);
         assert_eq!(labs.setting_lock("labs.live_text"), Some(Lock::Labs));
         assert_eq!(labs.setting_lock("capture.enabled"), None);
-        assert_eq!(labs.setting_lock("labs.capture"), Some(Lock::Labs));
         assert_eq!(labs.setting_lock("pause_browser_media"), Some(Lock::Labs));
         assert_eq!(labs.setting_lock("sound_effects"), None);
         let annotate = Policy::default().with(Lock::Annotate);
@@ -448,7 +444,6 @@ mod tests {
             annotate.setting_lock("capture.enabled"),
             Some(Lock::Annotate)
         );
-        assert_eq!(annotate.setting_lock("labs.capture"), Some(Lock::Annotate));
         assert_eq!(annotate.setting_lock("labs.live_text"), None);
     }
 }

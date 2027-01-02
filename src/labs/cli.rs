@@ -137,7 +137,7 @@ fn live_typing_note() -> Option<&'static str> {
 
 /// The feature `name` names, if this OS has it and `reaches` admits it.
 /// Features that left Labs: `enbate7 labs` still knows their names.
-const GRADUATED: [(&str, &str); 29] = [
+const GRADUATED: [(&str, &str); 24] = [
     (
         "custom-models",
         "custom-models graduated: adding a model file and models found on this computer are always on now",
@@ -233,26 +233,6 @@ const GRADUATED: [(&str, &str); 29] = [
     (
         "settings-rows",
         "settings-rows is called new-settings-window now: enbate7 labs on new-settings-window",
-    ),
-    (
-        "screenshots",
-        "screenshots moved into capture: turn on Capture, or enbate7 labs on capture",
-    ),
-    (
-        "screen-recording",
-        "screen-recording moved into capture: turn on Capture, or enbate7 labs on capture",
-    ),
-    (
-        "screenshot-auto-close",
-        "screenshot-auto-close moved into capture: turn on Capture and toggle screenshots.auto_close, or enbate7 labs on capture",
-    ),
-    (
-        "screenshot-copy-closes",
-        "screenshot-copy-closes moved into capture: turn on Capture and toggle screenshots.copy_closes, or enbate7 labs on capture",
-    ),
-    (
-        "unified-capture",
-        "unified-capture moved into capture: turn on Capture, or enbate7 labs on capture",
     ),
 ];
 

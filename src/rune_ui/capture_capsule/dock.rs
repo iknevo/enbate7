@@ -97,7 +97,7 @@ mod tests {
         };
         assert!(!docked.sync(true, SHELL));
         assert_eq!(docked.margin(), PANEL_MARGIN);
-        // Lower-ranked surfaces (CaptureBar, Dictation HUD) step past it.
+        // The dictation HUD, ranked below it, steps past it.
         let below = Claim {
             display: laptop(),
             edge: Edge::Top,
