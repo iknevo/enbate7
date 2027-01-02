@@ -418,7 +418,7 @@ License: https://www.apache.org/licenses/LICENSE-2.0
 Silero VAD v6.2 by Silero (`snakers4/silero-vad`), converted to GGUF by
 handy-computer. The MIT License. Enbate7 downloads `silero-vad-v6.2-F32.gguf` from
 https://huggingface.co/handy-computer/silero-vad-v6.2-gguf/tree/a9b2d61c20ae4ddf3644edb34969e8185a485448
-with every speech model, so dictation and meetings can skip audio with no
+with every speech model, so dictation can skip audio with no
 speech; it does not ship the weights.
 
 License: https://opensource.org/license/mit
@@ -436,19 +436,6 @@ bundle.
 
 License: https://www.apache.org/licenses/LICENSE-2.0
 
-## 3D-Speaker CAM++
-
-3D-Speaker `CAM++` (`speech_campplus_sv_zh_en_16k-common_advanced`) by Alibaba
-DAMO Academy / ModelScope (`https://github.com/modelscope/3D-Speaker`), with
-ONNX packaging from `k2-fsa/sherpa-onnx`
-(`https://github.com/k2-fsa/sherpa-onnx`), both licensed under the Apache
-License 2.0. Enbate7 downloads
-`3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx` only while Labs ›
-Speaker names is on; it does not ship the weights, and speaker embeddings live
-only in memory for a single meeting.
-
-License: https://www.apache.org/licenses/LICENSE-2.0
-
 ## Compiled Rust And Native Third-Party Components
 
 Enbate7's binaries link the Rust crates locked in `Cargo.lock` and the native
@@ -460,13 +447,12 @@ under Lucide And Feather above.
 The locked dependency graph contains these packages that declare MPL-2.0.
 Section 3.2 of the Mozilla Public License 2.0 makes the source of each available
 from its crates.io page, which serves the published source and links the
-upstream repository (`termina` is dual-licensed MIT or MPL-2.0):
+upstream repository:
 
 | Crate | Version | Source |
 |-------|---------|--------|
 | `option-ext` | 0.2.0 | https://crates.io/crates/option-ext |
 | `opuscule` | 0.2.2 | https://crates.io/crates/opuscule |
-| `spellbook` | 0.4.2 | https://crates.io/crates/spellbook |
 | `symphonia` | 0.5.5 | https://crates.io/crates/symphonia |
 | `symphonia-bundle-flac` | 0.5.5 | https://crates.io/crates/symphonia-bundle-flac |
 | `symphonia-bundle-mp3` | 0.5.5 | https://crates.io/crates/symphonia-bundle-mp3 |
@@ -482,7 +468,6 @@ upstream repository (`termina` is dual-licensed MIT or MPL-2.0):
 | `symphonia-format-riff` | 0.5.5 | https://crates.io/crates/symphonia-format-riff |
 | `symphonia-metadata` | 0.5.5 | https://crates.io/crates/symphonia-metadata |
 | `symphonia-utils-xiph` | 0.5.5 | https://crates.io/crates/symphonia-utils-xiph |
-| `termina` | 0.3.3 | https://crates.io/crates/termina |
 
 License: https://www.mozilla.org/en-US/MPL/2.0/
 
@@ -544,8 +529,8 @@ Upstream: https://gitlab.freedesktop.org/wayland/wayland-protocols
 ## Lucide And Feather
 
 The settings sidebar icons in `assets/icons/` (`settings`, `modes`,
-`meetings`, `history`, `voice-filter`, `scrawl`) are
-Lucide 1.62.0's `sliders-horizontal`, `layers`, `users`, `history`,
+`history`, `voice-filter`, `scrawl`) are
+Lucide 1.62.0's `sliders-horizontal`, `layers`, `history`,
 `audio-waveform`, and `scan-line`, with stroke
 attributes moved onto each element and a 1.75 stroke.
 The `assets/icons/lucide/*.svg` assets in the Windows development branch are
