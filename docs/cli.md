@@ -18,10 +18,6 @@ CLI; `enbate7 status --json` lists the OS's `capabilities`. Today that is
 `screenshot` outside macOS, `typed-text` outside Linux, and the local `model`
 tools on macOS.
 
-On Windows a terminal runs `hex` as `hex.com`, a console program that runs
-the app's `hex.exe` and waits for it, so commands print, return their exit
-code, and can be captured like any other (`docs/windows.md`).
-
 The read-only `enbate7 history` and `enbate7 meetings list|show|chapters|search` commands, and
 `enbate7 mcp`, read files rather than the running Enbate7; see `docs/transcript-cli.md`.
 `enbate7 meetings tags add|remove` (Labs › Meeting tags) also work on the files

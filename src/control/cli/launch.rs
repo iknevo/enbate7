@@ -193,12 +193,11 @@ fn start_reply() -> ControlReply {
 
 /// Windows hands a child every inheritable handle its parent holds, not only
 /// the standard ones it was given. This `hex`'s standard handles are
-/// inheritable when a shell started `hex.exe` with a pipe, or are the
-/// inheritable copies `hex.com` gives it (`hex.com` keeps its own originals
-/// from crossing over). Left so, the resident Enbate7 would hold the caller's
-/// pipe open for as long as it runs, and a shell, `| head`, or `timeout`
-/// reading it would wait for Enbate7 to quit. Enbate7 gets NUL for all three, so
-/// none of them is needed past this process.
+/// inheritable when a shell started `hex.exe` with a pipe. Left so, the
+/// resident Enbate7 would hold the caller's pipe open for as long as it runs,
+/// and a shell, `| head`, or `timeout` reading it would wait for Enbate7 to
+/// quit. Enbate7 gets NUL for all three, so none of them is needed past this
+/// process.
 #[cfg(target_os = "windows")]
 fn keep_standard_handles_from_hex() {
     use windows_sys::Win32::Foundation::{
