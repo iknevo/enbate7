@@ -5,8 +5,8 @@ use color_eyre::eyre::Result;
 
 use super::Model;
 
-/// A model the engine can hold: any transcriber but Apple Speech on macOS, the
-/// one local model on Linux and Windows.
+/// A model the engine can hold: any transcriber on macOS, the one
+/// local model on Linux and Windows.
 #[cfg(target_os = "macos")]
 pub(crate) type HeldModel = crate::transcription::Transcriber;
 #[cfg(not(target_os = "macos"))]
@@ -18,9 +18,7 @@ pub(crate) fn held<'a>(
     selection: &crate::transcription::models::TranscriptionSelection,
 ) -> Option<&'a mut HeldModel> {
     #[cfg(target_os = "macos")]
-    let model = model
-        .active()
-        .filter(|model| !matches!(model, crate::transcription::Transcriber::AppleSpeech(_)))?;
+    let model = model.active()?;
     model.matches_selection(selection).then_some(model)
 }
 

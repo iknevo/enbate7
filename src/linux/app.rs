@@ -1506,9 +1506,10 @@ mod tests {
     fn host_for_edit(running: bool) -> LinuxDesktopHost {
         let settings = AppSettings {
             transcription: TranscriptionSelection {
-                // Prevent the restart assertions from opening a real microphone.
-                model: TranscriptionModelId::AppleSpeech,
-                ..Default::default()
+                // A language the model lacks prevents the restart assertions
+                // from opening a real microphone.
+                model: TranscriptionModelId::ParakeetV2,
+                language: "zh".into(),
             },
             ..Default::default()
         };
@@ -2184,10 +2185,11 @@ mod tests {
     #[test]
     fn start_during_preparation_defers_listening_and_stop_clears_the_request() {
         let settings = AppSettings {
-            // An unavailable model prevents a regressed guard from opening audio.
+            // A selection that can't run prevents a regressed guard from opening
+            // audio.
             transcription: TranscriptionSelection {
-                model: TranscriptionModelId::AppleSpeech,
-                ..Default::default()
+                model: TranscriptionModelId::ParakeetV2,
+                language: "zh".into(),
             },
             ..Default::default()
         };
@@ -2324,7 +2326,7 @@ mod tests {
                 installed_only: true,
                 automatic: false,
                 swap_other: Some(crate::app_settings::KeyboardModelChoice {
-                    model: TranscriptionModelId::AppleSpeech,
+                    model: TranscriptionModelId::ParakeetV2,
                     language: "en".into(),
                 }),
             })

@@ -1,5 +1,6 @@
 use super::*;
 use crate::capture_host::{TimedWord, Timeline};
+use crate::transcription::models::TranscriptionModelId;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 fn heard(index: usize) -> HeardPiece {

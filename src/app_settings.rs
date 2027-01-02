@@ -531,7 +531,6 @@ pub struct KeyboardModelChoice {
 }
 
 impl KeyboardModelChoice {
-    /// The picker's downloadable models only; Apple Speech is never mapped.
     pub fn validate(&self) -> Result<()> {
         let selection = TranscriptionSelection {
             model: self.model,
@@ -542,14 +541,7 @@ impl KeyboardModelChoice {
         if self.model.is_labs_gated() {
             return crate::transcription::models::validate_saved(&selection);
         }
-        let model = crate::transcription::models::validate(&selection)?;
-        match model.runtime {
-            crate::transcription::models::ModelRuntime::Gguf(_)
-            | crate::transcription::models::ModelRuntime::TinyAsr(_) => Ok(()),
-            crate::transcription::models::ModelRuntime::AppleSpeech => {
-                Err(eyre!("{} can't be switched to by input source", model.name))
-            }
-        }
+        crate::transcription::models::validate(&selection).map(|_| ())
     }
 }
 
@@ -932,7 +924,7 @@ impl AppSettings {
     /// so a later choice, such as switching back, sticks.
     fn apply_one_time_migrations(&mut self) {
         self.apply_one_time_migrations_with(|model| {
-            crate::transcription::models::is_installed(model, "en")
+            crate::transcription::models::is_installed(model)
         });
     }
 

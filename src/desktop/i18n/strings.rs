@@ -760,7 +760,6 @@ pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
     ("{} s", ["{} s", "{} 秒", "{} 秒", "{} s", "{} s", "{} с"]),
     ("{}s", ["{} s", "{} 秒", "{} 秒", "{} s", "{} s", "{} с"]),
     ("1 in {}", ["1 na {}", "{} 个中 1 个", "{} 個に 1 個", "1 von {}", "1 de cada {}", "1 з {}"]),
-    ("Managed by macOS", ["Zarządzany przez macOS", "由 macOS 管理", "macOS が管理", "Von macOS verwaltet", "Gestionado por macOS", "Керує macOS"]),
     ("Downloaded", ["Pobrano", "已下载", "ダウンロード済み", "Heruntergeladen", "Descargado", "Завантажено"]),
     ("Download {}", ["Pobierz {}", "下载 {}", "{} をダウンロード", "{} herunterladen", "Descargar {}", "Завантажити {}"]),
     ("of {}", ["z {}", "共 {}", "/ {}", "von {}", "de {}", "з {}"]),
@@ -793,7 +792,6 @@ pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
     ("English, with the ums and uhs taken out", ["Angielski, bez „yyy” i „eee”", "英语，去掉嗯、呃等口头语", "英語。「えー」「あー」などを取り除きます", "Englisch, ohne Ähs und Ähms", "Inglés, sin los eh y los mm", "Англійська, без «е-е» та «м-м»"]),
     ("Writes while you talk, in 27 languages", ["Pisze, gdy mówisz, w 27 językach", "边说边写，支持 27 种语言", "話しながら書き起こし、27 言語に対応", "Schreibt mit, während du sprichst, in 27 Sprachen", "Escribe mientras hablas, en 27 idiomas", "Пише, поки ви говорите, 27 мов"]),
     ("Russian, with punctuation. A small download", ["Rosyjski, z interpunkcją. Mały plik", "俄语，带标点。下载较小", "ロシア語、句読点付き。ダウンロードは小さめ", "Russisch, mit Satzzeichen. Ein kleiner Download", "Ruso, con puntuación. Una descarga pequeña", "Російська, з розділовими знаками. Мале завантаження"]),
-    ("Apple's speech recognition, kept up to date by macOS", ["Rozpoznawanie mowy Apple, aktualizowane przez macOS", "Apple 的语音识别，由 macOS 保持更新", "Apple の音声認識。macOS が最新に保ちます", "Apples Spracherkennung, von macOS aktuell gehalten", "El reconocimiento de voz de Apple, actualizado por macOS", "Розпізнавання мовлення Apple, яке оновлює macOS"]),
     ("Start using Enbate7", ["Zacznij używać Enbate7", "开始使用 Enbate7", "Enbate7 を使い始める", "Enbate7 verwenden", "Empezar a usar Enbate7", "Почати користуватися Enbate7"]),
     ("Transcribing…", ["Transkrybowanie…", "正在转写…", "文字起こし中…", "Transkribiert …", "Transcribiendo…", "Розпізнавання мовлення…"]),
     // Fun / Hex Microphone (experimental)

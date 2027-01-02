@@ -319,10 +319,8 @@ impl DictationWorker {
         let (_, selection) = crate::app_settings::transcription_selection();
         // Labs › Free memory when idle parks Enbate7's own model at launch too:
         // the first dictation reloads it, so memory stays free until then.
-        // Apple Speech holds no model of Enbate7's and stays loaded.
         let parked = crate::transcription::remote::RemoteCapture::active()
-            || (crate::labs::unload_idle().is_some()
-                && validate(&selection).is_ok_and(|definition| definition.runtime.keeps_files()));
+            || (crate::labs::unload_idle().is_some() && validate(&selection).is_ok());
         let engine = if parked {
             TranscriptionEngine::start_parked(selection)
         } else {
@@ -1107,7 +1105,7 @@ impl Parakeet {
 
     pub fn load_selection(selection: &TranscriptionSelection) -> Result<Self> {
         let definition = validate(selection)?;
-        if !crate::transcription::models::is_installed(&definition, &selection.language) {
+        if !crate::transcription::models::is_installed(&definition) {
             return Err(eyre!("{} is not installed", definition.name));
         }
         let path = model_path(&definition)?;

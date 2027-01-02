@@ -391,7 +391,7 @@ fn use_model(
 ) -> Result<ControlReply, ControlError> {
     let (selection, languages) = super::model_request(settings, model, language)?;
     let definition = crate::transcription::models::definition(selection.model);
-    let status = crate::transcription::readiness::readiness(&definition, &selection.language);
+    let status = crate::transcription::readiness::readiness(&definition);
     if !status.installed && !install {
         return Err(not_installed(&definition, &selection));
     }
@@ -468,7 +468,7 @@ fn wait_for_model(
     };
     let ready = || {
         crate::transcription::models::validate(selection)
-            .is_ok_and(|model| crate::transcription::models::is_ready(&model, &selection.language))
+            .is_ok_and(|model| crate::transcription::models::is_ready(&model))
     };
     let started = Instant::now();
     let mut seen_preparing = false;

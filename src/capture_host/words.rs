@@ -420,18 +420,8 @@ impl TranscribedPieces {
     }
 }
 
-/// Whether `error` is Apple Speech reporting that a non-silent audio window
-/// held no recognizable words (clicks, keyboard taps, or fan hum), rather than
-/// a backend or asset failure.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-fn is_apple_speech_no_speech(error: &color_eyre::Report) -> bool {
-    error
-        .chain()
-        .any(|cause| cause.to_string().contains("did not detect any speech"))
-}
-
 /// Converts native `Transcript` words (or per-segment spreads when only segment
-/// bounds were produced, as with Apple Speech) into `TimedWord`s.
+/// bounds were produced) into `TimedWord`s.
 fn words_from_transcript(
     transcript: crate::transcription::transcript::Transcript,
     model: Option<TranscriptionModelId>,
@@ -464,7 +454,7 @@ fn words_from_transcript(
 }
 
 /// Spreads each segment's words across that segment's own `[start_ms, end_ms]`
-/// bounds so segment-timed models (such as Apple Speech) keep phrase-level
+/// bounds so segment-timed models keep phrase-level
 /// placement instead of smearing words across an entire 30 s window.
 fn words_from_segments(segments: &[TranscriptSegment]) -> Vec<TimedWord> {
     let mut out = Vec::new();
@@ -492,14 +482,8 @@ fn transcribe_words(
     selection: &TranscriptionSelection,
     samples: Vec<f32>,
 ) -> Result<HeardPiece> {
-    match crate::parakeet::transcribe_with_words(engine, selection, samples) {
-        Ok(transcript) => Ok(words_from_transcript(transcript, Some(selection.model))),
-        Err(error) if is_apple_speech_no_speech(&error) => Ok(HeardPiece {
-            model: Some(selection.model),
-            ..HeardPiece::default()
-        }),
-        Err(error) => Err(error),
-    }
+    crate::parakeet::transcribe_with_words(engine, selection, samples)
+        .map(|transcript| words_from_transcript(transcript, Some(selection.model)))
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -770,13 +754,7 @@ mod tests {
     }
 
     #[test]
-    fn apple_speech_no_speech_is_treated_as_empty_and_segments_preserve_bounds() {
-        let err = eyre!("Apple Speech did not detect any speech.");
-        assert!(is_apple_speech_no_speech(&err));
-        assert!(!is_apple_speech_no_speech(&eyre!(
-            "Speech Recognition access is required to use Apple Speech."
-        )));
-
+    fn segments_preserve_bounds() {
         let piece = words_from_transcript(
             crate::transcription::transcript::Transcript {
                 text: "click here then save".into(),
@@ -794,7 +772,7 @@ mod tests {
                 ],
                 words: Vec::new(),
             },
-            Some(TranscriptionModelId::AppleSpeech),
+            Some(TranscriptionModelId::Qwen3Asr17B),
         );
         assert!(
             piece.estimated,

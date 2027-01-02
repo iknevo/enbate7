@@ -329,14 +329,12 @@ fn alternate_selection(
 /// Whether the file is on this computer: a found, unverified model has no
 /// download to show, even while Setup still waits for its check.
 fn installed(ui: &Ui, selection: &TranscriptionSelection) -> bool {
-    transcription_models::validate(selection)
-        .is_ok_and(|model| ui.picker.installed(&model, &selection.language))
+    transcription_models::validate(selection).is_ok_and(|model| ui.picker.installed(&model))
 }
 
 /// Whether Setup can move on: the installed file has passed its check.
 fn ready(ui: &Ui, selection: &TranscriptionSelection) -> bool {
-    transcription_models::validate(selection)
-        .is_ok_and(|model| ui.picker.ready(&model, &selection.language))
+    transcription_models::validate(selection).is_ok_and(|model| ui.picker.ready(&model))
 }
 
 /// Opens the first run over the tour, at the tour's step: at launch when
@@ -743,7 +741,7 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui, tx: &mut Tx) -> bool {
     s.toggle = toggle;
     live.release_microphone = release_microphone;
     if let Some(download) = s.download.as_mut() {
-        if let Some(total) = model.as_ref().and_then(|model| model.download_bytes()) {
+        if let Some(total) = model.as_ref().map(|model| model.download_bytes()) {
             download.total = total;
         }
         if choice_installed {

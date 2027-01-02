@@ -789,7 +789,7 @@ impl ModelReport {
     pub fn saved(selection: &crate::transcription::models::TranscriptionSelection) -> Self {
         use crate::transcription::{custom_models, models, readiness};
         let definition = models::definition(selection.model);
-        let status = readiness::readiness(&definition, &selection.language);
+        let status = readiness::readiness(&definition);
         Self {
             id: selection.model.as_str().into(),
             name: definition.name.to_string(),
@@ -889,7 +889,7 @@ pub fn model_infos(
     use crate::transcription::{found_models, readiness};
     // Listing models looks for ones already on this computer: headers only.
     let found = found_models::scan();
-    let mut infos: Vec<ModelInfo> = readiness::catalog_models(&selection.language)
+    let mut infos: Vec<ModelInfo> = readiness::catalog_models()
         .into_iter()
         .map(|model| listed_catalog_model(model, selection.model))
         .collect();
@@ -1301,7 +1301,7 @@ mod tests {
     #[test]
     fn a_model_listing_says_what_the_language_setting_does_how_fast_it_is_and_its_family() {
         use crate::transcription::models::TranscriptionModelId;
-        let catalog = crate::transcription::readiness::catalog_models("en");
+        let catalog = crate::transcription::readiness::catalog_models();
         let listed = |id: TranscriptionModelId| {
             let model = catalog
                 .iter()
@@ -1969,10 +1969,7 @@ mod tests {
                 "{model} {language}"
             );
         }
-        assert_eq!(
-            pick("apple_speech", None).unwrap_err().code,
-            "unknown-model"
-        );
+        assert_eq!(pick("unknown", None).unwrap_err().code, "unknown-model");
     }
 
     #[test]

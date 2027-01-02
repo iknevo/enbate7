@@ -119,25 +119,25 @@ pub(super) struct Picker {
 }
 
 impl Picker {
-    pub(super) fn installed(&self, model: &ModelDefinition, language: &str) -> bool {
+    pub(super) fn installed(&self, model: &ModelDefinition) -> bool {
         match &self.installed {
             Some(installed) => installed.contains(&model.id),
-            None => transcription_models::is_installed(model, language),
+            None => transcription_models::is_installed(model),
         }
     }
 
     pub(super) fn selected_installed(&self, settings: &AppSettings) -> bool {
         transcription_models::validate(&settings.transcription)
-            .is_ok_and(|model| self.installed(&model, &settings.transcription.language))
+            .is_ok_and(|model| self.installed(&model))
     }
 
     /// Whether `model` can run here. A fixture's installed stand-ins count as
     /// ready; live, a catalog file another app downloaded must be checked
     /// against its pin before Setup calls it ready (`models::is_ready`).
-    pub(super) fn ready(&self, model: &ModelDefinition, language: &str) -> bool {
+    pub(super) fn ready(&self, model: &ModelDefinition) -> bool {
         match &self.installed {
             Some(installed) => installed.contains(&model.id),
-            None => transcription_models::is_ready(model, language),
+            None => transcription_models::is_ready(model),
         }
     }
 
@@ -149,7 +149,7 @@ impl Picker {
             return remote::selection_missing_reason(&settings.remote_transcription).is_none();
         }
         transcription_models::validate(&settings.transcription)
-            .is_ok_and(|model| self.ready(&model, &settings.transcription.language))
+            .is_ok_and(|model| self.ready(&model))
     }
 
     fn clear_deletion(&mut self) {
@@ -236,8 +236,8 @@ pub(super) fn downloaded_filter(ui: &Ui) -> bool {
 }
 
 /// Whether `model` is downloaded for the picker, as its row's state reads it.
-fn is_downloaded(ui: &Ui, model: &ModelDefinition, language: &str) -> bool {
-    ui.picker.installed(model, model.language_for(language))
+fn is_downloaded(ui: &Ui, model: &ModelDefinition) -> bool {
+    ui.picker.installed(model)
 }
 
 /// The bytes the downloaded `models` take in Enbate7's own models folder: files
@@ -250,7 +250,7 @@ fn downloaded_total(
     models
         .iter()
         .filter(|(model, _)| downloaded(model) && owned(model))
-        .filter_map(|(model, _)| model.download_bytes())
+        .map(|(model, _)| model.download_bytes())
         .sum()
 }
 
@@ -376,10 +376,7 @@ fn arranged(language: &str, sort: Sort, supported_only: bool) -> Vec<PickerModel
     }
     match sort {
         Sort::Recommended => {}
-        Sort::Size => models.sort_by_key(|(model, _)| {
-            let bytes = model.download_bytes();
-            (bytes.is_none(), bytes.unwrap_or_default())
-        }),
+        Sort::Size => models.sort_by_key(|(model, _)| model.download_bytes()),
         Sort::Name => models.sort_by_cached_key(|(model, _)| model.name.to_lowercase()),
     }
     models
@@ -395,7 +392,7 @@ fn shown_models(ui: &Ui, language: &str) -> Vec<PickerModel> {
     };
     // Labs › Downloaded models only.
     if downloaded_filter(ui) {
-        models.retain(|(model, _)| is_downloaded(ui, model, language));
+        models.retain(|(model, _)| is_downloaded(ui, model));
     }
     models
 }
@@ -449,7 +446,7 @@ pub(super) fn choose(ui: &mut Ui, model: &ModelDefinition) {
     let current = &ui.settings.transcription;
     // A file that is here but not checked is not active yet: choosing it
     // sends it through the model preparation, which verifies and adopts it.
-    let ready = ui.picker.ready(model, &chosen_language);
+    let ready = ui.picker.ready(model);
     if transcription_selection_is_active(current, model, ready)
         && current.language == chosen_language
     {
@@ -489,9 +486,7 @@ pub(super) fn choose_language(ui: &mut Ui, language: &str) {
         .into_iter()
         .map(|(model, _)| model)
         .find(|model| {
-            model.available()
-                && model.supports_language(language)
-                && ui.picker.installed(model, language)
+            model.available() && model.supports_language(language) && ui.picker.installed(model)
         });
     match best_installed {
         Some(model) => ui.send(Request::ChooseModel {
@@ -723,7 +718,7 @@ pub(super) fn modal(ui: &Ui, p: Paint) -> Vec<El> {
                 all = all.child(downloaded_row(ui, p, &language));
             }
             if (sort_filter_on(ui) || downloaded_on(ui))
-                && let Some(note) = hidden_note(ui, p, &shown, &language)
+                && let Some(note) = hidden_note(ui, p, &shown)
             {
                 all = all.child(note);
             }
@@ -856,12 +851,11 @@ pub(super) fn preparation(ui: &Ui, model: &ModelDefinition) -> Option<(String, O
             (tr_fill("Loading model · {}s", &elapsed.to_string()), None)
         }
         _ => {
-            let fraction = model.download_bytes().map_or(0.0, |bytes| {
-                (transcription.downloaded_bytes as f32 / bytes as f32).clamp(0.0, 1.0)
-            });
+            let fraction = (transcription.downloaded_bytes as f32 / model.download_bytes() as f32)
+                .clamp(0.0, 1.0);
             (
                 tr_fill("Downloading {}%", &format!("{:.0}", fraction * 100.0)),
-                model.runtime.keeps_files().then_some(fraction),
+                Some(fraction),
             )
         }
     })
@@ -924,7 +918,7 @@ fn sort_filter_row(ui: &Ui, p: Paint, language: &str) -> El {
 fn downloaded_row(ui: &Ui, p: Paint, language: &str) -> El {
     let total = downloaded_total(
         &transcription_models::picker_models(language),
-        |model| is_downloaded(ui, model, language),
+        |model| is_downloaded(ui, model),
         owned_by_hex,
     );
     let label = tr("Only downloaded models");
@@ -968,15 +962,14 @@ fn downloaded_row(ui: &Ui, p: Paint, language: &str) -> El {
 /// One line outside the results naming the active model or the one being
 /// prepared while the language toggle hides it, with the preparation's
 /// Cancel.
-fn hidden_note(ui: &Ui, p: Paint, shown: &[PickerModel], language: &str) -> Option<El> {
+fn hidden_note(ui: &Ui, p: Paint, shown: &[PickerModel]) -> Option<El> {
     let transcription = ui.view.as_ref().map(|view| &view.transcription);
     let preparing = transcription.and_then(|t| t.preparing);
     let selected = transcription_models::definition(ui.settings.transcription.model);
     let active = transcription_selection_is_active(
         &ui.settings.transcription,
         &selected,
-        ui.picker
-            .installed(&selected, selected.language_for(language)),
+        ui.picker.installed(&selected),
     )
     .then_some(selected.id);
     let (id, is_preparing) = hidden_model(shown, preparing, active)?;
@@ -987,7 +980,7 @@ fn hidden_note(ui: &Ui, p: Paint, shown: &[PickerModel], language: &str) -> Opti
         tr("Active").to_owned()
     };
     let names = [("model", model.name.as_ref()), ("state", state.as_str())];
-    let copy = if downloaded_filter(ui) && !is_downloaded(ui, &model, language) {
+    let copy = if downloaded_filter(ui) && !is_downloaded(ui, &model) {
         tr_named(
             "{model} is hidden by the downloaded filter: {state}",
             &names,
@@ -1045,9 +1038,7 @@ pub(super) fn parakeet_ultra_fixture(ui: &mut Ui) {
 pub(super) fn fixture(ui: &mut Ui, downloading: Option<TranscriptionModelId>) {
     ui.open_modal(Modal::Picker);
     if let (Some(model), Some(view)) = (downloading, ui.view.as_mut()) {
-        let bytes = transcription_models::definition(model)
-            .download_bytes()
-            .unwrap_or(0);
+        let bytes = transcription_models::definition(model).download_bytes();
         view.transcription.preparing = Some(model);
         view.transcription.downloaded_bytes = bytes * 37 / 100;
         view.transcription.preparation_stage = Some(ModelPreparationStage::Downloading);
@@ -1139,12 +1130,7 @@ mod tests {
                 .iter()
                 .map(|(model, _)| model.download_bytes())
                 .collect();
-            let known = sizes.iter().take_while(|bytes| bytes.is_some()).count();
-            assert!(
-                sizes[known..].iter().all(Option::is_none),
-                "unknown sizes last"
-            );
-            assert!(sizes[..known].windows(2).all(|pair| pair[0] <= pair[1]));
+            assert!(sizes.windows(2).all(|pair| pair[0] <= pair[1]));
             let by_name = arranged(language, Sort::Name, false);
             assert!(
                 by_name
@@ -1216,8 +1202,6 @@ mod tests {
         ] {
             assert!(detail.contains(part), "{detail:?} lacks {part:?}");
         }
-        let apple = transcription_models::definition(TranscriptionModelId::AppleSpeech);
-        assert!(transcription_models::benchmark(&apple).is_none());
     }
 
     #[test]
@@ -1335,15 +1319,14 @@ mod tests {
         ];
         let expected: u64 = installed
             .iter()
-            .filter_map(|id| transcription_models::definition(*id).download_bytes())
+            .map(|id| transcription_models::definition(*id).download_bytes())
             .sum();
         assert!(expected > 0);
         let downloaded = |model: &ModelDefinition| installed.contains(&model.id);
         assert_eq!(downloaded_total(&models, downloaded, |_| true), expected);
         // A file another app keeps isn't counted.
         let whisper = transcription_models::definition(TranscriptionModelId::WhisperLargeV3Turbo)
-            .download_bytes()
-            .unwrap();
+            .download_bytes();
         assert_eq!(
             downloaded_total(&models, downloaded, |model| {
                 model.id != TranscriptionModelId::WhisperLargeV3Turbo

@@ -1201,7 +1201,7 @@ pub fn status(selection: &TranscriptionSelection) -> SetupStatus {
 pub fn model_ready(selection: &TranscriptionSelection) -> bool {
     let selection = crate::transcription::custom_models::runnable(selection);
     crate::transcription::models::validate(&selection)
-        .is_ok_and(|model| crate::transcription::models::is_ready(&model, &selection.language))
+        .is_ok_and(|model| crate::transcription::models::is_ready(&model))
 }
 
 /// Whether the listener's model file is here, even while it still awaits the
@@ -1210,7 +1210,7 @@ pub fn model_ready(selection: &TranscriptionSelection) -> bool {
 pub fn model_installed(selection: &TranscriptionSelection) -> bool {
     let selection = crate::transcription::custom_models::runnable(selection);
     crate::transcription::models::validate(&selection)
-        .is_ok_and(|model| crate::transcription::models::is_installed(&model, &selection.language))
+        .is_ok_and(|model| crate::transcription::models::is_installed(&model))
 }
 
 /// Whether setup is settled: its own status, with a model whose file is here

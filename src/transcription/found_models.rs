@@ -369,7 +369,7 @@ fn catalog_found(
     let definition = super::models::definition(model);
     let (architecture, variant) = match &definition.runtime {
         ModelRuntime::Gguf(artifact) => (artifact.architecture, artifact.variant.to_string()),
-        ModelRuntime::TinyAsr(_) | ModelRuntime::AppleSpeech => ("", String::new()),
+        ModelRuntime::TinyAsr(_) => ("", String::new()),
     };
     Found {
         path: path.to_path_buf(),
@@ -867,7 +867,7 @@ mod tests {
             .filter(|model| !model.id.is_custom())
             .filter_map(|model| match &model.runtime {
                 ModelRuntime::Gguf(artifact) => Some((model, artifact)),
-                ModelRuntime::TinyAsr(_) | ModelRuntime::AppleSpeech => None,
+                ModelRuntime::TinyAsr(_) => None,
             })
             .min_by_key(|(_, artifact)| artifact.bytes)
             .unwrap();
@@ -902,7 +902,7 @@ mod tests {
         assert!(is_forgotten(model, &path));
         assert_eq!(catalog_candidate(model), None);
         assert!(!super::super::models::is_in_place(model));
-        assert!(!super::super::models::is_installed(model, "en"));
+        assert!(!super::super::models::is_installed(model));
         assert_eq!(snapshot_of(&hub), before, "the cache is never written");
         CACHE
             .lock()
@@ -950,9 +950,9 @@ mod tests {
             .push(found);
         // Another app's file at the pinned size counts as installed, but
         // nothing may call it ready before Enbate7 has checked it.
-        assert!(super::super::models::is_installed(&model, "en"));
+        assert!(super::super::models::is_installed(&model));
         assert!(!super::super::models::is_verified(&model));
-        assert!(!super::super::models::is_ready(&model, "en"));
+        assert!(!super::super::models::is_ready(&model));
         // The record adopt_catalog writes once its full hash matches.
         fs::create_dir_all(adopted_file(&model).unwrap().parent().unwrap()).unwrap();
         super::super::models::write_json_atomically(
@@ -964,7 +964,7 @@ mod tests {
         )
         .unwrap();
         assert!(catalog_verified(&model));
-        assert!(super::super::models::is_ready(&model, "en"));
+        assert!(super::super::models::is_ready(&model));
         CACHE
             .lock()
             .unwrap_or_else(|error| error.into_inner())
@@ -986,7 +986,7 @@ mod tests {
             .filter(|model| !model.id.is_custom())
             .filter_map(|model| match &model.runtime {
                 ModelRuntime::Gguf(artifact) => Some((model, artifact)),
-                ModelRuntime::TinyAsr(_) | ModelRuntime::AppleSpeech => None,
+                ModelRuntime::TinyAsr(_) => None,
             })
             .min_by_key(|(_, artifact)| artifact.bytes)
             .unwrap();

@@ -26,8 +26,8 @@ pub struct Heard {
     pub text: String,
     /// The model's detected language (a BCP 47 or ISO code), when it reports
     /// one: Whisper, Qwen3-ASR, Cohere Transcribe 2, and SenseVoice do when
-    /// no language was asked for; Parakeet, Granite, and Apple Speech never
-    /// do ([`crate::transcription::definitions::ModelDefinition::reports_language`]).
+    /// no language was asked for; Parakeet and Granite never do
+    /// ([`crate::transcription::definitions::ModelDefinition::reports_language`]).
     pub language: Option<String>,
     /// The local OCR text that prompted this transcription, when one did.
     pub ocr_prompt: Option<String>,

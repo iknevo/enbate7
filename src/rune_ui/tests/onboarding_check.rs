@@ -306,10 +306,9 @@ fn onboarding_walkthrough() {
     ui.settings = settings;
     let installed = |ui: &Ui| {
         let selection = &ui.settings.transcription;
-        crate::transcription::models::is_installed(
-            &crate::transcription::models::definition(selection.model),
-            &selection.language,
-        )
+        crate::transcription::models::is_installed(&crate::transcription::models::definition(
+            selection.model,
+        ))
     };
     assert!(!installed(&ui), "no model is installed yet");
     ui.picker.installed = Some(Vec::new());

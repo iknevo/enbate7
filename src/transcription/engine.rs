@@ -45,7 +45,7 @@ use slot::{HeldState, ModelSlot};
 use streaming::*;
 
 /// The model the engine owns: macOS keeps its warm, switchable transcriber
-/// (GGUF or Apple Speech); Linux and Windows load one GGUF model.
+/// (GGUF or TinyASR); Linux and Windows load one GGUF model.
 #[cfg(target_os = "macos")]
 pub(crate) type Model = crate::transcription::WarmTranscriber;
 #[cfg(not(target_os = "macos"))]
@@ -804,8 +804,8 @@ impl TranscriptionEngine {
     }
 
     /// Parks a loaded model, freeing its memory while keeping its selection
-    /// to reload on the next command that needs it. Ignored while recording
-    /// and for Apple Speech, which holds no model weights of Enbate7's.
+    /// to reload on the next command that needs it. Ignored while
+    /// recording.
     pub fn park(&self) {
         let _ = self.commands.send(Command::Park);
     }

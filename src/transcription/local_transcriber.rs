@@ -503,7 +503,7 @@ impl GgufTranscriber {
     ) -> Result<Self> {
         check_canceled(canceled)?;
         let definition = validate(selection)?;
-        if !crate::transcription::models::is_installed(&definition, &selection.language) {
+        if !crate::transcription::models::is_installed(&definition) {
             return Err(eyre!(
                 "{} is not installed; run `cargo run -- model install`",
                 definition.name

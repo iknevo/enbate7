@@ -19,7 +19,7 @@ impl Language {
     }
 
     pub(crate) fn bytes(self) -> u64 {
-        definition(self.model()).download_bytes().unwrap_or(0)
+        definition(self.model()).download_bytes()
     }
 
     pub(crate) fn streams(self) -> bool {

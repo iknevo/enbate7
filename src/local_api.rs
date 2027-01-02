@@ -1085,7 +1085,7 @@ fn transcription_action(
         }
     };
     let model = crate::transcription::models::definition(selection.model);
-    if !crate::transcription::readiness::is_ready(&model, &selection.language) {
+    if !crate::transcription::readiness::is_ready(&model) {
         return RequestAction::Respond(HttpResponse::code(409, "model-not-ready"));
     }
     let Some(admission) = transcription.admit_audio() else {
@@ -1416,8 +1416,9 @@ struct ModelInfo {
     name: std::borrow::Cow<'static, str>,
     installed: bool,
     verified: bool,
+    /// Always false: every model's files are Enbate7's own.
     managed: bool,
-    download_bytes: Option<u64>,
+    download_bytes: u64,
     languages: Vec<&'static str>,
     supports_language_detection: bool,
     /// `found: owner/name@abcdef1` (another app's download, used where it
@@ -1558,7 +1559,6 @@ mod tests {
                 .unwrap()
                 .contains(&"auto".into())
         );
-        assert!(models.iter().all(|model| model["id"] != "apple_speech"));
         let unknown_model = request_with_method(
             document.port,
             Some(&document.token),
@@ -1568,17 +1568,6 @@ mod tests {
         assert!(unknown_model.starts_with("HTTP/1.1 404"));
         assert_eq!(
             serde_json::from_str::<serde_json::Value>(response_body(&unknown_model)).unwrap()["code"],
-            "unknown-model"
-        );
-        let disabled_model = request_with_method(
-            document.port,
-            Some(&document.token),
-            "POST",
-            "/models/apple_speech/prepare?language=en",
-        );
-        assert!(disabled_model.starts_with("HTTP/1.1 404"));
-        assert_eq!(
-            serde_json::from_str::<serde_json::Value>(response_body(&disabled_model)).unwrap()["code"],
             "unknown-model"
         );
 
@@ -1954,16 +1943,6 @@ mod tests {
                 .contains(&endpoint.token)
         );
         fs::remove_dir_all(directory).unwrap();
-    }
-
-    #[test]
-    fn model_preparation_rejects_disabled_apple_speech() {
-        let apple = crate::transcription::models::definition(
-            crate::transcription::models::TranscriptionModelId::AppleSpeech,
-        );
-        assert!(
-            installation_selection(&apple, "/models/apple_speech/prepare?language=de").is_err()
-        );
     }
 
     #[test]

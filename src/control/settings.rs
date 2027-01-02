@@ -1962,7 +1962,6 @@ mod tests {
             r#"{"Spanish":"parakeet_v3"}"#,
             r#"{"Spanish":{"model":"unknown-model","language":"es"}}"#,
             r#"{"Japanese":{"model":"parakeet_unified_en","language":"ja"}}"#,
-            r#"{"ABC":{"model":"apple_speech","language":"en"}}"#,
         ] {
             assert!(
                 apply(

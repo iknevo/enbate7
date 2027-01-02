@@ -16,7 +16,7 @@ use super::{ChosenTranscriber, HeardPiece, TranscribedPieces, heard_words, words
 use crate::capture_host::{DICTATION_ENGINE, SAMPLE_RATE};
 use crate::transcription::engine::{TranscriptionEngine, dictation_transcribing};
 use crate::transcription::gguf_session::{quiet_cut, with_job_cancel};
-use crate::transcription::models::{TranscriptionModelId, TranscriptionSelection};
+use crate::transcription::models::TranscriptionSelection;
 use crate::transcription::pieces::PIECE_SAMPLES;
 
 /// Quiet cuts are 10–15 s apart, preserving phrase context instead of
@@ -49,10 +49,6 @@ impl Rolling {
             return None;
         }
         let (_, selection) = crate::app_settings::transcription_selection();
-        // Even when "Enbate7's model" is selected, Apple Speech stays single-shot.
-        if selection.model == TranscriptionModelId::AppleSpeech {
-            return None;
-        }
         let engine = DICTATION_ENGINE
             .lock()
             .unwrap_or_else(|error| error.into_inner())

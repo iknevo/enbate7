@@ -347,7 +347,7 @@ pub fn entries() -> Vec<VocabularyEntry> {
 
 /// Whether the selected dictation model would read vocabulary terms at all:
 /// Parakeet and TinyASR bias with a boost other than Off; Whisper and Qwen3-ASR
-/// read them as a prompt; Apple Speech and other models ignore them. Read as a
+/// read them as a prompt; other models ignore them. Read as a
 /// capture becomes real, before reading the screen, and again before giving up
 /// its live stream.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
@@ -678,17 +678,6 @@ pub(crate) fn correct_sounds_like(transcript: &mut transcribe_cpp::Transcript) {
     correct(transcript, &corrections);
 }
 
-/// [`correct_sounds_like`] for an Apple Speech transcript, which takes no
-/// vocabulary: corrected only with Labs › Misheard as for every model on.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub(crate) fn correct_spellings_only(
-    transcript: &mut crate::transcription::transcript::Transcript,
-) {
-    if corrects_spellings_only() {
-        correct_sounds_like_in(transcript);
-    }
-}
-
 /// [`correct_sounds_like`] for a TinyASR transcript: its library leans toward
 /// the terms but knows nothing of their "sounds like" spellings.
 pub(crate) fn correct_sounds_like_in(
@@ -722,28 +711,6 @@ fn sound_alike_terms() -> Option<Vec<String>> {
 /// its segments are corrected in context; each timed word alone, so it only
 /// takes a same-spelling name and keeps its times.
 pub(crate) fn correct_sound_alikes(transcript: &mut transcribe_cpp::Transcript, language: &str) {
-    let Some(terms) = sound_alike_terms() else {
-        return;
-    };
-    let terms: Vec<&str> = terms.iter().map(String::as_str).collect();
-    sound_alike_texts(
-        &terms,
-        language,
-        &mut transcript.text,
-        transcript
-            .segments
-            .iter_mut()
-            .map(|segment| &mut segment.text),
-        transcript.words.iter_mut().map(|word| &mut word.text),
-    );
-}
-
-/// [`correct_sound_alikes`] for an Apple Speech transcript.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub(crate) fn correct_sound_alikes_in(
-    transcript: &mut crate::transcription::transcript::Transcript,
-    language: &str,
-) {
     let Some(terms) = sound_alike_terms() else {
         return;
     };
@@ -1685,7 +1652,7 @@ mod tests {
     }
 
     #[test]
-    fn an_apple_speech_transcript_is_corrected_like_a_gguf_one() {
+    fn a_tinyasr_transcript_is_corrected_like_a_gguf_one() {
         use crate::transcription::transcript::{Transcript, TranscriptSegment};
         let corrections = corrections_for(&[entry("Wealthsimple", &["well simple"])]).unwrap();
         let segment = |text: &str| TranscriptSegment {

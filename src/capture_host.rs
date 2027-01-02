@@ -5247,7 +5247,6 @@ mod tests {
             );
         }
         assert_eq!(word_lag(TranscriptionModelId::ParakeetV3), None);
-        assert_eq!(word_lag(TranscriptionModelId::AppleSpeech), None);
         let raw = corrected_words(words(&[("one", 600, 900), ("two", 900, 1_200)]), None);
         assert_eq!(times(&raw), [(600, 900), (900, 1_200)]);
     }

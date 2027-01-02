@@ -111,7 +111,6 @@ pub enum ModelRuntime {
     Gguf(Cow<'static, GgufArtifact>),
     /// A TinyASR language pack, which `tiny_asr` runs on the CPU.
     TinyAsr(&'static TinyAsrFiles),
-    AppleSpeech,
 }
 
 /// The two pinned files a TinyASR model is made of. Both stay on disk as the
@@ -136,19 +135,11 @@ impl From<transcribe_cpp::AllowedLanguages> for AutoLanguages {
 
 impl ModelRuntime {
     /// Every pinned file the model is made of, the one its path names first.
-    /// Empty for a model the system manages.
     pub fn artifacts(&self) -> Vec<&GgufArtifact> {
         match self {
             Self::Gguf(artifact) => vec![artifact.as_ref()],
             Self::TinyAsr(files) => vec![&files.pack, &files.vad],
-            Self::AppleSpeech => Vec::new(),
         }
-    }
-
-    /// Whether Enbate7 keeps the model's files itself, so it can download,
-    /// check and delete them. Otherwise the system manages the model.
-    pub fn keeps_files(&self) -> bool {
-        !matches!(self, Self::AppleSpeech)
     }
 
     /// Whether the model always runs on the CPU, whatever Settings › Speech
@@ -213,7 +204,6 @@ impl ModelDefinition {
     /// test or `enbate7 settings apply` can decide them from settings.
     pub(crate) fn available_where(&self, k_quants: bool, parakeet_ultra: bool) -> bool {
         match (&self.runtime, self.id) {
-            (ModelRuntime::AppleSpeech, _) => false,
             (ModelRuntime::Gguf(_), TranscriptionModelId::Custom(id)) => {
                 super::custom_models::usable(id)
                     && (!super::custom_models::uses_k_quants(id) || k_quants)
@@ -341,11 +331,10 @@ impl ModelDefinition {
 
     pub fn size_label(&self) -> String {
         match self.download_bytes() {
-            None => "Managed".into(),
-            Some(bytes) if bytes >= 1_000_000_000 => {
+            bytes if bytes >= 1_000_000_000 => {
                 format!("{:.1} GB", bytes as f64 / 1_000_000_000.0)
             }
-            Some(bytes) => format!("{} MB", bytes / 1_000_000),
+            bytes => format!("{} MB", bytes / 1_000_000),
         }
     }
 
@@ -358,7 +347,6 @@ impl ModelDefinition {
                 super::readiness::vocabulary_use_for_architecture(artifact.architecture)
             }
             ModelRuntime::TinyAsr(_) => VocabularyUse::Bias,
-            ModelRuntime::AppleSpeech => VocabularyUse::None,
         }
     }
 
@@ -375,7 +363,6 @@ impl ModelDefinition {
             ModelRuntime::TinyAsr(files) => {
                 crate::dictation::vocabulary::terms_read(entries, files.pack.architecture)
             }
-            ModelRuntime::AppleSpeech => 0,
         }
     }
 
@@ -385,7 +372,7 @@ impl ModelDefinition {
 
     /// The `realtime` figure as a factor (`~33x` → 33): how many seconds of
     /// speech one second of transcription covers. `None` where Enbate7 has no
-    /// figure (an import, or a model the system manages).
+    /// figure (an import).
     pub fn realtime_factor(&self) -> Option<f32> {
         let factor: f32 = self
             .realtime
@@ -412,23 +399,20 @@ impl ModelDefinition {
     /// model heard, so Clean up what I say can run on its Auto dictations
     /// heard as English. Whisper, Qwen3-ASR, Cohere Transcribe 2, and
     /// SenseVoice do; Parakeet (with the models built on it), Cohere
-    /// Transcribe 1, GigaAM, Granite, and Apple Speech detect the language
-    /// without saying which.
+    /// Transcribe 1, GigaAM, and Granite detect the language without saying
+    /// which.
     pub fn reports_language(&self) -> bool {
         self.architecture()
             .is_some_and(super::readiness::reports_language_for_architecture)
     }
 
-    /// The size of everything the model downloads; `None` when the system
-    /// manages it.
-    pub fn download_bytes(&self) -> Option<u64> {
-        self.runtime.keeps_files().then(|| {
-            self.runtime
-                .artifacts()
-                .iter()
-                .map(|artifact| artifact.bytes)
-                .sum()
-        })
+    /// The size of everything the model downloads.
+    pub fn download_bytes(&self) -> u64 {
+        self.runtime
+            .artifacts()
+            .iter()
+            .map(|artifact| artifact.bytes)
+            .sum()
     }
 }
 
@@ -784,16 +768,5 @@ pub const MODELS: &[ModelDefinition] = &[
         // though its pinned file leaves stt.capability.lang_detect off.
         accepts_language_hint: false,
         supports_language_detection: true,
-    },
-    ModelDefinition {
-        id: TranscriptionModelId::AppleSpeech,
-        name: text("Apple Speech"),
-        realtime: "On device",
-        word_error_rate: None,
-        streams: false,
-        runtime: ModelRuntime::AppleSpeech,
-        languages: languages(&["*"]),
-        accepts_language_hint: true,
-        supports_language_detection: false,
     },
 ];

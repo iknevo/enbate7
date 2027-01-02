@@ -318,9 +318,9 @@ both selections are saved together;
 a failed preparation keeps the active model and the saved choice. Pressing
 the key again, or running it again, swaps back. It never downloads: an other
 model that isn't installed answers `not-installed`, a current model that
-can't be the saved other choice (Apple Speech) answers `unavailable`, the
-selection already running answers `changed: false`, and with the Lab off it
-answers `unavailable`.
+can't be the saved other choice answers `unavailable`, the selection already
+running answers `changed: false`, and with the Lab off it answers
+`unavailable`.
 
 `vocabulary` edits the shared vocabulary through the
 running Enbate7, which saves settings and reloads them as a window edit would.
@@ -651,7 +651,7 @@ IDs to a model and a language it supports, for example
 `{"com.apple.keylayout.Spanish":{"model":"parakeet_v3","language":"es"}}`.
 Source IDs are macOS input-source IDs, Windows keyboard layout handles
 (`04190419` for Russian), or X11 XKB layouts (`ru`, `de(neo)`). Omit a source
-for "Don't switch"; Apple Speech can't be mapped. Automatic switches load
+for "Don't switch". Automatic switches load
 installed models only; they never download them. A due switch waits while a
 dictation records.
 Enabling or editing the active mapping applies it; launching Enbate7 does not

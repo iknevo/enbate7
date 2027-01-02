@@ -262,14 +262,13 @@ mod tests {
         }
         // Nemotron 3.5 decodes through Parakeet, so it blocks scripts too.
         assert_eq!(kind(Nemotron35Asr), AutoLanguages::Script);
-        // No Auto: single-language heads, Cohere 1, Apple Speech.
+        // No Auto: single-language heads, Cohere 1.
         for model in [
             ParakeetUnifiedEnglish,
             ParakeetV2,
             CohereTranscribe,
             GigaAmV3,
             IvritWhisperLargeV3Turbo,
-            AppleSpeech,
         ] {
             assert_eq!(kind(model), AutoLanguages::None, "{model:?}");
         }
@@ -395,7 +394,7 @@ mod tests {
                 model.runtime,
                 crate::transcription::models::ModelRuntime::Gguf(_)
             ) || !model.supports_language_detection
-                || !crate::transcription::models::is_installed(model, AUTO_LANGUAGE)
+                || !crate::transcription::models::is_installed(model)
             {
                 continue;
             }

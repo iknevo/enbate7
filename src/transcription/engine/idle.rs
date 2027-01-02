@@ -9,9 +9,8 @@ const IDLE_RECHECK: Duration = Duration::from_secs(30);
 const PARK_RECHECK: Duration = Duration::from_millis(100);
 
 /// How long the idle worker waits before its next unload check. Once the
-/// deadline has passed with the model still loaded (something records, or
-/// Apple Speech, which never unloads), it rechecks at the idle pace instead
-/// of every millisecond.
+/// deadline has passed with the model still loaded (something records), it
+/// rechecks at the idle pace instead of every millisecond.
 fn idle_wait(after: Duration, idle: Duration) -> Duration {
     match after.checked_sub(idle) {
         Some(left) if !left.is_zero() => left.clamp(Duration::from_millis(1), IDLE_RECHECK),
@@ -80,7 +79,7 @@ impl Worker {
     }
 
     /// Unloads a loaded GGUF model, freeing its memory, and keeps its
-    /// selection to reload. Apple Speech stays: it holds no model of Enbate7's.
+    /// selection to reload.
     pub(super) fn park(&mut self) {
         let Some(parked) = self.slot.park() else {
             return;

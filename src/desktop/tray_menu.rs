@@ -77,7 +77,7 @@ pub(crate) fn remote_menu_entry_for(settings: &AppSettings) -> Option<RemoteMenu
 pub(crate) fn model_menu_entries(
     settings: &AppSettings,
     preparing: bool,
-    installed: impl Fn(&ModelDefinition, &str) -> bool,
+    installed: impl Fn(&ModelDefinition) -> bool,
 ) -> Vec<ModelMenuEntry> {
     let remote = remote_transcription_enabled(settings);
     all_models()
@@ -85,7 +85,7 @@ pub(crate) fn model_menu_entries(
         .filter(|model| model.available())
         .filter_map(|model| {
             let selection = settings.transcription_for_model(model.id);
-            installed(&model, &selection.language).then(|| {
+            installed(&model).then(|| {
                 let saved = model.id == settings.transcription.model;
                 let selected = saved && !remote;
                 let enabled = !preparing && (!saved || remote);
@@ -347,7 +347,7 @@ mod tests {
             language: "fr".into(),
         });
         settings.remember_transcription(TranscriptionSelection::default());
-        let installed = |model: &ModelDefinition, _: &str| {
+        let installed = |model: &ModelDefinition| {
             matches!(
                 model.id,
                 TranscriptionModelId::ParakeetUnifiedEnglish
@@ -368,14 +368,14 @@ mod tests {
             preparing[0].selected,
             "preparing must not mark the candidate selected"
         );
-        assert!(model_menu_entries(&settings, false, |_, _| false).is_empty());
+        assert!(model_menu_entries(&settings, false, |_| false).is_empty());
     }
 
     #[test]
     fn a_local_model_stays_clickable_while_remote_dictates() {
         let mut settings = AppSettings::default();
         settings.remember_transcription(TranscriptionSelection::default());
-        let installed = |model: &ModelDefinition, _: &str| {
+        let installed = |model: &ModelDefinition| {
             matches!(
                 model.id,
                 TranscriptionModelId::ParakeetUnifiedEnglish
@@ -418,7 +418,7 @@ mod tests {
         use crate::desktop::events::VoiceState;
         use crate::desktop::host::DesktopUpdateStatus;
         let settings = AppSettings::default();
-        let models = model_menu_entries(&settings, false, |model, _| {
+        let models = model_menu_entries(&settings, false, |model| {
             model.id == settings.transcription.model
         });
         let view = TrayView::new(

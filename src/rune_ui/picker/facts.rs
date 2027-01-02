@@ -18,8 +18,8 @@ use crate::rune_ui::Ui;
 use crate::rune_ui::controls::{ButtonKind, Paint, PushSize, button, status_dot};
 use crate::transcription::model_benchmarks::ErrorMetric;
 use crate::transcription::models::{
-    self as transcription_models, AUTO_LANGUAGE, ModelDefinition, ModelRef, ModelRuntime,
-    Recommendation, TranscriptionModelId, VocabularyUse, language_name,
+    self as transcription_models, AUTO_LANGUAGE, ModelDefinition, ModelRef, Recommendation,
+    TranscriptionModelId, VocabularyUse, language_name,
 };
 
 /// The one state a model shows.
@@ -78,8 +78,8 @@ pub(super) fn entries(ui: &Ui, language: &str, models: &[PickerModel]) -> Vec<En
 
 fn state(ui: &Ui, def: &ModelDefinition, language: &str) -> State {
     let language = def.language_for(language);
-    let installed = ui.picker.installed(def, language);
-    let ready = ui.picker.ready(def, language);
+    let installed = ui.picker.installed(def);
+    let ready = ui.picker.ready(def);
     if let Some((label, fraction)) = picker::preparation(ui, def) {
         State::Preparing { label, fraction }
     } else if picker::transcription_selection_is_active(&ui.settings.transcription, def, ready)
@@ -193,17 +193,9 @@ pub(super) fn reads_vocabulary(ui: &Ui, def: &ModelDefinition) -> bool {
     }
 }
 
-/// The download's size, or who keeps the model when Enbate7 downloads none.
-pub(super) fn size_text(def: &ModelDefinition) -> String {
-    match def.runtime {
-        ModelRuntime::AppleSpeech => tr("Managed by macOS").into(),
-        ModelRuntime::Gguf(_) | ModelRuntime::TinyAsr(_) => def.size_label(),
-    }
-}
-
 /// Whether choosing it starts a download.
 fn downloads(entry: &Entry) -> bool {
-    entry.state == State::NotDownloaded && entry.def.download_bytes().is_some()
+    entry.state == State::NotDownloaded
 }
 
 /// One plain line on why you'd pick it.
@@ -235,7 +227,6 @@ pub(super) fn blurb(def: &ModelDefinition) -> &'static str {
         M::NbWhisperMedium => tr("Whisper, tuned for Norwegian by its National Library"),
         M::KbWhisperMedium => tr("Whisper, tuned for Swedish by its National Library"),
         M::GraniteSpeech5 => tr("IBM's model for seven languages, with punctuation"),
-        M::AppleSpeech => tr("Apple's speech recognition, kept up to date by macOS"),
         M::Custom(_) => "",
     }
 }
