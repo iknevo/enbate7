@@ -5,7 +5,6 @@
 
 #[cfg(not(target_os = "macos"))]
 pub(in crate::rune_ui) mod folder;
-pub(in crate::rune_ui) mod routing_rules;
 pub(in crate::rune_ui) mod setup;
 
 use crate::rune_ui::lists::row_button;
@@ -124,7 +123,7 @@ fn retention_description(policy: Policy) -> Option<String> {
 /// The steps in order: one shortcut taps to start and stop and is held to
 /// draw. The Shortcut row above them shows its keys. `brief` keeps each
 /// step to what fits one line of the setup screen's narrow card.
-pub(in crate::rune_ui) fn how_it_works_steps(p: Paint, brief: bool, copied_only: bool) -> Vec<El> {
+pub(in crate::rune_ui) fn how_it_works_steps(p: Paint, brief: bool) -> Vec<El> {
     // Wayland tells Enbate7 nothing of Shift outside its own windows.
     let draw_how = if cfg!(not(target_os = "linux")) && !brief {
         tr(
@@ -138,14 +137,7 @@ pub(in crate::rune_ui) fn how_it_works_steps(p: Paint, brief: bool, copied_only:
         format!("{copied}.")
     } else {
         // What stopping does, then what to do with it.
-        format!(
-            "{copied}. {}.",
-            if copied_only {
-                "Paste it anywhere"
-            } else {
-                tr("Paste it anywhere, or click Send to… on the capsule to pick a session")
-            },
-        )
+        format!("{copied}. {}.", "Paste it anywhere",)
     };
     vec![
         step_row(
@@ -286,12 +278,7 @@ pub(in crate::rune_ui) fn after_rows(
     }
     let kept = retention_description(policy);
     let folder = folder_label(&ui.settings.capture.captures_dir());
-    // Enbate7 only copies annotations, so it has no rules for sending them.
-    let mut rows = Vec::new();
-    if !ui.history.words {
-        rows.push(routing_rules::settings_row(ui, p));
-    }
-    rows.extend([
+    let mut rows = vec![
         icon_row(
             p,
             "capture-retention",
@@ -339,7 +326,7 @@ pub(in crate::rune_ui) fn after_rows(
                     |ui: &mut Ui, _| choose_folder(ui),
                 )),
         ),
-    ]);
+    ];
     if let Some(error) = &view.folder_error {
         rows.push(note("capture-folder-error", error, p.danger()));
     }

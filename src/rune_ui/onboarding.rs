@@ -73,10 +73,8 @@ pub(super) fn progress(ui: &Ui) -> (bool, ModelProgress) {
     let transcription = ui.view.as_ref().map(|view| &view.transcription);
     let downloading = selected.and_then(|model| {
         (transcription.and_then(|t| t.preparing) == Some(model.id)).then(|| {
-            model.download_bytes().map_or(0.0, |bytes| {
-                (transcription.map_or(0, |t| t.downloaded_bytes) as f32 / bytes as f32)
-                    .clamp(0.0, 1.0)
-            })
+            (transcription.map_or(0, |t| t.downloaded_bytes) as f32 / model.download_bytes() as f32)
+                .clamp(0.0, 1.0)
         })
     });
     (
@@ -270,9 +268,7 @@ pub(super) fn set_downloaded(ui: &mut Ui, percent: u64) {
     let chosen = super::found_choice::chosen(ui);
     if let Some(view) = &mut ui.view {
         let model = chosen.map_or(ui.settings.transcription.model, |chosen| chosen.model);
-        let bytes = crate::transcription::models::definition(model)
-            .download_bytes()
-            .unwrap_or(0);
+        let bytes = crate::transcription::models::definition(model).download_bytes();
         view.transcription.preparing = Some(model);
         view.transcription.downloaded_bytes = bytes * percent / 100;
     }

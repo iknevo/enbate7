@@ -10,11 +10,10 @@ use crate::app_settings::{
     AppSettings, AppearanceTheme, CapsLockLight, ChineseScript, DictationStyle, ExportSize,
     HotkeyKey, HotkeySlot, IndicatorPosition, KEEP_MICROPHONE_OPEN_SECONDS, MaxResolution,
     RECORD_CAMERA_FRAME_CHOICES, RecordingAudioBehavior, RecordingCodec, RecordingQuality,
-    RemoteTranscriptionBackend, SCREENSHOT_FRAME_RATES, SCREENSHOT_HISTORY_DAYS,
-    SCREENSHOT_TIMER_SECONDS, ScreenshotCorner, ScreenshotDestination, ScreenshotFormat,
-    ScreenshotStackOrder, ScreenshotToolbar, TranscriptionDevice, UNLOAD_IDLE_MINUTES,
+    SCREENSHOT_FRAME_RATES, SCREENSHOT_HISTORY_DAYS, SCREENSHOT_TIMER_SECONDS, ScreenshotCorner,
+    ScreenshotDestination, ScreenshotFormat, ScreenshotStackOrder, ScreenshotToolbar,
+    TranscriptionDevice, UNLOAD_IDLE_MINUTES,
 };
-use crate::console::RemoteModelApi;
 
 fn test_rules() -> ShortcutRules {
     ShortcutRules {
@@ -148,13 +147,6 @@ fn every_choice_key_matches_its_enum_serde_names() {
             "chinese_script" => serde_names(&ChineseScript::ALL),
             "arabic_dialect" => serde_names(&crate::app_settings::ArabicDialect::ALL),
             "transcription_device" => serde_names(&TranscriptionDevice::ALL),
-            "remote_transcription.backend" => serde_names(&RemoteTranscriptionBackend::ALL),
-            "remote_transcription.console.api"
-            | "remote_transcription.opencode.api"
-            | "remote_transcription.opencode_remote.api" => serde_names(&RemoteModelApi::ALL),
-            "remote_transcription.custom.protocol" => {
-                serde_names(&crate::app_settings::CustomProtocol::ALL)
-            }
             "indicator_position" => serde_names(&IndicatorPosition::ALL),
             #[cfg(hex_capture)]
             "capture.transcriber" => serde_names(&crate::app_settings::CaptureTranscriber::ALL),

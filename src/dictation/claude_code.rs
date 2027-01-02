@@ -60,7 +60,6 @@ pub(crate) fn choices() -> Vec<ModelChoice> {
             key: format!("{PROVIDER}/{id}"),
             name: (*name).into(),
             provider: PROVIDER.into(),
-            variants: Vec::new(),
         })
         .collect()
 }
@@ -70,7 +69,6 @@ pub(crate) fn default_model() -> Model {
     Model {
         provider: provider.into(),
         id: id.into(),
-        variant: None,
     }
 }
 

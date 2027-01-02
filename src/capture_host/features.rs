@@ -1,19 +1,15 @@
 //! Feature gates and lifecycle services shared by Annotate and screen
-//! recording: which feature may start or steer a capture, Annotate's routing
-//! and retention workers, and recording's independent staging folder.
+//! recording: which feature may start or steer a capture, Annotate's retention
+//! worker, and recording's independent staging folder.
 
 use std::path::PathBuf;
 use std::sync::OnceLock;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use crate::audio::CaptureInstant;
 use crate::control::ControlReply;
 
-use super::routing;
 use super::{AudioTimeline, CaptureHost, End, RETENTION_GRACE, join_by};
-
-/// How long turning Annotate off waits for its routing worker to stop.
-const ROUTE_STOP_GRACE: Duration = Duration::from_millis(250);
 
 /// Which capture features the host may act for. Annotate and screen
 /// recording share the engine and host but authorize their own commands.
@@ -68,44 +64,13 @@ impl CaptureHost {
         }
     }
 
-    /// Starts Annotate's routing worker if it is not running.
-    pub(super) fn start_routes(&mut self) -> color_eyre::Result<()> {
-        if self.routes.is_some() {
-            return Ok(());
-        }
-        let routes = routing::Routes::start(self.outcomes.clone())?;
-        *self
-            .route_jobs
-            .lock()
-            .unwrap_or_else(|error| error.into_inner()) = Some(routes.jobs());
-        self.routes = Some(routes);
-        Ok(())
-    }
-
-    /// Stops Annotate's routing worker; recording-only hosts never start one.
-    pub(super) fn stop_routes(&mut self, deadline: Instant) {
-        let Some(routes) = self.routes.take() else {
-            return;
-        };
-        *self
-            .route_jobs
-            .lock()
-            .unwrap_or_else(|error| error.into_inner()) = None;
-        routes.stop(deadline);
-    }
-
-    /// Starts routing and retention only for Annotate, and stops them when
-    /// Annotate turns off. Recording never runs either service.
+    /// Runs retention only while Annotate is on. Recording never does.
     pub(super) fn sync_annotate_services(&mut self) -> color_eyre::Result<()> {
         if self.features.annotate {
-            if routing::offered() {
-                self.start_routes()?;
-            }
             if self.retention.is_none() {
                 self.start_retention()?;
             }
         } else {
-            self.stop_routes(Instant::now() + ROUTE_STOP_GRACE);
             if let Some((nudge, retention)) = self.retention.take() {
                 drop(nudge);
                 let grace = Instant::now() + RETENTION_GRACE;

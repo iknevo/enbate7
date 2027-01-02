@@ -503,7 +503,7 @@ impl GgufTranscriber {
     ) -> Result<Self> {
         check_canceled(canceled)?;
         let definition = validate(selection)?;
-        if !crate::transcription::models::is_installed(&definition, &selection.language) {
+        if !crate::transcription::models::is_installed(&definition) {
             return Err(eyre!(
                 "{} is not installed; run `cargo run -- model install`",
                 definition.name
@@ -1425,18 +1425,6 @@ impl ModelSwap {
                 tracing::warn!(%error, "could not replace the transcription model");
             }
         }
-    }
-
-    /// Cancels any active load, drops a ready or waiting model, and returns to
-    /// the currently loaded model. A loading swap stays tracked until its
-    /// worker thread is drained by poll so a later load never overlaps it.
-    pub(crate) fn cancel(&mut self) {
-        if let SwapState::Loading { cancel, queued, .. } = &mut self.state {
-            cancel.store(true, Ordering::Release);
-            *queued = None;
-            return;
-        }
-        self.state = SwapState::Idle;
     }
 }
 

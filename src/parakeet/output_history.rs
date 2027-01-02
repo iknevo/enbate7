@@ -14,7 +14,6 @@ use crate::paste::PasteMode;
 pub(super) fn deliver_completed(
     target: TranscriptionTarget,
     completed: CompletedTranscript,
-    remote_model: Option<String>,
     paste: &mut impl FnMut(&str, PasteMode, Option<&[f32]>) -> Result<String>,
     last_transcript: &mut Option<LastDictation>,
     history: Option<&History>,
@@ -37,7 +36,6 @@ pub(super) fn deliver_completed(
         inference_ms: timings.inference_ms as u64,
         total_started: timings.total_started,
         recording: completed.recording,
-        remote_model,
         allow_yolo: timings.send_gate.is_some(),
     };
     let mut adapter = MacOutputAdapter {
@@ -191,7 +189,6 @@ pub(super) fn record_history(
         inference_ms: completed.timings.inference_ms as u64,
         total_started: completed.timings.total_started,
         recording: completed.recording.take(),
-        remote_model: None,
         allow_yolo: completed.timings.send_gate.is_some(),
     };
     crate::dictation::modes::output::record_history(history, target, sent, &mut input)

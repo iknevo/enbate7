@@ -58,8 +58,7 @@ impl ModelSlot {
     }
 
     /// Unloads a loaded model, freeing its memory while remembering its
-    /// selection and streaming capability to reload. Apple Speech stays loaded
-    /// because it holds no model weights of Enbate7's.
+    /// selection and streaming capability to reload.
     pub(super) fn park(&mut self) -> Option<TranscriptionSelection> {
         let Self::Loaded(model) = self else {
             return None;

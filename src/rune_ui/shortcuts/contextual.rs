@@ -9,7 +9,6 @@ mod keys;
 mod lists;
 mod paste_last;
 mod screenshots;
-mod sending;
 
 pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
     // Rows within each group keep this append order; `GROUPS` orders the
@@ -17,7 +16,6 @@ pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
     screenshots::append(ui, rows);
     annotate::append(ui, rows);
     paste_last::append(ui, rows);
-    sending::append(ui, rows);
     in_hex::append(ui, rows);
     lists::append(ui, rows);
 }
@@ -36,7 +34,6 @@ mod tests {
         ui.settings.paste_last_hotkey =
             Some(crate::app_settings::HotkeyBinding::paste_last_default());
         ui.settings.labs.annotate_shortcut_pastes = true;
-        ui.settings.labs.annotate_arrow_suggestions = true;
         ui.settings.screenshots.history_enabled = true;
         ui.settings.screenshots.record_hotkey =
             Some(crate::app_settings::HotkeyBinding::screenshot_record_default());
@@ -87,7 +84,11 @@ mod tests {
         let rows = catalogue(&ui);
         assert_eq!(
             actions_in(&rows, "Annotate"),
-            vec!["Draw while moving the pointer", "Leave drawing mode"]
+            vec![
+                "Draw while moving the pointer",
+                "Leave drawing mode",
+                "Paste when the capsule shows Paste",
+            ]
         );
         assert_eq!(
             actions_in(&rows, "Paste Last picker"),
@@ -100,17 +101,6 @@ mod tests {
                 "Switch between processed and raw text",
                 "Copy and close",
                 "Clear search, then close",
-            ]
-        );
-        let sending = actions_in(&rows, "Sending an annotation");
-        assert_eq!(
-            sending[..5].to_vec(),
-            vec![
-                "Search sessions from suggestions",
-                "Select a destination",
-                "Send",
-                "Send and remember this site",
-                "Return to suggestions or close",
             ]
         );
         assert_eq!(
@@ -203,11 +193,10 @@ mod tests {
             );
         }
         assert!(actions_in(&rows, "Paste Last picker").is_empty());
-        assert!(!actions_in(&rows, "Sending an annotation").is_empty());
     }
 
     #[test]
-    fn annotate_and_sending_follow_the_shortcut_and_enabled_state() {
+    fn annotate_rows_follow_the_shortcut_and_enabled_state() {
         let mut ui = mac();
         #[cfg(hex_capture)]
         {
@@ -219,10 +208,6 @@ mod tests {
             ui.settings.capture.hotkey = custom;
         }
         let rows = catalogue(&ui);
-        assert_eq!(
-            entry(&rows, "Search sessions from suggestions").keys,
-            keys::parts(&["F9"])
-        );
         assert_eq!(
             entry(&rows, "Paste when the capsule shows Paste").keys,
             keys::parts(&["F9"])
@@ -237,11 +222,11 @@ mod tests {
             keys::parts(&["Esc"])
         );
         assert_eq!(
-            entry(&rows, "Search sessions from suggestions").gesture,
+            entry(&rows, "Paste when the capsule shows Paste").gesture,
             "Tap again"
         );
 
-        // Linux has neither Shift drawing nor the Mac/Windows capture sends.
+        // Linux has neither Shift drawing nor a shortcut that pastes.
         ui.platform.caps = crate::rune_ui::platform::Capabilities::LINUX;
         ui.platform.wayland = true;
         let rows = catalogue(&ui);
@@ -253,7 +238,10 @@ mod tests {
             rows.iter()
                 .all(|entry| entry.action != "Leave drawing mode")
         );
-        assert!(actions_in(&rows, "Sending an annotation").is_empty());
+        assert!(
+            rows.iter()
+                .all(|entry| entry.action != "Paste when the capsule shows Paste")
+        );
 
         // X11 receives Escape for drawing, Wayland does not.
         ui.platform.wayland = false;
@@ -263,35 +251,26 @@ mod tests {
                 .any(|entry| entry.action == "Leave drawing mode")
         );
 
-        // Windows draws with Shift and sends.
+        // Windows draws with Shift.
         ui.platform.caps = crate::rune_ui::platform::Capabilities::WINDOWS;
         let rows = catalogue(&ui);
         assert_eq!(
             entry(&rows, "Draw while moving the pointer").keys,
             keys::parts(&["Shift"])
         );
-        assert_eq!(
-            entry(&rows, "Send and remember this site").keys,
-            keys::parts(&["Shift", "Enter"])
-        );
         // Windows' keyboard hook hands the finished capsule the shortcut too
-        // (Labs › Shortcut pastes a capture); arrow keys stay macOS's.
+        // (Labs › Shortcut pastes a capture).
         assert_eq!(
             entry(&rows, "Paste when the capsule shows Paste").gesture,
             "Tap again"
         );
-        assert!(
-            rows.iter()
-                .all(|entry| entry.action != "Choose directly from suggestions")
-        );
 
-        // Turning Annotate off removes both contexts.
+        // Turning Annotate off removes them.
         #[cfg(hex_capture)]
         {
             ui.settings.capture.enabled = false;
             let rows = catalogue(&ui);
             assert!(actions_in(&rows, "Annotate").is_empty());
-            assert!(actions_in(&rows, "Sending an annotation").is_empty());
         }
     }
 
@@ -404,7 +383,6 @@ mod tests {
                 "Screenshot thumbnails, history and pinned images",
                 "Screenshot editor",
                 "Paste Last picker",
-                "Sending an annotation",
                 "In Enbate7",
                 "Lists and dialogs",
                 "Recording a shortcut",

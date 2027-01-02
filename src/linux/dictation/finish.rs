@@ -16,7 +16,7 @@ use crate::feedback;
 use crate::transcription::engine::TranscriptionEngine;
 
 use super::typing::CaptureTyping;
-use super::{Job, JobTranscript, OutputJob, fail};
+use super::{Job, OutputJob, fail};
 
 /// The job fields besides its audio.
 struct ClipJob {
@@ -28,7 +28,6 @@ struct ClipJob {
     ocr: crate::dictation::ocr_capture::OcrCapture,
     stop_phrase: Option<String>,
     salvaged: bool,
-    remote: Option<crate::transcription::remote::RemoteCapture>,
 }
 
 enum Queued {
@@ -54,12 +53,10 @@ pub(super) fn submit_capture(
     context: crate::linux::context::PendingContext,
     ocr: crate::dictation::ocr_capture::OcrCapture,
     stop_phrase: Option<String>,
-    remote: Option<crate::transcription::remote::RemoteCapture>,
 ) -> Result<bool> {
     // A discarded capture drops this guard without starting or ending a
     // session; a transcribed one moves it into the job.
     let typing = typing.take();
-    let remote_pinned = remote.is_some();
     let no_speech = |print: Option<PrintReply>| {
         if let Some(print) = print {
             print.send(PrintedTranscript::NoSpeech);
@@ -72,7 +69,7 @@ pub(super) fn submit_capture(
             no_speech(print);
             events.dictation(DictationPhase::Discarded, "")?
         }
-        Finish::Transcribe(clip) if clip.is_near_silent_for(remote_pinned) => {
+        Finish::Transcribe(clip) if clip.is_near_silent() => {
             let silent = clip.is_digital_silence();
             no_speech(print);
             events.dictation(DictationPhase::Discarded, "")?;
@@ -88,28 +85,19 @@ pub(super) fn submit_capture(
                 ocr,
                 stop_phrase,
                 salvaged: false,
-                remote,
             };
             match queue_clip(clip, job, engine, jobs, pending)? {
                 Queued::Job => events.dictation(DictationPhase::Transcribing, "")?,
                 // The dropped job's session guard cancels its preedit.
-                Queued::Full => fail_full_queue(events, remote_pinned)?,
+                Queued::Full => fail_full_queue(events)?,
             }
         }
     }
     Ok(false)
 }
 
-fn fail_full_queue(events: &EventLog, remote_pinned: bool) -> Result<()> {
-    let error = if remote_pinned {
-        crate::transcription::remote::failure("dictation queue is full")
-    } else {
-        "dictation queue is full".into()
-    };
-    if remote_pinned {
-        crate::rune_ui::live_text::show_failure(&error);
-    }
-    fail(events, error)
+fn fail_full_queue(events: &EventLog) -> Result<()> {
+    fail(events, "dictation queue is full")
 }
 
 /// What a recording whose microphone stopped mid-dictation became.
@@ -139,15 +127,9 @@ pub(super) fn salvage_capture(
     flavour: crate::dictation::DictationFlavour,
     by_shortcut: bool,
     reads_page: bool,
-    remote: &mut Option<crate::transcription::remote::RemoteCapture>,
 ) -> Result<Salvaged> {
-    // The capture's pinned backend is consumed by this salvage exactly once:
-    // a remote capture keeps its request and never falls back to local
-    // inference; local captures have no pin.
-    let remote = remote.take();
-    let remote_requested = remote.is_some();
     let clip = match capture.finish_with_tail(through, Duration::ZERO) {
-        Finish::Transcribe(clip) if !clip.is_near_silent_for(remote_requested) => clip,
+        Finish::Transcribe(clip) if !clip.is_near_silent() => clip,
         _ => return Ok(Salvaged::Nothing),
     };
     let job = ClipJob {
@@ -159,7 +141,6 @@ pub(super) fn salvage_capture(
         ocr: Default::default(),
         stop_phrase: None,
         salvaged: true,
-        remote,
     };
     match queue_clip(clip, job, engine, jobs, pending)? {
         Queued::Job => {
@@ -167,7 +148,7 @@ pub(super) fn salvage_capture(
             Ok(Salvaged::Job)
         }
         Queued::Full => {
-            fail_full_queue(events, remote_requested)?;
+            fail_full_queue(events)?;
             Ok(Salvaged::Rejected)
         }
     }
@@ -195,22 +176,8 @@ fn queue_clip(
         ));
     }
     let recording = crate::history::Recording::keep(&samples);
-    let remote_model =
-        crate::transcription::remote::RemoteCapture::model_label_of(job.remote.as_ref());
-    // Local finishes on submission, as before. A remote request is built
-    // and queued by the output worker; this thread only pinned what the
-    // capture started with.
-    let transcript = match job.remote {
-        Some(capture) => JobTranscript::Remote {
-            capture: Box::new(capture),
-            samples,
-        },
-        None => {
-            JobTranscript::Local(engine.finish_with_ocr(stream, pause_chunks, samples, job.ocr)?)
-        }
-    };
+    let transcript = engine.finish_with_ocr(stream, pause_chunks, samples, job.ocr)?;
     let job = OutputJob::Dictation(Box::new(Job {
-        remote_model,
         transcript,
         context: job.context,
         audio_ms,

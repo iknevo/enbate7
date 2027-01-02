@@ -1,18 +1,10 @@
 //! The capsule's words for what happened, and host errors as a person
 //! would say them.
-use super::short;
-use crate::desktop::i18n::{tr, tr_fill};
+use crate::desktop::i18n::tr;
 
 /// Name the finished item and what happened to it (it can also be a ZIP).
 pub(crate) fn annotation() -> &'static str {
     tr("Annotation copied")
-}
-pub(super) fn not_running() -> &'static str {
-    tr("OpenCode isn't running")
-}
-
-pub(super) fn already_sent_to(to: &str) -> String {
-    tr_fill("Already sent to {}", &short(to))
 }
 
 /// A host error (`{error:#}`, outer context first) as the capsule's reason,
@@ -21,16 +13,6 @@ pub(super) fn already_sent_to(to: &str) -> String {
 pub(super) fn plain_reason(error: &str) -> Option<String> {
     const MAX: usize = 46;
     let line = error.lines().next().unwrap_or_default().trim();
-    let lower = line.to_lowercase();
-    if lower.contains("could not reach server")
-        || lower.contains("isn't running")
-        || lower.contains("connection refused")
-    {
-        return Some(not_running().into());
-    }
-    if lower.contains("didn't answer in time") || lower.contains("timed out") {
-        return Some(tr("OpenCode didn't answer").into());
-    }
     let cause = line.rsplit(": ").next().unwrap_or(line).trim();
     let technical = ["/", "\\", "://", "os error", "error:", "{", "0x"]
         .iter()
@@ -53,16 +35,7 @@ mod tests {
                 "Screen Recording permission is off for Enbate7",
                 Some("Screen Recording permission is off for Enbate7"),
             ),
-            (
-                "Could not reach server at http://127.0.0.1:4096",
-                Some("OpenCode isn't running"),
-            ),
-            ("it isn't running", Some("OpenCode isn't running")),
-            ("didn't answer in time", Some("OpenCode didn't answer")),
-            (
-                "OpenCode said: Unable to read attachment file:///Users/alex/a.png",
-                None,
-            ),
+            ("Unable to read attachment file:///Users/alex/a.png", None),
             ("writing the bundle: Permission denied (os error 13)", None),
         ] {
             assert_eq!(plain_reason(error).as_deref(), plain, "{error}");

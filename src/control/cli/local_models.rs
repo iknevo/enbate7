@@ -51,7 +51,7 @@ pub(super) fn remove(model: &str) -> color_eyre::Result<()> {
     let settings = crate::app_settings::AppSettings::load().unwrap_or_default();
     refuse_selected(&settings, id)?;
     let definition = models::definition(id);
-    if !id.is_custom() && definition.runtime.keeps_files() {
+    if !id.is_custom() {
         // A catalog file found in the Hugging Face cache counts as installed.
         let _ = crate::transcription::found_models::scan();
         if !models::has_files(&definition)? {

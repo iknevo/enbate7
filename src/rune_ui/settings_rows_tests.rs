@@ -676,8 +676,8 @@ fn live_knobs_preview_title_gap_drag_in_groups_and_filtered_results() {
         (
             "output",
             "",
-            "output-content/agent-card",
             "clean-up-output/header",
+            "clean-up-output/card",
         ),
         ("capture", "", "shortcuts/header", "shortcuts/card"),
         ("voice-filter", "", "fun-hex-microphone", "effect/header"),

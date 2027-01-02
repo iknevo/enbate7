@@ -164,8 +164,6 @@ pub struct SourceExtras {
     pub video_offset_ms: u64,
     /// Screen-capture auto-crop: `None` follows the config, `Some(None)` is off.
     pub autocrop: Option<Option<autocrop::Settings>>,
-    /// Whether the `agentContext` summary format is enabled (`None` reads `handoff::engine_config()`).
-    pub agent_context: Option<bool>,
     /// Why there is no picture of the screen (`ScreenRecording::no_screen`).
     pub no_screen: Option<String>,
     /// Where the capture's audio stops on the bundle's clock (ms), when Enbate7 had to stop
@@ -440,7 +438,7 @@ fn copy_wav_to_temp(wav_path: &Path, bundle_dir: &Path) -> Result<TempWav> {
         .map(Path::to_path_buf)
         .unwrap_or_else(std::env::temp_dir);
     let path = directory.join(format!("scrawl-clip-audio-{}.wav", make_bundle_id()));
-    crate::routing::undo::write_private(&path, &bytes)?;
+    crate::bundle::write_private(&path, &bytes)?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -552,14 +550,12 @@ pub fn finalize_clip_bundle(
         && let Ok(wav_bytes) = audio.wav_bytes_16k()
         && !wav_bytes.is_empty()
     {
-        if let Err(error) =
-            crate::routing::undo::write_private(&wav_path, &wav_bytes).with_context(|| {
-                format!(
-                    "could not write the capture's audio to {}",
-                    wav_path.display()
-                )
-            })
-        {
+        if let Err(error) = crate::bundle::write_private(&wav_path, &wav_bytes).with_context(|| {
+            format!(
+                "could not write the capture's audio to {}",
+                wav_path.display()
+            )
+        }) {
             let _ = movie.and_then(capture::Movie::wait);
             return Err(error);
         }
@@ -707,14 +703,12 @@ pub fn finalize_capture_bundle_for_config(
             let _ = movie.and_then(capture::Movie::wait);
             return Err(error);
         }
-        if let Err(error) =
-            crate::routing::undo::write_private(&wav_path, &wav_bytes).with_context(|| {
-                format!(
-                    "could not write the capture's audio to {}",
-                    wav_path.display()
-                )
-            })
-        {
+        if let Err(error) = crate::bundle::write_private(&wav_path, &wav_bytes).with_context(|| {
+            format!(
+                "could not write the capture's audio to {}",
+                wav_path.display()
+            )
+        }) {
             let _ = movie.and_then(capture::Movie::wait);
             return Err(error);
         }
@@ -728,43 +722,15 @@ pub fn finalize_capture_bundle_for_config(
             None => Some(autocrop::Settings::default()),
         })
         .flatten();
-    let agent_context = engine_cfg.map(|cfg| cfg.experiment(handoff::AGENT_CONTEXT));
-    let wants_context =
-        transcriber.is_some_and(|transcriber| transcriber.wants_annotation_context());
     let mut finished = None;
-    let mut context_predecoded = Vec::new();
-    let annotation_context = if wants_context {
-        finished = movie.take().and_then(capture::Movie::wait);
-        let rendered = crate::annotated_context::render(
-            &frames,
-            &strokes,
-            &events,
-            &flags,
-            &target,
-            duration_ms,
-            crop_settings.as_ref(),
-            &activity,
-            finished
-                .as_ref()
-                .map(|(path, offset_ms)| (path.as_path(), *offset_ms)),
-        );
-        context_predecoded = rendered.predecoded;
-        Some(transcribe::AnnotationContext {
-            duration_ms,
-            frames: rendered.frames,
-        })
-    } else {
-        None
-    };
     let ((transcript, transcribe_ms), (predecoded, prepared)) = std::thread::scope(|scope| {
         let transcribe_handle = scope.spawn(|| {
             let t0 = std::time::Instant::now();
             let tr = match transcriber {
-                Some(transcriber) => transcribe::transcribe_with_context(
+                Some(transcriber) => transcribe::transcribe_with(
                     has_wav.then_some(wav_path.as_path()),
                     recorded_audio.as_ref(),
                     transcriber,
-                    annotation_context.as_ref(),
                 ),
                 None => transcribe::transcribe(
                     has_wav.then_some(wav_path.as_path()),
@@ -774,12 +740,8 @@ pub fn finalize_capture_bundle_for_config(
             (tr, t0.elapsed().as_millis() as u64)
         });
         // Only what reads the movie waits for it to finish.
-        if finished.is_none() {
-            finished = movie.take().and_then(capture::Movie::wait);
-        }
-        let pre = if wants_context {
-            (std::mem::take(&mut context_predecoded), None)
-        } else if let Some((ref movie, video_offset_ms)) = finished
+        finished = movie.take().and_then(capture::Movie::wait);
+        let pre = if let Some((ref movie, video_offset_ms)) = finished
             && !frames.is_empty()
         {
             let mut preview_marks = marks_of(&strokes);
@@ -864,7 +826,6 @@ pub fn finalize_capture_bundle_for_config(
             flags,
             video_offset_ms,
             autocrop: Some(crop_settings),
-            agent_context,
             no_screen,
             audio_stopped_at_ms: recorded_audio
                 .as_ref()
@@ -928,7 +889,7 @@ fn settle_streamed_audio(
                 anyhow::bail!("the capture's audio is empty");
             }
             std::fs::create_dir_all(bundle_dir)?;
-            crate::routing::undo::write_private(wav_path, &bytes).map_err(anyhow::Error::from)
+            crate::bundle::write_private(wav_path, &bytes).map_err(anyhow::Error::from)
         });
     match written {
         Ok(()) => {
@@ -1267,12 +1228,7 @@ pub fn build_bundle_from_parts(
         no_screen: extras.no_screen,
         extra: Default::default(),
     };
-    let summary = match extras.agent_context {
-        Some(agent_context) => {
-            crate::sketch::summary_markdown_with(&bundle, bundle_dir, agent_context)
-        }
-        None => summary_markdown(&bundle, bundle_dir),
-    };
+    let summary = summary_markdown(&bundle, bundle_dir);
 
     match output {
         BundleOutput::Prepared(prep) => {
@@ -1284,17 +1240,14 @@ pub fn build_bundle_from_parts(
                 let _ =
                     std::fs::set_permissions(bundle_dir, std::fs::Permissions::from_mode(0o700));
             }
-            crate::routing::undo::write_private(
+            crate::bundle::write_private(
                 &bundle_dir.join(&bundle.contact_sheet),
                 &prep.contact_sheet_webp,
             )?;
             for (rel, bytes) in &prep.frame_pngs {
-                crate::routing::undo::write_private(&bundle_dir.join(rel), bytes)?;
+                crate::bundle::write_private(&bundle_dir.join(rel), bytes)?;
             }
-            crate::routing::undo::write_private(
-                &bundle_dir.join("summary.md"),
-                summary.as_bytes(),
-            )?;
+            crate::bundle::write_private(&bundle_dir.join("summary.md"), summary.as_bytes())?;
             capture::publish_manifest(bundle_dir, &bundle)?;
         }
         BundleOutput::Rendered {

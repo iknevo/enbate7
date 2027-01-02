@@ -24,11 +24,6 @@ unsafe extern "C" {
         value: *mut CfTypeRef,
     ) -> i32;
     fn AXUIElementSetMessagingTimeout(element: AxUiElementRef, timeout_in_seconds: f32) -> i32;
-    fn AXUIElementSetAttributeValue(
-        element: AxUiElementRef,
-        attribute: CfStringRef,
-        value: CfTypeRef,
-    ) -> i32;
     fn AXUIElementCopyParameterizedAttributeValue(
         element: AxUiElementRef,
         parameterized_attribute: CfStringRef,
@@ -82,7 +77,6 @@ unsafe extern "C" {
     fn CFArrayGetTypeID() -> usize;
     fn CFArrayGetCount(array: CfTypeRef) -> isize;
     fn CFArrayGetValueAtIndex(array: CfTypeRef, index: isize) -> CfTypeRef;
-    static kCFBooleanTrue: CfTypeRef;
 }
 
 pub fn focused_window_title(pid: i32) -> Option<String> {
@@ -443,101 +437,8 @@ pub fn focused_web_url(pid: i32) -> Option<String> {
     url
 }
 
-/// Every page address a browser's windows show, for when its scripting
-/// dictionary can't be asked (#831). Chromium (Arc,
-/// Chrome, Brave, Edge) builds its web accessibility tree only for an
-/// assistive app that asks, which `AXManualAccessibility` does, once per
-/// process; without it a browser behind another app shows windows but no
-/// web areas.
-fn browser_urls(pid: i32) -> Vec<String> {
-    let Some(application) = foreign_application(pid) else {
-        return Default::default();
-    };
-    request_web_accessibility(pid, &application);
-    let mut windows: Vec<CfObject> = Vec::new();
-    let candidates = [
-        copy_element(&application, c"AXFocusedWindow"),
-        copy_element(&application, c"AXMainWindow"),
-    ]
-    .into_iter()
-    .flatten()
-    .chain(copy_elements(&application, c"AXWindows"));
-    for window in candidates {
-        // SAFETY: Both are live AXUIElements.
-        if !windows
-            .iter()
-            .any(|known| unsafe { CFEqual(known.0, window.0) } != 0)
-        {
-            windows.push(window);
-        }
-    }
-    let mut urls = crate::dictation::browser_page::urls(windows.into_iter().map(Element));
-    // The focused web area, when there is one, is the likeliest page.
-    if let Some(url) = focused_web_url(pid) {
-        urls.retain(|known| known != &url);
-        urls.insert(0, url);
-    }
-    urls
-}
-
-/// The likeliest page URL a browser process shows, read in-process (`AXURL`) without
-/// AppleScript or its Automation prompt (#831). The focused page first, else the main window's.
-pub fn browser_url(pid: i32) -> Option<String> {
-    browser_urls(pid).into_iter().next()
-}
-
-/// Asks a Chromium browser for its web accessibility tree, once per
-/// process. Other apps ignore the attribute.
-fn request_web_accessibility(pid: i32, application: &CfObject) {
-    static ASKED: std::sync::Mutex<Vec<i32>> = std::sync::Mutex::new(Vec::new());
-    let mut asked = ASKED.lock().unwrap_or_else(|error| error.into_inner());
-    if asked.contains(&pid) {
-        return;
-    }
-    asked.push(pid);
-    let Some(attribute) = cf_string_literal(c"AXManualAccessibility").map(CfObject) else {
-        return;
-    };
-    // SAFETY: A live application element, a CFString name, and the shared
-    // kCFBooleanTrue constant.
-    let status =
-        unsafe { AXUIElementSetAttributeValue(application.0, attribute.0, kCFBooleanTrue) };
-    if status != 0 {
-        tracing::debug!(
-            status,
-            pid,
-            "the browser has no manual accessibility switch"
-        );
-    }
-}
-
-/// An element as `browser_page` walks it.
-struct Element(CfObject);
-
-impl crate::dictation::browser_page::AxNode for Element {
-    fn role(&self) -> Option<String> {
-        copy_string(&self.0, c"AXRole")
-    }
-
-    fn url(&self) -> Option<String> {
-        copy_url(&self.0, c"AXURL")
-    }
-
-    fn children(&self) -> Vec<Self> {
-        copy_elements(&self.0, c"AXChildren")
-            .into_iter()
-            .map(Element)
-            .collect()
-    }
-}
-
-/// An attribute holding elements (`AXWindows`, `AXChildren`), each bounded.
-fn copy_elements(element: &CfObject, name: &CStr) -> Vec<CfObject> {
-    copy_elements_up_to(element, name, usize::MAX)
-}
-
-/// The first `limit` elements of an attribute, each bounded like
-/// [`copy_elements`], so a window with a huge child array cannot cost more
+/// The first `limit` elements of an attribute (`AXWindows`, `AXChildren`),
+/// each bounded, so a window with a huge child array cannot cost more
 /// than the caller's node budget.
 fn copy_elements_up_to(element: &CfObject, name: &CStr, limit: usize) -> Vec<CfObject> {
     let Some(array) = copy_attribute(element, name) else {

@@ -18,7 +18,6 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::app_settings::{RemoteReadiness, RemoteTranscriptionBackend, RemoteUseFor};
 use crate::dictation::vocabulary::{self, VocabularyEntry};
 
 /// The wire version of [`ControlRequest`] and [`ControlResponse`]. A change
@@ -176,26 +175,6 @@ pub enum ControlCommand {
     ScrawlCaptureShow {
         capture: String,
     },
-    /// Sends a capture to an OpenCode session: `to`, or where its route or
-    /// its last send says.
-    ScrawlCaptureSend {
-        capture: String,
-        #[serde(default)]
-        to: Option<String>,
-        /// Also save a rule sending the capture's site or app there (the
-        /// newest routed capture only).
-        #[serde(default)]
-        always: bool,
-    },
-    /// Takes the newest send back while it can be undone.
-    ScrawlCaptureUndo,
-    /// What routing sees for a capture and what it decides. `ask_jev` asks
-    /// Jev again (one call).
-    ScrawlCaptureRoute {
-        capture: String,
-        #[serde(default)]
-        ask_jev: bool,
-    },
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -237,9 +216,6 @@ pub enum ControlReply {
         captures: Vec<ScrawlCaptureSummary>,
     },
     ScrawlCaptureDetail(Box<ScrawlCaptureDetail>),
-    ScrawlCaptureRoute {
-        explanation: String,
-    },
     /// `enbate7 dictation start|stop --print` or `enbate7 transcribe`: the
     /// transcript.
     Transcript {
@@ -501,8 +477,7 @@ impl PartialEq for PrintReply {
 impl Eq for PrintReply {}
 
 /// Waits up to `wait` for a printing stop's transcript, or until the reply
-/// arrives when there is no deadline (a remote request may take as long as
-/// its provider needs). A dropped reply means the dictation was cancelled or
+/// arrives when there is no deadline. A dropped reply means the dictation was cancelled or
 /// failed before it had text.
 pub fn await_printed(
     receiver: &Receiver<PrintedTranscript>,
@@ -665,19 +640,6 @@ pub struct StatusReport {
     /// A command for one it can't do answers `unsupported`.
     #[serde(default)]
     pub capabilities: std::collections::BTreeMap<String, bool>,
-    /// Remote Dictation state when Labs › Remote dictation is available.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub remote: Option<RemoteStatusReport>,
-}
-
-/// The selected remote backend, model, readiness, and explicit use_for routes
-/// when Labs › Remote dictation is available.
-#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
-pub struct RemoteStatusReport {
-    pub backend: RemoteTranscriptionBackend,
-    pub model: Option<String>,
-    pub readiness: RemoteReadiness,
-    pub use_for: RemoteUseFor,
 }
 
 /// `StatusReport::update` for an updater status.
@@ -789,7 +751,7 @@ impl ModelReport {
     pub fn saved(selection: &crate::transcription::models::TranscriptionSelection) -> Self {
         use crate::transcription::{custom_models, models, readiness};
         let definition = models::definition(selection.model);
-        let status = readiness::readiness(&definition, &selection.language);
+        let status = readiness::readiness(&definition);
         Self {
             id: selection.model.as_str().into(),
             name: definition.name.to_string(),
@@ -889,7 +851,7 @@ pub fn model_infos(
     use crate::transcription::{found_models, readiness};
     // Listing models looks for ones already on this computer: headers only.
     let found = found_models::scan();
-    let mut infos: Vec<ModelInfo> = readiness::catalog_models(&selection.language)
+    let mut infos: Vec<ModelInfo> = readiness::catalog_models()
         .into_iter()
         .map(|model| listed_catalog_model(model, selection.model))
         .collect();
@@ -1301,7 +1263,7 @@ mod tests {
     #[test]
     fn a_model_listing_says_what_the_language_setting_does_how_fast_it_is_and_its_family() {
         use crate::transcription::models::TranscriptionModelId;
-        let catalog = crate::transcription::readiness::catalog_models("en");
+        let catalog = crate::transcription::readiness::catalog_models();
         let listed = |id: TranscriptionModelId| {
             let model = catalog
                 .iter()
@@ -1512,8 +1474,7 @@ mod tests {
         assert!(check_flags(CaptureAction::Toggle, false, true, false).is_ok());
         assert!(check_flags(CaptureAction::Stop, false, true, false).is_err());
         // A printing start waits for the dictation, not for a paste. A
-        // printing stop has no deadline: a remote request may take as long
-        // as the provider needs.
+        // printing stop has no deadline.
         assert_eq!(
             ControlCommand::Dictation {
                 action: CaptureAction::Start,
@@ -1791,18 +1752,6 @@ mod tests {
                 action: ScrawlCaptureAction::Stop
             }
         );
-        let send: ControlRequest = serde_json::from_str(&format!(
-            r#"{{"version":{CONTROL_VERSION},"command":"scrawl-capture-send","capture":"latest"}}"#
-        ))
-        .unwrap();
-        assert_eq!(
-            send.command,
-            ControlCommand::ScrawlCaptureSend {
-                capture: "latest".into(),
-                to: None,
-                always: false,
-            }
-        );
     }
 
     #[test]
@@ -1877,9 +1826,6 @@ mod tests {
                 video: Some("/tmp/1.scrawl/video.mp4".into()),
                 ..ScrawlCaptureDetail::default()
             })),
-            ControlReply::ScrawlCaptureRoute {
-                explanation: "Capture   1.scrawl".into(),
-            },
             ControlReply::Transcript {
                 text: "Ship it.".into(),
             },
@@ -1969,10 +1915,7 @@ mod tests {
                 "{model} {language}"
             );
         }
-        assert_eq!(
-            pick("apple_speech", None).unwrap_err().code,
-            "unknown-model"
-        );
+        assert_eq!(pick("unknown", None).unwrap_err().code, "unknown-model");
     }
 
     #[test]

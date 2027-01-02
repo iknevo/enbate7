@@ -13,14 +13,12 @@
 mod compare;
 mod facts;
 mod list;
-pub(super) mod remote;
 
 use rune::{El, col, row, text};
 use rune_kit::{ControlSize, IconButton, IconButtonVariant, Placement, Select, SelectAppearance};
 
 use super::controls::{
-    ButtonKind, DESCRIPTION, MODAL, Paint, button, modal_sheet, pressable_row, row_switch,
-    segmented,
+    ButtonKind, MODAL, Paint, button, modal_sheet, pressable_row, row_switch, segmented,
 };
 use super::lists::{Tone, error_panel};
 use super::{Modal, Request, Ui};
@@ -87,8 +85,6 @@ pub(super) enum View {
 
 #[derive(Default)]
 pub(super) struct Picker {
-    /// Remote Dictation's Console, Custom API, and OpenCode state.
-    pub(super) remote: remote::State,
     pub(super) view: View,
     /// The language shown in the picker when browsing another language; `None`
     /// follows `settings.transcription.language`.
@@ -119,37 +115,31 @@ pub(super) struct Picker {
 }
 
 impl Picker {
-    pub(super) fn installed(&self, model: &ModelDefinition, language: &str) -> bool {
+    pub(super) fn installed(&self, model: &ModelDefinition) -> bool {
         match &self.installed {
             Some(installed) => installed.contains(&model.id),
-            None => transcription_models::is_installed(model, language),
+            None => transcription_models::is_installed(model),
         }
     }
 
     pub(super) fn selected_installed(&self, settings: &AppSettings) -> bool {
         transcription_models::validate(&settings.transcription)
-            .is_ok_and(|model| self.installed(&model, &settings.transcription.language))
+            .is_ok_and(|model| self.installed(&model))
     }
 
     /// Whether `model` can run here. A fixture's installed stand-ins count as
     /// ready; live, a catalog file another app downloaded must be checked
     /// against its pin before Setup calls it ready (`models::is_ready`).
-    pub(super) fn ready(&self, model: &ModelDefinition, language: &str) -> bool {
+    pub(super) fn ready(&self, model: &ModelDefinition) -> bool {
         match &self.installed {
             Some(installed) => installed.contains(&model.id),
-            None => transcription_models::is_ready(model, language),
+            None => transcription_models::is_ready(model),
         }
     }
 
     pub(super) fn selected_ready(&self, settings: &AppSettings) -> bool {
-        if crate::app_settings::remote_transcription_enabled(settings) {
-            // Remote backends dictate only with a saved selection. Catalog and
-            // session state stay on each card, so this check stays local: no
-            // network and no catalog read.
-            return remote::selection_missing_reason(&settings.remote_transcription).is_none();
-        }
         transcription_models::validate(&settings.transcription)
-            .is_ok_and(|model| self.ready(&model, &settings.transcription.language))
+            .is_ok_and(|model| self.ready(&model))
     }
 
     fn clear_deletion(&mut self) {
@@ -236,8 +226,8 @@ pub(super) fn downloaded_filter(ui: &Ui) -> bool {
 }
 
 /// Whether `model` is downloaded for the picker, as its row's state reads it.
-fn is_downloaded(ui: &Ui, model: &ModelDefinition, language: &str) -> bool {
-    ui.picker.installed(model, model.language_for(language))
+fn is_downloaded(ui: &Ui, model: &ModelDefinition) -> bool {
+    ui.picker.installed(model)
 }
 
 /// The bytes the downloaded `models` take in Enbate7's own models folder: files
@@ -250,7 +240,7 @@ fn downloaded_total(
     models
         .iter()
         .filter(|(model, _)| downloaded(model) && owned(model))
-        .filter_map(|(model, _)| model.download_bytes())
+        .map(|(model, _)| model.download_bytes())
         .sum()
 }
 
@@ -376,10 +366,7 @@ fn arranged(language: &str, sort: Sort, supported_only: bool) -> Vec<PickerModel
     }
     match sort {
         Sort::Recommended => {}
-        Sort::Size => models.sort_by_key(|(model, _)| {
-            let bytes = model.download_bytes();
-            (bytes.is_none(), bytes.unwrap_or_default())
-        }),
+        Sort::Size => models.sort_by_key(|(model, _)| model.download_bytes()),
         Sort::Name => models.sort_by_cached_key(|(model, _)| model.name.to_lowercase()),
     }
     models
@@ -395,7 +382,7 @@ fn shown_models(ui: &Ui, language: &str) -> Vec<PickerModel> {
     };
     // Labs › Downloaded models only.
     if downloaded_filter(ui) {
-        models.retain(|(model, _)| is_downloaded(ui, model, language));
+        models.retain(|(model, _)| is_downloaded(ui, model));
     }
     models
 }
@@ -449,7 +436,7 @@ pub(super) fn choose(ui: &mut Ui, model: &ModelDefinition) {
     let current = &ui.settings.transcription;
     // A file that is here but not checked is not active yet: choosing it
     // sends it through the model preparation, which verifies and adopts it.
-    let ready = ui.picker.ready(model, &chosen_language);
+    let ready = ui.picker.ready(model);
     if transcription_selection_is_active(current, model, ready)
         && current.language == chosen_language
     {
@@ -489,9 +476,7 @@ pub(super) fn choose_language(ui: &mut Ui, language: &str) {
         .into_iter()
         .map(|(model, _)| model)
         .find(|model| {
-            model.available()
-                && model.supports_language(language)
-                && ui.picker.installed(model, language)
+            model.available() && model.supports_language(language) && ui.picker.installed(model)
         });
     match best_installed {
         Some(model) => ui.send(Request::ChooseModel {
@@ -723,7 +708,7 @@ pub(super) fn modal(ui: &Ui, p: Paint) -> Vec<El> {
                 all = all.child(downloaded_row(ui, p, &language));
             }
             if (sort_filter_on(ui) || downloaded_on(ui))
-                && let Some(note) = hidden_note(ui, p, &shown, &language)
+                && let Some(note) = hidden_note(ui, p, &shown)
             {
                 all = all.child(note);
             }
@@ -740,9 +725,6 @@ pub(super) fn modal(ui: &Ui, p: Paint) -> Vec<El> {
             }
         }
         content = content.child(panels);
-    }
-    if crate::app_settings::remote_dictation_available(&ui.settings) {
-        content = content.child(remote_scope_row(ui, p, inset));
     }
     let content = content.child(body);
     let mut panel = col()
@@ -780,67 +762,6 @@ pub(super) fn modal(ui: &Ui, p: Paint) -> Vec<El> {
     layers
 }
 
-/// Quiet line above the local model cards when Remote dictation's lab is on:
-/// what local speech is still used for and where to change remote routing.
-fn remote_scope_row(ui: &Ui, p: Paint, inset: f32) -> El {
-    let c = &p.k.c;
-    let used = remote::local_usage_summary(ui);
-    let model = remote::model_display_for(ui);
-    let dictation = crate::app_settings::remote_transcription_enabled(&ui.settings);
-    let annotate = crate::app_settings::remote_annotate_enabled(&ui.settings)
-        && remote::show_annotate_toggle(ui);
-    let scope = match (dictation, annotate) {
-        (true, true) => format!(
-            "{} · {}",
-            used,
-            tr_fill("Dictation and Annotate use {}", &model)
-        ),
-        (true, false) => format!("{} · {}", used, tr_fill("Dictation uses {}", &model)),
-        (false, true) => format!("{} · {}", used, tr_fill("Annotate uses {}", &model)),
-        (false, false) => format!("{} · {}", used, tr("Remote dictation is off")),
-    };
-    let label = tr("Remote dictation settings");
-    row()
-        .key("picker-remote-scope")
-        .px(inset)
-        .pb(8.0)
-        .gap(8.0)
-        .center_y()
-        .justify_between()
-        .child(
-            text(scope)
-                .font(DESCRIPTION)
-                .color(p.muted())
-                .grow(1.0)
-                .shrink()
-                .min_w(0.0)
-                .wrap(),
-        )
-        .child(
-            row()
-                .key("picker-remote-settings")
-                .role("button")
-                .label(label)
-                .focusable(true)
-                .focus_ring(2.0, 0.0, c.border_focus)
-                .h(24.0)
-                .px(8.0)
-                .gap(4.0)
-                .center_y()
-                .radius(p.k.radius.sm)
-                .hover(c.hover)
-                .press(c.pressed)
-                .shrink()
-                .on_press(|ui: &mut Ui| remote::open(ui))
-                .child(text(label).font(p.k.ty.small).color(p.text()).a11y_hidden())
-                .child(
-                    rune::icon(&rune_theme_opencode::icons::CHEVRON_RIGHT, 14.0)
-                        .color(c.icon_muted)
-                        .a11y_hidden(),
-                ),
-        )
-}
-
 /// `model`'s preparation label and progress while the service prepares it.
 pub(super) fn preparation(ui: &Ui, model: &ModelDefinition) -> Option<(String, Option<f32>)> {
     let transcription = ui.view.as_ref().map(|view| &view.transcription)?;
@@ -856,12 +777,11 @@ pub(super) fn preparation(ui: &Ui, model: &ModelDefinition) -> Option<(String, O
             (tr_fill("Loading model · {}s", &elapsed.to_string()), None)
         }
         _ => {
-            let fraction = model.download_bytes().map_or(0.0, |bytes| {
-                (transcription.downloaded_bytes as f32 / bytes as f32).clamp(0.0, 1.0)
-            });
+            let fraction = (transcription.downloaded_bytes as f32 / model.download_bytes() as f32)
+                .clamp(0.0, 1.0);
             (
                 tr_fill("Downloading {}%", &format!("{:.0}", fraction * 100.0)),
-                model.runtime.keeps_files().then_some(fraction),
+                Some(fraction),
             )
         }
     })
@@ -924,7 +844,7 @@ fn sort_filter_row(ui: &Ui, p: Paint, language: &str) -> El {
 fn downloaded_row(ui: &Ui, p: Paint, language: &str) -> El {
     let total = downloaded_total(
         &transcription_models::picker_models(language),
-        |model| is_downloaded(ui, model, language),
+        |model| is_downloaded(ui, model),
         owned_by_hex,
     );
     let label = tr("Only downloaded models");
@@ -968,15 +888,14 @@ fn downloaded_row(ui: &Ui, p: Paint, language: &str) -> El {
 /// One line outside the results naming the active model or the one being
 /// prepared while the language toggle hides it, with the preparation's
 /// Cancel.
-fn hidden_note(ui: &Ui, p: Paint, shown: &[PickerModel], language: &str) -> Option<El> {
+fn hidden_note(ui: &Ui, p: Paint, shown: &[PickerModel]) -> Option<El> {
     let transcription = ui.view.as_ref().map(|view| &view.transcription);
     let preparing = transcription.and_then(|t| t.preparing);
     let selected = transcription_models::definition(ui.settings.transcription.model);
     let active = transcription_selection_is_active(
         &ui.settings.transcription,
         &selected,
-        ui.picker
-            .installed(&selected, selected.language_for(language)),
+        ui.picker.installed(&selected),
     )
     .then_some(selected.id);
     let (id, is_preparing) = hidden_model(shown, preparing, active)?;
@@ -987,7 +906,7 @@ fn hidden_note(ui: &Ui, p: Paint, shown: &[PickerModel], language: &str) -> Opti
         tr("Active").to_owned()
     };
     let names = [("model", model.name.as_ref()), ("state", state.as_str())];
-    let copy = if downloaded_filter(ui) && !is_downloaded(ui, &model, language) {
+    let copy = if downloaded_filter(ui) && !is_downloaded(ui, &model) {
         tr_named(
             "{model} is hidden by the downloaded filter: {state}",
             &names,
@@ -1045,9 +964,7 @@ pub(super) fn parakeet_ultra_fixture(ui: &mut Ui) {
 pub(super) fn fixture(ui: &mut Ui, downloading: Option<TranscriptionModelId>) {
     ui.open_modal(Modal::Picker);
     if let (Some(model), Some(view)) = (downloading, ui.view.as_mut()) {
-        let bytes = transcription_models::definition(model)
-            .download_bytes()
-            .unwrap_or(0);
+        let bytes = transcription_models::definition(model).download_bytes();
         view.transcription.preparing = Some(model);
         view.transcription.downloaded_bytes = bytes * 37 / 100;
         view.transcription.preparation_stage = Some(ModelPreparationStage::Downloading);
@@ -1095,39 +1012,6 @@ mod tests {
     }
 
     #[test]
-    fn console_selection_needs_a_saved_model_not_local_readiness() {
-        let mut settings = AppSettings::default();
-        settings.labs.remote_dictation = true;
-        settings.remote_transcription.use_for.dictation = true;
-        settings.remote_transcription.backend =
-            crate::app_settings::RemoteTranscriptionBackend::Console;
-        let picker = Picker {
-            installed: Some(Vec::new()),
-            ..Default::default()
-        };
-        assert!(
-            !picker.selected_ready(&settings),
-            "Console without a saved model cannot dictate"
-        );
-        settings.remote_transcription.console.provider_key = "opencode".into();
-        assert!(
-            !picker.selected_ready(&settings),
-            "a provider without a model cannot dictate"
-        );
-        settings.remote_transcription.console.model_id = "audio-general".into();
-        assert!(
-            picker.selected_ready(&settings),
-            "Console does not need the local model"
-        );
-        settings.remote_transcription.backend =
-            crate::app_settings::RemoteTranscriptionBackend::OpencodeRemote;
-        settings.remote_transcription.opencode_remote.provider_key = "opencode".into();
-        settings.remote_transcription.opencode_remote.model_id = "audio-general".into();
-        settings.remote_transcription.opencode_remote.base_url = "not a url".into();
-        assert!(!picker.selected_ready(&settings));
-    }
-
-    #[test]
     fn recommended_keeps_the_catalogs_order_and_the_others_reorder_it() {
         for language in ["en", "ja", AUTO_LANGUAGE] {
             assert_eq!(
@@ -1139,12 +1023,7 @@ mod tests {
                 .iter()
                 .map(|(model, _)| model.download_bytes())
                 .collect();
-            let known = sizes.iter().take_while(|bytes| bytes.is_some()).count();
-            assert!(
-                sizes[known..].iter().all(Option::is_none),
-                "unknown sizes last"
-            );
-            assert!(sizes[..known].windows(2).all(|pair| pair[0] <= pair[1]));
+            assert!(sizes.windows(2).all(|pair| pair[0] <= pair[1]));
             let by_name = arranged(language, Sort::Name, false);
             assert!(
                 by_name
@@ -1216,8 +1095,6 @@ mod tests {
         ] {
             assert!(detail.contains(part), "{detail:?} lacks {part:?}");
         }
-        let apple = transcription_models::definition(TranscriptionModelId::AppleSpeech);
-        assert!(transcription_models::benchmark(&apple).is_none());
     }
 
     #[test]
@@ -1335,15 +1212,14 @@ mod tests {
         ];
         let expected: u64 = installed
             .iter()
-            .filter_map(|id| transcription_models::definition(*id).download_bytes())
+            .map(|id| transcription_models::definition(*id).download_bytes())
             .sum();
         assert!(expected > 0);
         let downloaded = |model: &ModelDefinition| installed.contains(&model.id);
         assert_eq!(downloaded_total(&models, downloaded, |_| true), expected);
         // A file another app keeps isn't counted.
         let whisper = transcription_models::definition(TranscriptionModelId::WhisperLargeV3Turbo)
-            .download_bytes()
-            .unwrap();
+            .download_bytes();
         assert_eq!(
             downloaded_total(&models, downloaded, |model| {
                 model.id != TranscriptionModelId::WhisperLargeV3Turbo

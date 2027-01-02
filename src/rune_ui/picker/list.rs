@@ -186,7 +186,7 @@ fn facts_line(entry: &Entry) -> String {
         1 => facts::languages_label(def),
         count => tr_fill("{} languages", &count.to_string()),
     };
-    format!("{languages} · {}", facts::size_text(def))
+    format!("{languages} · {}", def.size_label())
 }
 
 fn model_row(ui: &Ui, p: Paint, entry: &Entry) -> El {
@@ -310,7 +310,7 @@ fn model_row(ui: &Ui, p: Paint, entry: &Entry) -> El {
 fn delete_button(ui: &Ui, p: Paint, entry: &Entry, free: bool) -> Option<El> {
     let def = &entry.def;
     let id = def.id;
-    let deletable = entry.state == State::Downloaded && free && def.runtime.keeps_files();
+    let deletable = entry.state == State::Downloaded && free;
     if !deletable {
         return None;
     }

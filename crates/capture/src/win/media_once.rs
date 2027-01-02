@@ -1,4 +1,4 @@
-//! One frame of one window, in memory, for local OCR and remote dictation context.
+//! One frame of one window, in memory, for local OCR.
 //!
 //! Windows.Graphics.Capture composes a window's own frames, so this needs no
 //! picker, no permission prompt, no file, and no display-sized frame. It is a
@@ -42,8 +42,7 @@ use crate::model::RgbaFrame;
 /// How long the one-shot waits for its first frame, which is all this covers:
 /// the device and session are created before it, and Enbate7's JPEG encode happens
 /// after it. Enbate7's attachment starts this on a thread at the dictation
-/// shortcut's press; local OCR runs while the person speaks, and a remote
-/// capture waits at most two seconds from submission in total (FINISH_WAIT_CAP).
+/// shortcut's press; local OCR runs while the person speaks.
 const FRAME_WAIT: Duration = Duration::from_millis(1_200);
 /// How often the waiting thread asks the frame pool again.
 const POLL: Duration = Duration::from_millis(8);

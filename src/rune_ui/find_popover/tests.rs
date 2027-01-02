@@ -46,10 +46,7 @@ fn not_a_setting(key: &str) -> bool {
     };
     numbered("input-source")
         || (key.starts_with("agent-") && !key.starts_with("agent-prompt"))
-        || matches!(
-            key,
-            "opencode-unavailable" | "opencode-trouble" | "scrawl-running-row"
-        )
+        || key == "scrawl-running-row"
 }
 
 /// The heading of the section a row at `path` sits in, if any.
@@ -287,10 +284,13 @@ fn settings_of_a_feature_that_is_off_lead_to_turning_it_on() {
     let mut rt = runtime("mac-scrawl-off");
     let before = rt.state.settings.clone();
     let all = entries(&rt.state);
-    let rules = rank(&all, "auto-send rules")[0].clone();
-    assert_eq!(rules.title, "Auto-send rules");
-    assert_eq!(rules.off, Some("Annotate is off"));
-    assert_eq!(rules.link, Link::Setting(Pane::Annotate, "capture-turn-on"));
+    let keep = all
+        .iter()
+        .find(|e| e.title == "Keep")
+        .expect("how long annotations are kept")
+        .clone();
+    assert_eq!(keep.off, Some("Annotate is off"));
+    assert_eq!(keep.link, Link::Setting(Pane::Annotate, "capture-turn-on"));
     // A row the setup screen already has leads there.
     let shortcut = all
         .iter()
@@ -298,7 +298,7 @@ fn settings_of_a_feature_that_is_off_lead_to_turning_it_on() {
         .expect("the setup screen's shortcut");
     assert_eq!(shortcut.off, Some("Annotate is off"));
     rt.update(move |ui, tx| {
-        reveal(ui, tx, rules.link);
+        reveal(ui, tx, keep.link);
     });
     rt.settle_all();
     rt.frame(0.0);

@@ -138,7 +138,7 @@ Transcribes what's left and answers with the final, as the `final` event:
 `?process=global` (Labs › Process API transcripts) adds the text after Enbate7's
 Global-mode output processing, exactly as a paste with no matching app or
 website mode gets it: global replacements, Global mode corrections, the
-optional OpenCode rewrite, and Global's selected transformations. `true` and
+optional rewrite, and Global's selected transformations. `true` and
 `1` are aliases for `global`; any other value, or a repeated parameter,
 answers `400 invalid-request`. Without the parameter the response is exactly
 as above.
@@ -243,7 +243,7 @@ has no body.
 | 429 | `queue-full` | A processing run is already under way; retry after it ends. |
 | 429 | `stream-backlog-full` | 120 s not yet transcribed; slow down or wait. |
 | 503 | `engine-unavailable` | Enbate7's dictation engine isn't running. |
-| 503 | `model-not-loaded` | Dictation holds no GGUF model (for example Apple Speech). |
+| 503 | `model-not-loaded` | Dictation holds no GGUF model. |
 | 503 | `shutting-down` | Enbate7 is quitting. |
 | 504 | `stream-finish-timeout` | `finish` waited 120 s; the stream continues. |
 

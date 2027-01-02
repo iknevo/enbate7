@@ -248,13 +248,14 @@ fn run_pieces(
 fn recheck(code: &str, selection: &TranscriptionSelection) -> Option<Recheck> {
     use crate::transcription::models::{definition, needs_check, recheck_installed};
     let model = definition(selection.model);
-    if needs_check(&model, &selection.language) {
+    if needs_check(&model) {
         progress::show(&format!("Checking {}…", model.name));
     }
     match code {
-        "model-not-ready" => Some(recheck_installed(&model, &selection.language)),
-        "model-load-failed" => Some(recheck_installed(&model, &selection.language))
-            .filter(|found| *found == Recheck::Damaged),
+        "model-not-ready" => Some(recheck_installed(&model)),
+        "model-load-failed" => {
+            Some(recheck_installed(&model)).filter(|found| *found == Recheck::Damaged)
+        }
         _ => None,
     }
 }

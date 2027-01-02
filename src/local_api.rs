@@ -127,7 +127,7 @@ struct HttpContext {
 }
 
 /// What an admitted long-lived response (server-sent events, audio, model
-/// preparation, an unbounded remote finish, or a printing stop) does with its
+/// preparation, or a printing stop) does with its
 /// connection.
 type Streaming = Box<dyn FnOnce(&mut TcpStream, &HttpContext) + Send>;
 
@@ -1085,7 +1085,7 @@ fn transcription_action(
         }
     };
     let model = crate::transcription::models::definition(selection.model);
-    if !crate::transcription::readiness::is_ready(&model, &selection.language) {
+    if !crate::transcription::readiness::is_ready(&model) {
         return RequestAction::Respond(HttpResponse::code(409, "model-not-ready"));
     }
     let Some(admission) = transcription.admit_audio() else {
@@ -1416,8 +1416,9 @@ struct ModelInfo {
     name: std::borrow::Cow<'static, str>,
     installed: bool,
     verified: bool,
+    /// Always false: every model's files are Enbate7's own.
     managed: bool,
-    download_bytes: Option<u64>,
+    download_bytes: u64,
     languages: Vec<&'static str>,
     supports_language_detection: bool,
     /// `found: owner/name@abcdef1` (another app's download, used where it
@@ -1558,7 +1559,6 @@ mod tests {
                 .unwrap()
                 .contains(&"auto".into())
         );
-        assert!(models.iter().all(|model| model["id"] != "apple_speech"));
         let unknown_model = request_with_method(
             document.port,
             Some(&document.token),
@@ -1568,17 +1568,6 @@ mod tests {
         assert!(unknown_model.starts_with("HTTP/1.1 404"));
         assert_eq!(
             serde_json::from_str::<serde_json::Value>(response_body(&unknown_model)).unwrap()["code"],
-            "unknown-model"
-        );
-        let disabled_model = request_with_method(
-            document.port,
-            Some(&document.token),
-            "POST",
-            "/models/apple_speech/prepare?language=en",
-        );
-        assert!(disabled_model.starts_with("HTTP/1.1 404"));
-        assert_eq!(
-            serde_json::from_str::<serde_json::Value>(response_body(&disabled_model)).unwrap()["code"],
             "unknown-model"
         );
 
@@ -1779,7 +1768,6 @@ mod tests {
                 .send(Ok(crate::dictation::service::ProgrammaticDictationStart {
                     id: 7,
                     sample_rate: 48_000,
-                    backend: crate::dictation::service::PinnedBackend::Console,
                 }))
                 .unwrap();
             levels
@@ -1852,7 +1840,7 @@ mod tests {
         let started = serde_json::from_str::<serde_json::Value>(response_body(&start)).unwrap();
         assert_eq!(started["id"], 7);
         assert_eq!(started["sampleRate"], 48_000);
-        assert_eq!(started["backend"], "console");
+        assert_eq!(started["backend"], "local");
         let owner_token = started["ownerToken"].as_str().unwrap().to_owned();
         assert!(owner_token.starts_with("hex_"));
 
@@ -1954,16 +1942,6 @@ mod tests {
                 .contains(&endpoint.token)
         );
         fs::remove_dir_all(directory).unwrap();
-    }
-
-    #[test]
-    fn model_preparation_rejects_disabled_apple_speech() {
-        let apple = crate::transcription::models::definition(
-            crate::transcription::models::TranscriptionModelId::AppleSpeech,
-        );
-        assert!(
-            installation_selection(&apple, "/models/apple_speech/prepare?language=de").is_err()
-        );
     }
 
     #[test]
@@ -2397,7 +2375,6 @@ mod tests {
                             .send(Ok(crate::dictation::service::ProgrammaticDictationStart {
                                 id: next_id,
                                 sample_rate: 16_000,
-                                backend: crate::dictation::service::PinnedBackend::Local,
                             }))
                             .unwrap();
                         levels
@@ -2519,102 +2496,6 @@ mod tests {
         fs::remove_dir_all(directory).unwrap();
     }
 
-    /// Four Console finishes for one capture have no deadline. They must wait
-    /// on their own admitted threads, not on the four shared HTTP workers, so
-    /// a short request still answers while every finish is pending.
-    #[test]
-    fn unbounded_console_finishes_do_not_hold_the_http_workers() {
-        let directory = temp_directory();
-        let events = EventLog::create(&directory.join("events.ndjson")).unwrap();
-        let (sender, controls) = mpsc::sync_channel(8);
-        let mut api = start_unpublished(
-            events,
-            LocalApiOptions {
-                dictation_control: Some(sender),
-                ..Default::default()
-            },
-        )
-        .unwrap();
-        let port = api.document.port;
-        let token = api.document.token.clone();
-
-        let (finish_seen, finishes_pending) = mpsc::channel();
-        let (release, released) = mpsc::channel();
-        let controller = thread::spawn(move || {
-            let DictationControl::Start { reply, .. } = next_dictation_control(&controls) else {
-                panic!("expected a dictation start");
-            };
-            reply
-                .send(Ok(crate::dictation::service::ProgrammaticDictationStart {
-                    id: 7,
-                    sample_rate: 16_000,
-                    backend: crate::dictation::service::PinnedBackend::Console,
-                }))
-                .unwrap();
-            let mut held = Vec::new();
-            for _ in 0..4 {
-                let DictationControl::Finish { reply, .. } = next_dictation_control(&controls)
-                else {
-                    panic!("expected a dictation finish");
-                };
-                held.push(reply);
-                finish_seen.send(()).unwrap();
-            }
-            released.recv().unwrap();
-            for reply in held {
-                reply
-                    .send(Ok(crate::dictation::service::ProgrammaticDictationResult {
-                        transcript: "words".into(),
-                        duration_ms: 1,
-                    }))
-                    .unwrap();
-            }
-        });
-
-        let body = r#"{"source":"test"}"#;
-        let start = raw_request(
-            port,
-            &format!(
-                "POST /dictations HTTP/1.1\r\nAuthorization: Bearer {token}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-                body.len()
-            ),
-        );
-        assert!(start.starts_with("HTTP/1.1 201"), "{start}");
-        let started = serde_json::from_str::<serde_json::Value>(response_body(&start)).unwrap();
-        assert_eq!(started["backend"], "console");
-        let owner_token = started["ownerToken"].as_str().unwrap().to_owned();
-
-        let mut finishers = Vec::new();
-        for _ in 0..4 {
-            let (token, owner_token) = (token.clone(), owner_token.clone());
-            finishers.push(thread::spawn(move || {
-                request_with_dictation_token_waiting(
-                    port,
-                    &token,
-                    &owner_token,
-                    "POST",
-                    "/dictations/7/finish",
-                )
-            }));
-        }
-        for _ in 0..4 {
-            finishes_pending.recv_timeout(TEST_WAIT).unwrap();
-        }
-
-        // Every finish is waiting; the shared workers still answer /health.
-        let health = request(port, Some(&token), "/health");
-        assert!(health.starts_with("HTTP/1.1 200"), "{health}");
-
-        release.send(()).unwrap();
-        for finisher in finishers {
-            let finish = finisher.join().unwrap();
-            assert!(finish.starts_with("HTTP/1.1 200"), "{finish}");
-        }
-        controller.join().unwrap();
-        api.shutdown();
-        fs::remove_dir_all(directory).unwrap();
-    }
-
     fn start_published(discovery_path: PathBuf, events: EventLog) -> Result<LocalApi> {
         LocalApi::start_bound(
             Some(discovery_path),
@@ -2706,30 +2587,6 @@ mod tests {
                 "{method} {path} HTTP/1.1\r\nAuthorization: Bearer {token}\r\nX-Enbate7-Dictation-Token: {owner_token}\r\nConnection: close\r\n\r\n"
             ),
         )
-    }
-
-    /// Like `request_with_dictation_token`, but waits [`TEST_WAIT`] for a
-    /// response that may be held behind a no-deadline route.
-    fn request_with_dictation_token_waiting(
-        port: u16,
-        token: &str,
-        owner_token: &str,
-        method: &str,
-        path: &str,
-    ) -> String {
-        let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
-        stream.set_read_timeout(Some(TEST_WAIT)).unwrap();
-        stream
-            .write_all(
-                format!(
-                    "{method} {path} HTTP/1.1\r\nAuthorization: Bearer {token}\r\nX-Enbate7-Dictation-Token: {owner_token}\r\nConnection: close\r\n\r\n"
-                )
-                .as_bytes(),
-            )
-            .unwrap();
-        let mut response = Vec::new();
-        stream.read_to_end(&mut response).unwrap();
-        String::from_utf8(response).unwrap()
     }
 
     fn request_bytes(port: u16, token: &str, owner_token: &str, path: &str) -> Vec<u8> {

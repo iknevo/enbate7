@@ -17,7 +17,6 @@ use super::hud::{EchoKind, EchoPlate};
 use super::macos_bridge::pixel_burst_frames;
 use super::sessions::{
     MAX_MRU_ENTRIES, MruEntry, SessionCandidate, SessionCatalog, is_valid_session_id,
-    parse_sessions_json,
 };
 use super::state::{
     CommanderState, Coordinator, DispatchOutcome, NAV_QUIET_FRAMES, RemoteAction,
@@ -547,23 +546,25 @@ fn mru_go_back_seeds_prior_session_walks_history_and_caps_at_sixteen() {
 }
 
 #[test]
-fn opencode_json_parser_filters_subagents_archived_and_detects_ties() {
-    let raw = br#"[
-        {"id":"ses_root1","title":"Feature A","location":{"directory":"/workspace/worktrees/myrepo/feat-a"},"time":{"updated":200,"viewed":200}},
-        {"id":"ses_root2","title":"Feature B","directory":"/workspace/worktrees/myrepo/feat-b","time":{"updated":190,"viewed":190}},
-        {"id":"ses_child","title":"Subagent scout","parentID":"ses_root1","time":{"updated":300}},
-        {"id":"ses_arch","title":"Old work","time":{"updated":100,"archived":150}},
-        {"id":"bad/../id","title":"Injected","time":{"updated":400}}
-    ]"#;
-    let parsed = parse_sessions_json(raw);
-    assert_eq!(parsed.len(), 2);
+fn sessions_in_one_repository_tie_until_a_title_tells_them_apart() {
+    let session = |id: &str, title: &str, folder: &str, at: u64| SessionCandidate {
+        id: id.into(),
+        title: title.into(),
+        directory: Some(format!("/workspace/worktrees/myrepo/{folder}")),
+        updated_ms: at,
+        viewed_ms: Some(at),
+    };
+    let sessions = vec![
+        session("ses_root1", "Feature A", "feat-a", 200),
+        session("ses_root2", "Feature B", "feat-b", 190),
+    ];
     assert!(is_valid_session_id("ses_abc123"));
     assert!(!is_valid_session_id("http://127.0.0.1"));
     assert!(!is_valid_session_id("ses_bad?x=1"));
 
     let catalog = SessionCatalog {
         service_running: true,
-        sessions: parsed,
+        sessions,
     };
     let mut coordinator = Coordinator::new();
     // Both worktrees belong to "myrepo" -> ambiguous tie!

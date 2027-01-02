@@ -26,11 +26,10 @@ impl Docked {
         PANEL_MARGIN + self.shift
     }
 
-    /// Claims the pill as it shows (`shell`, in panel points, plus any open
-    /// list or popover extending to `bottom` in panel points) and works out
+    /// Claims the pill as it shows (`shell`, in panel points) and works out
     /// its shift. True when the capsule under the menu bar must be placed
     /// again: something in its way moved, showed, or went.
-    pub(super) fn sync(&mut self, shown: bool, shell: [f32; 4], bottom: Option<f32>) -> bool {
+    pub(super) fn sync(&mut self, shown: bool, shell: [f32; 4]) -> bool {
         let claim = match (shown, &self.on) {
             (true, Some(display)) => Some(natural(shell, display)),
             _ => None,
@@ -42,12 +41,10 @@ impl Docked {
             return moved;
         };
         let shift = overlay_dock::clearance(Surface::AnnotateCapsule, &natural);
-        let claimed_h = bottom.map_or(natural.size.1, |b| (b - shell[1]).max(natural.size.1));
         overlay_dock::claim(
             Surface::AnnotateCapsule,
             Some(Claim {
                 margin: natural.margin + shift,
-                size: (natural.size.0, claimed_h),
                 ..natural
             }),
         );
@@ -93,17 +90,14 @@ mod tests {
     }
 
     #[test]
-    fn an_open_list_moves_what_the_capsule_outranks() {
+    fn the_pill_moves_what_the_capsule_outranks() {
         let mut docked = Docked {
             on: Some(laptop()),
             shift: 0.0,
         };
-        assert!(!docked.sync(true, SHELL, None));
+        assert!(!docked.sync(true, SHELL));
         assert_eq!(docked.margin(), PANEL_MARGIN);
-        // With an open list hanging down to y = 260, lower-ranked surfaces
-        // (CaptureBar, Dictation HUD) step past the open list, while the
-        // capsule itself stays anchored at the top.
-        assert!(!docked.sync(true, SHELL, Some(260.0)));
+        // Lower-ranked surfaces (CaptureBar, Dictation HUD) step past it.
         let below = Claim {
             display: laptop(),
             edge: Edge::Top,
@@ -113,10 +107,10 @@ mod tests {
         };
         assert_eq!(
             overlay_dock::clearance(Surface::Dictation, &below),
-            (260.0 - SHELL[1]) + GAP
+            SHELL[3] + GAP
         );
         // Hidden, it claims nothing.
-        docked.sync(false, SHELL, None);
+        docked.sync(false, SHELL);
         overlay_dock::claim(Surface::AnnotateCapsule, None);
     }
 }

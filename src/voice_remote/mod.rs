@@ -16,9 +16,9 @@ mod tests;
 
 use std::sync::Mutex;
 
-use self::grammar::{ParsedIntent, ScrollDirection, parse_tier0};
+use self::grammar::ScrollDirection;
 use self::hud::EchoKind;
-use self::sessions::{SessionCatalog, current_catalog, warm_cache_async};
+use self::sessions::SessionCatalog;
 use self::state::{Coordinator, DispatchOutcome, RemoteAction};
 
 /// Execution port so tests verify side effects without touching live windows,
@@ -47,17 +47,6 @@ impl RemoteExecutor for SystemExecutor {
 
 static COORDINATOR: Mutex<Coordinator> = Mutex::new(Coordinator::new());
 
-/// Called when a shortcut dictation capture starts. Does nothing unless
-/// Labs › Voice remote is enabled, in which case it warms the 5 s loopback
-/// OpenCode session cache while the user speaks.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub(crate) fn prepare() {
-    if !crate::labs::voice_remote() {
-        return;
-    }
-    warm_cache_async();
-}
-
 /// Evaluates a finished shortcut dictation transcript when Labs › Voice remote
 /// is enabled. Returns true when a Tier 0 command handled the utterance
 /// silently (skipping paste, clipboard, and History), or false when the text
@@ -66,15 +55,7 @@ pub(crate) fn try_dispatch(transcript: &str) -> bool {
     if !crate::labs::voice_remote() {
         return false;
     }
-    // Fast < 1 ms syntactic check first: scroll, go-back, and all ordinary
-    // prose never touch the OpenCode session catalog.
-    let Some(intent) = parse_tier0(transcript) else {
-        return false;
-    };
-    let catalog = match &intent {
-        ParsedIntent::SwitchSession { .. } => current_catalog(),
-        ParsedIntent::Scroll(_) | ParsedIntent::GoBack => SessionCatalog::default(),
-    };
+    let catalog = SessionCatalog::default();
     let mut coordinator = COORDINATOR.lock().unwrap_or_else(|e| e.into_inner());
     dispatch_with(&mut coordinator, transcript, &catalog, &mut SystemExecutor)
 }

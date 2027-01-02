@@ -235,7 +235,7 @@ fn row(ui: &Ui, entry: &Entry<'_>, selected: bool, model: ItemStatus) -> ChoiceR
 /// What `model` costs to get.
 fn cost_of(ui: &Ui, model: TranscriptionModelId) -> String {
     let definition = transcription_models::definition(model);
-    if ui.picker.installed(&definition, &recommended(ui).language) {
+    if ui.picker.installed(&definition) {
         tr("On this computer").to_owned()
     } else {
         tr_fill("{} download", &definition.size_label())

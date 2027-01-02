@@ -563,7 +563,6 @@ fn footer(ui: &Ui, p: Paint, _cx: &Cx<Ui>) -> El {
         .children(sidebar_update::control(ui, p))
         .children(sidebar_update::notes(ui, p))
         .child(version)
-        .children((!ui.pared_down).then(|| built_with_opencode(p)).flatten())
 }
 
 /// The manual update check: a faint refresh glyph as tall as the footer's
@@ -612,57 +611,6 @@ const CHECK_ICON: f32 = 12.0;
 /// Labs › New settings window: room on either side of the refresh glyph.
 const CHECK_PAD: f32 = 4.0;
 
-/// OpenCode's site: where the credit at the foot of the sidebar goes.
-const OPENCODE_URL: &str = "https://opencode.ai";
-
-/// The credit at the foot of the sidebar: faint words with OpenCode's name
-/// set in medium weight at muted contrast, wherever a translation puts it.
-/// The whole line is the link, and an organization that locks OpenCode
-/// processing off does not show it at all. Labs › New settings window sets
-/// the whole line alike.
-fn built_with_opencode(p: Paint) -> Option<El> {
-    if crate::policy::Policy::current().locks(crate::policy::Lock::OpenCodeProcessing) {
-        return None;
-    }
-    let c = &p.k.c;
-    let words = tr("Built with OpenCode");
-    let name = words.find("OpenCode").filter(|_| !p.rows_v2).map(|start| {
-        rune::Span::new(start, start + "OpenCode".len())
-            .weight(p.k.ty.small_medium.weight)
-            .color(c.text_muted)
-    });
-    Some(
-        row()
-            .key("built-with-opencode")
-            .h(FOOTER_LINE)
-            .px(sidebar_v2::footer_pad(p))
-            .center_y()
-            .self_start()
-            .radius(p.k.radius.sm)
-            .role("link")
-            .label(words)
-            .hover(c.hover)
-            .press(c.pressed)
-            .focusable(true)
-            .focus_ring(2.0, -2.0, c.border_focus)
-            .on_press(|ui: &mut Ui| {
-                if ui.live()
-                    && let Err(error) = crate::desktop::opencode_catalog::open_url(OPENCODE_URL)
-                {
-                    ui.error = Some(format!("{error:#}"));
-                }
-            })
-            .child(
-                text(words)
-                    .key("label")
-                    .font(p.k.ty.small)
-                    .color(p.muted())
-                    .spans(Vec::from_iter(name))
-                    .truncate(),
-            ),
-    )
-}
-
 /// The version itself links to what this release changed.
 pub(super) fn release_notes_url(ui: &Ui) -> Option<String> {
     // A source or test build has no published notes for its code.
@@ -687,7 +635,7 @@ fn version_line(ui: &Ui, p: Paint, version: El) -> El {
             .press(p.k.c.pressed)
             .on_press(move |ui: &mut Ui| {
                 if ui.live()
-                    && let Err(error) = crate::desktop::opencode_catalog::open_url(&url)
+                    && let Err(error) = crate::desktop::links::open_url(&url)
                 {
                     ui.error = Some(format!("{error:#}"));
                 }

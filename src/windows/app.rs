@@ -60,8 +60,8 @@ enum AutomaticSwitch {
     Swap,
 }
 
-/// The Windows runtime: owns the listener, model preparation, OpenCode
-/// catalog, personal transformations, and self-updater.
+/// The Windows runtime: owns the listener, model preparation, personal
+/// transformations, and self-updater.
 pub(crate) struct WindowsDesktopHost {
     event_path: PathBuf,
     event_reader: EventReader,
@@ -331,12 +331,7 @@ impl WindowsDesktopHost {
     /// Setup is ready, so the tour's practice can dictate, or the tour
     /// finished without a model.
     fn setup_done(&self) -> bool {
-        let status = crate::desktop::onboarding::status(&self.settings.transcription);
-        crate::desktop::onboarding::SetupStatus {
-            transcription_model: status.transcription_model || self.remote_enabled(),
-            ..status
-        }
-        .ready()
+        crate::desktop::onboarding::status(&self.settings.transcription).ready()
             || crate::desktop::onboarding::completion_recorded()
     }
 
@@ -458,8 +453,7 @@ impl WindowsDesktopHost {
         }
     }
 
-    /// A model chosen by its memorable name in the tray or by a hex command
-    /// only updates the local selection; remote routing stays as chosen.
+    /// A model chosen by its memorable name in the tray or by a hex command.
     fn choose_model(&mut self, model: TranscriptionModelId, language: String) {
         self.manual_choice();
         self.checking = false;
@@ -467,15 +461,8 @@ impl WindowsDesktopHost {
         self.start_preparation(selection, false);
     }
 
-    /// Whether this settings snapshot sends hotkey dictations to a remote backend.
-    fn remote_enabled(&self) -> bool {
-        crate::app_settings::remote_transcription_enabled(&self.settings)
-    }
-
     /// Starts a preparation that isn't a swap, dropping any swap it
-    /// supersedes so that swap's way back can never commit. Explicit local
-    /// choices run even while remote dictation is on; automatic switches
-    /// check `remote_enabled` at their call sites.
+    /// supersedes so that swap's way back can never commit.
     fn start_preparation(
         &mut self,
         selection: crate::transcription::models::TranscriptionSelection,
@@ -551,16 +538,8 @@ impl WindowsDesktopHost {
                 self.app_switcher.cancel_applying();
             }
             self.checking = false;
-            if self.remote_enabled() {
-                // Remote dictation handles dictation: settle the layout switch
-                // without loading one or replacing the saved pair, so no
-                // automatic preparation stays pending.
-                self.keyboard_switcher.cancel_applying();
-                self.pending_swap = None;
-            } else {
-                self.start_preparation(selection, true);
-                self.automatic_preparation = Some(AutomaticSwitch::Keyboard);
-            }
+            self.start_preparation(selection, true);
+            self.automatic_preparation = Some(AutomaticSwitch::Keyboard);
         } else {
             // The current model stays, but an older manual preparation must
             // not replace it.
@@ -619,14 +598,8 @@ impl WindowsDesktopHost {
             self.keyboard_switcher.cancel_applying();
         }
         self.checking = false;
-        if self.remote_enabled() {
-            // Remote dictation handles dictation: settle the app switch
-            // without loading one or replacing the saved pair.
-            self.app_switcher.cancel_applying();
-        } else {
-            self.start_preparation(selection, true);
-            self.automatic_preparation = Some(AutomaticSwitch::App);
-        }
+        self.start_preparation(selection, true);
+        self.automatic_preparation = Some(AutomaticSwitch::App);
     }
 
     fn model_ready(&self) -> bool {
@@ -643,7 +616,7 @@ impl WindowsDesktopHost {
         let Ok(model) = crate::transcription::models::validate(&selection) else {
             return false;
         };
-        if !crate::transcription::models::needs_check(&model, &selection.language) {
+        if !crate::transcription::models::needs_check(&model) {
             return false;
         }
         self.checking = true;
@@ -661,8 +634,7 @@ impl WindowsDesktopHost {
             return;
         }
         let selection = self.runtime_selection();
-        // Remote dictation needs no local model: Enbate7 asks it for the text.
-        if !self.remote_enabled() && !self.model_ready() {
+        if !self.model_ready() {
             // Only a preparation for the selected model (its check, or a
             // download of it) is worth waiting for. Anything else keeps the
             // old answer and is left running.
@@ -823,27 +795,12 @@ impl WindowsDesktopHost {
         }
         let model_changed = previous.transcription.model != current.transcription.model
             || previous.transcription.language != current.transcription.language;
-        let was_remote = crate::app_settings::remote_transcription_enabled(&previous);
-        let remote_changed = was_remote != self.remote_enabled();
-        if !was_remote && self.remote_enabled() {
-            self.preparation.cancel();
-            self.checking = false;
-            self.automatic_preparation = None;
-            self.pending_swap = None;
-        }
         // A running listener applies them in place, so listening never stops
-        // for a settings change, except when leaving remote dictation without
-        // a ready local model: stop cleanly so refresh() checks the file or
-        // marks ModelRequired.
+        // for a settings change.
         if let Some(listener) = &self.listener {
-            if remote_changed && !self.remote_enabled() && !self.model_ready() {
-                self.signal_stop(ListenerStatus::Disabling);
-            } else {
-                let _ = listener.updates.send(Box::new(current.clone()));
-            }
-        } else if (model_changed || remote_changed) && self.listen_when_ready {
-            // A listener waiting for a model starts once one is chosen or
-            // remote dictation becomes available.
+            let _ = listener.updates.send(Box::new(current.clone()));
+        } else if model_changed && self.listen_when_ready {
+            // A listener waiting for a model starts once one is chosen.
             self.start();
         }
     }

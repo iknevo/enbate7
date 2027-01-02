@@ -339,7 +339,6 @@ pub(super) const SCENES: &[Scene] = &[
         *ui = portal_fixture();
         output::fixture(ui);
         ui.output.expanded = Some(0);
-        ui.output.prompt_copied = true;
         ui.pane = Pane::Output;
     }),
     ("output-trust", |ui| {
@@ -372,15 +371,6 @@ pub(super) const SCENES: &[Scene] = &[
     ("modes", |ui| {
         *ui = portal_fixture();
         modes::fixture(ui);
-        ui.pane = Pane::Modes;
-    }),
-    ("modes-opencode-not-running", |ui| {
-        *ui = portal_fixture();
-        modes::fixture(ui);
-        ui.models = models::Models::fixture_not_running();
-        ui.settings.dictation_processing.modes[0]
-            .post_processing
-            .enabled = false;
         ui.pane = Pane::Modes;
     }),
     ("modes-global", |ui| {
@@ -839,16 +829,6 @@ pub(super) const SCENES: &[Scene] = &[
     #[cfg(hex_capture)]
     ("mac-scrawl", |ui| scrawl_fixture(ui, true, |_| {})),
     #[cfg(hex_capture)]
-    ("mac-routing-rules", |ui| {
-        scrawl_fixture(ui, true, |_| {});
-        scrawl::routing_rules::fixture(ui, true, false);
-    }),
-    #[cfg(hex_capture)]
-    ("mac-routing-add", |ui| {
-        scrawl_fixture(ui, true, |_| {});
-        scrawl::routing_rules::fixture(ui, true, true);
-    }),
-    #[cfg(hex_capture)]
     ("mac-scrawl-open", |ui| {
         scrawl_fixture(ui, true, |_| {});
         ui.capture_folds.how_it_works = true;
@@ -963,34 +943,6 @@ pub(super) const SCENES: &[Scene] = &[
     ("linux-capture-intro", |ui| {
         capture::intro::scene_portable(ui, platform::Os::Linux)
     }),
-    ("mac-picker-console", |ui| {
-        *ui = mac_fixture();
-        picker::remote::fixture(ui);
-        ui.open_modal(Modal::RemoteDictation);
-    }),
-    ("mac-picker-console-device", |ui| {
-        *ui = mac_fixture();
-        picker::remote::fixture_device(ui);
-        ui.open_modal(Modal::RemoteDictation);
-    }),
-    ("mac-general-console", |ui| {
-        *ui = mac_fixture();
-        picker::remote::fixture(ui);
-    }),
-    ("linux-picker-console", |ui| {
-        *ui = portal_fixture();
-        picker::remote::fixture(ui);
-        ui.open_modal(Modal::RemoteDictation);
-    }),
-    ("mac-picker-remote-custom", |ui| {
-        *ui = mac_fixture();
-        picker::remote::fixture_custom(ui);
-        ui.open_modal(Modal::RemoteDictation);
-    }),
-    (
-        "mac-picker-remote-opencode-remote",
-        picker::remote::fixture_opencode_remote_scene,
-    ),
     // Labs › Screenshots' card while on (macOS only: elsewhere the lab has
     // no row).
     ("mac-labs-screenshots", |ui| {

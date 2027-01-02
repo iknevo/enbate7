@@ -1,5 +1,5 @@
 //! Labs › Paste short dictations fast: a dictation under its mode's
-//! word cutoff pastes its corrected text without waiting on the OpenCode
+//! word cutoff pastes its corrected text without waiting on the
 //! rewrite, which seldom changes a sentence or two (#3206).
 
 use super::Source;

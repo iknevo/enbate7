@@ -9,17 +9,13 @@ use super::tests::{FakeEngine, FakeTimeline, FakeTranscriber, report, temp_dir, 
 use super::*;
 
 fn with_features(engine: Arc<dyn CaptureEngine>, dir: &Path, features: Features) -> CaptureHost {
-    let mut host = CaptureHost::with_outcomes(
+    CaptureHost::with_outcomes(
         engine,
         Some(dir.to_path_buf()),
         SharedOutcomes::default(),
         features,
     )
-    .unwrap();
-    if features.annotate {
-        host.start_routes().unwrap();
-    }
-    host
+    .unwrap()
 }
 
 fn feature_off(reply: ControlReply) -> bool {
@@ -137,7 +133,6 @@ fn recording_only_authorizes_clip_but_no_annotate_behavior() {
             recording: true,
         },
     );
-    assert!(host.routes.is_none(), "recording alone starts no router");
     assert!(
         host.retention.is_none(),
         "recording alone starts no retention"
@@ -152,17 +147,7 @@ fn recording_only_authorizes_clip_but_no_annotate_behavior() {
         host.control(ScrawlCaptureAction::Toggle, &audio)
     ));
     assert!(feature_off(host.command(CaptureCommand::FindPhone, &audio)));
-    for command in [
-        CaptureCommand::Send {
-            to: "ses_a".into(),
-            always: false,
-        },
-        CaptureCommand::Undo,
-        CaptureCommand::Hold(true),
-        CaptureCommand::Inspect,
-    ] {
-        assert!(feature_off(host.command(command, &audio)));
-    }
+    assert!(feature_off(host.command(CaptureCommand::Inspect, &audio)));
     assert!(
         host.active.is_none(),
         "authorization failures start nothing"
@@ -175,19 +160,12 @@ fn recording_only_authorizes_clip_but_no_annotate_behavior() {
     let staging = dir.join(".clip-staging");
     assert_eq!(bundle.parent(), Some(staging.as_path()));
     // A clip still records with the Screenshots movie quality, and with
-    // no Annotate routing, retention, or Paste Last content.
+    // no Annotate retention or Paste Last content.
     let t0 = host.active.as_ref().unwrap().t0;
     audio.feed(160, t0 + Duration::from_millis(10));
     assert!(report(host.control(ScrawlCaptureAction::Stop, &audio)).changed);
     let last = wait_for_last(&mut host, &audio, &bundle, true);
     assert_eq!(last.stage, "done");
-    assert!(
-        lock(&host.outcomes)
-            .last
-            .as_ref()
-            .is_some_and(|last| last.route.is_none()),
-        "recording never routes to OpenCode"
-    );
     let start = engine.starts.lock().unwrap()[0].clone();
     assert!(start.clip);
     let expected = movie_for(true, &crate::app_settings::screenshot_settings());
@@ -301,7 +279,6 @@ fn turning_off_annotate_keeps_a_clip_and_stops_its_services() {
             recording: true,
         },
     );
-    assert!(host.routes.is_some());
     let bundle = report(host.command(CaptureCommand::Clip(CaptureTarget::Pointer), &audio))
         .bundle
         .unwrap();
@@ -314,7 +291,6 @@ fn turning_off_annotate_keeps_a_clip_and_stops_its_services() {
     );
     host.sync_annotate_services().unwrap();
     assert!(host.active.is_some(), "the clip keeps recording");
-    assert!(host.routes.is_none(), "Annotate routing stops");
     assert!(host.retention.is_none(), "Annotate retention stays off");
     audio.feed(
         160,
@@ -323,13 +299,6 @@ fn turning_off_annotate_keeps_a_clip_and_stops_its_services() {
     assert!(report(host.control(ScrawlCaptureAction::Stop, &audio)).changed);
     let last = wait_for_last(&mut host, &audio, &bundle, true);
     assert_eq!(last.stage, "done");
-    assert!(
-        lock(&host.outcomes)
-            .last
-            .as_ref()
-            .is_some_and(|last| last.route.is_none()),
-        "a clip written after Annotate turns off stays unrouted"
-    );
     host.shutdown(&audio);
     fs::remove_dir_all(&dir).ok();
 }

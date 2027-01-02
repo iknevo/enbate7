@@ -8,9 +8,6 @@ use crate::rune_ui::Ui;
 /// (which never streams). `None` when nothing known would stop it, and for an
 /// imported model, whose streaming is only known once it loads.
 pub(super) fn live_text_note(ui: &Ui) -> Option<String> {
-    if let Some(note) = remote_stream_note(ui) {
-        return Some(note);
-    }
     let cpu_engine = ui.platform.caps.os == crate::rune_ui::platform::Os::Linux
         && ui.settings.transcription_device == crate::app_settings::TranscriptionDevice::Cpu;
     live_text_note_for(
@@ -18,13 +15,6 @@ pub(super) fn live_text_note(ui: &Ui) -> Option<String> {
         &ui.settings.transcription.language,
         cpu_engine,
     )
-}
-
-pub(super) fn remote_stream_note(ui: &Ui) -> Option<String> {
-    crate::app_settings::remote_transcription_enabled(&ui.settings).then(|| {
-        tr("Remote dictations finish as one clip; live words and Stop phrase need Local transcription")
-            .to_owned()
-    })
 }
 
 /// [`live_text_note`] over the model, language, and engine choice, so its

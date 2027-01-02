@@ -20,10 +20,6 @@ impl SealedCapture {
         self.t0_boot_ns
     }
 
-    pub fn route_context(&self) -> &RouteContext {
-        &self.route_hint
-    }
-
     pub fn cancel(self) {
         if let SealedSource::Screen { recording, .. } = self.source {
             recording.discard();
@@ -40,7 +36,6 @@ impl SealedCapture {
 
     pub fn finish(self, external_audio: Option<crate::audio::RecordedAudio>) -> Result<Finished> {
         let bundle_dir = self.dir.clone();
-        let route_hint = self.route_hint;
         let flags = self.flags;
         let events = self.events;
         let strokes = self.strokes;
@@ -72,7 +67,6 @@ impl SealedCapture {
                         events,
                         strokes,
                         self.note,
-                        Some(&self.engine_cfg),
                         narration,
                     )
                 });
@@ -97,7 +91,6 @@ impl SealedCapture {
                         summary,
                         words,
                         duration_ms,
-                        route_hint,
                         gaps: 0,
                         missing_transcript,
                         transcript_pending: false,
@@ -181,7 +174,6 @@ impl SealedCapture {
                         summary,
                         words,
                         duration_ms,
-                        route_hint,
                         gaps,
                         missing_transcript,
                         transcript_pending,

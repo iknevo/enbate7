@@ -763,7 +763,7 @@ mod tests {
             rect_live(false),
             (700.0 - SIZE.0 / 2.0, 100.0 - PAD - PLATE_H, SIZE.0)
         );
-        let multi = failure_layout("Remote transcription: one\ntwo\nthree\nfour\nfive\nsix");
+        let multi = failure_layout("The speech model failed: one\ntwo\nthree\nfour\nfive\nsix");
         assert!(multi.window_height > SIZE.1);
         assert_eq!(
             rect(false, multi.window_height),
@@ -816,7 +816,7 @@ mod tests {
 
     #[test]
     fn a_long_failure_wraps_inside_its_plate_and_a_plate_hugs_its_lines() {
-        let message = "Remote transcription: OpenCode does not support /api/experimental/generate/transcription (HTTP 404). Update OpenCode or check the server URL, then try the dictation again. If the server is behind a proxy, make sure it forwards POST requests and allows the configured host.";
+        let message = "Dictation failed: the server does not support /api/experimental/generate/transcription (HTTP 404). Update it or check the server URL, then try the dictation again. If the server is behind a proxy, make sure it forwards POST requests and allows the configured host.";
         let layout = failure_layout(message);
         assert!(
             layout.lines > 1 && layout.lines <= FAILURE_MAX_LINES,

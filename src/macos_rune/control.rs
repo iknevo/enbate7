@@ -13,7 +13,7 @@ use crate::app_settings::AppSettings;
 use crate::control::{
     self, CaptureReport, CaptureSnapshot, CaptureState, ControlCall, ControlCommand, ControlError,
     ControlReply, ControlResponse, FeatureReport, ListenerReport, ModelReport, Pane,
-    PermissionReport, RemoteStatusReport, StatusReport, WindowReport, settings,
+    PermissionReport, StatusReport, WindowReport, settings,
 };
 use crate::desktop::host::{DesktopAction, DesktopUpdateStatus};
 use crate::desktop::onboarding::PermissionState;
@@ -112,43 +112,10 @@ impl Pump {
                 background(reply, move || crate::capture_host::show_capture(&capture));
                 None
             }
-            #[cfg(hex_capture)]
-            ControlCommand::ScrawlCaptureSend {
-                capture,
-                to,
-                always,
-            } => {
-                background(reply, move || {
-                    listener_ready(&runtime)?;
-                    crate::capture_host::send_capture(&capture, to, always)
-                });
-                None
-            }
-            #[cfg(hex_capture)]
-            ControlCommand::ScrawlCaptureUndo => {
-                background(reply, move || {
-                    listener_ready(&runtime)?;
-                    ask(&runtime, |reply| RecognitionControl::CaptureCommand {
-                        command: crate::capture_host::CaptureCommand::Undo,
-                        reply,
-                    })
-                });
-                None
-            }
-            #[cfg(hex_capture)]
-            ControlCommand::ScrawlCaptureRoute { capture, ask_jev } => {
-                background(reply, move || {
-                    crate::capture_host::explain_capture(&capture, ask_jev)
-                });
-                None
-            }
             #[cfg(not(hex_capture))]
             ControlCommand::ScrawlCapture { .. }
             | ControlCommand::ScrawlCaptureList { .. }
-            | ControlCommand::ScrawlCaptureShow { .. }
-            | ControlCommand::ScrawlCaptureSend { .. }
-            | ControlCommand::ScrawlCaptureUndo
-            | ControlCommand::ScrawlCaptureRoute { .. } => Some(ControlReply::error(
+            | ControlCommand::ScrawlCaptureShow { .. } => Some(ControlReply::error(
                 "unsupported",
                 "this build has no capture engine: it is a build option (`--features capture`), off in public builds",
             )),
@@ -175,12 +142,7 @@ impl Pump {
                 Some(reply_with(self.apply_settings(&values)))
             }
             ControlCommand::ModelList => Some(reply_with(load().map(|settings| {
-                let mut models = control::model_infos(&settings.transcription);
-                if crate::app_settings::remote_transcription_enabled(&settings) {
-                    for model in &mut models {
-                        model.selected = false;
-                    }
-                }
+                let models = control::model_infos(&settings.transcription);
                 ControlReply::Models { models }
             }))),
             ControlCommand::ModelUse { model, language } => {
@@ -191,9 +153,7 @@ impl Pump {
                     Err(error) => return Some(error.into()),
                 };
                 let definition = crate::transcription::models::definition(selection.model);
-                if !crate::transcription::readiness::readiness(&definition, &selection.language)
-                    .installed
-                {
+                if !crate::transcription::readiness::readiness(&definition).installed {
                     return Some(ControlReply::error(
                         "not-installed",
                         format!(
@@ -225,9 +185,7 @@ impl Pump {
                     return Some(error.into());
                 }
                 let definition = crate::transcription::models::definition(selection.model);
-                if crate::transcription::readiness::readiness(&definition, &selection.language)
-                    .installed
-                {
+                if crate::transcription::readiness::readiness(&definition).installed {
                     return start_model_use(runtime, selection, reply);
                 }
                 Some(reply_with(
@@ -755,7 +713,7 @@ fn wait_for_model(
     };
     let ready = || {
         crate::transcription::models::validate(&selection)
-            .is_ok_and(|model| crate::transcription::models::is_ready(&model, &selection.language))
+            .is_ok_and(|model| crate::transcription::models::is_ready(&model))
     };
     if ready() && load().is_ok_and(|settings| matches(&settings)) {
         return Ok(ControlReply::unchanged(format!(
@@ -854,17 +812,6 @@ fn status(
     let open = window.is_visible();
     let settings = &published.settings;
     let setup = crate::desktop::onboarding::status(&settings.transcription);
-    let remote_dictation = crate::app_settings::remote_transcription_enabled(settings);
-    let readiness = crate::app_settings::remote_readiness(settings);
-    let remote = crate::app_settings::remote_dictation_available(settings).then(|| {
-        let selected = &settings.remote_transcription;
-        RemoteStatusReport {
-            backend: selected.backend,
-            model: selected.model_label(),
-            readiness,
-            use_for: selected.use_for,
-        }
-    });
     Ok(ControlReply::Status(Box::new(StatusReport {
         app_version: crate::VERSION.into(),
         pid: std::process::id(),
@@ -886,7 +833,7 @@ fn status(
                 .map(|model| model.as_str().into()),
             downloaded_bytes: published.preparation.downloaded_bytes,
             error: published.preparation.error.clone(),
-            // The shared engine reports no device for Metal or Apple Speech.
+            // The shared engine reports no device for Metal.
             backend: crate::transcription::engine::TranscriptionEngine::shared()
                 .and_then(|engine| engine.held_backend()),
             ..ModelReport::saved(&settings.transcription)
@@ -902,11 +849,7 @@ fn status(
             ready: setup.ready(),
             microphone: permission(setup.microphone),
             accessibility: permission(setup.accessibility),
-            transcription_model: if remote_dictation {
-                readiness.is_ready()
-            } else {
-                setup.transcription_model
-            },
+            transcription_model: setup.transcription_model,
         },
         window: WindowReport {
             open,
@@ -915,7 +858,6 @@ fn status(
         update: control::update_label(&published.update_status).into(),
         labs: crate::labs::active_names(settings),
         capabilities: crate::rune_ui::capabilities(),
-        remote,
     })))
 }
 

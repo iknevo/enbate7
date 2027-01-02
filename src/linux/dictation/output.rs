@@ -2,8 +2,7 @@
 //! live typing or clipboard insertion, Paste last dictation, and History,
 //! driven by the shared output policy in `crate::dictation::modes::output`.
 
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, RwLock};
 use std::time::Instant;
 
 use color_eyre::Result;
@@ -18,10 +17,8 @@ use crate::dictation::modes::output::{
 use crate::dictation::paste_last::LastDictation;
 use crate::linux::clipboard::Selection;
 use crate::linux::paste::LinuxPaster;
-use crate::transcription::PendingTranscription;
-use crate::transcription::remote_worker::RemoteWorker;
 
-use super::{Job, JobTranscript};
+use super::Job;
 
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum OutputKind {
@@ -74,60 +71,16 @@ pub(super) fn paste_last(
         .paste_dictation(last.text(), false, last.standalone())
 }
 
-/// Builds and queues one remote request on the output worker. A requested
-/// attachment that failed is a failed transcription, so nothing is sent
-/// without it.
-pub(super) fn submit_remote(
-    capture: crate::transcription::remote::RemoteCapture,
-    samples: Vec<f32>,
-    remote: &Mutex<Option<RemoteWorker>>,
-    stop: &AtomicBool,
-) -> Box<dyn PendingTranscription> {
-    let request = match capture.request(samples, crate::dictation::attachment::FINISH_WAIT_CAP) {
-        Ok(request) => request,
-        Err(error) => return Box::new(crate::transcription::FailedTranscription(error)),
-    };
-    let submitted = {
-        let mut worker = remote.lock().unwrap_or_else(|error| error.into_inner());
-        if stop.load(Ordering::Acquire) {
-            Err(crate::transcription::remote::failure(
-                crate::transcription::remote_worker::STOPPED,
-            ))
-        } else {
-            if worker.is_none() {
-                let started = RemoteWorker::start().map_err(crate::transcription::remote::failure);
-                match started {
-                    Ok(started) => *worker = Some(started),
-                    Err(error) => {
-                        return Box::new(crate::transcription::FailedTranscription(error));
-                    }
-                }
-            }
-            worker
-                .as_ref()
-                .expect("the remote worker was started")
-                .submit(request)
-        }
-    };
-    match submitted {
-        Ok(pending) => Box::new(pending),
-        Err(error) => Box::new(crate::transcription::FailedTranscription(error)),
-    }
-}
-
 /// Waits for one submitted dictation, prepares and delivers its transcript,
 /// and answers any print request on the output worker, the owner of the
 /// clipboard, History, and Paste last dictation.
 pub(super) fn process_job(
     job: Box<Job>,
-    remote: &Mutex<Option<RemoteWorker>>,
-    stop: &AtomicBool,
     paster: &mut Result<LinuxPaster>,
     output_settings: &DictationOutput,
     last_dictation: &mut Option<LastDictation>,
 ) -> OutputResult {
     let Job {
-        remote_model,
         transcript,
         context,
         audio_ms,
@@ -154,12 +107,6 @@ pub(super) fn process_job(
     let mut stop_phrase_only = false;
     let mut latency_ms = 0_u32;
     let result = (|| -> Result<String> {
-        let transcript: Box<dyn PendingTranscription> = match transcript {
-            JobTranscript::Local(transcript) => Box::new(transcript),
-            JobTranscript::Remote { capture, samples } => {
-                submit_remote(*capture, samples, remote, stop)
-            }
-        };
         let transcribed = transcript.wait().map_err(|error| eyre!(error))?;
         let inference_ms = started.elapsed().as_millis() as u64;
         latency_ms = inference_ms.min(u64::from(u32::MAX)) as u32;
@@ -226,7 +173,6 @@ pub(super) fn process_job(
             &mut recording,
             typing,
             context,
-            remote_model,
             by_shortcut,
         )
     })()
@@ -356,7 +302,6 @@ impl DictationOutput {
         recording: &mut Option<crate::history::Recording>,
         typing: Option<crate::linux::live_typing::Session>,
         context: crate::dictation::context::ContextSnapshot,
-        remote_model: Option<String>,
         by_shortcut: bool,
     ) -> Result<String> {
         let processed = if target.processes() {
@@ -365,15 +310,13 @@ impl DictationOutput {
                 .read()
                 .unwrap_or_else(|error| error.into_inner())
                 .clone();
-            crate::dictation::cleanup::for_capture(remote_model.is_some(), || {
-                modes.process(
-                    &raw_text,
-                    language,
-                    &context,
-                    &self.transformations,
-                    crate::dictation::processor::Source::Dictation,
-                )
-            })
+            modes.process(
+                &raw_text,
+                language,
+                &context,
+                &self.transformations,
+                crate::dictation::processor::Source::Dictation,
+            )
         } else {
             crate::dictation::processor::Processed::unchanged(raw_text.trim())
         };
@@ -390,7 +333,6 @@ impl DictationOutput {
             inference_ms,
             total_started: started,
             recording: recording.take(),
-            remote_model,
             allow_yolo: by_shortcut,
         };
         let mut adapter = LinuxOutputAdapter {

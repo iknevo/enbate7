@@ -2,7 +2,7 @@
 //!
 //! - The main thread runs Rune's event loop and the window; the Rune tray
 //!   runs on its own thread.
-//! - The runtime thread owns `WindowsDesktopHost` (the listener, OpenCode,
+//! - The runtime thread owns `WindowsDesktopHost` (the listener,
 //!   transformations, updates) and model preparation, and keeps running while
 //!   the window is hidden. The window reaches it through [`RuntimeHandle`].
 //! - The named event from `windows_app` keeps one app per session: a later
@@ -684,7 +684,7 @@ impl crate::control::host::Host for WindowsControl {
     /// `enbate7 annotate`: recording commands wait for the listener's capture
     /// host; the captures folder is read here.
     fn annotate(&self, command: crate::control::ControlCommand) -> ControlReply {
-        use crate::capture_host::{self as capture, CaptureCommand, CaptureControl};
+        use crate::capture_host::{self as capture, CaptureControl};
         use crate::control::ControlCommand as C;
         let result = match command {
             C::ScrawlCapture { action } => {
@@ -699,19 +699,6 @@ impl crate::control::host::Host for WindowsControl {
             }
             C::ScrawlCaptureList { limit } => capture::list_captures(limit),
             C::ScrawlCaptureShow { capture } => capture::show_capture(&capture),
-            C::ScrawlCaptureSend {
-                capture,
-                to,
-                always,
-            } => capture::send_capture(&capture, to, always),
-            C::ScrawlCaptureUndo => {
-                capture::send_to_listener(CaptureControl::Command(CaptureCommand::Undo))
-                    .map(|()| ControlReply::done("Asked Enbate7 to take the newest send back"))
-                    .map_err(|error| ControlError::new("not-ready", format!("{error:#}")))
-            }
-            C::ScrawlCaptureRoute { capture, ask_jev } => {
-                capture::explain_capture(&capture, ask_jev)
-            }
             _ => unreachable!("only Annotate's commands"),
         };
         result.unwrap_or_else(ControlReply::from)
@@ -747,7 +734,6 @@ fn screen_recording_tray(settings: &AppSettings) -> Option<ScreenRecordingTray> 
 /// What the tray shows for what the runtime published.
 fn tray_view_for(published: &Published, dictation_audio: Option<bool>) -> TrayView {
     TrayView {
-        remote: crate::desktop::tray_menu::remote_menu_entry_for(&published.settings),
         dictation_audio,
         screen_recording: screen_recording_tray(&published.settings),
         ..TrayView::new(
@@ -966,12 +952,6 @@ fn create_tray(window: rune::AppHandle<Ui>) -> Result<rune::Tray> {
         rune::TrayEvent::Activate { .. } => window.open(),
         rune::TrayEvent::Menu(id) => match TrayCommand::from_id(&id) {
             Some(TrayCommand::Show) => window.open(),
-            Some(TrayCommand::OpenRemoteDictation) => {
-                window.open();
-                window.update(move |ui, tx| {
-                    crate::rune_ui::show(ui, crate::rune_ui::Destination::RemoteDictation, tx);
-                });
-            }
             Some(TrayCommand::Quit) => window.quit(),
             Some(TrayCommand::CopyLastDictationAudio) => {
                 if !crate::labs::copy_dictation_audio() {
@@ -1037,7 +1017,6 @@ fn create_tray(window: rune::AppHandle<Ui>) -> Result<rune::Tray> {
                         Request::Desktop(DesktopAction::CheckForUpdates)
                     }
                     TrayCommand::Show
-                    | TrayCommand::OpenRemoteDictation
                     | TrayCommand::Quit
                     | TrayCommand::CopyLastDictationAudio
                     | TrayCommand::RecordScreen

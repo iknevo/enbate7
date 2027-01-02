@@ -325,135 +325,6 @@ pub(super) const KEYS: &[Key] = &[
         "Enbate7 records these as you switch models",
     ),
     key(
-        "remote_transcription.backend",
-        Kind::Choice(&["console", "custom", "opencode", "opencode_remote"]),
-        "The remote speech backend: OpenCode Console (the default), Custom API, local OpenCode, or remote OpenCode (with labs.remote_dictation)",
-    ),
-    key(
-        "remote_transcription.use_for.dictation",
-        Kind::Bool,
-        "Use the selected remote backend for dictation instead of local speech (with labs.remote_dictation); off by default",
-    ),
-    key(
-        "remote_transcription.use_for.annotate",
-        Kind::Bool,
-        "Use the selected remote backend for Annotate screen captures (with labs.remote_dictation); off by default",
-    ),
-    key(
-        "remote_transcription.console.provider_key",
-        Kind::Text,
-        "The Console provider key selected in the Remote dictation dialog (with labs.remote_dictation); empty means no model is selected",
-    ),
-    key(
-        "remote_transcription.console.model_id",
-        Kind::Text,
-        "The Console model ID selected in the Remote dictation dialog (with labs.remote_dictation); empty means no model is selected",
-    ),
-    key(
-        "remote_transcription.console.variant",
-        Kind::Text,
-        "The Console reasoning variant for that model (with labs.remote_dictation); empty means the model's default",
-    ),
-    key(
-        "remote_transcription.console.api",
-        Kind::Choice(&["chat", "transcription"]),
-        "The Console API the selected model uses (with labs.remote_dictation): chat or transcription",
-    ),
-    key(
-        "remote_transcription.custom.protocol",
-        Kind::Choice(&[
-            "openai-chat",
-            "openai-responses",
-            "google-gemini",
-            "openai-transcriptions",
-            "google-transcriptions",
-            "deepgram",
-            "elevenlabs",
-            "assemblyai",
-        ]),
-        "The Custom API protocol used by remote dictation (with labs.remote_dictation)",
-    ),
-    key(
-        "remote_transcription.custom.base_url",
-        Kind::Text,
-        "The Custom API base URL; empty uses the protocol's default endpoint",
-    ),
-    key(
-        "remote_transcription.custom.provider_id",
-        Kind::Text,
-        "The models.dev provider ID for Custom API key lookup and presets; empty or custom uses the manual API key slot",
-    ),
-    key(
-        "remote_transcription.custom.model_id",
-        Kind::Text,
-        "The Custom API model ID sent on the wire; empty means no model is selected",
-    ),
-    key(
-        "remote_transcription.custom.image_input",
-        Kind::Bool,
-        "Whether the Custom API chat model accepts screenshots; on by default, ignored for transcription protocols",
-    ),
-    key(
-        "remote_transcription.custom.variant",
-        Kind::Text,
-        "The Custom API reasoning variant for chat protocols; empty means the model's default",
-    ),
-    key(
-        "remote_transcription.custom.extra_body",
-        Kind::Text,
-        "Optional JSON object merged into the Custom API request body (not accepted by Deepgram)",
-    ),
-    key(
-        "remote_transcription.opencode.provider_key",
-        Kind::Text,
-        "The local OpenCode provider key selected in the Remote dictation dialog (with labs.remote_dictation); empty means no model is selected",
-    ),
-    key(
-        "remote_transcription.opencode.model_id",
-        Kind::Text,
-        "The local OpenCode model ID selected in the Remote dictation dialog (with labs.remote_dictation); empty means no model is selected",
-    ),
-    key(
-        "remote_transcription.opencode.variant",
-        Kind::Text,
-        "The local OpenCode reasoning variant for that model (with labs.remote_dictation); empty means the model's default",
-    ),
-    key(
-        "remote_transcription.opencode.api",
-        Kind::Choice(&["chat", "transcription"]),
-        "The local OpenCode API the selected model uses (with labs.remote_dictation): chat or transcription",
-    ),
-    key(
-        "remote_transcription.opencode_remote.base_url",
-        Kind::Text,
-        "The remote OpenCode server base URL (http:// or https://) used by remote dictation (with labs.remote_dictation); empty means no server is configured",
-    ),
-    key(
-        "remote_transcription.opencode_remote.provider_key",
-        Kind::Text,
-        "The remote OpenCode provider key selected in the Remote dictation dialog (with labs.remote_dictation); empty means no model is selected",
-    ),
-    key(
-        "remote_transcription.opencode_remote.model_id",
-        Kind::Text,
-        "The remote OpenCode model ID selected in the Remote dictation dialog (with labs.remote_dictation); empty means no model is selected",
-    ),
-    key(
-        "remote_transcription.opencode_remote.variant",
-        Kind::Text,
-        "The remote OpenCode reasoning variant for that model (with labs.remote_dictation); empty means the model's default",
-    ),
-    key(
-        "remote_transcription.opencode_remote.api",
-        Kind::Choice(&["chat", "transcription"]),
-        "The remote OpenCode API the selected model uses (with labs.remote_dictation): chat or transcription",
-    ),
-    key(
-        "remote_transcription.include_screenshot",
-        Kind::Bool,
-        "Allow a screenshot in a remote transcription request (with labs.remote_dictation); off by default",
-    ),
-    key(
         "vocabulary_boost",
         Kind::Choice(&["off", "light", "normal", "strong"]),
         "How readily transcription swaps heard words for a vocabulary term",
@@ -539,12 +410,6 @@ pub(super) const KEYS: &[Key] = &[
         Kind::Json,
         "Labs: the languages Only my languages limits Auto to, as a JSON list or a comma list \
          of language codes (en,es); empty leaves Auto as it is",
-    ),
-    key(
-        "labs.remote_dictation",
-        Kind::Bool,
-        "Labs: OpenCode Console, Custom API, local OpenCode, and Remote OpenCode as speech sources \
-         for dictation and annotated screen recordings; adds the Remote dictation row in General",
     ),
     key(
         "labs.vocabulary_menu",
@@ -720,12 +585,6 @@ pub(super) const KEYS: &[Key] = &[
         Kind::Bool,
         "Labs: terminal_paste_hotkey dictates like the dictation shortcut and always pastes \
          with Ctrl+Shift+V (Windows, Linux)",
-    ),
-    key(
-        "labs.opencode_in_wsl",
-        Kind::Bool,
-        "Labs: use an OpenCode service running in the default WSL distribution for Modes \
-         rewriting and the Modes model picker; looking for it can start WSL (Windows)",
     ),
     key(
         "labs.smart_spacing",
@@ -929,26 +788,6 @@ pub(super) const KEYS: &[Key] = &[
         "labs.copy_capture_zip",
         Kind::Bool,
         "Labs: a finished Annotate capture copies to the clipboard as one light zip file you can attach anywhere, without its video and audio (macOS, Linux, Windows)",
-    ),
-    key(
-        "labs.annotate_agent_tools",
-        Kind::Bool,
-        "Labs: enbate7 annotate inspect, zoom, frames, and skill read a capture bundle in the CLI process, for a coding agent (macOS, Linux, Windows)",
-    ),
-    key(
-        "labs.annotate_last_session",
-        Kind::Bool,
-        "Labs: a capture's suggestions lead with the session the last capture of the same site, terminal folder or app was sent to by hand in the past day; a suggestion only, never sent on its own, and saved rules still decide first (macOS, Linux, Windows)",
-    ),
-    key(
-        "labs.annotate_repeat_send",
-        Kind::Bool,
-        "Labs: a capture made within five minutes of sending one of the same site, terminal folder or app to a session by hand is sent to that session after the Undo countdown, and each send keeps the run going; Undo ends the run, and saved rules still decide first (macOS, Linux, Windows)",
-    ),
-    key(
-        "labs.annotate_arrow_suggestions",
-        Kind::Bool,
-        "Labs: a finished capture with sessions to offer opens its top five, most likely first; Up and Down move the highlight, Return sends to it (Shift-Return also saves a rule), and Escape or a click away folds the list and gives the keys back to the app in front (macOS)",
     ),
     key(
         "labs.recording_shift_ink",

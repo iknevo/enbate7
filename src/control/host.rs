@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 use super::{
     CaptureAction, CaptureReport, CaptureSnapshot, CaptureState, ControlCommand, ControlError,
     ControlReply, ControlRequest, ControlResponse, FeatureReport, ListenerReport, ModelReport,
-    Pane, PermissionReport, PrintReply, RemoteStatusReport, StatusReport, WindowReport, settings,
+    Pane, PermissionReport, PrintReply, StatusReport, WindowReport, settings,
 };
 use crate::app_settings::AppSettings;
 use crate::desktop::host::{
@@ -202,8 +202,7 @@ fn command(host: &dyn Host, command: ControlCommand) -> ControlReply {
             super::check_flags(action, true, raw, false).and_then(|action| {
                 let (print, printed) = PrintReply::channel();
                 host.dictation(action, Some(print), false)?;
-                // A printing stop has no fixed deadline: a remote request may
-                // take as long as the provider needs.
+                // A printing stop has no fixed deadline.
                 Ok(super::await_printed(&printed, None))
             }),
         ),
@@ -233,12 +232,7 @@ fn command(host: &dyn Host, command: ControlCommand) -> ControlReply {
         ControlCommand::SettingsSet { key, value } => reply(set_setting(host, &key, &value)),
         ControlCommand::SettingsApply { values } => reply(apply_settings(host, &values)),
         ControlCommand::ModelList => reply(load().map(|settings| {
-            let mut models = super::model_infos(&settings.transcription);
-            if crate::app_settings::remote_transcription_enabled(&settings) {
-                for model in &mut models {
-                    model.selected = false;
-                }
-            }
+            let models = super::model_infos(&settings.transcription);
             ControlReply::Models { models }
         })),
         ControlCommand::ModelUse { model, language } => {
@@ -315,10 +309,7 @@ fn command(host: &dyn Host, command: ControlCommand) -> ControlReply {
         ))),
         command @ (ControlCommand::ScrawlCapture { .. }
         | ControlCommand::ScrawlCaptureList { .. }
-        | ControlCommand::ScrawlCaptureShow { .. }
-        | ControlCommand::ScrawlCaptureSend { .. }
-        | ControlCommand::ScrawlCaptureUndo
-        | ControlCommand::ScrawlCaptureRoute { .. }) => host.annotate(command),
+        | ControlCommand::ScrawlCaptureShow { .. }) => host.annotate(command),
     }
 }
 
@@ -391,7 +382,7 @@ fn use_model(
 ) -> Result<ControlReply, ControlError> {
     let (selection, languages) = super::model_request(settings, model, language)?;
     let definition = crate::transcription::models::definition(selection.model);
-    let status = crate::transcription::readiness::readiness(&definition, &selection.language);
+    let status = crate::transcription::readiness::readiness(&definition);
     if !status.installed && !install {
         return Err(not_installed(&definition, &selection));
     }
@@ -404,13 +395,7 @@ fn use_model(
         _ => false,
     };
     let state = host.state()?;
-    // Remote dictation may be using another source while the local pair it
-    // leaves saved is this very one. An explicit local choice still prepares
-    // the model and never changes `remote_transcription.use_for`.
-    if !crate::app_settings::remote_transcription_enabled(&state.settings)
-        && same_model(&state.settings.transcription, &selection)
-        && status.ready
-    {
+    if same_model(&state.settings.transcription, &selection) && status.ready {
         let message = format!(
             "{} ({}) is already in use",
             definition.name, selection.language
@@ -468,7 +453,7 @@ fn wait_for_model(
     };
     let ready = || {
         crate::transcription::models::validate(selection)
-            .is_ok_and(|model| crate::transcription::models::is_ready(&model, &selection.language))
+            .is_ok_and(|model| crate::transcription::models::is_ready(&model))
     };
     let started = Instant::now();
     let mut seen_preparing = false;
@@ -551,16 +536,6 @@ fn status(host: &dyn Host) -> Result<ControlReply, ControlError> {
     let state = host.state()?;
     let settings = &state.settings;
     let ready = crate::desktop::onboarding::model_ready(&settings.transcription);
-    let remote_dictation = crate::app_settings::remote_transcription_enabled(settings);
-    let remote = crate::app_settings::remote_dictation_available(settings).then(|| {
-        let selected = &settings.remote_transcription;
-        RemoteStatusReport {
-            backend: selected.backend,
-            model: selected.model_label(),
-            readiness: crate::app_settings::remote_readiness(settings),
-            use_for: selected.use_for,
-        }
-    });
     // A missing or reopening microphone reads "No microphone", as on macOS.
     let mut microphone_unavailable = false;
     let capture = if state.listener.running {
@@ -630,11 +605,7 @@ fn status(host: &dyn Host) -> Result<ControlReply, ControlError> {
             ready,
             microphone: "ready".into(),
             accessibility: "ready".into(),
-            transcription_model: if remote_dictation {
-                crate::app_settings::remote_readiness(settings).is_ready()
-            } else {
-                ready
-            },
+            transcription_model: ready,
         },
         window: WindowReport {
             open: state.window_open,
@@ -643,7 +614,6 @@ fn status(host: &dyn Host) -> Result<ControlReply, ControlError> {
         update: super::update_label(&state.update).into(),
         labs: crate::labs::active_names(settings),
         capabilities: crate::rune_ui::capabilities(),
-        remote,
     })))
 }
 
@@ -877,16 +847,10 @@ mod tests {
         .unwrap()
     }
 
-    /// Console can be the speech source while the ready local pair it leaves
-    /// saved is the one asked for: `enbate7 model use` must still reach the
-    /// host's local choice, which saves Local and prepares the model, instead
-    /// of answering "already in use". Under Local the same pair keeps the
+    /// `enbate7 model use` with the ready pair already saved keeps the
     /// unchanged answer and starts nothing.
     #[test]
-    fn console_still_uses_the_pair_the_saved_local_model_names() {
-        use crate::app_settings::{
-            RemoteTranscriptionBackend, RemoteTranscriptionSettings, RemoteUseFor,
-        };
+    fn asking_for_the_saved_ready_pair_prepares_nothing() {
         use crate::transcription::models::{TranscriptionModelId, TranscriptionSelection};
 
         let directory =
@@ -915,34 +879,7 @@ mod tests {
         );
         assert!(
             host.chosen.lock().unwrap().is_empty(),
-            "Local prepares nothing"
-        );
-
-        let mut console = AppSettings {
-            remote_transcription: RemoteTranscriptionSettings {
-                backend: RemoteTranscriptionBackend::Console,
-                use_for: RemoteUseFor {
-                    dictation: true,
-                    annotate: false,
-                },
-                ..Default::default()
-            },
-            ..local.clone()
-        };
-        console.labs.remote_dictation = true;
-        let host = FakeHost {
-            settings: console.clone(),
-            ..Default::default()
-        };
-        let reply = use_model(&host, &console, id.as_str(), Some("en"), false).unwrap();
-        assert!(
-            matches!(reply, ControlReply::Done { changed: true, .. }),
-            "{reply:?}"
-        );
-        assert_eq!(
-            *host.chosen.lock().unwrap(),
-            [selection],
-            "Console reaches the host's local choice"
+            "the saved pair prepares nothing"
         );
 
         crate::transcription::custom_models::remove(imported).unwrap();
@@ -1066,7 +1003,7 @@ mod tests {
         for command in [
             ControlCommand::LaunchAtLogin { enabled: None },
             ControlCommand::TypedText,
-            ControlCommand::ScrawlCaptureUndo,
+            ControlCommand::ScrawlCaptureList { limit: None },
             ControlCommand::Screenshot { pick: false },
         ] {
             assert_eq!(

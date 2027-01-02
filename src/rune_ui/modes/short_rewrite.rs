@@ -1,6 +1,6 @@
 //! The Modes editor's short-dictation row (Labs › Paste short dictations
 //! fast): a mode that rewrites may paste dictations under a word count
-//! right away, without waiting on OpenCode (#3206).
+//! right away, without waiting on a model (#3206).
 
 use rune::El;
 

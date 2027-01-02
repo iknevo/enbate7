@@ -104,7 +104,7 @@ pub fn encode_stamped_keyframe_png(
 }
 
 pub fn save_png(frame: &RgbaFrame, path: &Path) -> anyhow::Result<()> {
-    crate::routing::undo::write_private(path, &encode_png(frame)?)?;
+    crate::bundle::write_private(path, &encode_png(frame)?)?;
     Ok(())
 }
 
@@ -143,34 +143,6 @@ pub fn decode_png<R: std::io::BufRead + std::io::Seek>(source: R) -> anyhow::Res
         png::ColorType::Indexed => anyhow::bail!("PNG palette was not expanded"),
     }
     Ok(RgbaFrame::new(0, info.width, info.height, rgba))
-}
-
-/// Box-filtered copy at most `max_w` wide.
-pub fn downscale(frame: &RgbaFrame, max_w: u32) -> RgbaFrame {
-    let f = frame.width.div_ceil(max_w.max(1)).max(1);
-    if f == 1 {
-        return frame.clone();
-    }
-    let (w, h) = (frame.width / f, frame.height / f);
-    let mut rgba = vec![0_u8; (w * h * 4) as usize];
-    for y in 0..h {
-        for x in 0..w {
-            let mut acc = [0_u32; 4];
-            for dy in 0..f {
-                let row = ((y * f + dy) * frame.width + x * f) as usize * 4;
-                for px in frame.rgba[row..row + f as usize * 4].as_chunks::<4>().0 {
-                    for (a, v) in acc.iter_mut().zip(px) {
-                        *a += u32::from(*v);
-                    }
-                }
-            }
-            let i = ((y * w + x) * 4) as usize;
-            for c in 0..4 {
-                rgba[i + c] = (acc[c] / (f * f)) as u8;
-            }
-        }
-    }
-    RgbaFrame::new(frame.t_ms, w, h, rgba)
 }
 
 fn solid(width: u32, height: u32, color: Color) -> RgbaFrame {
@@ -408,7 +380,8 @@ pub fn render_annotated_keyframe(
     frame
 }
 
-pub fn annotate_keyframe_in_place(
+#[cfg(test)]
+fn annotate_keyframe_in_place(
     frame: &mut RgbaFrame,
     keyframe: &Keyframe,
     strokes: &[Stroke],
@@ -913,90 +886,6 @@ pub fn render_contact_sheet_for_duration(
         draw_keyframe_badge(&mut sheet, rect, kf, SHEET_CHIP_K, image.badge_top_right);
     }
     sheet.mark_badges.clear();
-    sheet
-}
-
-/// An `M:SS.mmm` pill in the bottom-left corner, for `scrawl zoom` cells; `k` is how many frame
-/// pixels make one pixel of the finished sheet.
-pub fn draw_time_label(frame: &mut RgbaFrame, text: &str, k: f32) {
-    let (w, h) = (frame.width as f32, frame.height as f32);
-    if w == 0.0 || h == 0.0 {
-        return;
-    }
-    let k = k.max(0.5);
-    let font_size = 13.0 * k;
-    let pill_h = 22.0 * k;
-    let text_w = text_width(text, font_size, true);
-    let pill_w = text_w + 14.0 * k;
-    let margin = 6.0 * k;
-    let (x, y) = (margin, h - pill_h - margin);
-    rounded(
-        frame,
-        [x, y, pill_w, pill_h],
-        pill_h * 0.5,
-        [255, 255, 255, 42],
-    );
-    rounded(
-        frame,
-        [x + 1.0, y + 1.0, pill_w - 2.0, pill_h - 2.0],
-        pill_h * 0.5 - 1.0,
-        [18, 18, 20, 218],
-    );
-    draw_text(
-        frame,
-        text,
-        x + 7.0 * k,
-        y + 5.0 * k,
-        font_size,
-        WHITE,
-        true,
-    );
-}
-
-/// A tight grid of every frame of a `scrawl zoom` burst, in time order: four portrait or three
-/// landscape frames to a row.
-pub fn render_zoom_sheet(frames: &[RgbaFrame]) -> RgbaFrame {
-    const PAD: f32 = 12.0;
-    const GAP: f32 = 10.0;
-    if frames.is_empty() {
-        return solid(640, 360, [20, 20, 20, 255]);
-    }
-    let portrait = frames.iter().all(|f| f.height > f.width);
-    let (cell, columns) = if portrait { (300.0, 4) } else { (480.0, 3) };
-    let columns = frames.len().min(columns);
-    let sizes: Vec<[f32; 2]> = frames
-        .iter()
-        .map(|f| {
-            let scale = cell / f.width.max(1) as f32;
-            [cell, f.height as f32 * scale]
-        })
-        .collect();
-    let rows: Vec<f32> = sizes
-        .chunks(columns)
-        .map(|row| row.iter().map(|s| s[1]).fold(0.0, f32::max))
-        .collect();
-    let width = (PAD * 2.0 + cell * columns as f32 + GAP * (columns - 1) as f32) as u32;
-    let height = (PAD * 2.0 + rows.iter().sum::<f32>() + GAP * rows.len().saturating_sub(1) as f32)
-        .ceil() as u32;
-    let mut sheet = solid(width, height, [20, 20, 20, 255]);
-    let mut y = PAD;
-    for (row, row_h) in rows.iter().enumerate() {
-        for col in 0..columns {
-            let i = row * columns + col;
-            let (Some(size), Some(frame)) = (sizes.get(i), frames.get(i)) else {
-                continue;
-            };
-            let x = PAD + col as f32 * (cell + GAP);
-            rounded(&mut sheet, [x, y, size[0], size[1]], 8.0, [46, 46, 48, 255]);
-            blit_scaled(
-                &mut sheet,
-                frame,
-                [x + 1.0, y + 1.0, size[0] - 2.0, size[1] - 2.0],
-                7.0,
-            );
-        }
-        y += row_h + GAP;
-    }
     sheet
 }
 
@@ -1736,8 +1625,6 @@ mod tests {
             .filter(|p| p[..3] != [20, 20, 20] && !(p[0] > p[1] && p[0] > p[2]))
             .count();
         assert!(foreign > 100, "high-contrast badges beside the ink");
-        // Tests run with experiments off, so also check the images never depend on agentContext.
-        assert!(!include_str!("render.rs").contains(concat!("handoff::", "AGENT_CONTEXT")));
     }
 
     /// The box of pixels in `frame` that differ from `base`, as `[x0, y0, x1, y1]` inclusive.

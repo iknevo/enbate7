@@ -99,13 +99,6 @@ impl Feature {
     /// stable build.
     pub fn shipped(self) -> bool {
         self.audience().reaches(crate::dev_build::is_dev_build())
-            && self.kept(crate::app_paths::is_enbate7())
-    }
-
-    /// Whether the app has it at all. Enbate7 never sends audio off the
-    /// computer, so it has no Remote dictation whatever its settings say.
-    const fn kept(self, enbate7: bool) -> bool {
-        !(enbate7 && matches!(self, Self::RemoteDictation))
     }
 
     /// The managed lock that holds this feature off, if any.
@@ -1011,7 +1004,6 @@ mod tests {
     fn encode_blocks_features_from_other_oses() {
         let labs = LabsSettings {
             notch_indicator: true,
-            opencode_in_wsl: true,
             typed_text: true,
             live_text: true,
             ..LabsSettings::default()
@@ -1021,10 +1013,6 @@ mod tests {
         assert_eq!(
             bank.is_on(Feature::NotchIndicator),
             cfg!(target_os = "macos")
-        );
-        assert_eq!(
-            bank.is_on(Feature::OpenCodeInWsl),
-            cfg!(target_os = "windows")
         );
         assert_eq!(bank.is_on(Feature::TypedText), cfg!(target_os = "linux"));
     }
@@ -1152,13 +1140,6 @@ mod tests {
                 "{key}"
             );
         }
-    }
-
-    #[test]
-    fn enbate7_has_no_lab_that_sends_audio() {
-        assert!(!Feature::RemoteDictation.kept(true));
-        assert!(Feature::RemoteDictation.kept(false));
-        assert!(Feature::LiveText.kept(true));
     }
 
     #[test]

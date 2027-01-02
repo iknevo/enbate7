@@ -1,4 +1,4 @@
-//! Whether a transcript is nothing but numbers, the one check the OpenCode
+//! Whether a transcript is nothing but numbers, the one check the
 //! rewrite, the Apple Intelligence cleanup, and Labs › Neutral voice share
 //! before they skip a dictation.
 

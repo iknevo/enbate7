@@ -141,7 +141,7 @@ use window_lifecycle::{leave_hidden_pane, on_close, on_visibility};
 
 /// How long typing pauses before a text field's edit is saved.
 const DRAFT_DELAY: Duration = Duration::from_millis(250);
-/// How often timed state (draft saves, "Saved" badges, the OpenCode retry,
+/// How often timed state (draft saves, "Saved" badges, the model retry,
 /// the setup beat, permission polling) is checked while something in the window
 /// is active.
 const WINDOW_TICK: Duration = Duration::from_millis(250);
@@ -207,12 +207,6 @@ pub(crate) fn run_app(
                     Control::Show(pane) => {
                         show(Activation::default());
                         window.update(move |ui, tx| self::show(ui, destination(pane), tx));
-                    }
-                    Control::ShowRemoteDictation => {
-                        show(Activation::default());
-                        window.update(move |ui, tx| {
-                            self::show(ui, Destination::RemoteDictation, tx);
-                        });
                     }
                     Control::Hide => window.close(),
                     Control::OnboardingReset(answer) => {
@@ -331,13 +325,8 @@ pub(crate) enum Destination {
     Settings,
     /// Settings with the transcription picker open.
     Models,
-    /// Settings with Remote dictation settings open.
-    RemoteDictation,
     Modes,
     History,
-    /// Annotate with the Auto-send rules sheet open.
-    #[cfg(hex_capture)]
-    RoutingRules,
 }
 
 /// Where `enbate7 window show` opens the window.
@@ -355,7 +344,7 @@ pub(crate) fn destination(pane: Option<crate::control::Pane>) -> Destination {
 /// Shows `destination` in the window (the caller opens it).
 pub(crate) fn show(ui: &mut Ui, destination: Destination, tx: &mut Tx) {
     let pane = match &destination {
-        Destination::Settings | Destination::Models | Destination::RemoteDictation => Pane::General,
+        Destination::Settings | Destination::Models => Pane::General,
         Destination::Modes => {
             if crate::labs::Feature::ModesEditor.on(&ui.settings) {
                 Pane::Modes
@@ -364,21 +353,13 @@ pub(crate) fn show(ui: &mut Ui, destination: Destination, tx: &mut Tx) {
             }
         }
         Destination::History => Pane::History,
-        #[cfg(hex_capture)]
-        Destination::RoutingRules => Pane::Annotate,
     };
     ui.close_dialogs();
     if pane.shown(ui) {
         ui.select_pane(pane, tx);
     }
-    match destination {
-        Destination::Models => picker::open(ui),
-        Destination::RemoteDictation => picker::remote::open(ui),
-        #[cfg(hex_capture)]
-        Destination::RoutingRules => {
-            scrawl::routing_rules::open(ui);
-        }
-        _ => {}
+    if destination == Destination::Models {
+        picker::open(ui);
     }
 }
 
@@ -571,8 +552,6 @@ pub(crate) struct Ui {
     found: found::FoundState,
     explainer: explainer::Explainer,
     sound_sets: sound_sets::SoundSets,
-    #[cfg(hex_capture)]
-    routing: scrawl::routing_rules::Routing,
     window_scale: window_lifecycle::WindowScale,
     tour: Option<onboarding::Tour>,
     /// The new first run over the tour (Labs).
@@ -621,9 +600,6 @@ impl Ui {
             && crate::linux::session::LinuxSession::detect().is_wayland()
             && !crate::linux::paste::wayland_offers("zwp_input_method_manager_v2");
         #[cfg(target_os = "linux")]
-        let remote_screenshot_unsupported =
-            connect.is_some() && !crate::linux::context::automatic_window_screenshot_supported();
-        #[cfg(target_os = "linux")]
         let compositor_hotkeys = connect.is_some()
             && crate::linux::session::LinuxSession::detect().is_wayland()
             && crate::linux::paste::wayland_offers("xx_hotkey_manager_v1");
@@ -634,7 +610,6 @@ impl Ui {
             ui.platform.paste = paste;
             ui.platform.clipboard_unrestorable = clipboard_unrestorable;
             ui.platform.live_typing_unsupported = live_typing_unsupported;
-            ui.platform.remote_screenshot_unsupported = remote_screenshot_unsupported;
             ui.platform.compositor_hotkeys = compositor_hotkeys;
         }
         // A mouse-button shortcut went back to its default: say so once.
@@ -649,7 +624,7 @@ impl Ui {
             });
         }
         ui.history = history::HistoryPane::shared(store);
-        ui.output = output::OutputPane::shuffled();
+        ui.output = output::OutputPane::live();
         ui.modes.load_personal_commands();
         ui.tour = onboarding::Tour::start(&ui.settings, &ui.platform);
         onboarding_kit::live::open(&mut ui);
@@ -714,8 +689,6 @@ impl Ui {
             found: found::FoundState::default(),
             explainer: explainer::Explainer::default(),
             sound_sets: sound_sets::SoundSets::default(),
-            #[cfg(hex_capture)]
-            routing: scrawl::routing_rules::Routing::default(),
             window_scale: window_lifecycle::WindowScale::default(),
             tour: None,
             first_run: None,
@@ -1062,14 +1035,11 @@ impl Ui {
         };
         match old {
             Modal::Picker => picker::on_close(self),
-            Modal::RemoteDictation => picker::remote::on_close(self),
             Modal::Explainer => {}
             Modal::SoundSets => sound_sets::on_close(self),
             Modal::Vocabulary => vocabulary::on_close(self),
             Modal::FixWord => history::fix::on_close(self),
             Modal::HistoryStats => {}
-            #[cfg(hex_capture)]
-            Modal::RoutingRules => scrawl::routing_rules::on_close(self),
         }
     }
 
@@ -1094,7 +1064,6 @@ impl Ui {
         self.open = None;
         models::close(self);
         self.close_dialogs();
-        self.output.prompt_copied = false;
         self.output.fix_copied = None;
         self.output.delete_armed = None;
         self.history.clear_armed = false;
@@ -1182,15 +1151,6 @@ fn on_key(ui: &mut Ui, event: &rune::KeyEvent, tx: &mut Tx) -> bool {
         return true;
     }
     if let Some(modal) = ui.modal {
-        // A row's open menu or searchable picker inside Auto-send rules
-        // closes before the sheet itself.
-        #[cfg(hex_capture)]
-        if modal == Modal::RoutingRules && scrawl::routing_rules::close_picker(ui) {
-            return true;
-        }
-        if modal == Modal::RemoteDictation && picker::remote::close_overlay(ui) {
-            return true;
-        }
         let inner_menu = modal == Modal::Picker && ui.open == Some(Menu::Pick("picker-language"));
         if inner_menu {
             ui.open = None;
@@ -1232,7 +1192,7 @@ fn setup(ui: &mut Ui, waker: Waker) {
 }
 
 /// Runs before every frame: adopts service updates, follows shortcut
-/// capture, model preparation, the OpenCode catalog, history, and setup, and
+/// capture, model preparation, the list of models, history, and setup, and
 /// saves paused text edits. True when anything shown changed.
 fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
     let on_screen = ui.is_on_screen();
@@ -1251,7 +1211,7 @@ fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
     let now = Instant::now();
     let mut changed = ui.save_drafts(now);
     changed |= paste_access::poll(ui);
-    // The OpenCode catalog is read only while a pane that uses it shows:
+    // The list of models is read only while a pane that uses it shows:
     // Modes, or Output.
     changed |= ui.models.poll(
         ui.live()
@@ -1264,9 +1224,6 @@ fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
     #[cfg(hex_capture)]
     {
         changed |= history::unified::poll(ui);
-    }
-    if on_screen && ui.pane == Pane::Output && !ui.labs_open && !ui.pared_down {
-        changed |= output::poll(ui, clock, tx);
     }
     // Mode rows show their applications' icons, which the catalog locates.
     if matches!(ui.pane, Pane::Modes | Pane::Output)
@@ -1288,7 +1245,6 @@ fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
     {
         changed |= labs::screenshots::poll(ui);
     }
-    changed |= picker::remote::poll(ui, tx);
     changed |= drop_transcribe::poll(ui);
     changed |= found::poll(ui);
     let login_unknown = ui.platform.login_item.is_none();
@@ -1356,10 +1312,6 @@ fn poll(ui: &mut Ui, clock: f64, tx: &mut Tx) -> bool {
     changed |= general::poll_level(ui, clock, tx);
     changed |= explainer::poll(ui, clock, on_screen, tx);
     changed |= sound_sets::poll(ui, clock, tx);
-    #[cfg(hex_capture)]
-    {
-        changed |= scrawl::routing_rules::poll(ui, clock, on_screen);
-    }
     window_lifecycle::sync_window_scale(ui, tx);
     changed | settings::advance_capture(ui, clock, tx)
 }
@@ -1400,10 +1352,7 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
         ),
         Pane::General => (Vec::new(), general::pane(ui, p, &mut layer)),
         Pane::Shortcuts => shortcuts::pane(ui, p),
-        Pane::Output => (
-            Vec::new(),
-            output::pane(ui, p, cx.is_reduced_motion(), &mut layer),
-        ),
+        Pane::Output => (Vec::new(), output::pane(ui, p, &mut layer)),
         Pane::Modes => modes::pane(ui, p, &mut layer),
         Pane::History => history::pane(ui, p, &mut layer),
         #[cfg(hex_capture)]
@@ -1466,7 +1415,6 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
     explainer::sync_reduced_motion(ui, cx);
     match ui.modal {
         Some(Modal::Picker) => layer.extend(picker::modal(ui, p)),
-        Some(Modal::RemoteDictation) => layer.extend(picker::remote::modal(ui, p)),
         Some(Modal::Explainer) => layer.extend(explainer::modal(ui, cx, p)),
         Some(Modal::SoundSets) => layer.extend(sound_sets::modal(ui, p)),
         Some(Modal::Vocabulary) => layer.extend(vocabulary::modal(ui, p)),
@@ -1474,8 +1422,6 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
         Some(Modal::HistoryStats) => {
             layer.extend(history::stats_modal(ui, p, cx).into_iter().flatten());
         }
-        #[cfg(hex_capture)]
-        Some(Modal::RoutingRules) => layer.extend(scrawl::routing_rules::modal(ui, p)),
         None => {}
     }
     #[cfg(all(target_os = "macos", hex_capture))]

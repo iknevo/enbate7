@@ -66,7 +66,6 @@ impl Feature {
             Self::Capture => "Capture",
             Self::AnnotateReplay => "Annotate last 15 seconds",
             Self::CapsLockDictation => "Caps Lock dictation",
-            Self::OpenCodeInWsl => "OpenCode in WSL",
             Self::ApiProcessing => "Process API transcripts",
             Self::ApiTimestamps => "Timestamps in API transcripts",
             Self::SpeakersOnly => "Only on speakers",
@@ -85,11 +84,7 @@ impl Feature {
             Self::KeepCancelledWords => "Keep cancelled words",
             Self::VocabularyFiles => "Vocabulary files",
             Self::VocabularyMenu => "Vocabulary menu",
-            Self::AnnotateAgentTools => "Agent tools for captures",
             Self::AnnotateShortcutPastes => "Shortcut pastes a capture",
-            Self::AnnotateLastSession => "Suggest the last session",
-            Self::AnnotateRepeatSend => "Repeat the last send",
-            Self::AnnotateArrowSuggestions => "Arrow keys pick a session",
             Self::Signature => "Signature",
             Self::DictationStyle => "Dictation style",
             Self::HudHeight => "HUD height",
@@ -121,7 +116,6 @@ impl Feature {
             Self::LocalOcr => "Read text from screen",
             Self::KeyboardShortcuts => "Keyboard shortcuts",
             Self::RefinedNavigation => "Refined navigation",
-            Self::RemoteDictation => "Remote dictation",
         }
     }
 
@@ -293,9 +287,6 @@ impl Feature {
             Self::CapsLockDictation => {
                 "Press Caps Lock to start dictating and again to finish. Enbate7 keeps Caps Lock off and uses its light while it records and writes the text"
             }
-            Self::OpenCodeInWsl => {
-                "Use OpenCode running in your default WSL distribution for rewriting in Modes and the Modes model list. Looking for it can start WSL"
-            }
             Self::ApiProcessing => {
                 "Apps that use Enbate7's local API can ask for text with Global mode's replacements, corrections, rewriting, and transformations applied"
             }
@@ -353,20 +344,8 @@ impl Feature {
             Self::VocabularyMenu => {
                 "Add terms to Vocabulary from the menu bar, or open the Vocabulary sheet"
             }
-            Self::AnnotateAgentTools => {
-                "Adds enbate7 annotate zoom, inspect, frames, and skill so coding agents can read a capture closely"
-            }
             Self::AnnotateShortcutPastes => {
                 "Press the Annotate shortcut again to paste a finished capture when its capsule shows Paste"
-            }
-            Self::AnnotateLastSession => {
-                "Suggests the session your last capture of the same site, terminal folder, or app went to"
-            }
-            Self::AnnotateArrowSuggestions => {
-                "Opens a finished capture's top five sessions so the arrow keys and Return send it"
-            }
-            Self::AnnotateRepeatSend => {
-                "Sends a capture to the session you picked for the same site, terminal folder, or app in the last five minutes"
             }
             Self::Signature => {
                 "Add a line to the end of each dictation, such as \"Sent from Enbate7\""
@@ -456,9 +435,6 @@ impl Feature {
             Self::KeyboardShortcuts => "List available shortcuts. Requires New settings window.",
             Self::RefinedNavigation => {
                 "Underline rail in Labs, drill-in Settings, and anchored split dividers"
-            }
-            Self::RemoteDictation => {
-                "Add OpenCode Console, a Custom API, local OpenCode, or Remote OpenCode as a speech backend for Dictation and Annotate"
             }
         }
     }

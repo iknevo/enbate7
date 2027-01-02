@@ -181,15 +181,13 @@ pub(super) fn process_dictation_job(
                 .read()
                 .unwrap_or_else(|error| error.into_inner())
                 .clone();
-            crate::dictation::cleanup::for_capture(job.remote_model.is_some(), || {
-                mode_runtime.process(
-                    &raw_text,
-                    &job.language,
-                    &context,
-                    transformations,
-                    crate::dictation::processor::Source::Dictation,
-                )
-            })
+            mode_runtime.process(
+                &raw_text,
+                &job.language,
+                &context,
+                transformations,
+                crate::dictation::processor::Source::Dictation,
+            )
         } else {
             crate::dictation::processor::Processed::unchanged(&raw_text)
         };
@@ -206,7 +204,6 @@ pub(super) fn process_dictation_job(
             inference_ms,
             total_started: started,
             recording: job.recording.take(),
-            remote_model: job.remote_model.take(),
             allow_yolo: job.by_shortcut,
         };
         let mut adapter = WindowsOutputAdapter {

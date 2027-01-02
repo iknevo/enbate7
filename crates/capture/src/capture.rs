@@ -181,10 +181,6 @@ pub enum Event {
         bundle: Box<crate::model::ScrawlBundle>,
         status: Option<String>,
     },
-    Delivered {
-        dir: PathBuf,
-        delivery: crate::delivery::Delivery,
-    },
 }
 
 pub trait ConfigSource: Send + Sync {
@@ -229,13 +225,6 @@ pub use movie::{MovieCodec, MovieQuality, MovieSize};
 pub use start::Start;
 pub use token::{OutputBounds, PortalToken};
 
-#[derive(Clone, Debug, Default)]
-pub struct RouteContext {
-    pub front_bundle_id: Option<String>,
-    pub captured_bundle_id: Option<String>,
-    pub app_pid: Option<i32>,
-}
-
 #[derive(Debug)]
 pub struct Finished {
     pub dir: PathBuf,
@@ -243,7 +232,6 @@ pub struct Finished {
     pub summary: String,
     pub words: usize,
     pub duration_ms: u64,
-    pub route_hint: RouteContext,
     pub gaps: usize,
     pub missing_transcript: Option<String>,
     /// The clip's transcript is still being transcribed in the background:
@@ -1366,7 +1354,7 @@ pub fn write_bundle_files(
         Ok(())
     })?;
 
-    crate::routing::undo::write_private(&out_dir.join("summary.md"), summary_md.as_bytes())?;
+    crate::bundle::write_private(&out_dir.join("summary.md"), summary_md.as_bytes())?;
 
     Ok(())
 }
@@ -1773,7 +1761,6 @@ pub struct SealedCapture {
     note: Option<String>,
     host_narration: bool,
     clip: bool,
-    route_hint: RouteContext,
     events: Vec<InteractionEvent>,
     strokes: Vec<Stroke>,
     flags: Vec<u64>,
@@ -1843,21 +1830,6 @@ impl Capture {
         }
     }
 
-    pub fn route_context(&self) -> RouteContext {
-        if !self.is_screen() {
-            return RouteContext::default();
-        }
-        let front_app = (self.target.mode != CaptureMode::Window)
-            .then(frontmost_app_info)
-            .flatten();
-        let app_pid = window_mode_pid(&front_app, self.target.window_id, platform::raw_windows_now);
-        RouteContext {
-            front_bundle_id: front_app.and_then(|(_, _, id)| id),
-            captured_bundle_id: self.target.bundle_id.clone(),
-            app_pid,
-        }
-    }
-
     pub fn stop_input(&mut self) {
         if self.stopped_input.is_none() {
             if self.telemetry.session_id.load(Ordering::Acquire) == self.session_id {
@@ -1895,7 +1867,6 @@ impl Capture {
     pub fn stop(mut self) -> SealedCapture {
         self.stop_input();
         let (events, strokes, flags) = self.stopped_input.take().unwrap_or_default();
-        let route_hint = self.route_context();
         let bundle_dir = self.dir.clone();
         self.host.emit(Event::Progress {
             bundle: bundle_dir,
@@ -1935,7 +1906,6 @@ impl Capture {
             note: self.note,
             host_narration: self.host_narration,
             clip: self.clip,
-            route_hint,
             events,
             strokes,
             flags,
@@ -1949,21 +1919,6 @@ impl Capture {
 
     pub fn finish(self, external_audio: Option<crate::audio::RecordedAudio>) -> Result<Finished> {
         self.stop().finish(external_audio)
-    }
-}
-
-fn window_mode_pid(
-    front_app: &Option<(i32, String, Option<String>)>,
-    window_id: Option<u32>,
-    raw_windows: impl FnOnce() -> Vec<crate::windows::RawWindow>,
-) -> Option<i32> {
-    match (front_app, window_id) {
-        (Some((pid, ..)), _) => Some(*pid),
-        (None, Some(window)) => raw_windows()
-            .into_iter()
-            .find(|w| w.id == window)
-            .map(|w| w.pid),
-        _ => None,
     }
 }
 
@@ -2183,35 +2138,6 @@ mod tests {
     }
 
     #[test]
-    fn window_mode_route_context_populates_app_pid_without_jev() {
-        let windows = vec![
-            crate::windows::RawWindow {
-                id: 10,
-                pid: 4242,
-                owner: "Code".into(),
-                title: "main.rs".into(),
-                bounds: [0.0, 0.0, 800.0, 600.0],
-                layer: 0,
-                alpha: 1.0,
-            },
-            crate::windows::RawWindow {
-                id: 11,
-                pid: 9999,
-                owner: "Other".into(),
-                title: "x".into(),
-                bounds: [0.0, 0.0, 800.0, 600.0],
-                layer: 0,
-                alpha: 1.0,
-            },
-        ];
-        assert_eq!(window_mode_pid(&None, Some(10), || windows), Some(4242));
-        assert_eq!(
-            window_mode_pid(&Some((77, "App".into(), None)), Some(10), Vec::new),
-            Some(77)
-        );
-    }
-
-    #[test]
     fn screen_session_backdates_started_at_from_t0_boot_ns() {
         let t0 = boot_time_ns().saturating_sub(350_000_000);
         let session = ScreenCaptureSession::start_with_budget(
@@ -2394,10 +2320,6 @@ mod tests {
         let finished = capture.finish(Some(audio)).unwrap();
         assert_eq!(finished.dir, dir);
         assert_eq!(finished.words, 2);
-        assert_eq!(
-            finished.route_hint.captured_bundle_id.as_deref(),
-            Some("dev.test.app")
-        );
         assert!(dir.join("scrawl.json").is_file());
         assert!(dir.join("summary.md").is_file());
         assert!(dir.join("audio.wav").is_file());
@@ -2451,13 +2373,10 @@ mod tests {
         };
         let (tx, _rx) = flume::unbounded();
         let host: Arc<dyn Host> = Arc::new(ChannelHost::new(tx));
-        let mut cfg1 = crate::handoff::EngineConfig::default();
-        cfg1.experiments
-            .insert(crate::handoff::AGENT_CONTEXT.into(), true);
         let c1 = Capture {
             host: Arc::clone(&host),
             transcriber: None,
-            engine_cfg: cfg1,
+            engine_cfg: crate::handoff::EngineConfig::default(),
             input: InputSink::new(Arc::clone(&shared)),
             telemetry: Arc::clone(&shared),
             session_id: s1_id,
@@ -2521,11 +2440,10 @@ mod tests {
         assert!(shared.active.load(Ordering::Acquire));
         assert_eq!(shared.take_flags(), vec![333]);
 
-        assert!(!crate::handoff::experiment(crate::handoff::AGENT_CONTEXT));
         let finished1 = sealed1.finish(None).unwrap();
         assert_eq!(finished1.bundle.events.len(), 1);
         assert!(
-            finished1.summary.contains("· 0:00 clicked"),
+            finished1.summary.contains("(0:00) clicked"),
             "summary: {}",
             finished1.summary
         );

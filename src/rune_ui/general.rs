@@ -42,7 +42,7 @@ mod extra_shortcuts;
 
 pub(super) use self::page::{pane, shows_keep_audio};
 pub(super) use self::page_v2::{rows_v2, search_copy, search_group, v2_copy};
-pub(super) use self::select::{quiet_select, quiet_select_sized, quiet_select_width};
+pub(super) use self::select::quiet_select;
 pub(super) use self::shortcuts::shortcut_rows;
 
 // ---------------------------------------------------------------------------
@@ -56,16 +56,6 @@ fn basics(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
 /// groups.
 fn basics_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
     use super::platform_settings::{SIDES, picked_side, side_binding};
-    let remote_available = crate::app_settings::remote_dictation_available(&ui.settings);
-    let remote_enabled = crate::app_settings::remote_transcription_enabled(&ui.settings);
-    let local_note = |missing: bool| {
-        let used = super::picker::remote::local_usage_summary(ui);
-        if missing {
-            format!("{} · {}", tr("Not installed"), used)
-        } else {
-            used.to_owned()
-        }
-    };
     let model = transcription_models::definition(ui.settings.transcription.model);
     let mut rows = Vec::<CardRow>::new();
     if ui.records_shortcuts() {
@@ -189,13 +179,11 @@ fn basics_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
         _ => None,
     };
     let (description, control) = match (missing_model(ui), checking) {
-        (Some(_), Some(label)) if !remote_enabled => {
-            (Some((label.to_string(), p.muted())), picker_button)
-        }
+        (Some(_), Some(label)) => (Some((label.to_string(), p.muted())), picker_button),
         // Enbate7 can't listen without the selected model: say so, with the
         // download's progress, or Download when none runs, as after
         // Continue without a model (#894).
-        (Some(progress), _) if !remote_enabled => {
+        (Some(progress), _) => {
             let description = match (
                 progress.downloading,
                 super::model_import::download_failure(ui),
@@ -237,11 +225,6 @@ fn basics_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
             };
             (Some(description), controls.child(picker_button))
         }
-        (Some(_), _) => (Some((local_note(true), p.muted())), picker_button),
-        (None, _) if remote_available => (
-            s::transcription_status(ui, p).or_else(|| Some((local_note(false), p.muted()))),
-            picker_button,
-        ),
         (None, _) => (s::transcription_status(ui, p), picker_button),
     };
 
@@ -256,9 +239,6 @@ fn basics_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
         )
         .into(),
     );
-    if remote_available {
-        rows.push(super::picker::remote::general_row(ui, p).into());
-    }
     rows
 }
 
@@ -276,7 +256,7 @@ pub(super) fn missing_model(ui: &Ui) -> Option<crate::desktop::onboarding::Model
     {
         let fallback = crate::transcription::custom_models::fallback();
         let model = transcription_models::definition(fallback.model);
-        if ui.picker.installed(&model, &fallback.language) {
+        if ui.picker.installed(&model) {
             return None;
         }
     }

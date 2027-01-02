@@ -31,7 +31,6 @@ pub(crate) fn print(reply: ControlReply, output: Output) -> u8 {
         ControlReply::ScrawlCapture(report) => print!("{}", human_scrawl_capture(&report)),
         ControlReply::ScrawlCaptures { captures } => print!("{}", human_captures(&captures)),
         ControlReply::ScrawlCaptureDetail(detail) => print!("{}", human_capture_detail(&detail)),
-        ControlReply::ScrawlCaptureRoute { explanation } => print!("{explanation}"),
         ControlReply::Transcript { text } => println!("{text}"),
         ControlReply::Error { message, .. } => eprintln!("enbate7: {message}"),
     }
@@ -333,42 +332,6 @@ pub(super) fn human_status(report: &StatusReport) -> String {
     if let Some(error) = &model.error {
         model_line.push_str(&format!("; error: {error}"));
     }
-    let remote_mode = report.remote.is_some();
-    if remote_mode
-        && cfg!(not(target_os = "macos"))
-        && report.model.backend.is_none()
-        && report.model.installed
-        && report.model.preparing.is_none()
-    {
-        model_line.push_str(", unloaded");
-    }
-    let model_label = if remote_mode {
-        "Local model  "
-    } else {
-        "Model        "
-    };
-    let remote_lines = match &report.remote {
-        Some(remote) => {
-            let remote_model = remote.model.as_deref().unwrap_or("none");
-            let readiness = if remote.readiness.is_ready() {
-                "ready".to_owned()
-            } else {
-                remote.readiness.summary().to_owned()
-            };
-            let routes = match (remote.use_for.dictation, remote.use_for.annotate) {
-                (true, true) => "dictation, annotate",
-                (true, false) => "dictation",
-                (false, true) => "annotate",
-                (false, false) => "none",
-            };
-            format!(
-                "Remote model {remote_model} ({}, {readiness})\n\
-                 Use remote   {routes}\n",
-                remote.backend.as_str()
-            )
-        }
-        None => String::new(),
-    };
     // Where the model runs, when the running Enbate7 reports it: on the CPU the
     // line names only the backend, and macOS does not report one.
     let speech = report
@@ -403,9 +366,8 @@ pub(super) fn human_status(report: &StatusReport) -> String {
         "Enbate7 {} (pid {}{memory})\n\
          Listener     {}\n\
          Capture      {capture}{pending}\n\
-         {model_label}{model_line}\n\
+         Model        {model_line}\n\
          {speech}\
-         {remote_lines}\
          Features     release mic while idle {}, history {}\n\
          Permissions  {permission_line}\n\
          Window       {window}\n\

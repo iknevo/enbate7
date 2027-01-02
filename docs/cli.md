@@ -67,10 +67,7 @@ hex
 ├── annotate (alias capture)       Annotate
 │   ├── start|stop|cancel|replay|status  record a capture, end or discard it, save the last 15 s, or report
 │   ├── list [--limit N]           the newest captures in the captures folder
-│   ├── show <capture>             one capture's words, files, and where it went
-│   ├── send <capture> [--to <session>] [--always]  send it to an OpenCode session
-│   ├── route <capture>            what routing sees and decides; sends nothing
-│   └── inspect|zoom|frames|skill  Labs: read a capture for a coding agent (off by default)
+│   └── show <capture>             one capture's words and files
 ├── screenshot [--pick]           Labs (macOS): capture the display under the pointer using After capture actions; print the saved path or confirm capture if no file was exported. --pick opens the picker, where the timer can be armed for one shot
 ├── labs [on|off <feature>]       list Labs features or turn one on/off; edits settings.json
 │   └── link <feature>             macOS: print hex://labs/<feature>, the link that opens Enbate7's Labs page on that lab's group
@@ -96,7 +93,7 @@ however long the backend takes, for the transcript and writes it to stdout
 instead of pasting it. Enbate7 sets no fixed deadline for that wait, so a remote
 request may take as long as the provider needs, and a caller's own client or
 runtime may give up first. The text gets the same processing as a paste
-(global replacements, the mode's corrections, OpenCode rewriting, and
+(global replacements, the mode's corrections, rewriting, and
 transformations). History keeps it as `printed`, and Paste Last skips it. No
 speech (nothing recorded yet, a silent clip, or an empty transcript) exits 4
 with code `no-speech` and prints nothing; with nothing recording it refuses
@@ -275,8 +272,7 @@ hex of its blob>` `(not tested by Enbate7)`, and `model use` with that id checks
 in full and uses it where it is. `remove` deletes a downloaded catalog model
 (or Enbate7's copy of an import) as the picker's Delete does, and refuses the
 selected model; on a found file it only forgets it (see [Speech models](../README.md#speech-models)).
-While remote dictation is active, `model list` clears `selected` on the local
-entries so it does not star a local model. `model list --json` also gives each model `supports_language_detection`
+`model list --json` also gives each model `supports_language_detection`
 (it offers `auto`), `accepts_language_hint` (whether the selected language
 reaches transcription; `false` for models that transcribe every language they
 know whatever is selected), `realtime` (seconds of speech per second of
@@ -292,10 +288,7 @@ older Enbate7 reads without them.
 always run on the CPU. It isn't a GGUF, so it has no `architecture`.
 
 `model use` switches only to a downloaded model and checks it on disk; it never
-downloads or repairs one (`model install` does). It changes only the local
-`transcription` selection: choosing a local model never turns
-`remote_transcription.use_for.dictation` off, and local speech and Remote
-Dictation coexist. It keeps that model's own
+downloads or repairs one (`model install` does). It keeps that model's own
 remembered language, as the menu bar does; `--language`
 overrides only the language, and must be one the model supports.
 With Labs › Only my languages on, `--language` also takes a comma list such
@@ -318,9 +311,9 @@ both selections are saved together;
 a failed preparation keeps the active model and the saved choice. Pressing
 the key again, or running it again, swaps back. It never downloads: an other
 model that isn't installed answers `not-installed`, a current model that
-can't be the saved other choice (Apple Speech) answers `unavailable`, the
-selection already running answers `changed: false`, and with the Lab off it
-answers `unavailable`.
+can't be the saved other choice answers `unavailable`, the selection already
+running answers `changed: false`, and with the Lab off it answers
+`unavailable`.
 
 `vocabulary` edits the shared vocabulary through the
 running Enbate7, which saves settings and reloads them as a window edit would.
@@ -356,14 +349,14 @@ values are never logged.
 
 `annotate` (or its old name `capture`) drives Annotate
 in every macOS, Linux, and Windows build; with `capture.enabled` off it refuses with
-`feature-off`. On Linux, `list`, `show`, `route`, and `send` run in the
+`feature-off`. On Linux, `list` and `show` run in the
 `hex` process itself and `start`, `stop`, and `cancel` are handed to the
 running Enbate7's listener, as is `status`. On Windows every `annotate` command
 goes to the running Enbate7. `capture stop` replies at once with the bundle
 path while the words and files are written in the background; `capture replay`
 (macOS 27+, Dev Lab `annotate-replay` on) exports the rolling 15 s
 `SCClipBufferingOutput` display buffer to `<bundle>/recording.mp4` and replies
-with the bundle path while keyframes, clipboard copy, and routing finish on the
+with the bundle path while keyframes and the clipboard copy finish on the
 same queue (`unsupported` outside macOS 27+, `feature-off` while
 `labs.annotate_replay` is off); `capture status`
 lists bundles still writing and the last outcome (`last`: `bundle`, `stage`
@@ -375,42 +368,9 @@ are still writing is refused with `busy`. Every action is idempotent.
 
 `<capture>` is a bundle name (`<id>.hexannotation` or `<id>.scrawl`, the extension
 optional), a path, or `latest` (newest readable completed package, not a paste receipt).
-`show` reads [both formats](hex-annotation.md) in place. `send` on legacy originals
-is refused rather than modifying them. `list`, `show`, and `route` read the captures
-folder without needing the listener; `send` needs Annotate on and a listening
-Enbate7. `send` with `--to` takes a session ID; for the newest capture it also
-takes a name its route lists, and it acts as the capsule's pick, so the
-capsule's Undo follows it. Without `--to` it goes where the capture's route
-(its rule, or its first guess) or its last send says. `--always`, for the
-newest capture only, also saves a rule sending its site or app there, as the
-capsule's ⇧⏎ does. Its reply says what became of it (`Sent to …`,
-`Queued for …` when OpenCode didn't answer, which Enbate7 retries). `route` is
-what routing sees and decides (`--explain` is accepted). Enbate7 only copies
-annotations, so it refuses `--ask-jev`, which would send the words to Jev. An unknown capture is refused with `not-found`.
-
-`inspect`, `zoom`, `frames`, and `skill` are Labs › Agent tools for captures
-(`labs.annotate_agent_tools`, off by default; `enbate7 labs on
-annotate-agent-tools`). They run in the `hex` process on every OS, with Enbate7
-closed: they only read the bundle and decode its video, never starting a
-capture, sending one, or writing a setting. `frames` extracts with `ffmpeg`
-from PATH when one is installed, as the engine's own `extract_frames_range`
-does. While the lab is off they refuse
-with that switch's name. `inspect [<capture>]` prints `summary.md`; `--marks`
-prints one line per mark (`#2 ✎② 0:09 circled · m2`), or `No marks`; `--json`
-prints `annotation.json` (or legacy `scrawl.json`) pretty, or with `--marks` the marks as a JSON array.
-`zoom [<capture>] (--at <M:SS|secs|phrase> | --mark <n|id> [--frame N])
-[--span secs] [--frames N] [--full] [--json]` writes a dense sheet of frames around
-that moment into `<bundle>/zoom/` and prints its path, `0:09.500 → 0:11.500,
-12 frames: #1 0:09.500, …`, and `Said: “…”` when anything was said over the
-window; for a mark it prints the mark's line first. `--frames 1` shows the moment itself
-(a mark's start) rather than the window's start. `frames [<capture>]
---from <M:SS|secs> --to <M:SS|secs> [--fps 4] [--json]` writes one PNG per frame into
-`<bundle>/zoom/range-*/`, clamped to the recording's length and at most 240
-frames a call, and prints each path. With `--json`, `zoom` prints one object
-(`path`, `from_ms`, `to_ms`, `cells` of `index`/`time_ms`/`time`, `said`, and
-`mark` as `inspect --marks --json` gives it or `null`) and `frames` prints
-`from_ms`, `to_ms`, `fps`, and `paths`; without it the text is unchanged. `skill` prints the
-[`hex-annotate`](../skills/hex-annotate/SKILL.md) skill this Enbate7 ships.
+`show` reads [both formats](hex-annotation.md) in place. `list` and `show` read
+the captures folder without needing the listener. An unknown capture is refused
+with `not-found`.
 
 ## Exit codes
 
@@ -492,7 +452,6 @@ history-clear | check-for-updates | launch-at-login {enabled?}
 vocabulary-list | vocabulary-add {term, sounds_like} | vocabulary-remove {term}
 scrawl-capture {action}                          action: start | stop | cancel | status; Annotate
 scrawl-capture-list {limit?} | scrawl-capture-show {capture}
-scrawl-capture-send {capture, to?, always?} | scrawl-capture-route {capture, ask_jev}
 ```
 
 Optional fields may be left out. `enbate7 start` and `enbate7 logs` are local and have
@@ -519,13 +478,12 @@ Replies are tagged by `status`:
   "finishing": ["…/captures/1792933491953.scrawl"], "last": null}
 {"version": 7, "status": "scrawl-captures", "captures": [{"id": "1792933491953.scrawl",
   "bundle": "…", "created_at_ms": 1792933491953, "duration_ms": 4000, "mode": "window",
-  "app": "Brave", "words": 12, "sent_to": {"session": "ses_…", "title": "Enbate7"},
+  "app": "Brave", "words": 12, "sent_to": null,
   "queued": false}]}
 {"version": 7, "status": "scrawl-capture-detail", "id": "…", "…": "the list's fields",
   "window_title": "…", "transcript": "…", "note": null, "missing_transcript": null,
   "marks": 2, "keyframes": 3, "video": "…/video.mp4", "audio": null,
   "contact_sheet": "…/contact-sheet.jpg"}
-{"version": 7, "status": "scrawl-capture-route", "explanation": "Capture   …"}
 {"version": 7, "status": "transcript", "text": "Ship it."}
 ```
 
@@ -573,29 +531,15 @@ model.backend       {"kind", "device", "crash_fallback"} for the model actually 
                     the CPU. macOS omits it (null)
 model.fallback      {"id", "name", "language", "reason": "missing" | "changed" | "labs-off"}, the
                     model Enbate7 runs while the saved one can't, or null
-remote              optional object when the Remote dictation lab is on: backend
-                    (console | custom | opencode | opencode_remote), model (selected label or null),
-                    readiness ({state:"ready"} | {state:"needs_setup", reason: "sign_in_required" |
-                    "model_missing" | "invalid_server_url" | "invalid_base_url"} | {state:"blocked",
-                    reason: "open_code_processing_disabled"}), and use_for ({dictation, annotate});
-                    absent when the lab is off
 permissions.*       ready | needs-request | needs-settings | needs-restart
 window.pane         settings | modes | history | …
 update              current | checking | available | unavailable
 ```
 
 `memory_footprint_bytes` is the physical footprint Activity Monitor shows.
-When `remote` is present, human `enbate7 status` labels the local line
-`Local model` (appending `, unloaded` when the installed local model has no
-backend loaded), adds `Remote model` with the model, backend, and readiness
-summary, and adds `Use remote` with the active routes (`dictation`,
-`annotate`, `dictation, annotate`, or `none`); without `remote`, the upstream `Model` line is
-unchanged. `permissions.transcription_model` is about the model Enbate7 runs, the
-fallback included, so a missing import with a downloaded fallback is ready;
-while remote dictation is active (lab on, backend allowed,
-`use_for.dictation` true), it instead reflects `remote_readiness(&settings).is_ready()`
-(Console sign-in and selected model, model fields, or a valid `http(s)`
-Remote OpenCode URL). `labs` lists the Labs features turned on; older Enbate7 omits it.
+`permissions.transcription_model` is about the model Enbate7 runs, the
+fallback included, so a missing import with a downloaded fallback is ready.
+`labs` lists the Labs features turned on; older Enbate7 omits it.
 
 ### Error codes
 
@@ -651,7 +595,7 @@ IDs to a model and a language it supports, for example
 `{"com.apple.keylayout.Spanish":{"model":"parakeet_v3","language":"es"}}`.
 Source IDs are macOS input-source IDs, Windows keyboard layout handles
 (`04190419` for Russian), or X11 XKB layouts (`ru`, `de(neo)`). Omit a source
-for "Don't switch"; Apple Speech can't be mapped. Automatic switches load
+for "Don't switch". Automatic switches load
 installed models only; they never download them. A due switch waits while a
 dictation records.
 Enabling or editing the active mapping applies it; launching Enbate7 does not
@@ -735,100 +679,11 @@ support this lab.
   Following the system, a Chinese locale with the Hant script or the TW, HK,
   or MO region shows Traditional Chinese; other Chinese locales show
   Simplified.
-- **Labs › Remote dictation** (`labs.remote_dictation`, CLI
-  `remote-dictation`) is left out of Enbate7, which never sends audio off the
-  computer: `enbate7 labs on` refuses it and a saved setting does nothing. In
-  the app this was forked from it gates the Remote dictation row and remote routing
-  (`remote_transcription.*` keys remain ordinary settings that can be read
-  and written with the lab off). Local speech (`transcription`) and remote
-  dictation coexist: General always shows the local Speech model and language
-  rows, and choosing a local model never turns `use_for.dictation` off.
-  Turning the lab off returns all dictation and Annotate routing to local while
-  preserving the saved remote backend, model selections, sign-in, and
-  `use_for` flags; turning it back on restores them.
-  - `remote_transcription.backend` takes `console` (default), `custom`,
-    `opencode`, or `opencode_remote`.
-  - `remote_transcription.use_for.dictation` and
-    `remote_transcription.use_for.annotate` (booleans, default false) choose
-    the routes explicitly. Listener dictation uses the selected remote backend
-    only when the lab is on, the backend is allowed by policy, and
-    `use_for.dictation` is true; full Annotate captures (including replay) use
-    it only when those conditions hold for `use_for.annotate` and
-    `DisableAnnotate` is not set. An unconfigured or signed-out active remote
-    route fails explicitly, never falling back to local.
-  - Annotate image input is optional: if the selected backend/model does not
-    accept images, Annotate sends audio-only to the remote model (no error and
-    no silent local fallback). `/transcriptions`, `/streams`,
-    drop-transcribe, `enbate7 transcribe`, Screenshots/standalone clips, phone
-    captures, and History's local Transcribe again always stay local.
-  - Remote dictation skips Silero VAD (keeping the pure-math LevelGate) and
-    CleanupTagger; switching dictation to remote parks the local engine to free
-    VRAM and cancels in-flight local preparation, while `/streams`
-    lazily reloads it when needed. `labs.local_ocr` is strictly
-    local-only and never adds OCR context to remote requests.
-  - OpenCode Console: `remote_transcription.console.provider_key`,
-    `remote_transcription.console.model_id`,
-    `remote_transcription.console.variant`, and
-    `remote_transcription.console.api` (`chat` or `transcription`).
-  - Custom API: `remote_transcription.custom.provider_id` (a bundled
-    models.dev v2 provider ID, `"custom"` for the manual Custom provider, or
-    `""` for the legacy manual slot), `remote_transcription.custom.protocol`
-    (`openai-chat`, `openai-responses`, `google-gemini`,
-    `openai-transcriptions`, `google-transcriptions`, `deepgram`,
-    `elevenlabs`, or `assemblyai`), `remote_transcription.custom.base_url`,
-    `remote_transcription.custom.model_id`,
-    `remote_transcription.custom.image_input` (default true),
-    `remote_transcription.custom.variant`, and
-    `remote_transcription.custom.extra_body` (Advanced JSON body, not accepted by
-    Deepgram). The dialog's provider/model picker uses Enbate7's static bundled models.dev v2 snapshot
-    (`src/models_dev/snapshot.json.gz`, offline only, regenerated by
-    maintainers with `scripts/update-models-dev.py`), and Advanced sits on
-    Card 1 above Card 2's Screenshot switch (Screenshot itself appears under
-    **Use remote for › Dictation** when `use_for.dictation` is on and the
-    model accepts images). API keys and custom headers are not settings or
-    control fields: they stay in the owner-only `remote-secrets.json` file,
-    isolated per provider (`api_key`/`headers` for the manual slot; per-provider
-    `provider_api_keys`/`provider_headers` entries for catalog provider IDs).
-  - OpenCode (local): `remote_transcription.opencode.provider_key`,
-    `remote_transcription.opencode.model_id`,
-    `remote_transcription.opencode.variant`, and
-    `remote_transcription.opencode.api`.
-  - Remote OpenCode: `remote_transcription.opencode_remote.base_url`
-    (`http://` or `https://`; loopback bypasses the proxy),
-    `remote_transcription.opencode_remote.provider_key`,
-    `remote_transcription.opencode_remote.model_id`,
-    `remote_transcription.opencode_remote.variant`, and
-    `remote_transcription.opencode_remote.api`;
-    `opencode_remote.image_input` is internal `settings.json` bookkeeping,
-    not a CLI key. Its
-    optional password is sent as Basic auth (`opencode:<password>`) and stays
-    as `opencode_remote_password` in the owner-only `remote-secrets.json`,
-    never in `settings.json` or `history.json`. Choosing Local or Remote in
-    the dialog's OpenCode Server row persists `backend` as `opencode` or
-    `opencode_remote`, and each slot keeps its own saved selection.
-  - `remote_transcription.include_screenshot` is the context switch (drawn
-    under **Use remote for › Dictation** on Card 2 when `use_for.dictation` is
-    on and the model accepts images); hotkey remote dictation always includes
-    canonical Vocabulary hotwords.
-  - Full dictation failure messages appear in the in-app multi-line failure
-    notice and the Settings status banner. `enbate7 logs` tails `live.ndjson`, `enbate7 logs --process`
-    tails `process.log`, and Linux services also log to `journalctl`;
-    passwords, tokens, and raw response bodies are never logged.
-  - `use_for.dictation` and `use_for.annotate` both default to false when
-    absent, keeping local speech active until explicitly enabled.
-    `DisableOpenCodeProcessing` locks the OpenCode Console, local OpenCode, and
-    Remote OpenCode backends (refusing those `backend` values as `managed`)
-    but leaves Custom API and local speech available; `DisableLabs` closes the
-    whole Lab and returns all routing to local; `DisableAnnotate` keeps Remote
-    Dictation available for dictation and turns the remote Annotate route off.
 - Annotate (`capture.enabled`, on by default) exposes `capture.*` keys:
   `capture.enabled`, `capture.hotkey` (default `option+shift+s`),
   `capture.replay_hotkey` (reopen the last capture's capsule),
   `capture.transcriber`, `capture.folder`, `capture.media_days`,
-  `capture.bundle_days`, `capture.routing`,
-  `capture.routing.agent_host` (`enbate7 settings set capture.routing.agent_host <ssh-host>`
-  when OpenCode runs on another computer over SSH; `HEX_AGENT_HOST` overrides
-  at runtime), `capture.routing.agent_opencode` (`HEX_AGENT_OPENCODE`), and
+  `capture.bundle_days`, and
   `capture.show_overlays_in_recordings` (default off; on lets screen
   recordings, Enbate7's captures included, show its overlays). Capture shortcuts
   require a non-modifier key and must not collide with active dictation or

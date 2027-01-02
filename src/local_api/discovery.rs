@@ -73,8 +73,7 @@ pub fn call_control(
 ) -> Result<crate::control::ControlResponse> {
     let body = serde_json::to_vec(request)?;
     // A command with a deadline answers through the app's control timeout or
-    // its transport. `dictation stop --print` has none: a remote request may
-    // take as long as its provider needs.
+    // its transport. `dictation stop --print` has none.
     let read_timeout = request
         .command
         .deadline()

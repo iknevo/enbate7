@@ -75,12 +75,7 @@ pub(super) fn row_key(lab: super::Lab) -> &'static str {
         Feature::AnnotatePointerScreen => "lab-annotate-pointer-screen",
         Feature::AnnotateReplay => "lab-annotate-replay",
         Feature::CopyCaptureZip => "lab-copy-capture-zip",
-        Feature::AnnotateAgentTools => "lab-annotate-agent-tools",
         Feature::AnnotateShortcutPastes => "lab-annotate-shortcut-pastes",
-        Feature::AnnotateLastSession => "lab-annotate-last-session",
-        Feature::AnnotateRepeatSend => "lab-annotate-repeat-send",
-        Feature::AnnotateArrowSuggestions => "lab-annotate-arrow-suggestions",
-        Feature::OpenCodeInWsl => "lab-opencode-in-wsl",
         Feature::YoloMode => "lab-yolo-mode",
         Feature::ApiProcessing => "lab-api-processing",
         Feature::ApiTimestamps => "lab-api-timestamps",
@@ -124,6 +119,5 @@ pub(super) fn row_key(lab: super::Lab) -> &'static str {
         Feature::LocalOcr => "lab-local-ocr",
         Feature::KeyboardShortcuts => "lab-keyboard-shortcuts",
         Feature::RefinedNavigation => "lab-refined-navigation",
-        Feature::RemoteDictation => "lab-console-dictation",
     }
 }

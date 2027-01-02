@@ -507,7 +507,7 @@ fn runtime_model_menu_cache_reuses_entries_until_state_or_ttl_changes() {
     let mut settings = AppSettings::default();
     let start = Instant::now();
     let probes = Cell::new(0_usize);
-    let installed = |model: &crate::transcription::models::ModelDefinition, _: &str| {
+    let installed = |model: &crate::transcription::models::ModelDefinition| {
         probes.set(probes.get() + 1);
         model.id == TranscriptionModelId::ParakeetUnifiedEnglish
     };

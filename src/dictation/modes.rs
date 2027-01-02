@@ -10,7 +10,7 @@ use crate::app_settings::{AppSettings, DictationProcessingSettings};
 use crate::dictation::processor::{Processed, Profiles};
 
 /// Live mode-processing snapshot. The output worker clones it before any
-/// deadline-bounded OpenCode call, so settings writes never wait on
+/// deadline-bounded rewrite, so settings writes never wait on
 /// inference.
 #[derive(Clone)]
 pub struct ModeRuntime {
@@ -30,7 +30,7 @@ impl ModeRuntime {
     }
 
     /// Whether processing looks at the focused page: a mode chosen by
-    /// website, an OpenCode rewrite, or a script transformation. Otherwise
+    /// website, a rewrite, or a script transformation. Otherwise
     /// the listener never asks the browser for its address, as on macOS.
     pub fn reads_page(&self) -> bool {
         self.reads_page
@@ -119,7 +119,7 @@ impl ProcessingState {
 }
 
 /// Whether anything set up in `settings` looks at the focused page: a mode
-/// chosen by website, an OpenCode rewrite (its prompt names the site), or a
+/// chosen by website, a rewrite (its prompt names the site), or a
 /// script transformation (it receives the page address). Every OS asks the
 /// browser for its page only for one of these or Labs › Rewrite by voice (macOS
 /// through `config::reads_browser`).

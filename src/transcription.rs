@@ -20,7 +20,6 @@ pub(crate) mod gguf_session;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 pub(crate) mod gpu_health;
 pub(crate) mod hf_endpoint;
-pub(crate) mod hotwords;
 pub(crate) mod keyboard_model_switching;
 pub(crate) mod languages;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
@@ -37,8 +36,6 @@ pub(crate) mod preparation;
 #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
 pub(crate) mod prompt_echo;
 pub(crate) mod readiness;
-pub(crate) mod remote;
-pub(crate) mod remote_worker;
 pub(crate) mod service;
 pub(crate) mod speech_detector;
 pub(crate) mod stream;
@@ -48,41 +45,10 @@ pub(crate) mod subtitle_credits;
 pub(crate) mod tiny_asr;
 pub(crate) mod transcript;
 
-/// A local or remote transcription whose result is waited on once by the
-/// dictation worker holding it, either the inference worker or the output
-/// worker. Implementations consume the pending value so each submission is
-/// waited once.
-#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
-pub(crate) trait PendingTranscription: Send + 'static {
-    fn wait(self: Box<Self>) -> Result<engine::Transcribed, String>;
-}
-
-#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
-impl PendingTranscription for engine::PendingTranscript {
-    fn wait(self: Box<Self>) -> Result<engine::Transcribed, String> {
-        (*self).wait()
-    }
-}
-
-/// A submission that failed before a backend could accept it. It still
-/// travels through the ordered output pipeline instead of killing capture.
-/// Only Linux builds one; Windows uses its remote capture's pending request.
-#[cfg(target_os = "linux")]
-pub(crate) struct FailedTranscription(pub String);
-
-#[cfg(target_os = "linux")]
-impl PendingTranscription for FailedTranscription {
-    fn wait(self: Box<Self>) -> Result<engine::Transcribed, String> {
-        Err(self.0)
-    }
-}
-
 #[cfg(target_os = "macos")]
 use color_eyre::eyre::Result;
 use serde::{Deserialize, Serialize};
 
-#[cfg(target_os = "macos")]
-use crate::apple_speech::AppleSpeech;
 #[cfg(target_os = "macos")]
 use crate::parakeet::Parakeet;
 #[cfg(not(target_os = "macos"))]
@@ -122,7 +88,6 @@ pub struct SpeechBackend {
 pub enum Transcriber {
     Gguf(Box<Parakeet>),
     TinyAsr(Box<TinyAsr>),
-    AppleSpeech(AppleSpeech),
 }
 
 #[cfg(target_os = "macos")]
@@ -144,7 +109,6 @@ impl Transcriber {
                 .map(Box::new)
                 .map(Self::Gguf),
             ModelRuntime::TinyAsr(_) => TinyAsr::load(selection).map(Box::new).map(Self::TinyAsr),
-            ModelRuntime::AppleSpeech => AppleSpeech::load(selection).map(Self::AppleSpeech),
         }
     }
 
@@ -152,17 +116,15 @@ impl Transcriber {
         match self {
             Self::Gguf(model) => model.matches_selection(selection),
             Self::TinyAsr(model) => model.matches_selection(selection),
-            Self::AppleSpeech(model) => model.matches_selection(selection),
         }
     }
 
     /// Brings an idle GGUF model's weights back before audio arrives (see
-    /// [`Parakeet::prewarm`]). TinyASR's are small and in main memory, and
-    /// Apple Speech has none of Enbate7's to warm.
+    /// [`Parakeet::prewarm`]). TinyASR's are small and in main memory.
     pub fn prewarm(&mut self) -> Result<()> {
         match self {
             Self::Gguf(model) => model.prewarm(),
-            Self::TinyAsr(_) | Self::AppleSpeech(_) => Ok(()),
+            Self::TinyAsr(_) => Ok(()),
         }
     }
 
@@ -174,7 +136,7 @@ impl Transcriber {
     }
 
     /// [`Self::transcribe`] with the language the model reported hearing;
-    /// TinyASR and Apple Speech report none.
+    /// TinyASR reports none.
     pub fn transcribe_with_language(&mut self, mut samples: Vec<f32>) -> Result<Heard> {
         match self {
             Self::Gguf(model) => {
@@ -182,7 +144,6 @@ impl Transcriber {
                 model.transcribe_with_language(&samples)
             }
             Self::TinyAsr(model) => model.transcribe_with_language(&samples),
-            Self::AppleSpeech(model) => model.transcribe(&samples).map(|result| result.text.into()),
         }
     }
 
@@ -194,19 +155,17 @@ impl Transcriber {
                 pad_gguf_samples(&mut samples, model.model_id());
                 model.transcribe_timed(&samples)
             }
-            // TinyASR and Apple Speech segment the whole clip themselves.
+            // TinyASR segments the whole clip itself.
             Self::TinyAsr(model) => model.transcribe(&samples),
-            Self::AppleSpeech(model) => model.transcribe(&samples),
         }
     }
 
-    /// The finest native timings this backend gives: Apple Speech segments,
-    /// TinyASR words, and a GGUF model what its metadata advertises.
+    /// The finest native timings this backend gives: TinyASR words,
+    /// and a GGUF model what its metadata advertises.
     pub fn timestamps(&self) -> crate::transcription::transcript::TimestampLevel {
         match self {
             Self::Gguf(model) => model.timestamps(),
             Self::TinyAsr(model) => model.timestamps(),
-            Self::AppleSpeech(_) => crate::transcription::transcript::TimestampLevel::Segment,
         }
     }
 }
@@ -255,18 +214,16 @@ impl WarmTranscriber {
         match &self.active {
             Some(Transcriber::Gguf(model)) => model.model_id(),
             Some(Transcriber::TinyAsr(model)) => Some(model.model_id()),
-            Some(Transcriber::AppleSpeech(_)) => Some(TranscriptionModelId::AppleSpeech),
             None => None,
         }
     }
 
-    /// The selection of the warm model when its weights are Enbate7's own, so
-    /// not for Apple Speech.
+    /// The selection of the warm model.
     pub(crate) fn own_selection(&self) -> Option<&TranscriptionSelection> {
         match &self.active {
             Some(Transcriber::Gguf(model)) => model.selection(),
             Some(Transcriber::TinyAsr(model)) => Some(model.selection()),
-            Some(Transcriber::AppleSpeech(_)) | None => None,
+            None => None,
         }
     }
 
@@ -360,24 +317,6 @@ impl WarmTranscriber {
             .active
             .as_mut()
             .expect("activated transcriber must be available"))
-    }
-}
-
-#[cfg(all(test, target_os = "macos"))]
-mod apple_speech_tests {
-    use super::Transcript;
-
-    #[test]
-    fn apple_bridge_transcript_uses_the_canonical_wire_shape() {
-        let transcript: Transcript = serde_json::from_str(
-            r#"{"text":"hello","segments":[{"startMs":10,"endMs":40,"text":"hello"}]}"#,
-        )
-        .unwrap();
-
-        assert_eq!(transcript.text, "hello");
-        assert_eq!(transcript.segments.len(), 1);
-        assert_eq!(transcript.segments[0].start_ms, 10);
-        assert_eq!(transcript.segments[0].end_ms, 40);
     }
 }
 

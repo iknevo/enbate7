@@ -116,7 +116,6 @@
               ./native
               ./packaging/linux/icons
               ./resources
-              ./skills
               ./src
               ./tests/keyboard_layout.rs
             ];

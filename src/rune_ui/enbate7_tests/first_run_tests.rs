@@ -39,7 +39,7 @@ fn look(rt: &mut Runtime<Ui>) {
 
 /// What the service reports while it downloads `model`.
 fn downloading(rt: &mut Runtime<Ui>, model: TranscriptionModelId, percent: u64) {
-    let bytes = models::definition(model).download_bytes().unwrap();
+    let bytes = models::definition(model).download_bytes();
     let transcription = &mut rt.state.view.as_mut().unwrap().transcription;
     transcription.preparing = Some(model);
     transcription.downloaded_bytes = bytes * percent / 100;
@@ -99,7 +99,7 @@ fn nothing_downloads_until_the_person_continues() {
     assert_eq!(asked_for(&rt), [TINY]);
     downloading(&mut rt, TINY, 50);
     assert!(rt.find("model-list").is_none(), "the story goes on");
-    let total = models::definition(TINY).download_bytes().unwrap();
+    let total = models::definition(TINY).download_bytes();
     assert_eq!(downloaded(&rt), (total / 2, total));
 }
 
@@ -156,7 +156,7 @@ fn the_choice_can_change_after_a_download_started() {
     tap(&mut rt, "continue");
     assert_eq!(asked_for(&rt), [QWEN, TINY]);
     downloading(&mut rt, TINY, 0);
-    let total = models::definition(TINY).download_bytes().unwrap();
+    let total = models::definition(TINY).download_bytes();
     assert_eq!(downloaded(&rt), (0, total));
     in_use(&mut rt, TINY);
     assert_eq!(status(&rt), ItemStatus::Ready);

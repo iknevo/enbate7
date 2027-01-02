@@ -1,5 +1,4 @@
-//! Child processes Enbate7 starts for its own work: the OpenCode CLI, curl, and
-//! PowerShell. The native app detaches from its console, so on Windows each
+//! Child processes Enbate7 starts for its own work: curl and PowerShell. The native app detaches from its console, so on Windows each
 //! console program would otherwise open a terminal window of its own, and
 //! closing it would kill the child.
 

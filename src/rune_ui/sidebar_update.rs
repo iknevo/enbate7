@@ -85,7 +85,7 @@ pub(super) fn notes(ui: &Ui, p: Paint) -> Option<El> {
         .focus_ring(2.0, -2.0, c.border_focus)
         .on_press(move |ui: &mut Ui| {
             if ui.live()
-                && let Err(error) = crate::desktop::opencode_catalog::open_url(&url)
+                && let Err(error) = crate::desktop::links::open_url(&url)
             {
                 ui.error = Some(format!("{error:#}"));
             }

@@ -66,20 +66,6 @@ fn managed(name: &str, lock: crate::policy::Lock) -> ControlError {
     )
 }
 
-/// The managed lock refusing this speech source, if any: Remote dictation
-/// lives in Labs, and Console and both OpenCode backends need OpenCode
-/// processing too. Custom API stays choosable under DisableOpenCodeProcessing.
-fn remote_backend_locked(
-    backend: crate::app_settings::RemoteTranscriptionBackend,
-    policy: crate::policy::Policy,
-) -> Option<crate::policy::Lock> {
-    if let Some(lock) = policy.labs_lock(crate::labs::Feature::RemoteDictation) {
-        return Some(lock);
-    }
-    (!crate::app_settings::backend_allowed_under(backend, policy))
-        .then_some(crate::policy::Lock::OpenCodeProcessing)
-}
-
 /// Every key, in registry order.
 fn keys() -> impl Iterator<Item = &'static Key> {
     KEYS.iter().chain(CAPTURE_KEYS).chain(SCREENSHOT_KEYS)
@@ -87,14 +73,7 @@ fn keys() -> impl Iterator<Item = &'static Key> {
 
 /// Settings `enbate7 settings` never shows: Enbate7's own bookkeeping.
 #[cfg(test)]
-const INTERNAL: &[&str] = &[
-    "migrations",
-    "mouse_shortcut_notice",
-    "labs.groups",
-    "remote_transcription.console.image_input",
-    "remote_transcription.opencode.image_input",
-    "remote_transcription.opencode_remote.image_input",
-];
+const INTERNAL: &[&str] = &["migrations", "mouse_shortcut_notice", "labs.groups"];
 
 /// Settings another `hex` command edits instead (`enbate7 vocabulary`).
 #[cfg(test)]
@@ -286,11 +265,7 @@ fn describe(key: &Key, json: &Value, environment: &access::Environment<'_>) -> S
 }
 
 fn pointer(key: &str) -> String {
-    match key {
-        "capture.routing.agent_host" => "/capture/routing/agentHost".into(),
-        "capture.routing.agent_opencode" => "/capture/routing/agentOpencode".into(),
-        _ => format!("/{}", key.replace('.', "/")),
-    }
+    format!("/{}", key.replace('.', "/"))
 }
 
 /// Validates `raw` for `name` against `settings` and returns the settings
@@ -350,16 +325,6 @@ pub fn apply(
     let mut effects = Vec::new();
     let message = format!("Set {name}");
     match key.key {
-        // Remote dictation lives in Labs; Console and both OpenCode backends also
-        // need OpenCode processing, while Custom API stays choosable under that lock.
-        "remote_transcription.backend" => {
-            if let Some(lock) = remote_backend_locked(
-                candidate.remote_transcription.backend,
-                crate::policy::Policy::current(),
-            ) {
-                return Err(managed(name, lock));
-            }
-        }
         "double_tap_lock" if !candidate.double_tap_lock => candidate.double_tap_only = false,
         "double_tap_only" if candidate.double_tap_only => {
             if !candidate.double_tap_lock
@@ -685,23 +650,6 @@ fn parse(key: &Key, raw: &str, shortcuts: &ShortcutRules) -> Result<Value, Contr
                 _ => Value::String((*choice).into()),
             })
         }
-        #[cfg(hex_capture)]
-        Kind::Text
-            if matches!(
-                name,
-                "capture.routing.agent_host" | "capture.routing.agent_opencode"
-            ) =>
-        {
-            if trimmed.starts_with('-') || !scrawl_capture::config::safe_word(trimmed) {
-                let what = if name == "capture.routing.agent_host" {
-                    "expected an SSH host name or user@host"
-                } else {
-                    "expected a command name or path"
-                };
-                return Err(invalid(name, what));
-            }
-            Ok(Value::String(trimmed.into()))
-        }
         Kind::Text if name == "screenshots.record_camera" => canonical_record_camera(raw)
             .map(Value::String)
             .ok_or_else(|| {
@@ -765,53 +713,6 @@ mod tests {
             Some("managed")
         );
         assert!(unavailable_under("labs.live_text", Policy::default()).is_none());
-    }
-
-    #[test]
-    fn remote_use_for_keys_are_editable_and_round_trip() {
-        let settings = AppSettings::default();
-        assert_eq!(
-            get(&settings, "remote_transcription.use_for.dictation").unwrap()[0].value,
-            Value::Bool(false)
-        );
-        assert_eq!(
-            get(&settings, "remote_transcription.use_for.annotate").unwrap()[0].value,
-            Value::Bool(false)
-        );
-        let change = apply(
-            &settings,
-            "remote_transcription.use_for.dictation",
-            "true",
-            &rules(),
-        )
-        .unwrap();
-        assert!(change.settings.remote_transcription.use_for.dictation);
-        assert!(!change.settings.remote_transcription.use_for.annotate);
-        let change = apply(
-            &change.settings,
-            "remote_transcription.use_for.annotate",
-            "true",
-            &rules(),
-        )
-        .unwrap();
-        assert!(change.settings.remote_transcription.use_for.annotate);
-        let change = apply(
-            &change.settings,
-            "remote_transcription.backend",
-            "opencode_remote",
-            &rules(),
-        )
-        .unwrap();
-        assert_eq!(
-            change.settings.remote_transcription.backend,
-            crate::app_settings::RemoteTranscriptionBackend::OpencodeRemote
-        );
-        assert_eq!(
-            apply(&settings, "remote_transcription.backend", "local", &rules())
-                .unwrap_err()
-                .code,
-            "invalid-value"
-        );
     }
 
     #[test]
@@ -1878,29 +1779,6 @@ mod tests {
         }
     }
 
-    #[cfg(hex_capture)]
-    #[test]
-    fn capture_routing_is_set_as_one_object_without_a_jev_key() {
-        let settings = AppSettings::default();
-        let value = concat!(
-            r#"{"smartRouting": true, "sites": {"https://example.com": "ses_a"}, "#,
-            r#""jevApiKey": "not-a-real-key"}"#
-        );
-        let change = apply(&settings, "capture.routing", value, &rules()).unwrap();
-        let config = change.settings.capture.routing.config();
-        assert!(config.smart_routing);
-        assert_eq!(config.sites.len(), 1);
-        assert_eq!(config.jev_api_key, None);
-        let shown = get(&change.settings, "capture.routing").unwrap();
-        assert!(!shown[0].value.to_string().contains("not-a-real-key"));
-        assert_eq!(
-            apply(&settings, "capture.routing", "[", &rules())
-                .unwrap_err()
-                .code,
-            "invalid-value"
-        );
-    }
-
     #[test]
     fn app_model_switching_is_named_and_modes_validate_their_speech_choice() {
         let settings = apply(
@@ -1962,7 +1840,6 @@ mod tests {
             r#"{"Spanish":"parakeet_v3"}"#,
             r#"{"Spanish":{"model":"unknown-model","language":"es"}}"#,
             r#"{"Japanese":{"model":"parakeet_unified_en","language":"ja"}}"#,
-            r#"{"ABC":{"model":"apple_speech","language":"en"}}"#,
         ] {
             assert!(
                 apply(
@@ -1982,16 +1859,14 @@ mod tests {
         let settings = AppSettings::default();
         let all = list(&settings);
         assert_eq!(all.len(), keys().count());
-        let use_for = get(&settings, "remote_transcription.use_for").unwrap();
-        assert_eq!(use_for.len(), 2);
+        let switching = get(&settings, "keyboard_model_switching").unwrap();
+        assert_eq!(switching.len(), 2);
         let timer = get(&settings, "screenshots.timer_seconds").unwrap();
         assert_eq!(timer[0].value, Value::String("2".into()));
         assert_eq!(get(&settings, "nope").unwrap_err().code, "unknown-setting");
         let retention = get(&settings, "history_retention").unwrap();
         assert_eq!(retention[0].value, Value::String("week".into()));
         assert_eq!(retention[0].choices.len(), 5);
-        let variant = get(&settings, "remote_transcription.console.variant").unwrap();
-        assert_eq!(variant[0].value, Value::String(String::new()));
     }
 
     #[test]
@@ -2751,79 +2626,5 @@ mod tests {
         .unwrap();
         assert!(!change.settings.labs.parakeet_ultra);
         assert_eq!(change.settings.transcription.model.as_str(), "parakeet_v3");
-    }
-
-    #[cfg(hex_capture)]
-    #[test]
-    fn capture_routing_agent_host_and_opencode_read_write_and_save_compatibly() {
-        let base = AppSettings::default();
-        assert_eq!(
-            get(&base, "capture.routing.agent_host").unwrap()[0].value,
-            Value::Null
-        );
-        assert_eq!(
-            get(&base, "capture.routing.agent_opencode").unwrap()[0].value,
-            Value::Null
-        );
-
-        let updated = apply(
-            &base,
-            "capture.routing.agent_host",
-            "  user@devbox.example  ",
-            &rules(),
-        )
-        .unwrap()
-        .settings;
-        let updated = apply(
-            &updated,
-            "capture.routing.agent_opencode",
-            "~/bin/opencode",
-            &rules(),
-        )
-        .unwrap()
-        .settings;
-
-        assert_eq!(
-            updated.capture.routing.config().agent_host(),
-            Some("user@devbox.example")
-        );
-        assert_eq!(
-            updated.capture.routing.config().configured_agent_opencode(),
-            Some("~/bin/opencode")
-        );
-        assert_eq!(
-            get(&updated, "capture.routing.agent_host").unwrap()[0].value,
-            Value::String("user@devbox.example".into())
-        );
-        assert_eq!(
-            get(&updated, "capture.routing.agent_opencode").unwrap()[0].value,
-            Value::String("~/bin/opencode".into())
-        );
-
-        // Saved JSON preserves camelCase keys inside capture.routing.
-        let saved = serde_json::to_value(&updated).unwrap();
-        assert_eq!(
-            saved.pointer("/capture/routing/agentHost"),
-            Some(&Value::String("user@devbox.example".into()))
-        );
-        assert_eq!(
-            saved.pointer("/capture/routing/agentOpencode"),
-            Some(&Value::String("~/bin/opencode".into()))
-        );
-
-        // Clearing with `none` restores None; invalid values are rejected.
-        let cleared = apply(&updated, "capture.routing.agent_host", "none", &rules())
-            .unwrap()
-            .settings;
-        assert_eq!(cleared.capture.routing.config().agent_host, None);
-        for bad in ["-oProxyCommand=id", "bad host", "host;id"] {
-            assert_eq!(
-                apply(&base, "capture.routing.agent_host", bad, &rules())
-                    .unwrap_err()
-                    .code,
-                "invalid-value",
-                "{bad}"
-            );
-        }
     }
 }

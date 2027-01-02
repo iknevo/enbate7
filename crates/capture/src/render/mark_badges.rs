@@ -1,6 +1,6 @@
 use super::*;
 
-/// Use the same sorted `marks_on` list as `agent_context` and the plain summary.
+/// Use the same sorted `marks_on` list as the summary.
 pub(super) fn positions(shown: &[&Mark]) -> Vec<[f32; 2]> {
     if shown.len() < 2 {
         return Vec::new();

@@ -3,7 +3,7 @@ name = "scrawl-router"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-description = "Where a capture or dictation goes among OpenCode sessions, sending it there, and taking it back"
+description = "An annotation on disk: its package, its manifest, and the folders it lives in"
 
 [dependencies]
 anyhow = "1.0.104"

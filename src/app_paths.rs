@@ -214,10 +214,6 @@ fn log_panics() {
     }));
 }
 
-pub fn opencode_workspace() -> Result<PathBuf> {
-    Ok(support_dir()?.join("opencode"))
-}
-
 pub fn local_api_discovery_file() -> Result<PathBuf> {
     Ok(support_dir()?.join("local-api.json"))
 }
@@ -264,6 +260,7 @@ pub fn home_dir() -> Option<PathBuf> {
 }
 
 /// The roaming data folder: `APPDATA` on Windows, else `dirs::data_dir`.
+#[cfg(not(target_os = "macos"))]
 pub fn data_dir() -> Option<PathBuf> {
     #[cfg(windows)]
     if let Some(roaming) = std::env::var_os("APPDATA").filter(|value| !value.is_empty()) {

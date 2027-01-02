@@ -209,34 +209,22 @@ fn prepare_selection(
     };
     (|| -> color_eyre::Result<()> {
         let model = crate::transcription::models::validate(selection)?;
-        if model.runtime.keeps_files() {
-            if installed_only {
-                ModelPreparationStage::Verifying.store(stage);
-                crate::transcription::models::verify_installed(&model, canceled)?;
-                progress.store(model.download_bytes().unwrap_or(0), Ordering::Relaxed);
-            } else {
-                crate::transcription::models::download_with_stage_progress(
-                    &model, canceled, progress, stage,
-                )?;
-            }
+        if installed_only {
+            ModelPreparationStage::Verifying.store(stage);
+            crate::transcription::models::verify_installed(&model, canceled)?;
+            progress.store(model.download_bytes(), Ordering::Relaxed);
+        } else {
+            crate::transcription::models::download_with_stage_progress(
+                &model, canceled, progress, stage,
+            )?;
         }
         check_canceled()?;
         ModelPreparationStage::Loading.store(stage);
         crate::transcription::speech_detector::prewarm();
         // macOS warms the model to prove it loads. Windows and Linux load it
-        // once, when the listener restarts with the new selection. While
-        // remote dictation is active, skip the warm load so the local engine
-        // stays parked and holds no VRAM.
+        // once, when the listener restarts with the new selection.
         #[cfg(target_os = "macos")]
-        if !crate::app_settings::runtime_enabled() {
-            warm_macos(selection)?;
-            // A remote enable may race the warm load: park again if it does.
-            if crate::app_settings::runtime_enabled()
-                && let Some(engine) = crate::transcription::engine::TranscriptionEngine::shared()
-            {
-                engine.park();
-            }
-        }
+        warm_macos(selection)?;
         check_canceled()
     })()
     // The chain reaches the controller's warning and the row's reason, so a

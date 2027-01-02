@@ -2,13 +2,11 @@
 //! in-memory samples for a short capture, or `audio.wav` read in pieces for a
 //! streamed one.
 
-mod remote;
 pub(super) mod rolling;
 
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::Weak;
-use std::sync::atomic::AtomicBool;
 #[cfg(not(target_os = "macos"))]
 use std::sync::mpsc;
 
@@ -54,45 +52,12 @@ struct HeardPiece {
 }
 
 /// The transcriber `capture.transcriber` names when a capture is written.
-pub(super) struct ChosenTranscriber {
-    annotate: bool,
-    cancel: Arc<AtomicBool>,
-}
-
-impl Default for ChosenTranscriber {
-    fn default() -> Self {
-        Self {
-            annotate: false,
-            cancel: Arc::new(AtomicBool::new(false)),
-        }
-    }
-}
+pub(super) struct ChosenTranscriber;
 
 impl ChosenTranscriber {
-    /// Annotate transcriber with its own default cancel flag (replay path).
-    #[cfg(target_os = "macos")]
-    pub(super) fn for_annotate() -> Self {
-        Self {
-            annotate: true,
-            ..Self::default()
-        }
-    }
-
     /// Shared default transcriber for capture events.
     pub(super) fn arc() -> Arc<Self> {
-        Arc::new(Self::default())
-    }
-
-    /// Routes an Annotate capture through Annotate's remote backend when
-    /// `use_for.annotate` is enabled; other captures stay local.
-    pub(super) fn with_annotate(mut self, annotate: bool, cancel: Arc<AtomicBool>) -> Self {
-        self.annotate = annotate;
-        self.cancel = cancel;
-        self
-    }
-
-    fn use_remote(&self) -> bool {
-        self.annotate && crate::app_settings::runtime_annotate_enabled()
+        Arc::new(Self)
     }
 
     fn hex(&self) -> HexTranscriber {
@@ -103,22 +68,10 @@ impl ChosenTranscriber {
                 .clone(),
         }
     }
-
-    fn outcome(
-        result: anyhow::Result<Option<TranscriptData>>,
-    ) -> anyhow::Result<Option<TranscriptData>> {
-        match result {
-            Ok(transcript) => Ok(transcript),
-            Err(error) => Ok(Some(remote::failed_transcript(error))),
-        }
-    }
 }
 
 impl Transcriber for ChosenTranscriber {
     fn transcribe(&self, audio: &RecordedAudio) -> anyhow::Result<Option<TranscriptData>> {
-        if self.use_remote() {
-            return Self::outcome(remote::transcribe_audio(audio, None, &self.cancel));
-        }
         match crate::app_settings::capture_settings().transcriber {
             crate::app_settings::CaptureTranscriber::Parakeet => self.hex().transcribe(audio),
             #[cfg(target_os = "macos")]
@@ -136,9 +89,6 @@ impl Transcriber for ChosenTranscriber {
         wav_path: &Path,
         duration_ms: u64,
     ) -> anyhow::Result<Option<TranscriptData>> {
-        if self.use_remote() {
-            return Self::outcome(remote::transcribe_wav(wav_path, None, &self.cancel));
-        }
         match crate::app_settings::capture_settings().transcriber {
             crate::app_settings::CaptureTranscriber::Parakeet => {
                 self.hex().transcribe_wav(wav_path, duration_ms)
@@ -151,35 +101,6 @@ impl Transcriber for ChosenTranscriber {
             crate::app_settings::CaptureTranscriber::Apple => {
                 self.hex().transcribe_wav(wav_path, duration_ms)
             }
-        }
-    }
-
-    fn wants_annotation_context(&self) -> bool {
-        self.use_remote() && crate::app_settings::runtime().1.effective_image_input()
-    }
-
-    fn transcribe_with_context(
-        &self,
-        audio: &RecordedAudio,
-        context: Option<&scrawl_capture::transcribe::AnnotationContext>,
-    ) -> anyhow::Result<Option<TranscriptData>> {
-        if self.use_remote() {
-            Self::outcome(remote::transcribe_audio(audio, context, &self.cancel))
-        } else {
-            self.transcribe(audio)
-        }
-    }
-
-    fn transcribe_wav_with_context(
-        &self,
-        wav_path: &Path,
-        duration_ms: u64,
-        context: Option<&scrawl_capture::transcribe::AnnotationContext>,
-    ) -> anyhow::Result<Option<TranscriptData>> {
-        if self.use_remote() {
-            Self::outcome(remote::transcribe_wav(wav_path, context, &self.cancel))
-        } else {
-            self.transcribe_wav(wav_path, duration_ms)
         }
     }
 }
@@ -300,37 +221,7 @@ fn heard_words(
     samples: Vec<f32>,
     transcribe: impl FnOnce(Vec<f32>) -> Result<HeardPiece>,
 ) -> Result<HeardPiece> {
-    heard_words_with(samples, true, transcribe)
-}
-
-/// Remote transcription never loads Silero VAD: it skips pieces whose every
-/// 20 ms frame is below -60 dBFS.
-fn heard_words_remote(
-    samples: Vec<f32>,
-    transcribe: impl FnOnce(Vec<f32>) -> Result<HeardPiece>,
-) -> Result<HeardPiece> {
-    heard_words_with(samples, false, transcribe)
-}
-
-fn heard_words_with(
-    samples: Vec<f32>,
-    speech_detector: bool,
-    transcribe: impl FnOnce(Vec<f32>) -> Result<HeardPiece>,
-) -> Result<HeardPiece> {
-    let silent = if speech_detector {
-        crate::transcription::speech_detector::holds_no_speech(&samples)
-    } else {
-        const SILENCE_POWER: f64 = 1e-6;
-        samples.chunks(320).all(|frame| {
-            frame
-                .iter()
-                .map(|sample| f64::from(*sample).powi(2))
-                .sum::<f64>()
-                / (frame.len() as f64)
-                < SILENCE_POWER
-        })
-    };
-    if silent {
+    if crate::transcription::speech_detector::holds_no_speech(&samples) {
         let audio_ms = samples.len() as u64 * 1_000 / u64::from(SAMPLE_RATE);
         tracing::info!(audio_ms, "skipped capture audio with no speech");
         return Ok(HeardPiece::default());
@@ -420,18 +311,8 @@ impl TranscribedPieces {
     }
 }
 
-/// Whether `error` is Apple Speech reporting that a non-silent audio window
-/// held no recognizable words (clicks, keyboard taps, or fan hum), rather than
-/// a backend or asset failure.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-fn is_apple_speech_no_speech(error: &color_eyre::Report) -> bool {
-    error
-        .chain()
-        .any(|cause| cause.to_string().contains("did not detect any speech"))
-}
-
 /// Converts native `Transcript` words (or per-segment spreads when only segment
-/// bounds were produced, as with Apple Speech) into `TimedWord`s.
+/// bounds were produced) into `TimedWord`s.
 fn words_from_transcript(
     transcript: crate::transcription::transcript::Transcript,
     model: Option<TranscriptionModelId>,
@@ -464,7 +345,7 @@ fn words_from_transcript(
 }
 
 /// Spreads each segment's words across that segment's own `[start_ms, end_ms]`
-/// bounds so segment-timed models (such as Apple Speech) keep phrase-level
+/// bounds so segment-timed models keep phrase-level
 /// placement instead of smearing words across an entire 30 s window.
 fn words_from_segments(segments: &[TranscriptSegment]) -> Vec<TimedWord> {
     let mut out = Vec::new();
@@ -492,14 +373,8 @@ fn transcribe_words(
     selection: &TranscriptionSelection,
     samples: Vec<f32>,
 ) -> Result<HeardPiece> {
-    match crate::parakeet::transcribe_with_words(engine, selection, samples) {
-        Ok(transcript) => Ok(words_from_transcript(transcript, Some(selection.model))),
-        Err(error) if is_apple_speech_no_speech(&error) => Ok(HeardPiece {
-            model: Some(selection.model),
-            ..HeardPiece::default()
-        }),
-        Err(error) => Err(error),
-    }
+    crate::parakeet::transcribe_with_words(engine, selection, samples)
+        .map(|transcript| words_from_transcript(transcript, Some(selection.model)))
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -770,13 +645,7 @@ mod tests {
     }
 
     #[test]
-    fn apple_speech_no_speech_is_treated_as_empty_and_segments_preserve_bounds() {
-        let err = eyre!("Apple Speech did not detect any speech.");
-        assert!(is_apple_speech_no_speech(&err));
-        assert!(!is_apple_speech_no_speech(&eyre!(
-            "Speech Recognition access is required to use Apple Speech."
-        )));
-
+    fn segments_preserve_bounds() {
         let piece = words_from_transcript(
             crate::transcription::transcript::Transcript {
                 text: "click here then save".into(),
@@ -794,7 +663,7 @@ mod tests {
                 ],
                 words: Vec::new(),
             },
-            Some(TranscriptionModelId::AppleSpeech),
+            Some(TranscriptionModelId::Qwen3Asr17B),
         );
         assert!(
             piece.estimated,

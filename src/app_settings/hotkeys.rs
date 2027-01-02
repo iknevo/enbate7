@@ -921,43 +921,6 @@ impl HotkeyBinding {
     }
 }
 
-/// Scrawl's record shortcut from its app's `{key_code, carbon_modifiers,
-/// label}` file; a shortcut without a modifier is not Scrawl's.
-#[cfg(hex_capture)]
-pub(super) fn scrawl_shortcut(bytes: &[u8]) -> Option<HotkeyBinding> {
-    #[derive(Deserialize)]
-    struct Shortcut {
-        key_code: u16,
-        carbon_modifiers: u32,
-        label: String,
-    }
-    const COMMAND: u32 = 1 << 8;
-    const SHIFT: u32 = 1 << 9;
-    const OPTION: u32 = 1 << 11;
-    const CONTROL: u32 = 1 << 12;
-    let shortcut: Shortcut = serde_json::from_slice(bytes).ok()?;
-    let held = |mask: u32| (shortcut.carbon_modifiers & mask != 0).then_some(ModifierSide::Either);
-    let modifiers = HotkeyModifiers {
-        control: held(CONTROL),
-        option: held(OPTION),
-        shift: held(SHIFT),
-        command: held(COMMAND),
-        function: false,
-    };
-    let label: String = shortcut
-        .label
-        .chars()
-        .filter(|c| !matches!(c, '⌃' | '⌥' | '⇧' | '⌘'))
-        .collect();
-    (!modifiers.is_empty() && !label.is_empty()).then_some(HotkeyBinding {
-        modifiers,
-        key: Some(HotkeyKey {
-            code: shortcut.key_code,
-            label,
-        }),
-    })
-}
-
 #[cfg(target_os = "macos")]
 pub(super) fn paste_key_code() -> u16 {
     layout_key_code('v').unwrap_or(9)

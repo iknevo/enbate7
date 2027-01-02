@@ -13,8 +13,6 @@ mod app_paths;
 mod app_settings;
 #[cfg(target_os = "macos")]
 mod apple_intelligence;
-#[cfg(target_os = "macos")]
-mod apple_speech;
 mod application_catalog;
 #[cfg_attr(any(target_os = "linux", target_os = "windows"), allow(dead_code))]
 mod audio;
@@ -26,7 +24,6 @@ mod capture_host;
 mod capture_zip;
 #[cfg(target_os = "macos")]
 mod codesign;
-mod console;
 mod continuation;
 #[cfg_attr(any(target_os = "linux", target_os = "windows"), allow(dead_code))]
 mod control;
@@ -56,7 +53,6 @@ mod macos_rune;
 mod microphone_activity;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 mod middle_mouse_dictation;
-mod models_dev;
 mod net;
 #[cfg(target_os = "macos")]
 mod parakeet;
@@ -375,23 +371,6 @@ mod tests {
                 parse(&["hex", "capture", "stop", "--json"]),
                 Ok(Some(Command::Control(ControlCli::Annotate { command: crate::control::cli::CaptureCommand::Stop { output } }))) if output.json
             ));
-            assert!(matches!(
-                parse(&["hex", "capture", "send", "latest", "--to", "ses_1"]),
-                Ok(Some(Command::Control(ControlCli::Annotate {
-                    command: crate::control::cli::CaptureCommand::Send { capture, to: Some(to), .. }
-                }))) if capture == "latest" && to == "ses_1"
-            ));
-            assert!(matches!(
-                parse(&["hex", "capture", "send", "latest", "--always"]),
-                Ok(Some(Command::Control(ControlCli::Annotate {
-                    command: crate::control::cli::CaptureCommand::Send {
-                        to: None,
-                        always: true,
-                        ..
-                    }
-                })))
-            ));
-            assert!(parse(&["hex", "capture", "route", "latest", "--explain"]).is_ok());
         }
         assert!(matches!(
             parse(&["hex", "status", "--json"]),

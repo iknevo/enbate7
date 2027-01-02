@@ -1,8 +1,6 @@
 //! Reading a shot in, and the edited shot out, as the editor draws it.
 
 use std::sync::Arc;
-#[cfg(target_os = "macos")]
-use std::time::Duration;
 
 use rune::{AppHandle, Cx, El, Tx, el};
 
@@ -457,7 +455,7 @@ pub(super) fn deliver(out: &Out, bytes: &[u8], words: &str) -> anyhow::Result<()
             let folder = scratch();
             let path = save::write(&folder, bytes)?;
             let text = if words.is_empty() { SEND_TEXT } else { words };
-            crate::capture_host::send_image(&dest.session, text, &path)
+            send_image(&dest.session, text, &path)
         }
         Out::Preview => {
             let folder = scratch();
@@ -659,7 +657,7 @@ impl ClipExport {
                     .ok_or_else(|| anyhow::anyhow!("the recording has no frames"))?;
                 let sheet = save::write(&scratch(), &encode(*w, *h, rgba, 1.0)?)?;
                 let text = clip_text(&self.words, &movie, self.length_ms);
-                let result = crate::capture_host::send_image(&dest.session, &text, &sheet);
+                let result = send_image(&dest.session, &text, &sheet);
                 if result.is_err() {
                     let _ = std::fs::remove_file(&sheet);
                 }
@@ -788,29 +786,17 @@ pub(super) fn load_sessions(app: Option<AppHandle<Editor>>) {
     }
 }
 
+/// Enbate7 hands nothing to coding agents, so the editor's Send to… lists no
+/// sessions and [`send_image`] refuses.
+fn recent_sessions() -> anyhow::Result<Vec<Dest>> {
+    anyhow::bail!("Enbate7 doesn't send screenshots to coding agents")
+}
+
 #[cfg(target_os = "macos")]
-fn recent_sessions() -> anyhow::Result<Vec<Dest>> {
-    let dests = crate::capture_host::recent_sessions(Duration::from_secs(2))?;
-    Ok(dests
-        .into_iter()
-        .map(|dest| Dest {
-            folder: dest
-                .directory
-                .as_deref()
-                .and_then(|directory| directory.file_name())
-                .map(|name| name.to_string_lossy().into_owned()),
-            session: dest.session,
-            name: dest.name,
-        })
-        .collect())
+fn send_image(_session: &str, _text: &str, _image: &std::path::Path) -> anyhow::Result<()> {
+    anyhow::bail!("Enbate7 doesn't send screenshots to coding agents")
 }
 
-#[cfg(not(target_os = "macos"))]
-fn recent_sessions() -> anyhow::Result<Vec<Dest>> {
-    anyhow::bail!("sending a screenshot works on macOS only")
-}
-
-/// The export's offscreen view: base pixels with vector ink over them.
 struct ExportView {
     image: rune::Image,
     base_size: [u32; 2],

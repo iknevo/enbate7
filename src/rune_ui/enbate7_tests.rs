@@ -473,24 +473,12 @@ fn enbate7_fixes_a_word_from_an_annotation() {
 fn enbate7_never_offers_to_send_an_annotation() {
     let mut rt = runtime("mac-annotate");
     rt.state.capture_folds.how_it_works = true;
-    for enbate7 in [false, true] {
-        rt.state.history.words = enbate7;
-        rt.update(|_, _| {});
-        settle(&mut rt);
-        let shown = texts(&rt).join(" | ");
-        assert!(shown.contains("ready to paste"), "{shown}");
-        assert_eq!(shown.contains("Auto-send rules"), !enbate7, "{shown}");
-        assert_eq!(shown.contains("Send to…"), !enbate7, "{shown}");
-        let labs: Vec<_> = labs::search_entries(&rt.state)
-            .map(|lab| lab.english)
-            .collect();
-        for lab in [
-            "Agent tools for captures",
-            "Suggest the last session",
-            "Repeat the last send",
-        ] {
-            assert_eq!(labs.contains(&lab), !enbate7, "{lab}");
-        }
+    rt.update(|_, _| {});
+    settle(&mut rt);
+    let shown = texts(&rt).join(" | ");
+    assert!(shown.contains("ready to paste"), "{shown}");
+    for sending in ["Auto-send", "Send to…", "Suggested", "session"] {
+        assert!(!shown.contains(sending), "{sending}: {shown}");
     }
 }
 
@@ -508,8 +496,6 @@ fn enbate7_leaves_out_labs() {
         for gone in ["Labs", "Voice Filter", "Keep recordings"] {
             assert_eq!(has(&general, gone), !enbate7, "{gone}: {general:?}");
         }
-        let credit = general.iter().any(|t| t.starts_with("Built with"));
-        assert_eq!(credit, !enbate7, "{general:?}");
         for kept in [
             "General",
             "Output",
@@ -525,7 +511,6 @@ fn enbate7_leaves_out_labs() {
         rt.update(|ui, tx| ui.select_pane(Pane::Output, tx));
         settle(&mut rt);
         let output = texts(&rt).join(" | ");
-        assert_eq!(output.contains("Tell your agent"), !enbate7, "{output}");
         assert_eq!(output.contains("Every dictation"), !enbate7, "{output}");
         assert!(output.contains("Clean up what I say"), "{output}");
         assert!(output.contains("Dictate without processing"), "{output}");
@@ -826,7 +811,7 @@ fn a_missing_claude_code_is_said_beside_its_model() {
     assert!(rt.find("no-claude").is_none());
     for models in [
         models::Models::fixture_without_claude(),
-        models::Models::fixture_not_running(),
+        models::Models::fixture_nothing(),
     ] {
         rt.state.models = models;
         rt.invalidate();

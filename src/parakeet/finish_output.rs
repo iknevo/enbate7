@@ -25,7 +25,6 @@ pub(super) fn finish_output(
         OutputJob::Completed {
             ticket,
             job_id,
-            remote_model,
             control,
             target,
             result,
@@ -39,7 +38,6 @@ pub(super) fn finish_output(
                 super::output_history::deliver_completed(
                     target,
                     completed,
-                    remote_model,
                     paste,
                     last_transcript,
                     history,

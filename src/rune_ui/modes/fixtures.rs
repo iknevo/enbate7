@@ -24,8 +24,7 @@ pub(in crate::rune_ui) fn fixture(ui: &mut Ui) {
     ];
     chat.transformations = vec!["smart-punctuation".into()];
     chat.post_processing.enabled = true;
-    chat.post_processing.model = Some("anthropic/claude-sonnet-4-5".into());
-    chat.post_processing.variant = Some("high".into());
+    chat.post_processing.model = Some("claude-code/haiku".into());
     let mut code = ui.settings.dictation_processing.default_mode.clone();
     code.name = "Terminal".into();
     code.applications = vec!["WezTerm".into()];
@@ -82,33 +81,6 @@ pub(in crate::rune_ui) fn fixture_catalog(ui: &mut Ui) {
             icon,
         )
     });
-    ui.modes.icons.get_mut().extend(icons);
-}
-
-/// The catalog with the call apps the Calls fixtures name by bundle ID,
-/// each with a stand-in icon.
-pub(in crate::rune_ui) fn fixture_call_catalog(ui: &mut Ui) {
-    fixture_catalog(ui);
-    let calls = [
-        ("Slack", "com.tinyspeck.slackmacgap", [74, 21, 75]),
-        ("zoom.us", "us.zoom.xos", [11, 92, 255]),
-    ];
-    let cache = ui
-        .modes
-        .icon_cache
-        .get_or_insert_with(|| rune::ImageCache::new(std::sync::Arc::new(|| {})));
-    let icons = calls.map(|(name, _, rgb)| {
-        let icon = cache.rgba(FIXTURE_ICON, FIXTURE_ICON, fixture_icon(rgb));
-        let _ = icon.wait();
-        (PathBuf::from(format!("/Applications/{name}.app")), icon)
-    });
-    if let Applications::Loaded(applications) = &mut ui.modes.applications {
-        applications.extend(calls.map(|(name, id, _)| InstalledApplication {
-            name: name.into(),
-            bundle_id: Some(id.into()),
-            path: PathBuf::from(format!("/Applications/{name}.app")),
-        }));
-    }
     ui.modes.icons.get_mut().extend(icons);
 }
 

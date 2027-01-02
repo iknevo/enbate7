@@ -17,14 +17,12 @@ use crate::desktop::i18n::{menu_label as label, tr, tr_fill};
 use crate::transcription::models::TranscriptionModelId;
 
 mod capture_menu;
-mod console;
 mod dictate;
 mod icons;
 mod model_menu;
 mod recent_captures;
 mod vocabulary_menu;
 
-pub(super) use console::update_console;
 use icons::MenuIcon;
 use model_menu::model_from_tag;
 pub use model_menu::update_transcription;
@@ -48,8 +46,6 @@ pub enum StatusItemAction {
     /// Labs › Dictate from menu bar: start a dictation, or stop the one recording.
     ToggleDictation,
     SelectModel(TranscriptionModelId),
-    /// The Speech Model menu's Remote dictation row.
-    SelectConsoleModel,
     CancelModelPreparation,
     PasteLast,
     /// Labs › Copy dictation audio: the newest kept recording as a file on
@@ -120,11 +116,6 @@ objc2::define_class!(
             if let Some(model) = model_from_tag(sender.tag()) {
                 let _ = self.ivars().actions.try_send(StatusItemAction::SelectModel(model));
             }
-        }
-
-        #[unsafe(method(selectConsoleModel:))]
-        fn select_console_model(&self, _sender: &AnyObject) {
-            let _ = self.ivars().actions.try_send(StatusItemAction::SelectConsoleModel);
         }
 
         #[unsafe(method(cancelModelPreparation:))]
@@ -533,7 +524,6 @@ struct StatusItemController {
     /// (`model_menu::update_transcription` rebuilds them).
     models_menu: Retained<NSMenu>,
     model_items: RefCell<Vec<(TranscriptionModelId, Retained<NSMenuItem>)>>,
-    model_console: console::ConsoleMenuItem,
     model_empty: Retained<NSMenuItem>,
     model_preparing: Retained<NSMenuItem>,
     model_cancel: Retained<NSMenuItem>,
@@ -570,8 +560,6 @@ pub fn install() -> Result<Receiver<StatusItemAction>> {
     models.setAutoenablesItems(false);
     let vocabulary = NSMenu::initWithTitle(NSMenu::alloc(mtm), &NSString::from_str("Vocabulary"));
     vocabulary.setAutoenablesItems(false);
-    // General's Remote dictation card has no TranscriptionModelId: one row above them.
-    let model_console = console::install(&models, &target, mtm);
     let model_empty = add_item(&models, &target, &no_models(), sel!(openModels:), mtm);
     model_empty.setEnabled(false);
     models.addItem(&NSMenuItem::separatorItem(mtm));
@@ -709,7 +697,6 @@ pub fn install() -> Result<Receiver<StatusItemAction>> {
             target,
             models_menu: models,
             model_items: RefCell::new(Vec::new()),
-            model_console,
             model_empty,
             model_preparing,
             model_cancel,

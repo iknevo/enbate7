@@ -1144,15 +1144,10 @@ impl LinuxDesktopHost {
             self.supersede_automatic();
         }
         let was_valid = self.settings_valid;
-        let was_remote = crate::app_settings::remote_transcription_enabled(&self.settings);
         self.settings = settings;
         self.settings_valid = true;
-        if !was_remote && crate::app_settings::remote_transcription_enabled(&self.settings) {
-            self.cancel_transcription_preparation();
-            self.prepared_transcriber = None;
-        }
         self.apply_output_settings();
-        self.reconcile_adopted_listener(was_valid, was_remote);
+        self.reconcile_adopted_listener(was_valid);
     }
 
     fn capturing_hotkey(&self) -> bool {
@@ -1506,9 +1501,10 @@ mod tests {
     fn host_for_edit(running: bool) -> LinuxDesktopHost {
         let settings = AppSettings {
             transcription: TranscriptionSelection {
-                // Prevent the restart assertions from opening a real microphone.
-                model: TranscriptionModelId::AppleSpeech,
-                ..Default::default()
+                // A language the model lacks prevents the restart assertions
+                // from opening a real microphone.
+                model: TranscriptionModelId::ParakeetV2,
+                language: "zh".into(),
             },
             ..Default::default()
         };
@@ -2184,10 +2180,11 @@ mod tests {
     #[test]
     fn start_during_preparation_defers_listening_and_stop_clears_the_request() {
         let settings = AppSettings {
-            // An unavailable model prevents a regressed guard from opening audio.
+            // A selection that can't run prevents a regressed guard from opening
+            // audio.
             transcription: TranscriptionSelection {
-                model: TranscriptionModelId::AppleSpeech,
-                ..Default::default()
+                model: TranscriptionModelId::ParakeetV2,
+                language: "zh".into(),
             },
             ..Default::default()
         };
@@ -2324,7 +2321,7 @@ mod tests {
                 installed_only: true,
                 automatic: false,
                 swap_other: Some(crate::app_settings::KeyboardModelChoice {
-                    model: TranscriptionModelId::AppleSpeech,
+                    model: TranscriptionModelId::ParakeetV2,
                     language: "en".into(),
                 }),
             })
