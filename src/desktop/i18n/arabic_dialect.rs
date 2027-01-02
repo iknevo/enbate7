@@ -9,7 +9,7 @@ pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
     ("Egyptian", ["Egipski", "埃及", "エジプト", "Ägyptisch", "Egipcio", "Єгипетський"]),
     ("Standard Arabic", ["Standardowy arabski", "标准阿拉伯语", "標準アラビア語", "Hocharabisch", "Árabe estándar", "Літературна арабська"]),
     ("Levantine", ["Lewantyński", "黎凡特", "レバント", "Levantinisch", "Levantino", "Левантійський"]),
-    ("Gulf", ["Zatoki Perskiej", "海湾", "湾岸", "Golf", "Del Golfo", "Затоки"]),
+    ("Gulf", ["Zatoki Perskiej", "海湾", "湾岸", "Golfarabisch", "Del Golfo", "Затоки"]),
     ("Iraqi", ["Iracki", "伊拉克", "イラク", "Irakisch", "Iraquí", "Іракський"]),
     ("Moroccan", ["Marokański", "摩洛哥", "モロッコ", "Marokkanisch", "Marroquí", "Марокканський"]),
     ("Algerian", ["Algierski", "阿尔及利亚", "アルジェリア", "Algerisch", "Argelino", "Алжирський"]),

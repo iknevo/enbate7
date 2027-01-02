@@ -548,6 +548,12 @@ pub fn has_files(model: &ModelDefinition) -> Result<bool> {
         .any(|file| file.exists() || partial_path(file).exists()))
 }
 
+/// Whether any of `model`'s files is in place, whole or not. The part of an
+/// unfinished download is not.
+pub fn has_a_file(model: &ModelDefinition) -> bool {
+    model_files(model).is_ok_and(|files| files.iter().any(|file| file.is_file()))
+}
+
 /// Whether `model` runs from a file another app downloaded (Delete forgets it).
 pub fn is_in_place(model: &ModelDefinition) -> bool {
     !model.id.is_custom() && model_path(model).is_ok_and(|path| in_place(&path) && path.is_file())
@@ -604,18 +610,37 @@ pub fn verify_installed(model: &ModelDefinition, canceled: &AtomicBool) -> Resul
     Ok(path)
 }
 
+/// What [`recheck_installed`] found.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Recheck {
+    /// Nothing of the model is here, or only part of an unfinished download.
+    Missing,
+    /// It is here, but one of its files is damaged, cut short or gone.
+    Damaged,
+    Ready,
+}
+
 /// Checks `model`'s files again when they are here but a receipt no longer
-/// matches, as after a backup or a sync tool rounded their times. True once it
-/// is ready. It never downloads: a damaged or missing file stays as it is.
-pub fn recheck_installed(model: &ModelDefinition, language: &str) -> bool {
-    needs_check(model, language)
-        && match verify_installed(model, &AtomicBool::new(false)) {
-            Ok(_) => is_ready(model, language),
-            Err(error) => {
-                tracing::warn!(%error, model = model.id.as_str(), "an installed model failed its check");
-                false
-            }
+/// matches, as after a backup or a sync tool rounded their times. It never
+/// downloads: a damaged or missing file stays as it is.
+pub fn recheck_installed(model: &ModelDefinition, language: &str) -> Recheck {
+    if is_ready(model, language) {
+        return Recheck::Ready;
+    }
+    if !has_a_file(model) {
+        return Recheck::Missing;
+    }
+    if !is_installed(model, language) {
+        return Recheck::Damaged;
+    }
+    match verify_installed(model, &AtomicBool::new(false)) {
+        Ok(_) if is_ready(model, language) => Recheck::Ready,
+        Ok(_) => Recheck::Damaged,
+        Err(error) => {
+            tracing::warn!(%error, model = model.id.as_str(), "an installed model failed its check");
+            Recheck::Damaged
         }
+    }
 }
 
 fn verify_installed_at(path: &Path, model: &ModelDefinition, canceled: &AtomicBool) -> Result<()> {
@@ -638,6 +663,50 @@ fn verify_installed_at(path: &Path, model: &ModelDefinition, canceled: &AtomicBo
         }
     }
     Ok(())
+}
+
+/// The contents of `model`'s files in the order of its pins, each read once and
+/// checked against its pin, so a loader runs exactly the bytes that were
+/// checked. Only for models small enough to hash at every load.
+///
+/// A file that fails stays where it is, but the record of its last check goes:
+/// it would otherwise vouch for the file, and a download would keep it.
+pub(super) fn read_checked(model: &ModelDefinition) -> Result<Vec<Vec<u8>>> {
+    files_at(&model_path(model)?, model)
+        .into_iter()
+        .map(|(file, artifact)| {
+            if let Some(bytes) = read_pinned(&file, artifact)
+                .wrap_err_with(|| format!("could not read {}", file.display()))?
+            {
+                return Ok(bytes);
+            }
+            tracing::warn!(path = %file.display(), "a model file is not the one Enbate7 downloaded");
+            if let Err(error) = fs::remove_file(verification_receipt_path(&file))
+                && error.kind() != ErrorKind::NotFound
+            {
+                tracing::warn!(%error, "could not forget a model file's last check");
+            }
+            bail!(
+                "{} can't be used: one of its files is damaged or was changed. \
+                 Download it again to fix it.",
+                model.name
+            )
+        })
+        .collect()
+}
+
+/// The bytes of the file at `path`, or none when it isn't there or isn't the
+/// pinned one. It never reads much more than the pinned size.
+fn read_pinned(path: &Path, artifact: &GgufArtifact) -> std::io::Result<Option<Vec<u8>>> {
+    let file = match File::open(path) {
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
+        file => file?,
+    };
+    let mut bytes = Vec::with_capacity(artifact.bytes as usize + 1);
+    file.take(artifact.bytes + 1).read_to_end(&mut bytes)?;
+    let pinned = bytes.len() as u64 == artifact.bytes
+        && hex(Sha256::new_with_prefix(&bytes)) == artifact.sha256;
+    Ok(pinned.then_some(bytes))
 }
 
 /// Deletes a downloaded model's files with their verification receipts and any
@@ -1014,7 +1083,7 @@ fn download_artifact(
         // The first line is the reason onboarding and Settings show.
         let host = super::hf_endpoint::endpoint_host();
         bail!(
-            "{error}\n\nCheck your connection, then retry, or choose a model file. \
+            "{error}\n\nCheck your connection, then retry. \
              On a managed network, ask IT to allow downloads from {host} and \
              its download CDN. Download progress is kept for retry."
         );
@@ -1137,11 +1206,15 @@ pub(crate) fn sha256_hex(path: &Path, canceled: Option<&AtomicBool>) -> Result<S
         }
         digest.update(&buffer[..read]);
     }
-    Ok(digest
+    Ok(hex(digest))
+}
+
+fn hex(digest: Sha256) -> String {
+    digest
         .finalize()
         .iter()
         .map(|byte| format!("{byte:02x}"))
-        .collect())
+        .collect()
 }
 
 #[cfg(test)]
@@ -2551,11 +2624,18 @@ mod tests {
         let model = two_file_model();
         let directory = two_file_folder("stale");
         let pack = directory.join("fixture-pack.gz");
-        assert!(!recheck_installed(&model, "ar"), "nothing is here");
+        assert_eq!(recheck_installed(&model, "ar"), Recheck::Missing);
+        fs::write(partial_path(&pack), b"he").unwrap();
+        assert_eq!(recheck_installed(&model, "ar"), Recheck::Missing);
         fs::write(&pack, b"hello").unwrap();
+        assert_eq!(
+            recheck_installed(&model, "ar"),
+            Recheck::Damaged,
+            "one of its two files is missing"
+        );
         fs::write(directory.join("fixture-vad.gz"), b"world!").unwrap();
         verify_installed(&model, &AtomicBool::new(false)).unwrap();
-        assert!(!recheck_installed(&model, "ar"), "nothing needs a check");
+        assert_eq!(recheck_installed(&model, "ar"), Recheck::Ready);
 
         // A tool that keeps times as fractions moves one by a few nanoseconds.
         let file = File::options().write(true).open(&pack).unwrap();
@@ -2563,14 +2643,79 @@ mod tests {
         file.set_modified(written + Duration::from_micros(1))
             .unwrap();
         assert!(is_installed(&model, "ar") && !is_ready(&model, "ar"));
-        assert!(recheck_installed(&model, "ar"));
+        assert_eq!(recheck_installed(&model, "ar"), Recheck::Ready);
         assert!(is_ready(&model, "ar"));
 
         fs::write(&pack, b"jello").unwrap();
         file.set_modified(written + Duration::from_secs(1)).unwrap();
-        assert!(!recheck_installed(&model, "ar"));
+        assert_eq!(recheck_installed(&model, "ar"), Recheck::Damaged);
         assert!(!is_ready(&model, "ar"));
         assert_eq!(fs::read(&pack).unwrap(), b"jello");
+        fs::write(&pack, b"hell").unwrap();
+        assert_eq!(recheck_installed(&model, "ar"), Recheck::Damaged);
+        assert_eq!(fs::read(&pack).unwrap(), b"hell");
+
+        // A model of one file is told apart the same way.
+        let model = fixture_model();
+        let path = directory.join("fixture.gguf");
+        assert_eq!(recheck_installed(&model, "en"), Recheck::Missing);
+        for (bytes, found) in [
+            (&b"hell"[..], Recheck::Damaged),
+            (b"jello", Recheck::Damaged),
+            (b"hello", Recheck::Ready),
+        ] {
+            fs::write(&path, bytes).unwrap();
+            assert_eq!(recheck_installed(&model, "en"), found);
+        }
+        set_test_models_dir(None);
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn a_models_files_are_read_only_as_pinned_and_a_changed_one_is_never_trusted_again() {
+        let model = two_file_model();
+        let directory = two_file_folder("read");
+        let (pack, vad) = (
+            directory.join("fixture-pack.gz"),
+            directory.join("fixture-vad.gz"),
+        );
+        fs::write(partial_path(&pack), b"he").unwrap();
+        assert!(!has_a_file(&model), "only a part of one is here");
+        fs::write(&pack, b"hello").unwrap();
+        assert!(has_a_file(&model));
+        fs::write(&vad, b"world!").unwrap();
+        verify_installed(&model, &AtomicBool::new(false)).unwrap();
+        assert_eq!(
+            read_checked(&model).unwrap(),
+            [b"hello".to_vec(), b"world!".to_vec()]
+        );
+
+        // A changed byte with the size and the time kept: the record of the
+        // last check still matches, so only reading the file finds it.
+        let written = fs::metadata(&pack).unwrap().modified().unwrap();
+        fs::write(&pack, b"jello").unwrap();
+        let file = File::options().write(true).open(&pack).unwrap();
+        file.set_modified(written).unwrap();
+        assert!(is_ready(&model, "ar"));
+        let error = read_checked(&model).unwrap_err().to_string();
+        assert_eq!(
+            error,
+            "TinyASR Arabic can't be used: one of its files is damaged or was changed. \
+             Download it again to fix it."
+        );
+        assert_eq!(fs::read(&pack).unwrap(), b"jello", "the file stays");
+        assert!(
+            !is_ready(&model, "ar"),
+            "so a download replaces it instead of keeping it"
+        );
+
+        for damaged in [&b"hell"[..], b"hello!", b""] {
+            fs::write(&pack, damaged).unwrap();
+            assert_eq!(read_checked(&model).unwrap_err().to_string(), error);
+        }
+        fs::write(&pack, b"hello").unwrap();
+        fs::remove_file(&vad).unwrap();
+        assert_eq!(read_checked(&model).unwrap_err().to_string(), error);
         set_test_models_dir(None);
         fs::remove_dir_all(directory).unwrap();
     }

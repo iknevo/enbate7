@@ -248,11 +248,9 @@ fn models_page(p: Paint, s: &Onboard, live: &Live) -> El {
         .children((live.asks && live.failed).then(|| {
             col()
                 .key("download-failed")
-                .gap(12.0)
                 .items_center()
                 .transition(arrives())
                 .child(failure(p, live))
-                .child(use_file_button(p, live))
         }))
         .child(action(continue_model_button(p, live.retries)))
 }
@@ -272,21 +270,15 @@ fn failure(p: Paint, live: &Live) -> El {
         .w(TRY_W)
 }
 
-fn use_file_button(p: Paint, live: &Live) -> El {
-    Button::new(if live.using_file {
-        tr("Adding model…")
-    } else {
-        tr("Use a model file…")
-    })
-    .variant(ButtonVariant::Neutral)
-    .on_press(live::use_file)
-    .build_push(p.k)
-    .key("use-file")
-}
-
 fn model_row(p: Paint, index: usize, model: &ChoiceRow) -> El {
-    let radio = RadioItem::new(&model.name, model.selected)
-        .description(&model.line)
+    let radio = RadioItem::new(&model.name, model.selected);
+    let radio = match &model.cost {
+        None => radio.description(&model.line),
+        Some(cost) => radio
+            .description(format!("{}\n{cost}", model.line))
+            .content(offer(p, model, cost)),
+    };
+    let radio = radio
         .on_select_tx(move |ui: &mut super::super::Ui, tx: &mut rune::Tx| {
             tx.instant();
             live::pick_model(index)(ui);
@@ -316,6 +308,34 @@ fn model_row(p: Paint, index: usize, model: &ChoiceRow) -> El {
         })
         .child(radio)
         .children(tag)
+}
+
+/// A row's words where Enbate7 offers the model: its name, why to choose it,
+/// and what it costs. The radio draws its own description with no room between
+/// lines, which suits the one line every other row has; these are two or more.
+/// The taller lines stand a little closer to the name, so the first is where
+/// that one line would be.
+fn offer(p: Paint, model: &ChoiceRow, cost: &str) -> El {
+    let k = p.k;
+    let small = k.ty.small.lh(k.text_size(DESCRIPTION.line_height));
+    let line = |key: &str, words: &str| {
+        text(words)
+            .key(key)
+            .font(small)
+            .color(k.c.text_muted)
+            .wrap()
+    };
+    col()
+        .key("offer")
+        .gap(4.0)
+        .child(
+            text(&model.name)
+                .key("label")
+                .font(k.ty.ui.lh(k.text_size(20.0)))
+                .color(k.c.text_base),
+        )
+        .child(line("why", &model.line))
+        .child(line("cost", cost))
 }
 
 fn continue_model_button(p: Paint, retries: bool) -> El {
@@ -575,8 +595,7 @@ fn download_page(p: Paint, s: &Onboard, waiting: bool) -> El {
         s.motion.staggered(progress_capsule, 2.0, 6.0)
     };
 
-    // A network that blocks the download: why, then retry or use a model
-    // file brought some other way (#894).
+    // A network that blocks the download: why, then retry (#894).
     let retry = s.live.as_ref().filter(|live| live.failed).map(|live| {
         col()
             .key("download-failed")
@@ -585,18 +604,11 @@ fn download_page(p: Paint, s: &Onboard, waiting: bool) -> El {
             .transition(arrives())
             .child(failure(p, live))
             .child(
-                row()
-                    .key("actions")
-                    .gap(10.0)
-                    .center_y()
-                    .child(use_file_button(p, live))
-                    .child(
-                        Button::new(tr("Try again"))
-                            .variant(ButtonVariant::Neutral)
-                            .on_press(live::retry_download)
-                            .build_push(p.k)
-                            .key("retry-download"),
-                    ),
+                Button::new(tr("Try again"))
+                    .variant(ButtonVariant::Neutral)
+                    .on_press(live::retry_download)
+                    .build_push(p.k)
+                    .key("retry-download"),
             )
     });
     col()
@@ -660,7 +672,7 @@ fn without_model(p: Paint, s: &Onboard) -> Option<El> {
                 )
                 .child(
                     text(tr(
-                        "Dictation won't work until you add a model with Add model file… in Settings.",
+                        "Dictation won't work until you download a model in Settings.",
                     ))
                     .key("without-model-why")
                     .font(DESCRIPTION)

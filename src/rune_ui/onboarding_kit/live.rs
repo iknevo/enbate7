@@ -61,8 +61,6 @@ pub(crate) struct Live {
     pub(crate) stalled: bool,
     /// The download's bytes, and when they last grew.
     progress: Option<(u64, f64)>,
-    /// A model file chosen with Use a model file… is being added.
-    pub(crate) using_file: bool,
     pub(crate) microphone: ItemStatus,
     pub(crate) accessibility: ItemStatus,
     /// General's "Turn off the mic when not dictating" was on when the
@@ -397,7 +395,6 @@ pub(in crate::rune_ui) fn open(ui: &mut Ui) {
         failure: None,
         stalled: false,
         progress: None,
-        using_file: false,
         microphone: ItemStatus::Todo,
         accessibility: ItemStatus::Todo,
         release_microphone: ui.settings.release_microphone_while_idle,
@@ -603,23 +600,19 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui, tx: &mut Tx) -> bool {
                 t.error.is_some(),
             )
         });
-    // A chosen file's failure names itself first; then a pick the window
-    // refused, while the tour still reports that pick and nothing else is
-    // being prepared (an import the person chose replaces it); then the
-    // service's.
+    // A pick the window refused names itself first, while the tour still
+    // reports that pick and nothing else is being prepared; then the
+    // service's failure.
     let preparing_any = ui
         .view
         .as_ref()
         .is_some_and(|view| view.transcription.preparing.is_some());
     let picked_failed =
         !preparing_any && ui.tour.as_ref().is_some_and(|tour| tour.flow.pick_failed());
-    let failure = super::super::model_import::import_failure(ui)
-        .or_else(|| match picked_failed {
-            true => super::super::model_import::pick_failure(ui),
-            false => None,
-        })
+    let failure = picked_failed
+        .then(|| super::super::model_import::pick_failure(ui))
+        .flatten()
         .or_else(|| super::super::model_import::download_failure(ui));
-    let using_file = super::super::model_import::using_file(ui);
     // The disk and macOS checks run a few times a second, not every frame.
     let checked = ui
         .first_run
@@ -744,7 +737,6 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui, tx: &mut Tx) -> bool {
         .progress
         .is_some_and(|(_, since)| now - since >= STALL_AFTER);
     live.failure = failure;
-    live.using_file = using_file;
     s.granted = granted;
     s.mic_granted = mic_granted;
     s.caps = caps;
@@ -846,8 +838,8 @@ pub(in crate::rune_ui) fn skip(ui: &mut Ui) {
 }
 
 /// "Continue without a model", once the download failed or stalled (#894):
-/// onboarding finishes with no model, and Settings says so with Download
-/// and Add model file…. Only offered once every permission is ready.
+/// onboarding finishes with no model, and Settings says so with Download.
+/// Only offered once every permission is ready.
 pub(in crate::rune_ui) fn continue_without_model(ui: &mut Ui) {
     let offered = ui
         .first_run
@@ -963,12 +955,6 @@ pub(super) fn recovery(p: Paint) -> El {
         )
 }
 
-/// "Use a model file…" when the download is blocked: a GGUF chosen here is
-/// imported and selected, and the first run moves on once it is ready.
-pub(super) fn use_file(ui: &mut Ui) {
-    super::super::model_import::use_file(ui);
-}
-
 /// "Try again": retries the model the person picked from the list, else the
 /// language capsule's choice. A refused pick's reason goes with it, so the
 /// next failure is the one this attempt earned.
@@ -979,8 +965,6 @@ pub(super) fn retry_download(ui: &mut Ui) {
     live.failed = false;
     live.stalled = false;
     live.progress = None;
-    // A retry starts a fresh attempt: an old import's error must not name it.
-    ui.picker.import.error = None;
     let choice = live.choice.clone();
     match ui.found.picked {
         Some(index) => found_choice::pick(ui, index),

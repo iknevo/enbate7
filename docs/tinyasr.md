@@ -9,8 +9,12 @@ no text.
 - **Model files.** Telegram's Arabic model and the Silero speech detector, from
   https://huggingface.co/TelegramMessenger/TinyASR. Both are pinned to one commit
   and checked by SHA-256 (`TINYASR_ARABIC_FILES` in
-  `src/transcription/artifacts.rs`), and kept in `models` in the data folder. The
-  files with the same names in the project's GitHub repository are not the same.
+  `src/transcription/artifacts.rs`), when they are downloaded and again each time
+  the model loads, and kept in `models` in the data folder. They are
+  pinned on Hugging Face because that is where Enbate7 downloads every model from.
+  The project's GitHub repository has the same speech detector file. Its
+  `ar.tzf.gz` unpacks to the same bytes but is gzipped differently, so its size
+  and SHA-256 don't match.
 - **Library.** https://github.com/dkaraush/tinyasr, copied into `vendor/tinyasr`.
 - **Dialect.** General › **Dialect**, under Language, is there only while this
   model is chosen. It has 12 choices, Egyptian by default

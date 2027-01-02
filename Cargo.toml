@@ -43,6 +43,8 @@ debug = false
 # Unoptimized, it is far too slow to transcribe with in a debug build.
 [profile.dev.package.tinyasr]
 opt-level = 3
+# One of its kernels subtracts past zero and back, which a release build allows.
+overflow-checks = false
 
 # Shipped executables carry no symbol table (about 11 MB on Linux). Panic
 # backtraces lose function names; debug builds keep them.

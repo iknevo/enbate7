@@ -163,6 +163,9 @@ fn entries(ui: &Ui) -> Vec<Entry<'_>> {
 pub(super) struct ChoiceRow {
     pub(super) name: String,
     pub(super) line: String,
+    /// What the model costs to get, on a line of its own under why to choose
+    /// it: only for the two Enbate7 offers.
+    pub(super) cost: Option<String>,
     pub(super) recommended: bool,
     pub(super) selected: bool,
 }
@@ -189,6 +192,7 @@ fn row(ui: &Ui, entry: &Entry<'_>, selected: bool, model: ItemStatus) -> ChoiceR
         ),
     };
     let started = selected && is_picked(ui);
+    let mut cost = None;
     let line = match (entry, started, model) {
         (_, true, ItemStatus::Failed) => tr("Couldn't prepare this model").to_owned(),
         (_, true, ItemStatus::Ready) if !ui.found.adopting() => tr("Ready").to_owned(),
@@ -203,16 +207,14 @@ fn row(ui: &Ui, entry: &Entry<'_>, selected: bool, model: ItemStatus) -> ChoiceR
         (_, true, _) if ui.found.adopting() || model != ItemStatus::Ready => {
             tr("Checking…").to_owned()
         }
-        (Entry::Recommended { on_disk: false }, ..) if beside(ui).is_some() => offer(
-            ui,
-            recommended(ui).model,
-            tr("Better at the English words you mix in"),
-        ),
-        (Entry::Beside(model), ..) => offer(
-            ui,
-            *model,
-            tr("Quicker to download and to run, but weaker on English words"),
-        ),
+        (Entry::Recommended { on_disk: false }, ..) if beside(ui).is_some() => {
+            cost = Some(cost_of(ui, recommended(ui).model));
+            tr("Better at the English words you mix in").to_owned()
+        }
+        (Entry::Beside(model), ..) => {
+            cost = Some(cost_of(ui, *model));
+            tr("Quicker to download and to run, but weaker on English words").to_owned()
+        }
         (Entry::Recommended { on_disk: false }, ..) => tr_fill(
             "{} download",
             &transcription_models::definition(recommended(ui).model).size_label(),
@@ -224,20 +226,20 @@ fn row(ui: &Ui, entry: &Entry<'_>, selected: bool, model: ItemStatus) -> ChoiceR
     ChoiceRow {
         name: name.to_owned(),
         line,
+        cost,
         recommended: matches!(entry, Entry::Recommended { .. }),
         selected,
     }
 }
 
-/// Why to choose `model`, and on a line of its own what it costs to get.
-fn offer(ui: &Ui, model: TranscriptionModelId, why: &str) -> String {
+/// What `model` costs to get.
+fn cost_of(ui: &Ui, model: TranscriptionModelId) -> String {
     let definition = transcription_models::definition(model);
-    let cost = if ui.picker.installed(&definition, &recommended(ui).language) {
+    if ui.picker.installed(&definition, &recommended(ui).language) {
         tr("On this computer").to_owned()
     } else {
         tr_fill("{} download", &definition.size_label())
-    };
-    format!("{why}\n{cost}")
+    }
 }
 
 /// Whether the pick is under way or ready, so the first run can move on:
