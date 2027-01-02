@@ -9,7 +9,8 @@ no text.
 - **Model files.** Telegram's Arabic model and the Silero speech detector, from
   https://huggingface.co/TelegramMessenger/TinyASR. Both are pinned to one commit
   and checked by SHA-256 (`TINYASR_ARABIC_FILES` in
-  `src/transcription/artifacts.rs`), and kept in `models` in the data folder. The
+  `src/transcription/artifacts.rs`), when they are downloaded and again each time
+  the model loads, and kept in `models` in the data folder. The
   files with the same names in the project's GitHub repository are not the same.
 - **Library.** https://github.com/dkaraush/tinyasr, copied into `vendor/tinyasr`.
 - **Dialect.** General › **Dialect**, under Language, is there only while this

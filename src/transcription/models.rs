@@ -548,6 +548,12 @@ pub fn has_files(model: &ModelDefinition) -> Result<bool> {
         .any(|file| file.exists() || partial_path(file).exists()))
 }
 
+/// Whether any of `model`'s files is in place, whole or not. The part of an
+/// unfinished download is not.
+pub fn has_a_file(model: &ModelDefinition) -> bool {
+    model_files(model).is_ok_and(|files| files.iter().any(|file| file.is_file()))
+}
+
 /// Whether `model` runs from a file another app downloaded (Delete forgets it).
 pub fn is_in_place(model: &ModelDefinition) -> bool {
     !model.id.is_custom() && model_path(model).is_ok_and(|path| in_place(&path) && path.is_file())
@@ -638,6 +644,50 @@ fn verify_installed_at(path: &Path, model: &ModelDefinition, canceled: &AtomicBo
         }
     }
     Ok(())
+}
+
+/// The contents of `model`'s files in the order of its pins, each read once and
+/// checked against its pin, so a loader runs exactly the bytes that were
+/// checked. Only for models small enough to hash at every load.
+///
+/// A file that fails stays where it is, but the record of its last check goes:
+/// it would otherwise vouch for the file, and a download would keep it.
+pub(super) fn read_checked(model: &ModelDefinition) -> Result<Vec<Vec<u8>>> {
+    files_at(&model_path(model)?, model)
+        .into_iter()
+        .map(|(file, artifact)| {
+            if let Some(bytes) = read_pinned(&file, artifact)
+                .wrap_err_with(|| format!("could not read {}", file.display()))?
+            {
+                return Ok(bytes);
+            }
+            tracing::warn!(path = %file.display(), "a model file is not the one Enbate7 downloaded");
+            if let Err(error) = fs::remove_file(verification_receipt_path(&file))
+                && error.kind() != ErrorKind::NotFound
+            {
+                tracing::warn!(%error, "could not forget a model file's last check");
+            }
+            bail!(
+                "{} can't be used: one of its files is damaged or was changed. \
+                 Download it again to fix it.",
+                model.name
+            )
+        })
+        .collect()
+}
+
+/// The bytes of the file at `path`, or none when it isn't there or isn't the
+/// pinned one. It never reads much more than the pinned size.
+fn read_pinned(path: &Path, artifact: &GgufArtifact) -> std::io::Result<Option<Vec<u8>>> {
+    let file = match File::open(path) {
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
+        file => file?,
+    };
+    let mut bytes = Vec::with_capacity(artifact.bytes as usize + 1);
+    file.take(artifact.bytes + 1).read_to_end(&mut bytes)?;
+    let pinned = bytes.len() as u64 == artifact.bytes
+        && hex(Sha256::new_with_prefix(&bytes)) == artifact.sha256;
+    Ok(pinned.then_some(bytes))
 }
 
 /// Deletes a downloaded model's files with their verification receipts and any
@@ -1137,11 +1187,15 @@ pub(crate) fn sha256_hex(path: &Path, canceled: Option<&AtomicBool>) -> Result<S
         }
         digest.update(&buffer[..read]);
     }
-    Ok(digest
+    Ok(hex(digest))
+}
+
+fn hex(digest: Sha256) -> String {
+    digest
         .finalize()
         .iter()
         .map(|byte| format!("{byte:02x}"))
-        .collect())
+        .collect()
 }
 
 #[cfg(test)]
@@ -2571,6 +2625,55 @@ mod tests {
         assert!(!recheck_installed(&model, "ar"));
         assert!(!is_ready(&model, "ar"));
         assert_eq!(fs::read(&pack).unwrap(), b"jello");
+        set_test_models_dir(None);
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn a_models_files_are_read_only_as_pinned_and_a_changed_one_is_never_trusted_again() {
+        let model = two_file_model();
+        let directory = two_file_folder("read");
+        let (pack, vad) = (
+            directory.join("fixture-pack.gz"),
+            directory.join("fixture-vad.gz"),
+        );
+        fs::write(partial_path(&pack), b"he").unwrap();
+        assert!(!has_a_file(&model), "only a part of one is here");
+        fs::write(&pack, b"hello").unwrap();
+        assert!(has_a_file(&model));
+        fs::write(&vad, b"world!").unwrap();
+        verify_installed(&model, &AtomicBool::new(false)).unwrap();
+        assert_eq!(
+            read_checked(&model).unwrap(),
+            [b"hello".to_vec(), b"world!".to_vec()]
+        );
+
+        // A changed byte with the size and the time kept: the record of the
+        // last check still matches, so only reading the file finds it.
+        let written = fs::metadata(&pack).unwrap().modified().unwrap();
+        fs::write(&pack, b"jello").unwrap();
+        let file = File::options().write(true).open(&pack).unwrap();
+        file.set_modified(written).unwrap();
+        assert!(is_ready(&model, "ar"));
+        let error = read_checked(&model).unwrap_err().to_string();
+        assert_eq!(
+            error,
+            "TinyASR Arabic can't be used: one of its files is damaged or was changed. \
+             Download it again to fix it."
+        );
+        assert_eq!(fs::read(&pack).unwrap(), b"jello", "the file stays");
+        assert!(
+            !is_ready(&model, "ar"),
+            "so a download replaces it instead of keeping it"
+        );
+
+        for damaged in [&b"hell"[..], b"hello!", b""] {
+            fs::write(&pack, damaged).unwrap();
+            assert_eq!(read_checked(&model).unwrap_err().to_string(), error);
+        }
+        fs::write(&pack, b"hello").unwrap();
+        fs::remove_file(&vad).unwrap();
+        assert_eq!(read_checked(&model).unwrap_err().to_string(), error);
         set_test_models_dir(None);
         fs::remove_dir_all(directory).unwrap();
     }

@@ -6,6 +6,7 @@
 //! needs no cutting or padding here.
 
 use std::io::Read;
+#[cfg(any(target_os = "linux", test))]
 use std::path::Path;
 use std::time::Instant;
 
@@ -14,7 +15,7 @@ use tinyasr::Word;
 
 use super::gguf_session::job_cancel;
 use super::models::{
-    ModelRuntime, TranscriptionModelId, TranscriptionSelection, is_installed, model_files, validate,
+    ModelRuntime, TranscriptionModelId, TranscriptionSelection, has_a_file, read_checked, validate,
 };
 use super::transcript::{Heard, TimestampLevel, Transcript, TranscriptSegment};
 use crate::app_settings::arabic_dialect;
@@ -23,6 +24,12 @@ use crate::dictation::vocabulary;
 /// The most threads a run uses, so a machine with many cores keeps some for
 /// everything else.
 const MAX_THREADS: usize = 8;
+
+/// The most the pack and the voice detector may unpack to. They unpack to 48 MB
+/// and 2 MB, so there is room for a newer version several times as large, while
+/// a wrong file can't fill the memory: gzip can pack a thousand times as much.
+const MAX_PACK: u64 = 256 * 1024 * 1024;
+const MAX_VAD: u64 = 16 * 1024 * 1024;
 
 pub struct TinyAsr {
     models: tinyasr::Models,
@@ -35,16 +42,19 @@ impl TinyAsr {
         if !matches!(definition.runtime, ModelRuntime::TinyAsr(_)) {
             bail!("{} is not a TinyASR model", definition.name);
         }
-        if !is_installed(&definition, &selection.language) {
+        if !has_a_file(&definition) {
             bail!("{} is not installed", definition.name);
         }
         let started = Instant::now();
-        let files = model_files(&definition)?;
+        // Hashed at every load, not only when downloaded: 33 MB takes about 20 ms
+        // of the quarter of a second a load takes on an M2.
+        let files = read_checked(&definition)?;
         let [pack, vad] = files.as_slice() else {
             bail!("{} is not made of two files", definition.name);
         };
         let threads = performance_cores().min(MAX_THREADS);
-        let model = Self::open(pack, vad, selection, threads)?;
+        let model = Self::open(pack, vad, selection, threads)
+            .wrap_err_with(|| format!("could not load {}", definition.name))?;
         tracing::info!(
             threads,
             load_ms = started.elapsed().as_millis(),
@@ -53,18 +63,18 @@ impl TinyAsr {
         Ok(model)
     }
 
-    /// Loads the two `.gz` files.
+    /// Loads the contents of the two `.gz` files.
     fn open(
-        pack: &Path,
-        vad: &Path,
+        pack: &[u8],
+        vad: &[u8],
         selection: &TranscriptionSelection,
         threads: usize,
     ) -> Result<Self> {
         let mut models = tinyasr::Models::load(tinyasr::Files {
-            asr: &unpacked(pack)?,
-            vad: &unpacked(vad)?,
+            asr: &unpacked(pack, MAX_PACK)?,
+            vad: &unpacked(vad, MAX_VAD)?,
         })
-        .map_err(|error| eyre!("could not load {}: {error}", pack.display()))?;
+        .map_err(|error| eyre!(error))?;
         models.set_threads(threads);
         Ok(Self {
             models,
@@ -179,14 +189,17 @@ fn span(start: f32, end: f32, text: String) -> TranscriptSegment {
     }
 }
 
-/// The contents of a `.gz` file, whose own checksum is checked on the way.
-fn unpacked(path: &Path) -> Result<Vec<u8>> {
-    let file =
-        std::fs::File::open(path).wrap_err_with(|| format!("could not open {}", path.display()))?;
+/// What a `.gz` file's contents unpack to, at most `limit` bytes. Its own
+/// checksum is checked on the way.
+fn unpacked(packed: &[u8], limit: u64) -> Result<Vec<u8>> {
     let mut bytes = Vec::new();
-    flate2::read::GzDecoder::new(std::io::BufReader::new(file))
+    flate2::read::GzDecoder::new(packed)
+        .take(limit + 1)
         .read_to_end(&mut bytes)
-        .wrap_err_with(|| format!("could not unpack {}", path.display()))?;
+        .wrap_err("could not unpack a model file")?;
+    if bytes.len() as u64 > limit {
+        bail!("a model file unpacks to more than {limit} bytes");
+    }
     Ok(bytes)
 }
 

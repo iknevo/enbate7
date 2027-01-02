@@ -60,22 +60,31 @@ fn a_time_never_ends_before_it_starts() {
     assert_eq!((span.start_ms, span.end_ms), (1_000, 1_000));
 }
 
+fn packed(bytes: &[u8]) -> Vec<u8> {
+    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    gz.write_all(bytes).unwrap();
+    gz.finish().unwrap()
+}
+
 #[test]
 fn a_gz_file_is_unpacked_and_a_broken_one_is_refused() {
-    let path = std::env::temp_dir().join(format!("hex-tiny-asr-{}.gz", std::process::id()));
-    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
-    gz.write_all(b"a made-up pack").unwrap();
-    let mut packed = gz.finish().unwrap();
-    std::fs::write(&path, &packed).unwrap();
-    assert_eq!(unpacked(&path).unwrap(), b"a made-up pack");
+    let mut file = packed(b"a made-up pack");
+    assert_eq!(unpacked(&file, 1_000).unwrap(), b"a made-up pack");
 
     // The gzip checksum, eight bytes from the end, no longer matches.
-    let checksum = packed.len() - 8;
-    packed[checksum] ^= 1;
-    std::fs::write(&path, &packed).unwrap();
-    let error = unpacked(&path).unwrap_err();
+    let checksum = file.len() - 8;
+    file[checksum] ^= 1;
+    let error = unpacked(&file, 1_000).unwrap_err();
     assert!(error.to_string().contains("could not unpack"), "{error}");
-    std::fs::remove_file(&path).unwrap();
+}
+
+#[test]
+fn a_gz_file_that_unpacks_to_too_much_is_refused() {
+    let file = packed(&[0; 10_000]);
+    assert!(file.len() < 100, "{}", file.len());
+    assert_eq!(unpacked(&file, 10_000).unwrap().len(), 10_000);
+    let error = unpacked(&file, 9_999).unwrap_err().to_string();
+    assert!(error.contains("more than 9999 bytes"), "{error}");
 }
 
 #[test]
