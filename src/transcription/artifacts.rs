@@ -125,9 +125,11 @@ pub(super) const QWENCLEO_ARTIFACT: GgufArtifact = GgufArtifact {
     variant: Cow::Borrowed("qwen3-asr-1.7b"),
 };
 // TinyASR's Arabic pack and the Silero VAD it hears with, both from
-// TelegramMessenger/TinyASR (Apache-2.0; Silero VAD is MIT). The same names in
-// the project's GitHub repository are other bytes. `vendor/tinyasr` must be a
-// version that reads this pack.
+// TelegramMessenger/TinyASR (Apache-2.0; Silero VAD is MIT). They are pinned
+// there because a download address is made from a Hugging Face repository and
+// commit. The project's GitHub repository has both too: the same VAD file, and a
+// pack that unpacks to the same bytes but is gzipped differently, so its size and
+// SHA-256 are not these. `vendor/tinyasr` must be a version that reads this pack.
 const TINYASR_REVISION: &str = "688bb321efd4609a4ff1378647faba0a6ce4e48e";
 const TINYASR_REPOSITORY: &str = "TelegramMessenger/TinyASR";
 pub(super) const TINYASR_ARABIC_FILES: TinyAsrFiles = TinyAsrFiles {
