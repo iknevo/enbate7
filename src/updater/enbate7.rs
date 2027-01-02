@@ -1,7 +1,6 @@
 //! Enbate7's own releases: the latest one in the public `enbate7`
 //! repository, as GitHub's API describes it. A check sends nothing but the
-//! version asking. Unlike the release service, only a higher version is an
-//! update, so a build newer than the last release is left alone.
+//! version asking. Only a higher version is an update, so a build newer than the last release is left alone.
 //!
 //! A Mac replaces itself, and so does a copy the Windows or Linux installer
 //! made (`install.rs`), once Enbate7's own release key is found to have signed
@@ -18,8 +17,8 @@ use std::time::Duration;
 use color_eyre::eyre::{Result, WrapErr, eyre};
 use serde_json::Value;
 
-use super::protocol::{Target, is_version_name};
-use super::{Available, Method, Phase, Shared, StagedUpdate, lock, notes, transport};
+use super::transport::Target;
+use super::{Method, Phase, Shared, StagedUpdate, lock, notes, transport};
 use crate::desktop::host::UpdateNotes;
 
 /// The releases and the key that signs them, in a build for the update check in
@@ -134,6 +133,17 @@ fn parse(text: &str, file: &str) -> Result<Release> {
     })
 }
 
+/// A version also names the folder an update is unpacked into, so it must be a
+/// safe file name: 1–128 ASCII letters, digits, `.`, `-`, `+`, or `_`, not
+/// starting with a dot.
+fn is_version_name(text: &str) -> bool {
+    (1..=128).contains(&text.len())
+        && !text.starts_with('.')
+        && text
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'+' | b'_'))
+}
+
 /// A plain `major.minor.patch`.
 pub(super) fn numbers(version: &str) -> Option<[u64; 3]> {
     let parts = version
@@ -156,7 +166,7 @@ pub(super) fn check(
     timeout: Duration,
 ) -> Result<Phase> {
     let user_agent = format!("enbate7/{}", crate::VERSION);
-    lock(&shared.core).last_check = Some(("stable".into(), std::time::Instant::now()));
+    lock(&shared.core).checked = true;
     let release = parse(&cache.fetch(LATEST, &user_agent, updates, timeout)?, FILE)?;
     let notes = release.notes();
     let offered = release.file.filter(|_| {
@@ -173,7 +183,7 @@ pub(super) fn check(
         transport::prune(updates, None);
         return Ok(Phase::Idle);
     };
-    if matches!(method, Method::Direct { .. }) {
+    if *method == Method::Direct {
         lock(&shared.core).begin_download();
         transport::prune(updates, Some(&file.sha256));
         #[cfg(not(target_os = "macos"))]
@@ -200,14 +210,14 @@ pub(super) fn check(
             .map(super::platform::Staged);
         let unpacked =
             unpacked.wrap_err_with(|| format!("could not stage Enbate7 {}", release.version))?;
-        let next = super::adopt(shared, unpacked, file.sha256, &release.version, notes);
+        let next = super::adopt(shared, unpacked, &release.version, notes);
         if next.is_none() && restarts_by_itself() {
             lock(&shared.core).finish_check(Phase::Staged);
             lock(&shared.core).request_restart(None)?;
         }
         return Ok(next.unwrap_or(Phase::Staged));
     }
-    Ok(Phase::Available(Available::Download { url: SITE.into() }))
+    Ok(Phase::Available { url: SITE.into() })
 }
 
 /// Whether this is the update check's build, which restarts into an update
@@ -263,6 +273,16 @@ mod tests {
             ],
         })
         .to_string()
+    }
+
+    #[test]
+    fn versions_are_safe_names() {
+        for valid in [crate::VERSION, "2.4.0", "2.4.0-beta.1", "0.0.0-dev-40"] {
+            assert!(is_version_name(valid), "{valid}");
+        }
+        for unsafe_name in ["", ".", "..", ".hidden", "a/b", "a b", "a\\b", "2.4.0\n"] {
+            assert!(!is_version_name(unsafe_name), "{unsafe_name:?}");
+        }
     }
 
     #[test]

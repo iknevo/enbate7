@@ -5,8 +5,8 @@
 //! - [`gpu_stage`] & [`hud_stage`]: flat Rune UI + Enbate7's real `Dot scope`
 //!   phosphor dot-matrix HUD (`IndicatorModel` + `rune_hud::Painter` on
 //!   `rune_hud.wgsl`).
-//! - [`hex_meter`], [`pill`]: the thin single-hexagon progress ring (`t573`
-//!   Hairline), subtle Ready outline glow, download pill, and language capsule.
+//! - [`hex_meter`], [`pill`]: the thin progress ring, subtle Ready
+//!   outline glow, download pill, and language capsule.
 //! - [`cards`]: example macOS notifications to answer, drawn on theme tokens.
 //! - [`field_text`]: a reply laid out by hand, for a caret mid-line and
 //!   the slots words fly into.

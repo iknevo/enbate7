@@ -36,8 +36,6 @@ use model_menu::model_from_tag;
 pub use model_menu::update_transcription;
 use vocabulary_menu::refresh_vocabulary;
 
-const IDLE_ICON_PNG: &[u8] = include_bytes!("../../assets/icons/menubar-idle@2x.png");
-const RECORDING_ICON_PNG: &[u8] = include_bytes!("../../assets/icons/menubar-recording@2x.png");
 const ENBATE7_IDLE_ICON_PNG: &[u8] =
     include_bytes!("../../assets/icons/enbate7-menubar-idle@2x.png");
 const ENBATE7_RECORDING_ICON_PNG: &[u8] =
@@ -897,14 +895,12 @@ pub fn install() -> Result<Receiver<StatusItemAction>> {
     let button = item
         .button(mtm)
         .ok_or_else(|| eyre!("status item button is unavailable"))?;
-    let (idle, recording) = if crate::app_paths::is_enbate7() {
-        (ENBATE7_IDLE_ICON_PNG, ENBATE7_RECORDING_ICON_PNG)
-    } else {
-        (IDLE_ICON_PNG, RECORDING_ICON_PNG)
-    };
     let name = crate::app_paths::app_name();
-    let symbol = status_bar_icon(idle, name)?;
-    let recording_symbol = status_bar_icon(recording, &format!("{name} is recording a meeting"))?;
+    let symbol = status_bar_icon(ENBATE7_IDLE_ICON_PNG, name)?;
+    let recording_symbol = status_bar_icon(
+        ENBATE7_RECORDING_ICON_PNG,
+        &format!("{name} is recording a meeting"),
+    )?;
     button.setImage(Some(&symbol));
     button.setImagePosition(NSCellImagePosition::ImageLeading);
     // SAFETY: the target answers `menuNeedsUpdate:` and outlives the menu's
@@ -1801,8 +1797,6 @@ mod tests {
     #[test]
     fn status_bar_icons_load_as_18pt_retina_templates() {
         for (png, description) in [
-            (IDLE_ICON_PNG, "Enbate7"),
-            (RECORDING_ICON_PNG, "Enbate7 is recording a meeting"),
             (ENBATE7_IDLE_ICON_PNG, "Enbate7"),
             (ENBATE7_RECORDING_ICON_PNG, "Enbate7 is recording a meeting"),
         ] {

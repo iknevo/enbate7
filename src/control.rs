@@ -802,10 +802,7 @@ pub fn update_label(status: &crate::desktop::host::DesktopUpdateStatus) -> &'sta
     use crate::desktop::host::DesktopUpdateStatus;
     match status {
         DesktopUpdateStatus::Checking | DesktopUpdateStatus::Downloading => "checking",
-        DesktopUpdateStatus::Available
-        | DesktopUpdateStatus::ReadyToRestart
-        | DesktopUpdateStatus::SwitchAvailable { .. }
-        | DesktopUpdateStatus::PackageUpdate { .. } => "available",
+        DesktopUpdateStatus::Available | DesktopUpdateStatus::ReadyToRestart => "available",
         DesktopUpdateStatus::Unavailable
         | DesktopUpdateStatus::Managed
         | DesktopUpdateStatus::Failed => "unavailable",

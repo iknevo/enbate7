@@ -55,7 +55,7 @@ impl Computer {
         switch: impl FnOnce(&Path, &[&str]) -> Result<()>,
     ) -> Result<bool> {
         let launch = Launch {
-            method: &direct(),
+            method: &Method::Direct,
             arguments: Some(&["app", "--hidden"]),
             running,
             key: &self.key,
@@ -95,12 +95,6 @@ fn signing_key() -> SigningKey {
 fn sign(version: &str, sha256: &str) -> [u8; 64] {
     let message = format!("io.github.iknevo.oolha.release.v1\n{version}\n{FILE}\n{sha256}\n");
     signing_key().sign(message.as_bytes()).to_bytes()
-}
-
-fn direct() -> Method {
-    Method::Direct {
-        channel: "stable".into(),
-    }
 }
 
 #[test]
@@ -339,9 +333,8 @@ fn a_version_that_cannot_be_noted_is_not_switched_to() {
 
 #[test]
 fn a_launch_only_switches_when_everything_allows_it() {
-    let direct = direct();
     let others = [
-        Method::Package("nix"),
+        Method::Package,
         Method::DownloadOnly,
         Method::Source,
         Method::Unknown,
@@ -357,7 +350,7 @@ fn a_launch_only_switches_when_everything_allows_it() {
     let allowed = |launch: &Launch, version, tried, supervised| {
         refusal(launch, version, tried, || supervised).is_none()
     };
-    let usual = launch(&direct, app);
+    let usual = launch(&Method::Direct, app);
     assert!(allowed(&usual, "2.0.0", None, false));
     assert!(allowed(&usual, "2.0.0", Some("1.9.9"), false));
     for (version, tried, supervised) in [
@@ -374,7 +367,12 @@ fn a_launch_only_switches_when_everything_allows_it() {
             "{version} {tried:?} {supervised}"
         );
     }
-    assert!(!allowed(&launch(&direct, None), "2.0.0", None, false));
+    assert!(!allowed(
+        &launch(&Method::Direct, None),
+        "2.0.0",
+        None,
+        false
+    ));
     for method in &others {
         assert!(!allowed(&launch(method, app), "2.0.0", None, false));
     }

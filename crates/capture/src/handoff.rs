@@ -660,14 +660,6 @@ pub fn engine_config_from_scrawl(raw: &str) -> EngineConfig {
     parse_scrawl_config(raw)
 }
 
-pub fn legacy_agent_config_from(path: &Path) -> (Option<String>, Option<String>) {
-    let Ok(raw) = fs::read_to_string(path) else {
-        return (None, None);
-    };
-    let parsed = scrawl_router::parse_scrawl_config(&raw);
-    (parsed.agent_host, parsed.agent_opencode)
-}
-
 pub fn load_config_from(path: &Path) -> EngineConfig {
     parse_config_from(path)
 }

@@ -1455,7 +1455,6 @@ impl LinuxDesktopHost {
             DesktopAction::CheckForUpdates
             | DesktopAction::OpenUpdate
             | DesktopAction::RestartIntoUpdate
-            | DesktopAction::ConfirmUpdateSwitch
             | DesktopAction::WindowFocused => {
                 if let Err(error) = self.updater.act(&action) {
                     if action.is_meeting_hold(&error) {

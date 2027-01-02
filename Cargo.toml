@@ -15,7 +15,7 @@ repository = "https://github.com/iknevo/enbate7"
 # defeat `exclude`. `vendor/tinyasr` is someone else's code, so it is never
 # linted or tested here.
 [workspace]
-members = ["crates/console", "crates/router"]
+members = ["crates/router"]
 exclude = ["crates/capture", "crates/capture-core", "vendor/tinyasr"]
 
 [[test]]

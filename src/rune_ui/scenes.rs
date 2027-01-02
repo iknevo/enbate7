@@ -785,10 +785,6 @@ pub(super) const SCENES: &[Scene] = &[
         *ui = mac_fixture();
         ui.advanced = vec![Pane::General];
     }),
-    ("mac-settings-dev-channel", |ui| {
-        *ui = mac_fixture();
-        ui.settings.updates.channel = Some(crate::app_settings::UpdateChannel::Dev);
-    }),
     // Pin both parts of an actual local build, independent of the render host.
     ("mac-local-build", |ui| {
         *ui = mac_fixture();
@@ -1436,7 +1432,7 @@ pub(super) fn staged_update(hold: Option<sidebar_update::MeetingHold>) -> Ui {
                 "Fix shortcut labels".into(),
                 "Update translations".into(),
             ],
-            url: "https://anoma.ly/hex/dev".into(),
+            url: crate::updater::release_page("4.5.0").unwrap_or_default(),
         });
     }
     ui

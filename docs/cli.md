@@ -18,10 +18,6 @@ CLI; `enbate7 status --json` lists the OS's `capabilities`. Today that is
 `screenshot` outside macOS, `typed-text` outside Linux, and the local `model`
 tools on macOS.
 
-On Windows a terminal runs `hex` as `hex.com`, a console program that runs
-the app's `hex.exe` and waits for it, so commands print, return their exit
-code, and can be captured like any other (`docs/windows.md`).
-
 The read-only `enbate7 history` and `enbate7 meetings list|show|chapters|search` commands, and
 `enbate7 mcp`, read files rather than the running Enbate7; see `docs/transcript-cli.md`.
 `enbate7 meetings tags add|remove` (Labs › Meeting tags) also work on the files
@@ -368,7 +364,7 @@ and Windows and take the selected model unless one is named; macOS answers
 `unsupported`.
 
 `start` and `restart` keep the `HEX_*` environment (`HEX_RETAIN_DICTATION_AUDIO`,
-`HEX_ENABLE_LLM`, and so on): macOS opens apps without the caller's
+`HEX_DISABLE_UPDATES`, and so on): macOS opens apps without the caller's
 environment, so Enbate7 passes each `HEX_*` variable to `open --env`. `start`
 takes them from the shell that runs it, `restart` from the running Enbate7. The
 values are never logged.
@@ -980,11 +976,6 @@ support this lab.
   Following the system, a Chinese locale with the Hant script or the TW, HK,
   or MO region shows Traditional Chinese; other Chinese locales show
   Simplified.
-- `updates.channel` takes `stable`, `dev`, or `none` (follow the build: the
-  channel it was published on), and checks for updates at once. Choosing
-  another channel than the build's offers that channel's current release
-  ("Switch to Stable 2.3.1" in the window); Enbate7 installs it only once you
-  confirm there. Versions are never compared.
 - **Labs › Remote dictation** (`labs.remote_dictation`, CLI
   `remote-dictation`) is left out of Enbate7, which never sends audio off the
   computer: `enbate7 labs on` refuses it and a saved setting does nothing. In
@@ -1199,7 +1190,7 @@ Writable keys: `release_microphone_while_idle`,
 `experimental.hex_microphone`, `experimental.hex_microphone_mode`,
 `experimental.hex_microphone_comfort_noise`,
 `experimental.hex_microphone_strength`, `enable_on_launch`,
-`paste_with_shift`, `ui_language`, `indicator_position`, `updates.channel`.
+`paste_with_shift`, `ui_language`, `indicator_position`.
 
 `transcription.recognition_hints` is deprecated: recognition hints merged into
 the vocabulary. `get` returns the vocabulary's terms,

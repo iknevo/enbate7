@@ -637,7 +637,6 @@ fn enbate7_checks_for_updates_from_the_sidebar() {
     let shown = status(&mut rt, DesktopUpdateStatus::Current);
     assert!(shown.iter().any(|t| t == "Enbate7 0.0.0"), "{shown:?}");
     assert!(!shown.iter().any(|t| t == "Enbate7 is up to date"));
-    assert!(rt.find("update-channel").is_none());
 
     tap(&mut rt, "update-check");
     let Service::Fixture(sent) = &rt.state.service else {

@@ -81,9 +81,7 @@ pub(super) fn replaceable(folder: &Path) -> bool {
 
 pub fn method() -> Method {
     match installed_folder() {
-        Some(_) => Method::Direct {
-            channel: "stable".into(),
-        },
+        Some(_) => Method::Direct,
         None => Method::Unknown,
     }
 }
@@ -416,10 +414,9 @@ pub(super) fn finish_beside(folder: &Path, running: &str, key: &str) -> Option<W
     remove_updates(folder, found.as_ref().map(|(update, _)| update.as_path()));
     let (update, version) = found?;
     match waiting::verify(&update, &version, running, key, None) {
-        Ok(sha256) => Some(Waiting {
+        Ok(()) => Some(Waiting {
             folder: update,
             version,
-            sha256,
         }),
         Err(error) => {
             tracing::warn!(error = %format!("{error:#}"), "the update that waited is not usable");

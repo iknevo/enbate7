@@ -174,27 +174,13 @@ pub(crate) enum DesktopUpdateStatus {
     /// window links to its download.
     Available,
     ReadyToRestart,
-    /// The Update channel setting names another channel; its current
-    /// release installs only once the user confirms ("Switch to Stable
-    /// 2.3.1").
-    SwitchAvailable {
-        channel: String,
-        version: String,
-    },
-    /// Installed from a source checkout, which updates it; the release
-    /// service never replaces it.
+    /// Installed from a source checkout, which updates it.
     SourceBuild,
-    /// Installed by a package manager (pacman, Nix), which updates it.
+    /// Installed by a package manager (Nix), which updates it.
     PackageManager,
-    /// The package manager that installed Enbate7 serves another version.
-    PackageUpdate {
-        command: String,
-    },
 }
 
-/// What a staged update changes, and the page that says more: an Enbate7
-/// release's own list and page, or for a staged dev build the titles of the PRs
-/// merged since the running one and the dev changelog's entry.
+/// What a staged update changes, and the release's page, which says more.
 #[derive(Clone, Debug, Default, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 pub(crate) struct UpdateNotes {
     pub(crate) items: Vec<String>,
@@ -219,9 +205,7 @@ pub(crate) enum DesktopAction {
     /// Opens the download an install cannot apply itself.
     OpenUpdate,
     RestartIntoUpdate,
-    /// Installs the other channel's release the Update channel setting chose.
-    ConfirmUpdateSwitch,
-    /// The window opened or gained focus; the Dev channel checks then.
+    /// The window opened or gained focus, which checks if this launch hasn't.
     WindowFocused,
     SetDictationShortcut(DesktopShortcut),
     /// Opens the desktop's dialog for the shortcuts its portal bound.

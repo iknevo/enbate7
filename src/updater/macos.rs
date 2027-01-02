@@ -21,8 +21,6 @@ use objc2_foundation::{NSString, NSUserDefaults};
 use super::Method;
 use super::staging::{self, PREFIX};
 
-pub const TARGET: &str = "macos-arm64";
-pub const DOWNLOAD_TARGET: &str = "macos-arm64-dmg";
 const BUNDLE_ID: &str = "io.github.iknevo.oolha";
 /// Enbate7, signed with the certificate `scripts/enbate7-signing.sh` made on the
 /// Mac that makes releases. macOS keeps its permissions for the same reason, and
@@ -57,31 +55,16 @@ fn installed_bundle() -> Option<PathBuf> {
     .then(|| bundle.to_path_buf())
 }
 
-/// Only Windows explains beside Download update why it can't update itself.
-pub fn blocked() -> Option<&'static str> {
-    None
-}
-
 pub fn method() -> Method {
     let Some(bundle) = installed_bundle() else {
         // A bare binary from a checkout.
         return Method::Source;
     };
     if replaceable(&bundle) {
-        // The app carries no receipt; its build channel or `updates.channel`
-        // picks another channel (`super::channel`).
-        Method::Direct {
-            channel: "stable".into(),
-        }
+        Method::Direct
     } else {
         Method::DownloadOnly
     }
-}
-
-/// The `macos-arm64` target is a zip of the bundle, which the running app
-/// cannot reproduce, so a Mac build is identified by its version text.
-pub fn running_sha256() -> Option<String> {
-    None
 }
 
 /// Enbate7 replaces the bundle by renaming it inside its parent directory, so

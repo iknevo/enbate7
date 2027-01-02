@@ -54,7 +54,6 @@ glyph!(SEARCH, "hex-sidebar-search", 16.0, "sidebar-search.svg");
 
 // The update buttons' glyphs in the footer.
 glyph!(pub(super) UPDATE_DOWNLOAD, "hex-update-download", 16.0, "update-download.svg");
-glyph!(pub(super) UPDATE_SWITCH, "hex-update-switch", 16.0, "update-switch.svg");
 glyph!(pub(super) UPDATE_RESTART, "hex-update-restart", 16.0, "update-restart.svg");
 
 /// Search's glyph.

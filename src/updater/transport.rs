@@ -1,7 +1,7 @@
 //! HTTPS through `net` (the system's proxy and trusted roots): the polled
-//! manifest with `If-None-Match`, and resumable downloads checked against
-//! the manifest's size and SHA-256 before any byte is used. Requests carry
-//! nothing about the install beyond `User-Agent: hex/<channel>/<version>`.
+//! release description with `If-None-Match`, and resumable downloads checked
+//! against its size and SHA-256 before any byte is used. Requests carry nothing
+//! about the install beyond `User-Agent: enbate7/<version>`.
 
 use std::fs::{self, OpenOptions};
 use std::io::Read;
@@ -11,20 +11,20 @@ use std::time::Duration;
 
 use color_eyre::eyre::{Result, WrapErr, bail, eyre};
 
-use super::protocol::Target;
-
 pub const MAX_MANIFEST_BYTES: u64 = 256 * 1024;
 
-/// What every request names itself to the release service: the app, the
-/// channel this build belongs to and its version, e.g. `hex/dev/0.0.0-dev-171`.
-pub fn user_agent(channel: &str, version: &str) -> String {
-    format!("hex/{channel}/{version}")
+/// One of a release's files.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Target {
+    pub url: String,
+    pub size: u64,
+    pub sha256: String,
 }
 
 /// The last manifest the service sent, revalidated with its ETag.
 #[derive(Default)]
 pub struct ManifestCache {
-    /// The manifest the ETag and body belong to; switching channels changes it.
+    /// The address the ETag and body belong to.
     url: Option<String>,
     etag: Option<String>,
     body: Option<String>,
@@ -197,12 +197,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn requests_name_the_app_channel_and_version() {
-        assert_eq!(user_agent("dev", "0.0.0-dev-171"), "hex/dev/0.0.0-dev-171");
-        assert_eq!(user_agent("stable", "2.3.1"), "hex/stable/2.3.1");
-    }
-
-    #[test]
     fn etags_with_control_characters_are_dropped() {
         assert!(valid_etag("\"new\""));
         assert!(!valid_etag(""));
@@ -249,7 +243,7 @@ mod tests {
         fs::copy(&source, directory.join(&sha256).join("Enbate7.zip.partial")).unwrap();
         let file = download(
             "https://invalid.invalid/Enbate7.zip",
-            "hex/dev/0.0.0-dev-1",
+            "enbate7/1.0.0",
             &target,
             &directory,
             None,
@@ -259,7 +253,7 @@ mod tests {
         assert_eq!(
             download(
                 "https://invalid.invalid/Enbate7.zip",
-                "hex/dev/0.0.0-dev-1",
+                "enbate7/1.0.0",
                 &target,
                 &directory,
                 None,

@@ -458,9 +458,6 @@ fn commit(
     for effect in change.effects {
         match effect {
             settings::Effect::DockIcon => {}
-            settings::Effect::CheckForUpdates => {
-                let _ = host.check_for_updates();
-            }
         }
     }
     Ok(ControlReply::done(change.message))

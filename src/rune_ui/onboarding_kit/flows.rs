@@ -48,9 +48,6 @@ pub(super) fn view(p: Paint, s: &Onboard) -> El {
 fn backdrop(p: Paint) -> Option<El> {
     static DARK: OnceLock<Option<rune::Image>> = OnceLock::new();
     static LIGHT: OnceLock<Option<rune::Image>> = OnceLock::new();
-    if !crate::app_paths::is_enbate7() {
-        return None;
-    }
     let (kept, bytes): (_, &'static [u8]) = if p.k.dark {
         let bytes = include_bytes!("../../../assets/onboarding/backdrop-dark.jpg");
         (&DARK, bytes)

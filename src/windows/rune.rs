@@ -129,7 +129,6 @@ pub(crate) struct Published {
     pub(crate) transcription: DesktopTranscriptionSnapshot,
     pub(crate) update_status: DesktopUpdateStatus,
     pub(crate) update_notes: Option<crate::desktop::host::UpdateNotes>,
-    pub(crate) update_blocked: Option<&'static str>,
     pub(crate) settings: AppSettings,
     /// The running listener's state, for the tray.
     pub(crate) state: Option<crate::desktop::events::VoiceState>,
@@ -197,9 +196,6 @@ pub fn open(event_path: PathBuf, shutdown: &'static AtomicBool, start_hidden: bo
     // after the loop. Enbate7 does: the teardown below stops a meeting recording
     // and joins its workers.
     rune::orderly_exit();
-    if let Err(error) = crate::windows::login_item::follow_current_version() {
-        tracing::warn!(%error, "could not point Launch at login at this version of Enbate7");
-    }
     let Some(instance) = crate::windows::app::AppInstance::claim(start_hidden)? else {
         return Ok(());
     };

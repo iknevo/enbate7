@@ -246,11 +246,9 @@ pub fn run(shutdown: &'static AtomicBool) -> Result<()> {
 
 /// hex.exe is a GUI program, so Windows gives it no console of its own and
 /// an Explorer, Start menu, or login launch shows no terminal window. Run
-/// from a terminal, usually through `hex.com` (crates/console), which waits
-/// for it, it joins its parent's console, so Ctrl+C reaches it, and points
-/// any standard handle it wasn't given there, so commands, `--help`, and
-/// startup errors print. Handles it was given (hex.com's, a pipe, a file,
-/// NUL) stay.
+/// from a terminal, it joins its parent's console, so Ctrl+C reaches it, and
+/// points any standard handle it wasn't given there, so commands, `--help`,
+/// and startup errors print. Handles it was given (a pipe, a file, NUL) stay.
 pub(crate) fn attach_parent_console() {
     use windows_sys::Win32::Foundation::{GENERIC_READ, GENERIC_WRITE, INVALID_HANDLE_VALUE};
     use windows_sys::Win32::Storage::FileSystem::{
@@ -332,8 +330,7 @@ fn detach_from_console() {
 }
 
 /// Moves the long-lived GUI process's working directory out of its install
-/// folder (`versions\<version>`) so self-updates can prune old version
-/// directories without hitting `ERROR_SHARING_VIOLATION`.
+/// folder, which Windows would otherwise not let anyone move or remove.
 fn leave_install_working_directory() {
     let Ok(exe) = std::env::current_exe() else {
         return;

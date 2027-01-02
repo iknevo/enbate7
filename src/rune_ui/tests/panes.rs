@@ -1648,7 +1648,7 @@ fn release_notes_link_shows_only_for_a_published_build() {
 }
 
 #[test]
-fn a_staged_dev_build_lists_its_first_changes_under_the_update() {
+fn a_staged_update_lists_its_first_changes_under_it() {
     let mut rt = runtime("mac-update-ready", true, PANE_SIZE);
     assert!(
         rt.find("sidebar-update-notes").is_none(),
@@ -1657,7 +1657,7 @@ fn a_staged_dev_build_lists_its_first_changes_under_the_update() {
     if let Some(view) = &mut rt.state.view {
         view.update_notes = Some(crate::desktop::host::UpdateNotes {
             items: ["One", "Two", "Three", "Four"].map(String::from).to_vec(),
-            url: "https://anoma.ly/hex/dev#0.0.0-dev-2".into(),
+            url: crate::updater::release_page("4.5.0").unwrap(),
         });
     }
     refresh(&mut rt);

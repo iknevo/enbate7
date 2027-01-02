@@ -190,6 +190,3 @@ jobs:
           Add-Content $env:GITHUB_ENV "CMAKE_PREFIX_PATH=$combined"
       # The lint compiles everything, tests too, without the long release build.
       - run: cargo clippy --locked --all-targets -- -D warnings
-      # enbate7.com, the console entry point beside the app.
-      - run: cargo clippy --locked -p hex-console --all-targets -- -D warnings
-      - run: cargo test --locked -p hex-console

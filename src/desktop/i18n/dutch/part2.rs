@@ -116,8 +116,6 @@ pub(super) const TRANSLATIONS: &[(&str, &str)] = &[
     ("Which Command key", "Welke Command-toets"),
     ("Which side", "Welke kant"),
     ("The pill that shows Enbate7 is listening", "Het label dat aangeeft dat Enbate7 luistert"),
-    ("Get Dev builds", "Dev-builds ontvangen"),
-    ("New builds every day. They may break", "Elke dag nieuwe builds. Ze kunnen defect zijn"),
     ("Transcription", "Transcriptie"),
     ("Set up…", "Instellen…"),
     ("Icons", "Pictogrammen"),

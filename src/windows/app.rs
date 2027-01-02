@@ -406,7 +406,6 @@ impl WindowsDesktopHost {
             DesktopAction::CheckForUpdates
             | DesktopAction::OpenUpdate
             | DesktopAction::RestartIntoUpdate
-            | DesktopAction::ConfirmUpdateSwitch
             | DesktopAction::WindowFocused => {
                 if let Err(error) = self.updater.act(&action)
                     && !action.is_meeting_hold(&error)
@@ -1112,7 +1111,6 @@ impl WindowsDesktopHost {
             },
             update_status: self.updater.status(),
             update_notes: self.updater.notes(),
-            update_blocked: self.updater.blocked(),
             settings: self.settings.clone(),
             state: self.activity.state.filter(|_| self.is_running()),
         }

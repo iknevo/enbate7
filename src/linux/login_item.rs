@@ -239,9 +239,8 @@ fn ours(entry: &str) -> bool {
     })
 }
 
-/// The executable the entry starts: a managed install's `current/hex`,
-/// which outlives the version directory this process runs from, or a Nix
-/// package's wrapper.
+/// The executable the entry starts: a Nix package's wrapper, a version manager's
+/// shim, or else this one.
 pub(crate) fn launcher() -> Result<PathBuf> {
     let executable = std::env::current_exe().wrap_err("could not locate the Enbate7 executable")?;
     // Linux names a running binary that was removed or replaced "… (deleted)".
@@ -252,15 +251,6 @@ pub(crate) fn launcher() -> Result<PathBuf> {
         Some(path) if !executable.is_file() => PathBuf::from(path),
         _ => executable,
     };
-    let current = crate::app_paths::support_dir()?.join("current").join("hex");
-    let managed = executable
-        .parent()
-        .and_then(Path::parent)
-        .is_some_and(|versions| versions.ends_with("versions"))
-        && fs::canonicalize(&current).is_ok_and(|target| target == executable);
-    if managed {
-        return Ok(current);
-    }
     Ok(nix_wrapper(&executable, &nix_profiles())
         .or_else(|| shim(&executable))
         .unwrap_or(executable))

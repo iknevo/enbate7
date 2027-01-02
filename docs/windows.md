@@ -49,19 +49,6 @@ restart.
 The Settings card reads **Enabled** when the shortcut works system-wide in every
 app and **Disabled** when it does nothing.
 
-## Known Issues
-
-**Discord shows "Playing HEX: Shards of Fate"**. With game activity
-detection on, Discord Desktop matches the running `hex.exe` to the verified game
-*HEX: Shards of Fate*. It then shows that game on your profile for as long as
-Enbate7 runs. The reporter's local test suggests Discord matches on the executable
-name. Enbate7 keeps the name `hex.exe` because the installer, updater, Start Menu
-shortcut, and Launch at login all use the managed
-`%APPDATA%\oolha\versions\<version>\hex.exe` path. The problem has been reported
-to Discord. Until Discord fixes its game list, open Discord's
-**Settings › Registered Games** (or **Activity Privacy**) and hide the detected
-entry, or turn off activity sharing there. Enbate7 works the same either way.
-
 ## Streaming Dictation
 
 With Parakeet Unified English on a GPU, Enbate7 streams audio into the model while
