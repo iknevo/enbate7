@@ -257,9 +257,13 @@ and does not ship the weights.
 
 License: https://www.apache.org/licenses/LICENSE-2.0
 
-The models were trained primarily on YODAS v3 by ESPnet, under Creative Commons
-Attribution 3.0 Unported (CC BY 3.0). Its dataset card credits each source:
-https://huggingface.co/datasets/espnet/yodas3
+The model card says the models were trained primarily on YODAS v3 by ESPnet, under
+Creative Commons Attribution 3.0 Unported (CC BY 3.0), and points to the dataset
+card for the credit to each source: https://huggingface.co/datasets/espnet/yodas3
+On 2 January 2027 that address led to
+https://huggingface.co/datasets/espnet/yodas3.1, whose card is tagged Creative
+Commons Attribution 4.0 (CC BY 4.0) and says the audio was originally released
+under CC BY 3.0.
 
 License: https://creativecommons.org/licenses/by/3.0/
 
